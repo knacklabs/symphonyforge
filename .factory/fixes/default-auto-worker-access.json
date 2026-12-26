@@ -178,7 +178,7 @@
     },
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -193,13 +193,23 @@
     {
       "at": "2026-12-26T16:59:51.985172+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-26T17:00:02.978170+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "456ddf2292d3802ec80fc546d1b0b74df21c273d",
-    "keys": {},
-    "round": null
+    "close": "3ef2f2b5-5cc9-45ce-a21e-f57cac2bc908",
+    "head": "97ae05e16616a730697b1e7d7a0e75ce8ca67d52",
+    "keys": {
+      "the open P0 antigravity auto mode approves sensitive operations without checking their targets in src/forge/adapters/antigravity.py": 1,
+      "the open P0 not done: codex turn overrides discard the shared git writable root in src/forge/adapters/codex_turn.py": 1,
+      "the open P0 not done: sync still writes unrestricted codex permissions into the repository in src/forge/workflows/sync_helpers.py": 1,
+      "the open P0 worker-controlled settings can escalate subsequent worker runs to full access in src/forge/workflows/agent_tools.py": 1
+    },
+    "round": 1
   },
   "touch_tracking": true,
   "why": "Default workers to auto mode and stop writing danger-full-access to .codex/config.toml",
