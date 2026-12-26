@@ -6,7 +6,7 @@
   "done_when": "Slack listener trusts only explicitly configured user_id, bots, and people (excluding discovered members and Slack guests from auto-trust), and worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "known": [
     {
@@ -156,7 +156,7 @@
     "status": "blocked"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-26T15:04:17.587829+00:00",
@@ -184,12 +184,23 @@
       "at": "2026-12-26T15:25:47.730829+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-26T18:20:11.742828+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-26T15:25:47.730829+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "src/forge/workflows/slack_transport.py",
-    "wait_id": "639fe64e-60ad-45a5-9d75-34a81b9a2bf9"
+    "reason": "Owner chose one more round to verify all Slack trust and worker env allowlist fixes",
+    "wait_id": "639fe64e-60ad-45a5-9d75-34a81b9a2bf9",
+    "worker_round": 2
   },
   "stuck": {
     "close": "61dfb218-1028-45ca-abf6-adbe48a30eb7",
@@ -203,7 +214,11 @@
     },
     "round": 1
   },
+  "touch_ids": [
+    "e36c07f7855724c57d8a4364"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Require explicit Slack trust and allowlist worker env vars",
   "worker": "antigravity"
 }
