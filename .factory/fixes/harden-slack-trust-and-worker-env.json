@@ -7,8 +7,153 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
+  "known": [
+    {
+      "area": "_build_routing_state() in src/forge/workflows/slack_transport.py",
+      "file": "src/forge/workflows/slack_transport.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 55,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Not done: Slack listener trusts only explicitly configured user_id, bots, and people",
+      "work": 3
+    },
+    {
+      "area": "src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 82,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Not done: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
+      "work": 2
+    },
+    {
+      "area": "_allowed_worker_var() in src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 117,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Broad tool prefixes pass credentials embedded in package indexes and Git configuration",
+      "work": 2
+    },
+    {
+      "area": "_allowed_worker_var() in src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 111,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Extra allowlist entries override mandatory secret exclusions",
+      "work": 2
+    },
+    {
+      "area": "test_1_worker_receives_allowlisted_env_without_host_secrets() in tests/test_worker_env_allowlist.py",
+      "file": "tests/test_worker_env_allowlist.py",
+      "gain": 4,
+      "harm": 4,
+      "line": 71,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
+      "work": 3
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "721d631cca992ad0a2e898df470596addd678278fff1123f828f29e56c802b6a",
+    "changed": "0c6e09fead757030e115ff1f24d54da938eb6414261ce4601e123928dbeb148c",
+    "commit": "e04157ac472764429e2d25703592770347f5fdd3",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 4,
+      "5": 5
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - An existing Slack installation upgrades and restarts its listener.\nThe previous setup automatically persisted discovered members in `[people]`, as the removed assertions in tests/test_slack_discovery_multito_and_bot_mentions.py demonstrate. The listener still trusts every ID in that table, and setup preserves existing entries. Consequently, previously discovered members, including guests, retain authorization without explicit approval. Require confirmation of legacy roster entries before trusting them and cover an upgrade from the previous setup output.",
+        "file": "src/forge/workflows/slack_transport.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 55,
+        "priority": "P1",
+        "title": "Not done: Slack listener trusts only explicitly configured user_id, bots, and people",
+        "work": 3
+      },
+      {
+        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - A developer launches a worker from a shell configured for multiple AI providers.\nThe default allowlist explicitly forwards GOOGLE_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY and ANTHROPIC_API_KEY to every worker, bypassing the API_KEY filter. GOOGLE_API_KEY is a documented [Google Cloud credential](https://docs.cloud.google.com/gemini/platform/models/start/api-keys). A Claude worker therefore inherits Google Cloud and OpenAI credentials even when it needs neither. Remove provider credentials from the shared environment and supply required authentication only to the intended provider.",
+        "file": "src/forge/workflows/lane_state.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 82,
+        "priority": "P1",
+        "title": "Not done: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
+        "work": 2
+      },
+      {
+        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - A developer uses a private package registry authenticated with a cloud token.\nThe UV_ prefix admits UV_DEFAULT_INDEX and UV_INDEX_URL because neither variable name contains a sensitive marker. [uv accepts index URLs through these variables](https://docs.astral.sh/uv/reference/environment/), and [AWS documents CodeArtifact authentication tokens embedded in index URLs](https://docs.aws.amazon.com/codeartifact/latest/ug/python-configure-pip.html). The complete token reaches the worker. Likewise, GIT_ admits GIT_CONFIG_VALUE_0 containing an authorization header. Replace unrestricted tool prefixes with known-safe settings and exclude credential-bearing values.",
+        "file": "src/forge/workflows/lane_state.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 117,
+        "priority": "P1",
+        "title": "Broad tool prefixes pass credentials embedded in package indexes and Git configuration",
+        "work": 2
+      },
+      {
+        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - A host extends FORGE_WORKER_ENV_ALLOW for a build.\nExact entries return true before either the sensitive-marker check or the blocked-prefix check. Listing UV_PUBLISH_TOKEN, AWS_SECRET_ACCESS_KEY or FORGE_SLACK_BOT_TOKEN therefore forwards the credential unchanged. Wildcard entries also run before the blocked-prefix check. Enforce mandatory exclusions before processing either form of extension so the documented non-secret override cannot defeat the isolation guarantee.",
+        "file": "src/forge/workflows/lane_state.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 111,
+        "priority": "P1",
+        "title": "Extra allowlist entries override mandatory secret exclusions",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 3, Harm 4\nRaise: Test\nCase: normal use - A worker starts with cloud credentials or authenticated registry settings in its host environment.\nThe named proof checks only a Claude work invocation with ordinary denied names and a benign override. It passes with the credential leaks above, and reverting the separate Codex change at src/forge/workflows/codex.py:554 would also leave it green. Extend the command-level proof to cover protected names in the override, credentials admitted by the default allowlist, an unlisted ordinary variable, and the changed non-work Codex launch path.",
+        "file": "tests/test_worker_env_allowlist.py",
+        "gain": 4,
+        "harm": 4,
+        "line": 71,
+        "priority": "P1",
+        "title": "Test: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
+        "work": 3
+      }
+    ],
+    "id": "3519c9dd-57f5-4297-918a-545a53f967e7",
+    "last_finding_number": 5,
+    "review_inputs": {
+      "cited": "d136def83883c4c223979f74c85e1c6e922911f479719ed0af320a3fe4b7818b",
+      "product": "fdb1e9dd56b04b41f9b6a1fd88cae9773be8ec8d47e72a282463338c518f8698",
+      "proof": "1f4dfcb0b6cea1cf50f13783215c3fa66a6ff94e5ec3aceded9f49fca8274542",
+      "requirements": "7be2c37c20a9222418769cee65cff0acef71bc437a028f92e908af498a23ae60",
+      "review_level": "P1",
+      "tests_workflows": "c8e5bba531c2f113685c4a5233e5ffbd5cf316acd9e23adad24c30bf0bd8a1c8"
+    },
+    "status": "blocked"
+  },
   "round": 1,
-  "status": "working",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-26T15:04:17.587829+00:00",
@@ -18,6 +163,10 @@
       "at": "2026-12-26T15:05:31.208908+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-26T15:16:42.694727+00:00",
+      "step": "review"
     }
   ],
   "stuck": {

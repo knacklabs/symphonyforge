@@ -1,0 +1,59 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tBroad tool prefixes pass credentials embedded in package indexes and Git configuration\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 117,
+      "text": "Broad tool prefixes pass credentials embedded in package indexes and Git configuration",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tExtra allowlist entries override mandatory secret exclusions\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 111,
+      "text": "Extra allowlist entries override mandatory secret exclusions",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tNot done: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 82,
+      "text": "Not done: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/slack_transport.py\tNot done: Slack listener trusts only explicitly configured user_id, bots, and people\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/slack_transport.py",
+      "line": 55,
+      "text": "Not done: Slack listener trusts only explicitly configured user_id, bots, and people",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_worker_env_allowlist.py\tTest: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "tests/test_worker_env_allowlist.py",
+      "line": 71,
+      "text": "Test: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
