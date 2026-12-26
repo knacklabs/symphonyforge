@@ -93,16 +93,12 @@ def ships(top: Path, cfg: dict[str, Any], *, husky: str | None = None) -> dict[s
             header = lines.pop(0).rstrip("\n") + "\n" if lines and lines[0].startswith("#!") else ""
             check = hook_cmd.replace("<start>", "3" if header else "2") + "\n"
             hooks[(folder.resolve().relative_to(top.resolve()) / hook).as_posix()] = header + check + "".join(lines)
-    shared_access = (cfg.get("shared") or cfg).get("access", "auto")
-    claude_allow = ALLOW if shared_access == "full" else {}
-    claude_remove = {} if shared_access == "full" else ALLOW
     return {
         **hooks,
         "AGENTS.md": sync_helpers._agents(top, cfg),
         **({"CLAUDE.md": ""} if (top / "CLAUDE.md").exists() or (top / "CLAUDE.md").is_symlink()
            else {}),  # a dangling link counts too
-        **{rel: sync_helpers._hooks(top, rel, events, claude_allow.get(rel, []),
-                                    remove_allow=claude_remove.get(rel, []))
+        **{rel: sync_helpers._hooks(top, rel, events, [], remove_allow=ALLOW.get(rel, []))
            for rel, events in resources.HOSTS.items()},
         ".codex/config.toml": sync_helpers._codex_config(top, cfg),
     }

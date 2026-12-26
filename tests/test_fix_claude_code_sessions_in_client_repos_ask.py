@@ -1,5 +1,6 @@
-"""forge sync pre-allows Claude's tools in .claude/settings.json only under access = "full",
-leaves default access = "auto" free of blanket tool allows, and keeps the deny hook in front."""
+"""forge sync never injects blanket Claude tool allows into .claude/settings.json (even under
+access = "full", which applies at worker launch only), cleans up legacy Forge-installed allows on
+upgrade, preserves client-owned permissions across edits, and keeps the deny hook in front."""
 from __future__ import annotations
 
 import json
@@ -23,10 +24,10 @@ def test_1_sync_merges_the_allow_list_keeps_the_client_s_own_and_blocks_first(re
     assert first.returncode == 0, first.stderr
     path = repo.path / ".claude/settings.json"
     settings = json.loads(path.read_text(encoding="utf-8"))
-    # The client's entries and settings stay, in their order; each tool is allowed once.
+    # Client permissions and settings stay intact; sync never injects blanket Bash/Write/WebFetch/WebSearch.
     assert settings["model"] == "opus"
     assert settings["permissions"] == {
-        "allow": ["Bash(ls)", "Edit", "Bash", "Write", "WebFetch", "WebSearch"],
+        "allow": ["Bash(ls)", "Edit"],
         "deny": ["Read(./.env)"], "defaultMode": "acceptEdits"}
 
     synced = path.read_text(encoding="utf-8")
@@ -35,14 +36,16 @@ def test_1_sync_merges_the_allow_list_keeps_the_client_s_own_and_blocks_first(re
     assert path.read_text(encoding="utf-8") == synced
     assert "Wrote .claude/settings.json" not in second.stdout
 
-    # Switching back to default access = "auto" removes Forge's added full-access suffix while
-    # preserving the client's original permissions (including client-owned Edit).
+    # Client adds another permission while full access is enabled, then switches back to auto:
+    # client rules stay intact and no blanket Forge permissions exist.
+    settings["permissions"]["allow"].append("Bash(npm test)")
+    path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
     repo.write("forge.toml", (repo.path / "forge.toml").read_text(encoding="utf-8").replace('access = "full"\n', ""))
     reverted = repo.forge("sync")
     assert reverted.returncode == 0, reverted.stderr
     auto_settings = json.loads(path.read_text(encoding="utf-8"))
     assert auto_settings["permissions"] == {
-        "allow": ["Bash(ls)", "Edit"],
+        "allow": ["Bash(ls)", "Edit", "Bash(npm test)"],
         "deny": ["Read(./.env)"], "defaultMode": "acceptEdits"}
 
     # The deny hook still guards every Bash command, so a destructive one is blocked before
@@ -58,14 +61,16 @@ def test_1_sync_merges_the_allow_list_keeps_the_client_s_own_and_blocks_first(re
 def test_2_sync_allows_the_tools_in_a_repo_with_no_settings(repo):
     _on_a_branch_with_forge_toml(repo)
     assert repo.forge("sync").returncode == 0
-    auto_settings = json.loads((repo.path / ".claude/settings.json").read_text(encoding="utf-8"))
+    path = repo.path / ".claude/settings.json"
+    auto_settings = json.loads(path.read_text(encoding="utf-8"))
     assert "permissions" not in auto_settings
+    # Enabling access = "full" still leaves .claude/settings.json free of blanket tool allows.
     repo.write("forge.toml", (repo.path / "forge.toml").read_text(encoding="utf-8") + 'access = "full"\n')
     assert repo.forge("sync").returncode == 0
-    settings = json.loads((repo.path / ".claude/settings.json").read_text(encoding="utf-8"))
-    assert settings["permissions"] == {"allow": TOOLS}
-    # Switching back to auto cleanly strips Forge's untouched 5-tool full-access list.
-    repo.write("forge.toml", (repo.path / "forge.toml").read_text(encoding="utf-8").replace('access = "full"\n', ""))
+    assert "permissions" not in json.loads(path.read_text(encoding="utf-8"))
+    # Upgrading from an older Forge repo that had Forge hooks + Forge's 5-tool allow list strips it cleanly.
+    upgraded = json.loads(path.read_text(encoding="utf-8"))
+    upgraded["permissions"] = {"allow": list(TOOLS)}
+    path.write_text(json.dumps(upgraded, indent=2) + "\n", encoding="utf-8")
     assert repo.forge("sync").returncode == 0
-    cleaned = json.loads((repo.path / ".claude/settings.json").read_text(encoding="utf-8"))
-    assert "permissions" not in cleaned
+    assert "permissions" not in json.loads(path.read_text(encoding="utf-8"))

@@ -7,7 +7,7 @@ SymphonyForge orchestrates coding agents (Claude Code, Codex, and Antigravity) a
 Forge treats coding agents as **cooperative developers**, not untrusted code inside a hardened VM sandbox:
 
 - **Builders default to `access = "auto"`** so they can edit files, run tests, and commit in linked Git worktrees without blanket full-host access:
-  - Claude SDK workers default to classifier-guarded `permission_mode = "auto"`, and `.claude/settings.json` does not pre-allow blanket `Bash`/`Edit`/`Write`/`WebFetch`/`WebSearch` unless `access = "full"` is set.
+  - Claude SDK workers default to classifier-guarded `permission_mode = "auto"`, and `forge sync` never writes blanket `Bash`/`Edit`/`Write`/`WebFetch`/`WebSearch` allow rules into `.claude/settings.json` (even under `access = "full"`, which applies at worker launch only).
   - Codex sessions default to `workspace-write` with `auto_review` approvals (with the repository's shared `.git` and per-worktree gitdir writable for linked worktrees), and `.codex/config.toml` always stays at `workspace-write` and `on-request`; review turns run read-only.
   - Antigravity build turns default to `auto` mode without `--dangerously-skip-permissions` and reject escalated delete, command, or out-of-checkout edit prompts; review and read turns run read-only.
   - Repositories that genuinely need host tools (such as Docker or browsers outside the workspace) can explicitly opt in at worker launch with `access = "full"` on the default branch's `forge.toml` or in the clone's `forge.local.toml` (unmerged worker edits to `forge.toml` never elevate access).

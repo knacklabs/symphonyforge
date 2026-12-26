@@ -65,8 +65,9 @@ def test_1_workers_default_to_auto_and_opt_in_to_full(repo, gh, monkeypatch, sdk
     claude_cfg = json.loads((repo.path / ".claude/settings.json").read_text(encoding="utf-8"))
     assert "permissions" not in claude_cfg
 
-    # Even with explicit access = "full" in forge.toml, .codex/config.toml NEVER gets
-    # danger-full-access or approval_policy = "never" (full access applies at worker launch only).
+    # Even with explicit access = "full" in forge.toml, neither .codex/config.toml nor
+    # .claude/settings.json gets blanket full-access settings committed (full access applies
+    # at worker launch only).
     repo.write(
         "forge.toml",
         (repo.path / "forge.toml").read_text(encoding="utf-8") + 'access = "full"\n',
@@ -77,7 +78,7 @@ def test_1_workers_default_to_auto_and_opt_in_to_full(repo, gh, monkeypatch, sdk
     assert codex_cfg_full["sandbox_mode"] == "workspace-write"
     assert codex_cfg_full["approval_policy"] == "on-request"
     claude_cfg_full = json.loads((repo.path / ".claude/settings.json").read_text(encoding="utf-8"))
-    assert "Bash" in claude_cfg_full["permissions"]["allow"]
+    assert "permissions" not in claude_cfg_full
 
     # Restore main branch for worker tests.
     repo.git("checkout", "-f", "main")
