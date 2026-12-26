@@ -27,7 +27,7 @@
       "gain": 3,
       "harm": 2,
       "line": 92,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -59,79 +59,58 @@
       "security": false,
       "title": "Follow-up: Make both README pairing grids show the default Codex review",
       "work": 2
+    },
+    {
+      "area": ".factory/fixes/scrub-client-and-internal-traces.json",
+      "file": ".factory/fixes/scrub-client-and-internal-traces.json",
+      "gain": 3,
+      "harm": 2,
+      "line": 90,
+      "outcome": "open",
+      "reason": "",
+      "round": 2,
+      "security": false,
+      "title": "Not done: All client names are removed or generalized across tracked files",
+      "work": 1
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "89da89707f055742d755ff3cfa9b760ac710bfc290eb8e91ac65ee55cacfc8d3",
-    "changed": "7ae1f1f2d26af1496a1278437c2a9f2c4a3a740a3219a0e0bf375b3067126634",
-    "commit": "60911d15f44e54fe5f58a886933b929e7589f4c5",
+    "branch_diff": "def6f6403340565c0b4410302702bab6bf4d78406fc539da583ef18900a25717",
+    "changed": "62ebd94ff6669324e5fd298a0b7a41aedae67433806ea0d9c0ab0ed15335e224",
+    "commit": "1172b2bc48e6378c22e7c98bfd5885f0916b3069",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4
+      "1": 5
     },
     "findings": [
       {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - Forge checks the pull request containing the anonymized specification.\nThe edits to the Why section and baseline change the confirmed specification without updating its `confirmed_hash`. The recorded rule in plans/FORGE-READLOOP-1.read.md:49 says the pull-request check refuses body edits to confirmed specifications. Use the supported specification amendment and confirmation process so the sanitized document has a valid confirmation record.",
-        "file": "docs/specs/one-chat-approval.md",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 4,
-        "harm": 3,
-        "line": 14,
-        "priority": "P1",
-        "title": "Refresh the confirmed specification after anonymizing its body",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 1, Harm 2\nRaise: Not done\nCase: normal use - A reader opens either task table in the published migration plan.\nThe CLIENT-FIX rows at lines 92 and 560 still identify the private trial repository as `knacklabs/forge-trial-client`. The adjacent migration rows were anonymized, but these two rows retain the exact internal repository name. Generalize both references to the trial client repository.",
-        "file": "plans/FORGE-NEXT-1.md",
+        "body": "Gain 3, Work 1, Harm 2\nRaise: Not done\nCase: normal use - A reader searches the tracked repository for the private trial client.\nThe migration plan now generalizes all three references, but the newly committed review record reproduces the exact private repository name in the previous finding's body. Generalize that reference in the tracked record as well, otherwise the cleanup still exposes the identifier.",
+        "file": ".factory/fixes/scrub-client-and-internal-traces.json",
         "gain": 3,
         "harm": 2,
-        "line": 92,
+        "line": 90,
         "priority": "P1",
         "required_done_when": true,
         "title": "Not done: All client names are removed or generalized across tracked files",
         "work": 1
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 2\nRaise: Test\nCase: normal use - The internal pilot guide is accidentally restored in a subsequent documentation update.\nThe branding test removes `docs/slack-pilot.md` from its checked file list without replacing that check with an assertion that the file is absent. The changed list accepts a checkout containing the old guide just as readily as a cleaned checkout. Add an explicit absence assertion to the named branding proof.",
-        "file": "tests/test_branding_assets.py",
-        "gain": 3,
-        "harm": 2,
-        "line": 185,
-        "priority": "P1",
-        "title": "Test: Removal of the internal pilot guide",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 2\nThe light and dark SVGs now say Codex reviews Codex by default, while their unchanged grids still cross out all three same-family pairings, including Codex reviewing Codex. The previous SVG descriptions explicitly identify those crossed-out cells. Update the Codex diagonal cell in both assets so readers see the same default in the diagram and its caption.",
-        "file": "docs/assets/family-pairing-light.svg",
-        "gain": 3,
-        "harm": 2,
-        "line": 77,
-        "priority": "P2",
-        "title": "Follow-up: Make both README pairing grids show the default Codex review",
-        "work": 2
       }
     ],
-    "id": "b466fab1-3c2e-46a5-9743-b579a56d533e",
-    "last_finding_number": 4,
+    "id": "27dfae40-0df6-40bb-ac90-12f01cf8eb90",
+    "last_finding_number": 5,
     "review_inputs": {
-      "cited": "eb5fef85363fa225bec04df60da123a0f7d682edf53ee1ce93570f332e946078",
-      "product": "754108617b30f3316efadb482fcc3cb5993247a4d36c676086a602087440656e",
-      "proof": "dcb87c1eb435e168e164b5f8012192f5520f3eb07a15e925c8c19cc5a713dae1",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "7534da4261d6fd127aff73babd4c9adda9d92e03f394f09dbd865187730f3ab1",
+      "proof": "adc35ff6ec2bacb124c235e39873ad3679925732006a9538a3d141c37bb8dbbb",
       "requirements": "9ef46bdf9bccd4c768b6037cb1369b530502e38084f4c5434c070913defae0a9",
       "review_level": "P1",
-      "tests_workflows": "e43837c591e74094e9908c95218bf12ddfe4c8ae7900449b8628ca3abc7ed70b"
+      "tests_workflows": "cc80c62805a403d07b79be9bfaf58a92a405bd7b236710741753eb56c5bd9c95"
     },
     "status": "blocked"
   },
   "round": 1,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-26T15:14:00.813465+00:00",
@@ -145,8 +124,22 @@
     {
       "at": "2026-12-26T15:23:22.796974+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-26T15:25:49.666719+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T15:25:49.690320+00:00",
+      "round": 1,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-26T15:25:49.690320+00:00",
+    "file": ".factory/fixes/scrub-client-and-internal-traces.json",
+    "wait_id": "4267bf31-cedc-4bf0-b600-a6b09d4eb1d3"
+  },
   "stuck": {
     "close": null,
     "head": "2feb33b6f65561ce2665b5e966bfc007c7ce79d5",

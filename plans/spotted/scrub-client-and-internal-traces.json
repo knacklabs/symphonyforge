@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "key": "bug\t.factory/fixes/scrub-client-and-internal-traces.json\tNot done: All client names are removed or generalized across tracked files\tscrub-client-and-internal-traces",
+      "kind": "bug",
+      "path": ".factory/fixes/scrub-client-and-internal-traces.json",
+      "line": 90,
+      "text": "Not done: All client names are removed or generalized across tracked files",
+      "from": "blocking",
+      "item": "scrub-client-and-internal-traces",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tplans/FORGE-NEXT-1.md\tNot done: All client names are removed or generalized across tracked files\tscrub-client-and-internal-traces",
       "kind": "bug",
       "path": "plans/FORGE-NEXT-1.md",
