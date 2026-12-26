@@ -284,7 +284,7 @@ def test_2_setup_and_send_discover_channel_members_bots_and_multi_to():
         channel_members = {
             "C1": [
                 ["U1", "U2", "UBOT1", "USLACKBOT"],
-                ["U3", "U4", "U5", "U_DEL", "UBOT2"],
+                ["U3", "U4", "U5", "U_DEL", "U_GUEST", "U_SCG", "UBOT2"],
             ],
         }
         users_info = {
@@ -294,6 +294,14 @@ def test_2_setup_and_send_discover_channel_members_bots_and_multi_to():
             "U4": {"id": "U4", "is_bot": False, "name": "sam.s", "profile": {"real_name": "Sam Smith"}},
             "U5": {"id": "U5", "is_bot": False, "name": "sam.j", "profile": {"real_name": "Sam Jones"}},
             "U_DEL": {"id": "U_DEL", "is_bot": False, "deleted": True, "name": "gone"},
+            "U_GUEST": {
+                "id": "U_GUEST", "is_bot": False, "is_restricted": True,
+                "name": "guest.ext", "profile": {"display_name": "GuestExt"},
+            },
+            "U_SCG": {
+                "id": "U_SCG", "is_bot": False, "is_ultra_restricted": True,
+                "name": "single.guest", "profile": {"display_name": "SingleGuest"},
+            },
             "UBOT1": {"id": "UBOT1", "is_bot": True, "name": "ravi-bot", "profile": {"bot_id": "B1"}},
             "UBOT2": {
                 "id": "UBOT2",
@@ -320,14 +328,21 @@ def test_2_setup_and_send_discover_channel_members_bots_and_multi_to():
                 capture_output=True, text=True, timeout=15,
             )
 
-        # 1. Setup auto-discovers channel humans into [people] under explicit --name override,
-        #    and prints discovered B0... bot ID without auto-authorizing it in [bots].
+        # 1. Setup prints discovered non-guest channel members and B0... bots as suggestions
+        #    without auto-authorizing strangers, guests, or other bots in slack.toml.
         setup_ok = run_slack(
             "setup", "--non-interactive",
             "--user-id", "U1", "--channel", "C1", "--name", "rk",
             extra={"FORGE_SLACK_APP_TOKEN": "xapp-1", "FORGE_SLACK_BOT_TOKEN": bot_full},
         )
         assert setup_ok.returncode == 0, setup_ok.stderr
+        assert "Discovered channel members (not auto-authorized" in setup_ok.stdout
+        assert 'sakshi = "U2"' in setup_ok.stdout
+        assert 'Alex = "U3"' in setup_ok.stdout
+        assert '"sam.s" = "U4"' in setup_ok.stdout
+        assert '"sam.j" = "U5"' in setup_ok.stdout
+        assert "U_GUEST" not in setup_ok.stdout
+        assert "U_SCG" not in setup_ok.stdout
         assert "B0SAKSHI" in setup_ok.stdout
         assert "not auto-authorized" in setup_ok.stdout
         assert "Sakshi Forge" in setup_ok.stdout
@@ -335,13 +350,7 @@ def test_2_setup_and_send_discover_channel_members_bots_and_multi_to():
         saved = tomllib.loads((xdg / "forge/slack.toml").read_text(encoding="utf-8"))
         assert saved["bots"] == {"B1": "U1"}
         assert "B0SAKSHI" not in saved["bots"]
-        assert saved["people"]["rk"] == "U1"
-        assert "Ravi" not in saved["people"]  # explicit override for U1 wins
-        assert saved["people"]["sakshi"] == "U2"
-        assert saved["people"]["Alex"] == "U3"
-        assert saved["people"]["sam.s"] == "U4"
-        assert saved["people"]["sam.j"] == "U5"
-        assert "gone" not in saved["people"]
+        assert saved["people"] == {"rk": "U1"}  # only the owner's explicit entry is auto-written
 
         # 2. Runtime send auto-discovers channel humans merged under explicit overrides,
         #    and supports both repeated --to and comma-separated --to recipients.
@@ -370,6 +379,10 @@ def test_2_setup_and_send_discover_channel_members_bots_and_multi_to():
         # Comma-separated --to with session token: "sakshi, sam.s ui:"
         comma = run_slack("send", "--to", "sakshi, sam.s ui:", "Check both builds")
         assert comma.returncode == 0, comma.stderr
+
+        # Restricted Slack guests are never resolved by auto-discovery.
+        bad_guest = run_slack("send", "--to", "GuestExt", "Should not resolve guest")
+        assert bad_guest.returncode == 1
 
         # forge-all combined with another recipient is refused loudly.
         bad_mix = run_slack("send", "--to", "forge-all", "--to", "sakshi", "No mix")
@@ -455,12 +468,16 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
         peer_posts_log = root / "peer-posts.jsonl"
 
         ready = root / "ready.flag"
-        channel_members = {"C1": [["U1", "U2", "U3", "U4", "UBOT1", "UBOT2"]]}
+        channel_members = {"C1": [["U1", "U2", "U3", "U4", "U_GUEST", "UBOT1", "UBOT2"]]}
         users_info = {
             "U1": {"id": "U1", "is_bot": False, "name": "ravi", "profile": {"display_name": "Ravi"}},
             "U2": {"id": "U2", "is_bot": False, "name": "sakshi", "profile": {"display_name": "Sakshi"}},
             "U3": {"id": "U3", "is_bot": False, "name": "alex", "profile": {"display_name": "Alex"}},
             "U4": {"id": "U4", "is_bot": False, "name": "maya", "profile": {"display_name": "Maya"}},
+            "U_GUEST": {
+                "id": "U_GUEST", "is_bot": False, "is_restricted": True,
+                "name": "guest", "profile": {"display_name": "Guest"},
+            },
             "UBOT1": {"id": "UBOT1", "is_bot": True, "name": "ravi-bot", "profile": {"bot_id": "B1"}},
             "UBOT2": {"id": "UBOT2", "is_bot": True, "name": "sakshi-bot", "profile": {"bot_id": "B2"}},
         }
@@ -494,23 +511,22 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
         try:
             _wait_until(ready.exists)
 
-            # 1. Listener merges discovered members under explicit [people] overrides:
-            #    - non-conflicting discovered human U4 (Maya) wakes main;
-            #    - displaced discovered human U3 (Alex, overridden by explicit alex = "U999") is ignored;
+            # 1. Listener trusts ONLY explicitly listed humans (user_id, [bots] owners, [people]):
+            #    - unlisted channel member U4 (Maya) is ignored;
+            #    - restricted Slack guest U_GUEST is ignored;
+            #    - displaced channel member U3 (Alex, overridden by explicit alex = "U999") is ignored;
             #    - explicit override human U999 wakes main.
             w = arm_wait("main")
-            human_text = "<@U1> Hey from auto-discovered channel member"
-            _send_event(listener, "ev-human-disc", {
+            _send_event(listener, "ev-human-unlisted", {
                 "type": "message", "channel": "C1", "user": "U4",
-                "text": human_text, "ts": "1700004001.000100",
+                "text": "<@U1> Unlisted channel member must not wake",
+                "ts": "1700004001.000100",
             })
-            out, err = w.communicate(timeout=5)
-            assert w.returncode == 0, err
-            rec = json.loads(out)
-            assert rec["event_id"] == "ev-human-disc"
-            assert rec["text"] == human_text
-
-            w = arm_wait("main")
+            _send_event(listener, "ev-human-guest", {
+                "type": "message", "channel": "C1", "user": "U_GUEST",
+                "text": "<@U1> Restricted Slack guest must not wake",
+                "ts": "1700004001.000125",
+            })
             _send_event(listener, "ev-human-displaced", {
                 "type": "message", "channel": "C1", "user": "U3",
                 "text": "<@U1> Displaced discovered Alex should not wake",
@@ -758,8 +774,7 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
                 old_waiter.terminate()
                 old_waiter.wait(timeout=5)
             _, old_stderr = _stop_proc(old_listener)
-        assert "channels:read" in old_stderr
-        assert "users:read" in old_stderr
+        assert "missing_scope" not in old_stderr
 
 
 def test_4_synced_guides_warn_against_plain_names_for_new_and_upgraded_repos(repo, gh, tmp_path):

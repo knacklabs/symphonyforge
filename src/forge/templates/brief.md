@@ -52,6 +52,7 @@ In the Forge source repo, resolve guide conflicts in `src/forge/templates/skill.
 
 $delegation
 - Edit files only inside this checkout.
+- Workers receive an allowlisted shell environment (cloud, Slack and publish tokens are not inherited). Set `FORGE_WORKER_ENV_ALLOW` (comma-separated names) in the host shell only when a build legitimately needs an extra non-secret variable.
 - $file_ownership
 - $settings
 - Close refuses settings changes in `forge.toml` unless the fix's Done-when or a criterion

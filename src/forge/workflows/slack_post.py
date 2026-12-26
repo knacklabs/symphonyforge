@@ -265,7 +265,8 @@ def discover_channel_roster(
                 return {}, [], _scope_tip(channel, needed)
             continue
         user = resp.get("user")
-        if not isinstance(user, Mapping) or user.get("deleted"):
+        if (not isinstance(user, Mapping) or user.get("deleted")
+                or user.get("is_restricted") or user.get("is_ultra_restricted")):
             continue
         profile = user.get("profile") if isinstance(user.get("profile"), Mapping) else {}
         if user.get("is_bot"):

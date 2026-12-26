@@ -551,7 +551,7 @@ def run(checkout: Path, item: str, kind: str, name: str, prompt: str, sandbox: s
     return transport.turn(
         checkout, item, kind, command, log, request=request, fresh=fresh, approval=approval,
         note=note, echo=echo, activity=activity, prepare=prepare, on_thread=save_thread,
-        env=machine.worker_env() if command == "work" else {**os.environ, "FORGE_WORKER": "1"},
+        env=machine.worker_env(),
         agent_started=machine.agent_started, listen=live_note.listen,
         record_event=repo.record_event, worker_step=repo.worker_step,
         usage_tracker=usage_tracker,

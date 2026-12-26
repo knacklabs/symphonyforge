@@ -59,10 +59,73 @@ def test_cpus(entry: dict[str, Any] | None = None) -> str:
     return str(min(int(os.environ.get("FORGE_TEST_CPUS") or budget), budget))
 
 
-def worker_env() -> dict[str, str]:
-    """Workers keep the laptop cap; GitHub tests can use the whole runner."""
-    cpus = str(test_slots() if os.environ.get("GITHUB_ACTIONS") == "true" else min(2, half_cores()))
-    return {**os.environ, "FORGE_WORKER": "1", "FORGE_TEST_CPUS": cpus, "PYTEST_XDIST_AUTO_NUM_WORKERS": cpus}
+_WORKER_ENV_EXACT = frozenset({
+    "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "COLORTERM", "TMPDIR", "TEMP", "TMP",
+    "LANG", "TZ", "PWD", "SHLVL", "EDITOR", "VISUAL", "PAGER", "COLUMNS", "LINES",
+    "NO_COLOR", "FORCE_COLOR", "CLICOLOR", "CLICOLOR_FORCE",
+    "APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOMEDRIVE", "HOMEPATH",
+    "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "PROCESSOR_ARCHITECTURE",
+    "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMDATA", "COMMONPROGRAMFILES",
+    "NUMBER_OF_PROCESSORS", "OS", "USERNAME", "COMPUTERNAME", "SYSTEMDRIVE",
+    "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "NODE_EXTRA_CA_CERTS",
+    "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
+    "VIRTUAL_ENV", "CONDA_PREFIX", "NODE_OPTIONS", "NODE_ENV", "NVM_DIR", "PNPM_HOME", "COREPACK_HOME",
+    "PLAYWRIGHT_BROWSERS_PATH", "PLAYWRIGHT_CHROME_EXECUTABLE_PATH", "CHROME_BIN",
+    "DOCKER_HOST", "DOCKER_CONFIG", "GOPATH", "GOROOT", "CARGO_HOME", "RUSTUP_HOME", "JAVA_HOME",
+    "SSH_AUTH_SOCK", "CI", "GITHUB_ACTIONS", "GITHUB_REPOSITORY", "GITHUB_REF", "GITHUB_REF_NAME",
+    "GITHUB_HEAD_REF", "GITHUB_BASE_REF", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT",
+    "GITHUB_WORKFLOW", "GITHUB_EVENT_NAME", "GITHUB_API_URL", "GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY",
+    "RUNNER_OS", "RUNNER_TEMP", "RUNNER_TOOL_CACHE",
+    "AGY_BIN", "CLAUDE_BIN", "CODEX_BIN", "CODEX_HOME", "CLAUDE_CONFIG_DIR",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "ANTIGRAVITY_APP_DATA_DIR",
+    "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL",
+    "OPENAI_API_KEY", "OPENAI_BASE_URL", "GEMINI_API_KEY", "GOOGLE_API_KEY",
+    "_FORGE_MAP_TRACE", "_FORGE_LAND_RESULT", "IMPECCABLE_NO_TELEMETRY",
+})
+_WORKER_ENV_PREFIXES = (
+    "LC_", "XDG_", "PYTHON", "PYTEST_", "UV_", "GIT_", "FORGE_", "AUTOREVIEW",
+    "CLAUDE_", "CODEX_", "ANTIGRAVITY_", "AGY_",
+)
+_SENSITIVE_MARKERS = ("TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "PRIVATE_KEY", "API_KEY")
+_BLOCKED_PREFIXES = ("UV_PUBLISH_", "FORGE_SLACK_")
+
+
+def _extra_worker_allow(raw: str) -> tuple[set[str], tuple[str, ...]]:
+    exact: set[str] = set()
+    prefixes: list[str] = []
+    for entry in raw.split(","):
+        token = entry.strip()
+        if not token:
+            continue
+        if token.endswith("*") and len(token) > 1:
+            prefixes.append(token[:-1])
+        else:
+            exact.add(token)
+    return exact, tuple(prefixes)
+
+
+def _allowed_worker_var(name: str, extra_exact: set[str], extra_prefixes: tuple[str, ...]) -> bool:
+    upper = name.upper()
+    if name in _WORKER_ENV_EXACT or upper in _WORKER_ENV_EXACT:
+        return True
+    if name in extra_exact:
+        return True
+    if any(name.startswith(prefix) for prefix in extra_prefixes):
+        return not any(marker in upper for marker in _SENSITIVE_MARKERS)
+    if upper == "FORGE_WORKER_ENV_ALLOW" or upper.startswith(_BLOCKED_PREFIXES):
+        return False
+    if any(upper.startswith(prefix) for prefix in _WORKER_ENV_PREFIXES):
+        return not any(marker in upper for marker in _SENSITIVE_MARKERS)
+    return False
+
+
+def worker_env(source: dict[str, str] | None = None) -> dict[str, str]:
+    """Workers receive an allowlisted environment and keep the laptop CPU cap."""
+    base = os.environ if source is None else source
+    extra_exact, extra_prefixes = _extra_worker_allow(base.get("FORGE_WORKER_ENV_ALLOW", ""))
+    filtered = {k: v for k, v in base.items() if _allowed_worker_var(k, extra_exact, extra_prefixes)}
+    cpus = str(test_slots() if base.get("GITHUB_ACTIONS") == "true" else min(2, half_cores()))
+    return {**filtered, "FORGE_WORKER": "1", "FORGE_TEST_CPUS": cpus, "PYTEST_XDIST_AUTO_NUM_WORKERS": cpus}
 
 
 def memory_floor(reading: dict[str, int | None]) -> int:
