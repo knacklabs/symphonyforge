@@ -8,8 +8,178 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
+  "known": [
+    {
+      "area": "_permission() in src/forge/adapters/antigravity.py",
+      "file": "src/forge/adapters/antigravity.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 62,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Antigravity auto mode approves sensitive operations without checking their targets",
+      "work": 3
+    },
+    {
+      "area": "_codex_config() in src/forge/workflows/sync_helpers.py",
+      "file": "src/forge/workflows/sync_helpers.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 196,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Not done: Sync still writes unrestricted Codex permissions into the repository",
+      "work": 2
+    },
+    {
+      "area": "main() in src/forge/adapters/codex_turn.py",
+      "file": "src/forge/adapters/codex_turn.py",
+      "gain": 5,
+      "harm": 3,
+      "line": 705,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Codex turn overrides discard the shared Git writable root",
+      "work": 3
+    },
+    {
+      "area": "_build_access() in src/forge/workflows/agent_tools.py",
+      "file": "src/forge/workflows/agent_tools.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 34,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Worker-controlled settings can escalate subsequent worker runs to full access",
+      "work": 3
+    },
+    {
+      "area": "test_2_codex_worker_defaults_to_workspace_write_with_git_root_and_opts_into_full() in tests/test_auto_worker_access.py",
+      "file": "tests/test_auto_worker_access.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 109,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Verify Codex auto-review and Antigravity full opt-in at the worker boundary",
+      "work": 2
+    },
+    {
+      "area": ".factory/fixes/default-auto-worker-access.json",
+      "file": ".factory/fixes/default-auto-worker-access.json",
+      "gain": 3,
+      "harm": 3,
+      "line": 3,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Gate: The mechanical-change allowance introduces a public settings interface",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "9f436eebc929ee091e670222d78a92a640f164d36ff8d9ea1ef02a44bd3a2134",
+    "changed": "9c82e4488ad40a4ac37677b3d70764ff3e0cae7a92d956edcc60c0e224f87076",
+    "commit": "c5c57e1647d8a3160a994b8c6fc4facd5ef42288",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 4,
+      "5": 5,
+      "6": 6
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - Antigravity requests permission to modify a file outside the checkout or run a restricted command.\nThe new auto branch grants `allow_once` solely from the tool kind, including edit, delete and execute. [Antigravity's permission documentation](https://antigravity.google/docs/agent-settings/?app=cli) explains that auto mode still requests approval for sensitive operations. Answering every such request affirmatively defeats that protection, even without the skip-permissions flag. Restrict automatic grants to authorized operations and decline unresolved escalations.",
+        "file": "src/forge/adapters/antigravity.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 62,
+        "priority": "P1",
+        "title": "Antigravity auto mode approves sensitive operations without checking their targets",
+        "work": 3
+      },
+      {
+        "body": "Gain 5, Work 2, Harm 4\nRaise: Not done\nCase: normal use - a team opts into full worker access in forge.toml and runs forge sync.\n`target_access` selects `FULL_ACCESS`, causing sync to write `danger-full-access` and `approval_policy = \"never\"` into the shared `.codex/config.toml`. This contradicts the explicit requirement to stop writing those settings and README.md's assurance that Forge never commits them. Keep the repository configuration at workspace-write/on-request and apply the full opt-in when launching workers. The assertions at tests/test_auto_worker_access.py:71\u201372 currently require the unwanted behavior.\nRaise: Security",
+        "file": "src/forge/workflows/sync_helpers.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 196,
+        "priority": "P1",
+        "title": "Not done: Sync still writes unrestricted Codex permissions into the repository",
+        "work": 2
+      },
+      {
+        "body": "Gain 5, Work 3, Harm 3\nRaise: Functional\nCase: normal use - a Codex worker stages and commits changes in a linked worktree.\nThe shared Git root is supplied only in the thread configuration. Passing `sandbox=sandbox` again to `thread.turn` makes the [Python SDK](https://github.com/openai/codex/blob/main/sdk/python/src/openai_codex/_sandbox.py#L48-L65) send a workspaceWrite override without writableRoots. [Codex rebuilds the filesystem policy](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/permissions.rs#L830-L850) from that override, preserving denials rather than prior write grants. The linked worktree's Git metadata can consequently require escalation for ordinary commits. Preserve the configured roots on the effective turn policy and verify that the linked worktree's index is writable.",
+        "file": "src/forge/adapters/codex_turn.py",
+        "gain": 5,
+        "harm": 3,
+        "line": 705,
+        "priority": "P1",
+        "title": "Not done: Codex turn overrides discard the shared Git writable root",
+        "work": 3
+      },
+      {
+        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - a worker edits forge.toml during a settings fix and Forge resumes the work.\nOutside a merge, `_build_access` reads the mutable worker checkout. The updated full-access tests demonstrate that an uncommitted edit to that checkout immediately enables unrestricted permissions. A worker running under auto can therefore change its own authority before the settings change has been reviewed or merged. Resolve the shared permission choice from a trusted repository revision and retain the separately controlled local override.",
+        "file": "src/forge/workflows/agent_tools.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 34,
+        "priority": "P1",
+        "title": "Worker-controlled settings can escalate subsequent worker runs to full access",
+        "work": 3
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - a worker starts or resumes with the wrong approval mode.\nThe Codex proof checks only `approvalPolicy = on-request`, which the same test also expects for full access. It never checks the reviewer selected by [the SDK's auto_review mode](https://github.com/openai/codex/blob/main/sdk/python/src/openai_codex/_approval_mode.py#L18-L32), and checks writable roots only at thread creation. The Antigravity proof at tests/test_antigravity_build.py:92 checks only the absence of the bypass flag. It would still pass if full opt-in were ignored or the auto permission handler approved every escalation. Exercise both modes and assert the effective approval behavior.",
+        "file": "tests/test_auto_worker_access.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 109,
+        "priority": "P1",
+        "title": "Test: Verify Codex auto-review and Antigravity full opt-in at the worker boundary",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Gate\nCase: normal use - the recorded mechanical allowance is used to authorize this branch.\nThe allowance describes one access-mode change across several components, but src/forge/state/settings.py:68,82,144 introduces a new user-configurable `access` key in both shared and local settings. That is an interface change, which the supplied mechanical allowance explicitly excludes. Record the appropriate approval for the interface change.",
+        "file": ".factory/fixes/default-auto-worker-access.json",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 3,
+        "harm": 3,
+        "line": 3,
+        "priority": "P1",
+        "title": "Gate: The mechanical-change allowance introduces a public settings interface",
+        "work": 1
+      }
+    ],
+    "id": "3716b157-2a08-40f7-93c1-349c937dc119",
+    "last_finding_number": 6,
+    "review_inputs": {
+      "cited": "7bc472501735c0c0cc9715cb3f7492b72cfb8c5c40e7530a9e8e05dd3fe32914",
+      "product": "9107351a9ab534a1a7769f1c523885bcadc26ecf12bc086e6a2ba3907d06d984",
+      "proof": "8453fbec66179767263f35920f554cfe3192ee790b00cc1e94979de6c637117e",
+      "requirements": "044251b8b25ffe77ceff4a6a63c3db8989a88d849174d7724d35bf79f84cff56",
+      "review_level": "P1",
+      "tests_workflows": "f083b6179dc6cb7954be1a2281cb11897bad2dfe1e435b2e7cec9f91842f460e"
+    },
+    "status": "blocked"
+  },
   "round": 1,
-  "status": "working",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-26T16:27:21.205468+00:00",
@@ -19,6 +189,10 @@
       "at": "2026-12-26T16:29:02.826216+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-26T16:59:51.985172+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
