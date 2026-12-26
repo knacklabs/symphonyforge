@@ -49,10 +49,11 @@ def _seed_host_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GOOGLE_API_KEY", "AIza-gcp-cloud-key")
     monkeypatch.setenv("GEMINI_API_KEY", "AIza-gemini-only")
     monkeypatch.setenv("CUSTOM_BUILD_FLAG", "enabled-by-allowlist")
-    # Attempt to override mandatory exclusions alongside a legitimate non-secret variable.
+    # Attempt to override mandatory exclusions (exact and wildcard) alongside a legitimate non-secret variable.
     monkeypatch.setenv(
         "FORGE_WORKER_ENV_ALLOW",
-        "UV_PUBLISH_TOKEN,AWS_SECRET_ACCESS_KEY,FORGE_SLACK_BOT_TOKEN,GOOGLE_API_KEY,CUSTOM_BUILD_FLAG,STUB_*",
+        "UV_PUBLISH_TOKEN,AWS_SECRET_ACCESS_KEY,FORGE_SLACK_BOT_TOKEN,GOOGLE_API_KEY,"
+        "UV_DEFAULT_INDEX,UV_INDEX_URL,GIT_CONFIG_VALUE_0,UV_*,GIT_*,CUSTOM_BUILD_FLAG,STUB_*",
     )
 
 

@@ -476,6 +476,7 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
             "U2": {"id": "U2", "is_bot": False, "name": "sakshi", "profile": {"display_name": "Sakshi"}},
             "U3": {"id": "U3", "is_bot": False, "name": "alex", "profile": {"display_name": "Alex"}},
             "U4": {"id": "U4", "is_bot": False, "name": "maya", "profile": {"display_name": "Maya"}},
+            "U999": {"id": "U999", "is_bot": False, "name": "alex.override", "profile": {"display_name": "AlexOverride"}},
             "UGUEST1": {
                 "id": "UGUEST1", "is_bot": False, "is_restricted": True,
                 "name": "guest", "profile": {"display_name": "Guest"},
@@ -749,6 +750,9 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
             "FORGE_TEST_MEMBERS_SCOPE": json.dumps({
                 "xoxb-old": {"error": "missing_scope", "needed": "channels:read"},
             }),
+            "FORGE_TEST_USERS_INFO": json.dumps({
+                "U3": {"id": "U3", "is_bot": False, "name": "alex", "profile": {"display_name": "Alex"}},
+            }),
         })
         old_listener = subprocess.Popen(
             [sys.executable, "-m", "forge.slack", "listen"],
@@ -778,6 +782,52 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
                 old_waiter.wait(timeout=5)
             _, old_stderr = _stop_proc(old_listener)
         assert "missing_scope" not in old_stderr
+
+        # 7b. When users.info fails (e.g. missing users:read or rate limit), configured [people]
+        #     entries fail closed so unverified or guest users cannot wake the listener, while
+        #     the owner (user_id) still wakes normally.
+        ready_fail = root / "ready-fail.flag"
+        env_fail = _base_env(home, cfg_old, fake_dir, {
+            "FORGE_TEST_READY": str(ready_fail),
+            "FORGE_TEST_USERS_SCOPE": json.dumps({
+                "xoxb-old": {"error": "missing_scope", "needed": "users:read"},
+            }),
+        })
+        fail_listener = subprocess.Popen(
+            [sys.executable, "-m", "forge.slack", "listen"],
+            cwd=checkout, env=env_fail,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        fail_waiter: subprocess.Popen | None = None
+        try:
+            _wait_until(ready_fail.exists)
+            fail_waiter = subprocess.Popen(
+                [sys.executable, "-m", "forge.slack", "wait", "main"],
+                cwd=checkout, env=env_fail,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            assert _read_line(fail_waiter.stderr) == "Waiting for Slack messages on session main."
+            _send_event(fail_listener, "ev-fail-unverified", {
+                "type": "message", "channel": "C1", "user": "U3",
+                "text": "<@U1> Unverified people entry must fail closed",
+                "ts": "1700004002.000200",
+            })
+            owner_text = "<@U1> Owner still wakes when users.info fails"
+            _send_event(fail_listener, "ev-fail-owner", {
+                "type": "message", "channel": "C1", "user": "U1",
+                "text": owner_text, "ts": "1700004002.000250",
+            })
+            out_f, err_f = fail_waiter.communicate(timeout=5)
+            assert fail_waiter.returncode == 0, err_f
+            rec_f = json.loads(out_f)
+            assert rec_f["event_id"] == "ev-fail-owner"
+            assert rec_f["text"] == owner_text
+        finally:
+            if fail_waiter is not None and fail_waiter.poll() is None:
+                fail_waiter.terminate()
+                fail_waiter.wait(timeout=5)
+            _, fail_stderr = _stop_proc(fail_listener)
+        assert "U3" in fail_stderr and "verification failed" in fail_stderr
 
         # 8. Legacy slack.toml written by previous setup (no people_confirmed = true):
         #    re-running setup keeps entries unconfirmed and warns; listen ignores legacy
@@ -875,7 +925,7 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
                 legacy_waiter.wait(timeout=5)
             _, legacy_stderr = _stop_proc(legacy_listener)
         assert "people_confirmed = true" in legacy_stderr
-        assert "Ignoring Slack guest UGUEST1" in legacy_stderr
+        assert "Ignoring Slack user UGUEST1 listed in [people]" in legacy_stderr
 
 
 def test_4_synced_guides_warn_against_plain_names_for_new_and_upgraded_repos(repo, gh, tmp_path):

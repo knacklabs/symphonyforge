@@ -95,7 +95,15 @@ _WORKER_ENV_PREFIXES = (
     "CLAUDE_", "CODEX_", "ANTIGRAVITY_", "AGY_",
 )
 _SENSITIVE_MARKERS = ("TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "PRIVATE_KEY", "API_KEY")
-_BLOCKED_PREFIXES = ("UV_PUBLISH_", "FORGE_SLACK_", "AWS_")
+_BLOCKED_EXACT = frozenset({
+    "FORGE_WORKER_ENV_ALLOW",
+    "UV_DEFAULT_INDEX", "UV_INDEX_URL", "UV_EXTRA_INDEX_URL", "UV_INDEX",
+    "GIT_ASKPASS", "GIT_CONFIG_PARAMETERS", "GIT_HTTP_EXTRAHEADER", "GIT_SSH_COMMAND",
+})
+_BLOCKED_PREFIXES = (
+    "UV_PUBLISH_", "FORGE_SLACK_", "AWS_",
+    "GIT_CONFIG_VALUE_", "GIT_CONFIG_KEY_", "GIT_CONFIG_COUNT",
+)
 
 
 def _extra_worker_allow(raw: str) -> tuple[set[str], tuple[str, ...]]:
@@ -121,7 +129,7 @@ def _allowed_worker_var(
     upper = name.upper()
     if name in provider_exact or upper in provider_exact:
         return True
-    if (upper == "FORGE_WORKER_ENV_ALLOW"
+    if (upper in _BLOCKED_EXACT
             or upper.startswith(_BLOCKED_PREFIXES)
             or any(marker in upper for marker in _SENSITIVE_MARKERS)):
         return False

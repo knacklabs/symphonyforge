@@ -306,7 +306,7 @@ def discover_channel_roster(
 
 
 def restricted_user_ids(client: Any, user_ids: Iterable[str]) -> set[str]:
-    """Return any Slack guest UIDs (is_restricted/is_ultra_restricted) among configured users."""
+    """Return any Slack guest or unverified UIDs among configured users (fail-closed when users.info exists)."""
     from slack_sdk.errors import SlackApiError, SlackClientError
 
     users_info_fn = getattr(client, "users_info", None)
@@ -317,11 +317,14 @@ def restricted_user_ids(client: Any, user_ids: Iterable[str]) -> set[str]:
         try:
             resp = users_info_fn(user=uid)
         except (SlackApiError, SlackClientError, OSError, http.client.HTTPException, ValueError):
+            restricted.add(uid)
             continue
         if not hasattr(resp, "get") or not resp.get("ok", True):
+            restricted.add(uid)
             continue
         user = resp.get("user")
-        if isinstance(user, Mapping) and (user.get("is_restricted") or user.get("is_ultra_restricted")):
+        if (not isinstance(user, Mapping) or user.get("deleted")
+                or user.get("is_restricted") or user.get("is_ultra_restricted")):
             restricted.add(uid)
     return restricted
 
@@ -332,7 +335,7 @@ def excluded_guest_ids(
     user_id: str,
     logger: logging.Logger,
 ) -> set[str]:
-    """Collect configured Slack guest UIDs across [people] tables and warn for each."""
+    """Collect configured Slack guest or unverified UIDs across [people] tables and warn for each."""
     uids: set[str] = set()
     for uid in (cfg.get("people") or {}).values():
         if isinstance(uid, str) and uid != user_id:
@@ -344,7 +347,10 @@ def excluded_guest_ids(
                     uids.add(uid)
     found = restricted_user_ids(client, uids)
     for gid in sorted(found):
-        logger.warning("Ignoring Slack guest %s listed in [people]; remove guest entries from config.", gid)
+        logger.warning(
+            "Ignoring Slack user %s listed in [people] (guest or users.info verification failed).",
+            gid,
+        )
     return found
 
 
