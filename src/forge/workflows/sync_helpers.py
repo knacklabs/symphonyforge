@@ -35,22 +35,24 @@ CODEX_CONFIG = """\
 [features]
 hooks = true
 """
-# Forge defaults Codex to workspace-write auto mode; access = "full" enables full access.
+# Forge keeps shared .codex/config.toml in workspace-write + on-request; access = "full" applies at worker launch only.
 AUTO_ACCESS = {"sandbox_mode": "workspace-write", "approval_policy": "on-request"}
 FULL_ACCESS = {"sandbox_mode": "danger-full-access", "approval_policy": "never"}
-AUTO_ACCESS_COMMENT = ("# Forge runs Codex in workspace-write auto mode by default; set access = \"full\" "
-                       "in forge.toml for full host access. forge sync and forge upgrade keep it so.\n")
+AUTO_ACCESS_COMMENT = ("# Forge keeps .codex/config.toml in workspace-write auto mode; set access = \"full\" "
+                       "in forge.toml or forge.local.toml for full worker launch access. forge sync and forge upgrade keep it so.\n")
 ACCESS_COMMENT = ("# Forge runs Codex with full access and no approval prompts; forge sync and forge "
                   "upgrade keep it so.\n")
 # Every comment a Forge release wrote above those lines, this one's too; a team's own comment stays.
 FORGE_COMMENTS = {ACCESS_COMMENT.strip(), AUTO_ACCESS_COMMENT.strip(),
+                  "# Forge runs Codex in workspace-write auto mode by default; set access = \"full\" "
+                  "in forge.toml for full host access. forge sync and forge upgrade keep it so.",
                   "# Workspace-write by default (decision 0041). Needing broader access means",
                   "# editing this value deliberately in the client repo — the diff-visible edit",
                   "# is the ledgered escape hatch, and `forge upgrade` restores this default.",
                   *(f"# Full host access is the Forge-managed default (decision {n}). Forge's"
                     for n in ("0049", "0081")),
                   "# lifecycle, write-scope, admission, and hook controls remain authoritative."}
-ACCESS_LINE = re.compile(rf"[ \t]*({'|'.join(FULL_ACCESS)})[ \t]*=")
+ACCESS_LINE = re.compile(rf"[ \t]*({'|'.join(AUTO_ACCESS)})[ \t]*=")
 PINS = ("model", "model_reasoning_effort")
 # A role that leaves its model out runs on these before the session's, so they go too.
 AGENT_PINS = ("default_subagent_model", "default_subagent_reasoning_effort")
@@ -131,10 +133,16 @@ def _hooks(top: Path, rel: str, events: dict[str, tuple[str | None, str]],
     try:
         data = json.loads(text) if text.strip() else {}
         hooks = data.setdefault("hooks", {})
+        had_forge_hooks = False
         for event in list(hooks):
-            groups = [{**group, "hooks": kept} for group in hooks[event]
-                      if (kept := [hook for hook in group.get("hooks", [])
-                                   if not FORGE_COMMAND.search(hook.get("command", ""))])]
+            groups = []
+            for group in hooks[event]:
+                before = group.get("hooks", [])
+                kept = [hook for hook in before if not FORGE_COMMAND.search(hook.get("command", ""))]
+                if len(kept) < len(before):
+                    had_forge_hooks = True
+                if kept:
+                    groups.append({**group, "hooks": kept})
             if groups:
                 hooks[event] = groups
             else:
@@ -150,16 +158,12 @@ def _hooks(top: Path, rel: str, events: dict[str, tuple[str | None, str]],
         if allow:
             allowed = data.setdefault("permissions", {}).setdefault("allow", [])
             allowed += [tool for tool in allow if tool not in allowed]
-        elif remove_allow and isinstance(data.get("permissions"), dict):
+        elif had_forge_hooks and remove_allow and isinstance(data.get("permissions"), dict):
             allowed = data["permissions"].get("allow")
-            if isinstance(allowed, list):
-                kept = [tool for tool in allowed if tool not in remove_allow]
-                if kept:
-                    data["permissions"]["allow"] = kept
-                else:
-                    data["permissions"].pop("allow", None)
-                    if not data["permissions"]:
-                        data.pop("permissions", None)
+            if isinstance(allowed, list) and allowed == list(remove_allow):
+                data["permissions"].pop("allow", None)
+                if not data["permissions"]:
+                    data.pop("permissions", None)
     except (ValueError, AttributeError, TypeError) as exc:
         repo.refuse(REFUSALS["cant_merge"], path=rel, problem=exc)
     return json.dumps(data, indent=2) + "\n"
@@ -192,9 +196,8 @@ def _codex_config(top: Path, cfg: dict[str, Any]) -> str:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as exc:
         repo.refuse(REFUSALS["cant_merge"], path=rel, problem=exc)
-    shared_access = (cfg.get("shared") or cfg).get("access", "auto")
-    target_access = FULL_ACCESS if shared_access == "full" else AUTO_ACCESS
-    access_comment = ACCESS_COMMENT if shared_access == "full" else AUTO_ACCESS_COMMENT
+    target_access = AUTO_ACCESS
+    access_comment = AUTO_ACCESS_COMMENT
     features = data.get("features")
     wanted = {**{key: value for key, value in data.items() if key not in PINS}, **target_access,
               "features": {**(features if isinstance(features, dict) else {}), "hooks": True}}

@@ -467,6 +467,24 @@ def fast_needed(top: Path, item: str, kind: str, cfg: dict[str, Any]) -> bool:
 read_name = codex_records.read_name
 
 
+def _codex_writable_roots(checkout: Path) -> list[str]:
+    """Grant workspace-write Codex both the common .git dir and a linked worktree's own gitdir."""
+    roots = [str(repo._common_path(checkout))]
+    top = checkout.resolve()
+    for folder in (top, *top.parents):
+        dot = folder / ".git"
+        if dot.is_file():
+            raw = dot.read_text(encoding="utf-8").strip()
+            if raw.startswith("gitdir:"):
+                worktree_gitdir = (folder / raw.removeprefix("gitdir:").strip()).resolve()
+                if str(worktree_gitdir) not in roots:
+                    roots.append(str(worktree_gitdir))
+            break
+        if dot.is_dir():
+            break
+    return roots
+
+
 def run(checkout: Path, item: str, kind: str, name: str, prompt: str, sandbox: str,
         thread: str | None = None, fresh: str = "first turn", approval: str | None = None,
         read: bool = False, note: str | None = None, echo: bool = True,
@@ -510,7 +528,7 @@ def run(checkout: Path, item: str, kind: str, name: str, prompt: str, sandbox: s
         if kind in ("Build", "Fix", "Lite"):
             options["features.multi_agent"] = True
             if sandbox == "workspace-write":
-                options["sandbox_workspace_write.writable_roots"] = [str(repo._common_path(checkout))]
+                options["sandbox_workspace_write.writable_roots"] = _codex_writable_roots(checkout)
     if model is not None:
         options["model"] = model
     if effort is not None:

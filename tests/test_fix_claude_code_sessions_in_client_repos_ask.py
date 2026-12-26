@@ -35,13 +35,15 @@ def test_1_sync_merges_the_allow_list_keeps_the_client_s_own_and_blocks_first(re
     assert path.read_text(encoding="utf-8") == synced
     assert "Wrote .claude/settings.json" not in second.stdout
 
-    # Switching back to default access = "auto" strips Forge's blanket tools and keeps team rules.
+    # Switching back to default access = "auto" preserves customized client allow entries
+    # (never deleting client-owned permissions like Edit).
     repo.write("forge.toml", (repo.path / "forge.toml").read_text(encoding="utf-8").replace('access = "full"\n', ""))
     reverted = repo.forge("sync")
     assert reverted.returncode == 0, reverted.stderr
     auto_settings = json.loads(path.read_text(encoding="utf-8"))
     assert auto_settings["permissions"] == {
-        "allow": ["Bash(ls)"], "deny": ["Read(./.env)"], "defaultMode": "acceptEdits"}
+        "allow": ["Bash(ls)", "Edit", "Bash", "Write", "WebFetch", "WebSearch"],
+        "deny": ["Read(./.env)"], "defaultMode": "acceptEdits"}
 
     # The deny hook still guards every Bash command, so a destructive one is blocked before
     # the allow list is consulted.
@@ -62,3 +64,8 @@ def test_2_sync_allows_the_tools_in_a_repo_with_no_settings(repo):
     assert repo.forge("sync").returncode == 0
     settings = json.loads((repo.path / ".claude/settings.json").read_text(encoding="utf-8"))
     assert settings["permissions"] == {"allow": TOOLS}
+    # Switching back to auto cleanly strips Forge's untouched 5-tool full-access list.
+    repo.write("forge.toml", (repo.path / "forge.toml").read_text(encoding="utf-8").replace('access = "full"\n', ""))
+    assert repo.forge("sync").returncode == 0
+    cleaned = json.loads((repo.path / ".claude/settings.json").read_text(encoding="utf-8"))
+    assert "permissions" not in cleaned

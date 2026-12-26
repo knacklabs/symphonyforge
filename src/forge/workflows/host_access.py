@@ -22,10 +22,7 @@ def _turn(family: str, cfg: dict, here: str | None, *, build: bool) -> str:
     text = (f"{name} runs as a native agent in {session}. Session and project permissions control "
             "file reads and writes, shell network access, built-in web and connected tools.")
     if family == "codex":
-        if mode == "full":
-            text += " Where applied, Forge gives Codex full host access without approval prompts."
-        else:
-            text += " Where applied, Forge configures Codex with workspace-write access and on-request approvals."
+        text += " Where applied, Forge configures Codex with workspace-write access and on-request approvals."
     if here and cfg["boxes"] != "ssh":
         return text
     return f"{text} Background runs use different permissions. {background}"

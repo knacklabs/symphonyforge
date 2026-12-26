@@ -227,8 +227,7 @@ def test_1_codex_builds_on_a_named_conversation(repo, monkeypatch, sdk_data, tmp
 
 def test_2_every_request_is_answered(repo, monkeypatch, sdk_data, tmp_path, claude_session):
     folder, calls = _codex_repo(repo, monkeypatch, sdk_data)
-    toml = folder / "forge.toml"
-    toml.write_text('access = "full"\n' + toml.read_text(encoding="utf-8"), encoding="utf-8")
+    (repo.path / "forge.local.toml").write_text('access = "full"\n', encoding="utf-8")
     built = repo.forge("work", "BOARD/PAGE")
     assert built.returncode == 0, built.stdout + built.stderr
 
@@ -292,7 +291,10 @@ def test_3_models_per_kind(repo, monkeypatch, sdk_data, claude_session):
     # second call is a fix round, on the fix kind's models, in the same conversation.
     toml.write_text(_toml(version, "codex", MODELS), encoding="utf-8")
     assert repo.forge("work", "BOARD/PAGE").returncode == 0
-    expected_roots = [str((repo.path / ".git").resolve())]
+    expected_roots = [
+        str((repo.path / ".git").resolve()),
+        str(Path(repo.git("rev-parse", "--path-format=absolute", "--git-dir", cwd=folder)).resolve()),
+    ]
     assert _sent(calls, "thread/start")[-1]["config"] == {
         **BUILD, "sandbox_workspace_write.writable_roots": expected_roots,
     }
@@ -310,12 +312,17 @@ def test_3_models_per_kind(repo, monkeypatch, sdk_data, claude_session):
     # A fix uses the lite kind.
     started_fix = repo.forge("fix", "start", "Fix the login typo", "--done", "It says Log in")
     assert started_fix.returncode == 0, started_fix.stderr
-    fix_record = Path(started_fix.stdout.splitlines()[0].rsplit(" in ", 1)[1]) / ".factory/fixes/fix-the-login-typo.json"
+    fix_folder = Path(started_fix.stdout.splitlines()[0].rsplit(" in ", 1)[1])
+    fix_record = fix_folder / ".factory/fixes/fix-the-login-typo.json"
     fix_record.write_text(json.dumps({**json.loads(fix_record.read_text("utf-8")), "scope": ["login.txt"]}), "utf-8")
     assert repo.forge("work", "fix-the-login-typo").returncode == 0
+    fix_roots = [
+        str((repo.path / ".git").resolve()),
+        str(Path(repo.git("rev-parse", "--path-format=absolute", "--git-dir", cwd=fix_folder)).resolve()),
+    ]
     assert _sent(calls, "thread/start")[-1]["config"] == {
         **BUILDER_CONFIG, "features.multi_agent": True,
-        "sandbox_workspace_write.writable_roots": expected_roots,
+        "sandbox_workspace_write.writable_roots": fix_roots,
         "model": "gpt-6-sol",
         "model_reasoning_effort": "low",
     }

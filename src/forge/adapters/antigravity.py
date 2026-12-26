@@ -50,17 +50,38 @@ def problem(installed: str | None = None) -> str:
     return OLD.format(version=installed) if _version(installed) < MINIMUM else ""
 
 
-def _permission(params: dict, mode: str, questions: list[str], tool_kinds: dict[str, str]) -> dict:
+def _inside_checkout(locations: Any, cwd: Path | None) -> bool:
+    if cwd is None or not isinstance(locations, list) or not locations:
+        return False
+    root = cwd.resolve()
+    for entry in locations:
+        path = entry.get("path") if isinstance(entry, dict) else None
+        if not isinstance(path, str) or not path.strip():
+            return False
+        candidate = Path(path)
+        resolved = (candidate if candidate.is_absolute() else root / candidate).resolve()
+        if not resolved.is_relative_to(root):
+            return False
+    return True
+
+
+def _permission(params: dict, mode: str, questions: list[str], tool_kinds: dict[str, str], *,
+                cwd: Path | None = None, tool_locations: dict[str, list[dict]] | None = None) -> dict:
     tool = params["toolCall"]
     options = params["options"]
-    if tool.get("toolCallId", "").startswith("interaction_"):
+    tool_id = tool.get("toolCallId", "")
+    if tool_id.startswith("interaction_"):
         names = ", ".join(option["name"] for option in options)
         questions.append(f"\n\nQuestion: {tool['title']} (options: {names})")
         return {"outcome": "cancelled"}
-    kind = tool.get("kind") or tool_kinds.get(tool.get("toolCallId"))
-    allow = (mode == "full"
-             or (mode == "auto" and kind in ("read", "search", "edit", "execute", "think", "delete"))
-             or kind in ("read", "search", "execute", "think"))
+    kind = tool.get("kind") or tool_kinds.get(tool_id)
+    if mode == "full":
+        allow = True
+    elif mode == "auto":
+        locations = tool.get("locations") or (tool_locations or {}).get(tool_id)
+        allow = kind in ("read", "search", "think") or (kind == "edit" and _inside_checkout(locations, cwd))
+    else:
+        allow = kind in ("read", "search", "execute", "think")
     kinds = (("allow_always", "allow_once") if mode == "full" else ("allow_once",)) if allow else ("reject_once",)
     for option_kind in kinds:
         for option in options:
@@ -82,6 +103,7 @@ def turn(item: str, prompt: str, *, cwd: Path, mode: str, model: str, effort: st
     message_starts = [0]
     tool_names: dict[str, str] = {}
     tool_kinds: dict[str, str] = {}
+    tool_locations: dict[str, list[dict]] = {}
     read_refusal = ("A tool was refused in read-only mode. File-writing tools, web tools, tool servers "
                     "and destructive commands are blocked. Continue the original request using the "
                     "supplied evidence and read-only commands and file tools in the repo copy.")
@@ -126,7 +148,8 @@ def turn(item: str, prompt: str, *, cwd: Path, mode: str, model: str, effort: st
                     if name and "id" in message:
                         answer: dict[str, Any]
                         if name == "session/request_permission":
-                            outcome = _permission(data, mode, questions, tool_kinds)
+                            outcome = _permission(data, mode, questions, tool_kinds,
+                                                  cwd=cwd, tool_locations=tool_locations)
                             tool = data["toolCall"]
                             tool_id = tool.get("toolCallId")
                             id_only = (mode == "read" and tool_id and not tool.get("kind")
@@ -153,12 +176,16 @@ def turn(item: str, prompt: str, *, cwd: Path, mode: str, model: str, effort: st
                                 message_starts.append(len(chunks))
                                 message_id = current_id
                             chunks.append(update.get("content", {}).get("text", ""))
-                        if mode == "read" and event in ("tool_call", "tool_call_update"):
+                        if mode in ("read", "auto") and event in ("tool_call", "tool_call_update"):
                             tool_id = update.get("toolCallId")
                             tool_kind = update.get("kind") or (
                                 "execute" if update.get("name") == "run_command" else None)
                             if tool_id and tool_kind:
                                 tool_kinds[tool_id] = tool_kind
+                            if tool_id and isinstance(update.get("locations"), list):
+                                tool_locations[tool_id] = update["locations"]
+                        if mode == "read" and event in ("tool_call", "tool_call_update"):
+                            tool_id = update.get("toolCallId")
                             if event == "tool_call":
                                 message_starts.append(len(chunks))
                                 if tool_id and (title := update.get("title") or update.get("name")):

@@ -8,9 +8,9 @@ Forge treats coding agents as **cooperative developers**, not untrusted code ins
 
 - **Builders default to `access = "auto"`** so they can edit files, run tests, and commit in linked Git worktrees without blanket full-host access:
   - Claude SDK workers default to classifier-guarded `permission_mode = "auto"`, and `.claude/settings.json` does not pre-allow blanket `Bash`/`Edit`/`Write`/`WebFetch`/`WebSearch` unless `access = "full"` is set.
-  - Codex sessions and `.codex/config.toml` default to `workspace-write` with `auto_review` / `on-request` approvals (with the repository's shared `.git` directory writable for worktrees); review turns run read-only.
-  - Antigravity build turns default to `auto` mode without `--dangerously-skip-permissions`; review and read turns run read-only.
-  - Repositories that genuinely need host tools (such as Docker or browsers outside the workspace) can explicitly opt in with `access = "full"` in `forge.toml` or `forge.local.toml`.
+  - Codex sessions default to `workspace-write` with `auto_review` approvals (with the repository's shared `.git` and per-worktree gitdir writable for linked worktrees), and `.codex/config.toml` always stays at `workspace-write` and `on-request`; review turns run read-only.
+  - Antigravity build turns default to `auto` mode without `--dangerously-skip-permissions` and reject escalated delete, command, or out-of-checkout edit prompts; review and read turns run read-only.
+  - Repositories that genuinely need host tools (such as Docker or browsers outside the workspace) can explicitly opt in at worker launch with `access = "full"` on the default branch's `forge.toml` or in the clone's `forge.local.toml` (unmerged worker edits to `forge.toml` never elevate access).
 - **The command guard prevents accidents, not determined evasion.** Forge's hook guard blocks common destructive mistakes (`rm -rf`, `--no-verify`, force-pushing the default branch, or merging outside `forge merge`). It is **not** a security boundary against a compromised or prompt-injected worker executing arbitrary code or scripts.
 - **Human gates stay in control of shipping:** stories require human plan approval before building, scope/risk questions pause for an explicit owner choice, and default `merge = "human"` leaves merging to a person.
 

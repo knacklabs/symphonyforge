@@ -14,6 +14,7 @@ from forge.workflows import repo_runtime as repo
 from forge.adapters import claude_sdk
 from forge.adapters.process_control import GROUP
 from forge.git.item_records import _item_file
+from forge.git.transport import landed_ref
 from forge.workflows.repo_runtime import git, refuse
 from forge.state.run_files import read_record as _json, write_record as _record
 from forge.workflows import antigravity, codex, lane_state as machine, roles, round_notes
@@ -29,8 +30,10 @@ CODEX_READ = "read-only"
 
 
 def _build_access(top: Path) -> str:
+    """Resolve worker access from the landed default branch plus the clone's local override.
+    Never read forge.toml from the worker's own editable worktree."""
     try:
-        return repo.config(top, ref="HEAD" if repo.merge_open(top) else None).get("access", "auto")
+        return repo.config(top, ref=landed_ref(top)).get("access", "auto")
     except repo.Refused:
         return "auto"
 

@@ -6,7 +6,7 @@
 model_verbosity = "low"
 model_reasoning_summary = "concise"
 personality = "pragmatic"
-# Forge runs Codex in workspace-write auto mode by default; set access = "full" in forge.toml for full host access. forge sync and forge upgrade keep it so.
+# Forge keeps .codex/config.toml in workspace-write auto mode; set access = "full" in forge.toml or forge.local.toml for full worker launch access. forge sync and forge upgrade keep it so.
 sandbox_mode = "workspace-write"
 approval_policy = "on-request"
 web_search = "cached"
