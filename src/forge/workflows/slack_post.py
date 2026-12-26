@@ -326,6 +326,28 @@ def restricted_user_ids(client: Any, user_ids: Iterable[str]) -> set[str]:
     return restricted
 
 
+def excluded_guest_ids(
+    client: Any,
+    cfg: Mapping[str, Any],
+    user_id: str,
+    logger: logging.Logger,
+) -> set[str]:
+    """Collect configured Slack guest UIDs across [people] tables and warn for each."""
+    uids: set[str] = set()
+    for uid in (cfg.get("people") or {}).values():
+        if isinstance(uid, str) and uid != user_id:
+            uids.add(uid)
+    for proj in (cfg.get("projects") or {}).values():
+        if isinstance(proj, Mapping) and isinstance(proj.get("people"), Mapping):
+            for uid in proj["people"].values():
+                if isinstance(uid, str) and uid != user_id:
+                    uids.add(uid)
+    found = restricted_user_ids(client, uids)
+    for gid in sorted(found):
+        logger.warning("Ignoring Slack guest %s listed in [people]; remove guest entries from config.", gid)
+    return found
+
+
 def _web_client(bot_token: str, *, timeout: int | None = None) -> Any:
     from slack_sdk import WebClient
 

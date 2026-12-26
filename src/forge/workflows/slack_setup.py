@@ -708,6 +708,14 @@ def run_setup(
         )
         for disc_name, disc_uid in unlisted_people:
             output.append(f"  {_toml_key(disc_name)} = {_toml_value(disc_uid)}")
+    if candidate.get("people_confirmed") is not True and any(
+        isinstance(uid, str) and uid != resolved_user_id for uid in people.values()
+    ):
+        output.extend([
+            "",
+            "Legacy [people] entries in slack.toml are ignored by forge-slack listen until confirmed: "
+            "review [people], remove unwanted or guest entries, and add people_confirmed = true.",
+        ])
     other_bots = [item for item in discovered_bots if item["bot_id"] != bot_id]
     if other_bots:
         repo_bots = repo_slack.get("bots") if isinstance(repo_slack.get("bots"), dict) else {}

@@ -434,7 +434,8 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
             'bot_token = "xoxb-full"\n'
             'team_id = "T1"\n'
             'user_id = "U1"\n'
-            'bot_user_id = "UBOT1"\n\n'
+            'bot_user_id = "UBOT1"\n'
+            'people_confirmed = true\n\n'
             '[bots]\n'
             'B1 = "U1"\n'
             'B2 = "U2"\n\n'
@@ -730,7 +731,8 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
             'bot_token = "xoxb-old"\n'
             'team_id = "T1"\n'
             'user_id = "U1"\n'
-            'bot_user_id = "UBOT1"\n\n'
+            'bot_user_id = "UBOT1"\n'
+            'people_confirmed = true\n\n'
             '[bots]\n'
             'B1 = "U1"\n\n'
             '[people]\n'
@@ -776,6 +778,104 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
                 old_waiter.wait(timeout=5)
             _, old_stderr = _stop_proc(old_listener)
         assert "missing_scope" not in old_stderr
+
+        # 8. Legacy slack.toml written by previous setup (no people_confirmed = true):
+        #    re-running setup keeps entries unconfirmed and warns; listen ignores legacy
+        #    non-guest and guest entries while still trusting repo [slack.people].
+        legacy_checkout = _init_git_repo(root / "repo-legacy")
+        (legacy_checkout / "forge.toml").write_text(
+            '[slack.people]\nrepo_mate = "U5"\n',
+            encoding="utf-8",
+        )
+        cfg_legacy = root / "cfg-legacy"
+        forge_legacy = cfg_legacy / "forge"
+        forge_legacy.mkdir(mode=0o700, parents=True)
+        legacy_file = forge_legacy / "slack.toml"
+        legacy_file.write_text(
+            'app_token = "xapp-legacy"\n'
+            'bot_token = "xoxb-full"\n'
+            'team_id = "T1"\n'
+            'user_id = "U1"\n'
+            'bot_user_id = "UBOT1"\n\n'
+            '[bots]\n'
+            'B1 = "U1"\n\n'
+            '[people]\n'
+            'ravi = "U1"\n'
+            'legacy_maya = "U4"\n'
+            'legacy_guest = "UGUEST1"\n\n'
+            f'[projects.{json.dumps(str(legacy_checkout))}]\n'
+            'channel = "C1"\n'
+            'sessions = ["main"]\n',
+            encoding="utf-8",
+        )
+        legacy_file.chmod(0o600)
+        legacy_users = {
+            **users_info,
+            "U5": {"id": "U5", "is_bot": False, "name": "repo.mate", "profile": {"display_name": "RepoMate"}},
+        }
+        legacy_members = {"C1": [["U1", "U4", "U5", "UGUEST1", "UBOT1"]]}
+        env_legacy = _base_env(home, cfg_legacy, fake_dir, {
+            "FORGE_TEST_CHANNEL_MEMBERS": json.dumps(legacy_members),
+            "FORGE_TEST_USERS_INFO": json.dumps(legacy_users),
+        })
+        setup_legacy = subprocess.run(
+            [
+                sys.executable, "-m", "forge.slack", "setup", "--non-interactive",
+                "--user-id", "U1", "--channel", "C1", "--name", "ravi",
+            ],
+            cwd=legacy_checkout,
+            env={**env_legacy, "FORGE_SLACK_APP_TOKEN": "xapp-legacy", "FORGE_SLACK_BOT_TOKEN": "xoxb-full"},
+            capture_output=True, text=True, timeout=15,
+        )
+        assert setup_legacy.returncode == 0, setup_legacy.stderr
+        assert "people_confirmed = true" in setup_legacy.stdout
+        upgraded_toml = tomllib.loads(legacy_file.read_text(encoding="utf-8"))
+        assert upgraded_toml.get("people_confirmed") is not True
+        assert upgraded_toml["people"]["legacy_maya"] == "U4"
+
+        ready_legacy = root / "ready-legacy.flag"
+        env_legacy_listen = {**env_legacy, "FORGE_TEST_READY": str(ready_legacy)}
+        legacy_listener = subprocess.Popen(
+            [sys.executable, "-m", "forge.slack", "listen"],
+            cwd=legacy_checkout, env=env_legacy_listen,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        legacy_waiter: subprocess.Popen | None = None
+        try:
+            _wait_until(ready_legacy.exists)
+            legacy_waiter = subprocess.Popen(
+                [sys.executable, "-m", "forge.slack", "wait", "main"],
+                cwd=legacy_checkout, env=env_legacy_listen,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            assert _read_line(legacy_waiter.stderr) == "Waiting for Slack messages on session main."
+            _send_event(legacy_listener, "ev-legacy-maya", {
+                "type": "message", "channel": "C1", "user": "U4",
+                "text": "<@U1> Unconfirmed legacy member must not wake",
+                "ts": "1700004003.000100",
+            })
+            _send_event(legacy_listener, "ev-legacy-guest", {
+                "type": "message", "channel": "C1", "user": "UGUEST1",
+                "text": "<@U1> Unconfirmed legacy guest must not wake",
+                "ts": "1700004003.000150",
+            })
+            repo_text = "<@U1> Repo-committed slack.people still wakes"
+            _send_event(legacy_listener, "ev-legacy-repo", {
+                "type": "message", "channel": "C1", "user": "U5",
+                "text": repo_text, "ts": "1700004003.000200",
+            })
+            out_l, err_l = legacy_waiter.communicate(timeout=5)
+            assert legacy_waiter.returncode == 0, err_l
+            rec_l = json.loads(out_l)
+            assert rec_l["event_id"] == "ev-legacy-repo"
+            assert rec_l["text"] == repo_text
+        finally:
+            if legacy_waiter is not None and legacy_waiter.poll() is None:
+                legacy_waiter.terminate()
+                legacy_waiter.wait(timeout=5)
+            _, legacy_stderr = _stop_proc(legacy_listener)
+        assert "people_confirmed = true" in legacy_stderr
+        assert "Ignoring Slack guest UGUEST1" in legacy_stderr
 
 
 def test_4_synced_guides_warn_against_plain_names_for_new_and_upgraded_repos(repo, gh, tmp_path):

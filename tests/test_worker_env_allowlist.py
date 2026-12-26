@@ -52,7 +52,7 @@ def _seed_host_env(monkeypatch: pytest.MonkeyPatch) -> None:
     # Attempt to override mandatory exclusions alongside a legitimate non-secret variable.
     monkeypatch.setenv(
         "FORGE_WORKER_ENV_ALLOW",
-        "UV_PUBLISH_TOKEN,AWS_SECRET_ACCESS_KEY,FORGE_SLACK_BOT_TOKEN,CUSTOM_BUILD_FLAG,STUB_*",
+        "UV_PUBLISH_TOKEN,AWS_SECRET_ACCESS_KEY,FORGE_SLACK_BOT_TOKEN,GOOGLE_API_KEY,CUSTOM_BUILD_FLAG,STUB_*",
     )
 
 
