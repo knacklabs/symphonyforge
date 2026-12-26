@@ -66,7 +66,7 @@
       "gain": 3,
       "harm": 2,
       "line": 90,
-      "outcome": "open",
+      "outcome": "fixed in round 3",
       "reason": "",
       "round": 2,
       "security": false,
@@ -76,28 +76,14 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "def6f6403340565c0b4410302702bab6bf4d78406fc539da583ef18900a25717",
-    "changed": "62ebd94ff6669324e5fd298a0b7a41aedae67433806ea0d9c0ab0ed15335e224",
-    "commit": "1172b2bc48e6378c22e7c98bfd5885f0916b3069",
+    "branch_diff": "97fab6d812f8d9f53b1b694e5f4750b0c8c6b680b1ef6915f432e8660fc0db4d",
+    "changed": "71ff739771d6677dc69d90b20d62ca86d1837828da5e31fea6730b9c61afa5aa",
+    "commit": "3f6637f11e8a64acf5a8b73e77c16eaf5a9cb8a4",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 5
-    },
-    "findings": [
-      {
-        "body": "Gain 3, Work 1, Harm 2\nRaise: Not done\nCase: normal use - A reader searches the tracked repository for the private trial client.\nThe migration plan now generalizes all three references, but the newly committed review record reproduces the exact private repository name in the previous finding's body. Generalize that reference in the tracked record as well, otherwise the cleanup still exposes the identifier.",
-        "file": ".factory/fixes/scrub-client-and-internal-traces.json",
-        "gain": 3,
-        "harm": 2,
-        "line": 90,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: All client names are removed or generalized across tracked files",
-        "work": 1
-      }
-    ],
-    "id": "27dfae40-0df6-40bb-ac90-12f01cf8eb90",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "787d955f-e4d8-4931-9a85-30e14c7ca978",
     "last_finding_number": 5,
     "review_inputs": {
       "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -105,12 +91,12 @@
       "proof": "adc35ff6ec2bacb124c235e39873ad3679925732006a9538a3d141c37bb8dbbb",
       "requirements": "9ef46bdf9bccd4c768b6037cb1369b530502e38084f4c5434c070913defae0a9",
       "review_level": "P1",
-      "tests_workflows": "cc80c62805a403d07b79be9bfaf58a92a405bd7b236710741753eb56c5bd9c95"
+      "tests_workflows": "82b9332854b0e4a3a9845326b168de4b34db3220c49829f75d2ddce0eb20be72"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 1,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-26T15:14:00.813465+00:00",
@@ -140,6 +126,10 @@
       "choice": "more",
       "round": 1,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-26T18:35:19.346574+00:00",
+      "step": "review"
     }
   ],
   "stop": {
