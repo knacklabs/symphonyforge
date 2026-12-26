@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/board_item_time.py\tRestore the time_records import used to finalize the board\tdecompose-board-item-time-machine-board",
+      "kind": "bug",
+      "path": "src/forge/workflows/board_item_time.py",
+      "line": 217,
+      "text": "Restore the time_records import used to finalize the board",
+      "from": "blocking",
+      "item": "decompose-board-item-time-machine-board",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "simplify\tsrc/forge/workflows/board_item_time_rows.py\tSimpler: Read the pull request body once per full board row",
+      "kind": "simplify",
+      "path": "src/forge/workflows/board_item_time_rows.py",
+      "line": 269,
+      "text": "Simpler: Read the pull request body once per full board row",
+      "from": "review",
+      "item": "decompose-board-item-time-machine-board",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
