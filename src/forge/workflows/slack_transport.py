@@ -40,9 +40,11 @@ def _watched_stamps(
 def _build_routing_state(
     cfg: dict,
     auto_bot_user: str | None,
+    excluded_guests: set[str] | None = None,
 ) -> dict:
     projects, channel_tokens, channel_main, session_checkouts = slack_format.channel_routing(cfg)
     user_id = cfg["user_id"]
+    guests = excluded_guests or set()
     fallback_bots = dict(cfg["bots"])
     fallback_people = dict(cfg.get("people") or {})
     project_auth: dict[str, dict] = {}
@@ -52,7 +54,7 @@ def _build_routing_state(
         channel_projects.setdefault(ch, []).append(project_path)
         proj_bots = dict(project["bots"]) if isinstance(project.get("bots"), dict) else fallback_bots
         explicit_people = dict(project["people"]) if isinstance(project.get("people"), dict) else fallback_people
-        proj_people_uids = set(explicit_people.values())
+        proj_people_uids = {uid for uid in explicit_people.values() if uid == user_id or uid not in guests}
         project_auth[project_path] = {
             "owners": proj_bots,
             "people_uids": proj_people_uids,
@@ -206,7 +208,22 @@ def listen(directory: Path, config: dict) -> None:
             )
         if isinstance(resolved, str) and resolved.startswith(("U", "W")):
             auto_bot_user = resolved
-    routing = [_build_routing_state(config, auto_bot_user)]
+    def _guest_exclusions(cfg: dict) -> set[str]:
+        uids: set[str] = set()
+        for uid in (cfg.get("people") or {}).values():
+            if isinstance(uid, str) and uid != user:
+                uids.add(uid)
+        for proj in (cfg.get("projects") or {}).values():
+            if isinstance(proj, dict) and isinstance(proj.get("people"), dict):
+                for uid in proj["people"].values():
+                    if isinstance(uid, str) and uid != user:
+                        uids.add(uid)
+        found = slack_post.restricted_user_ids(web_client, uids)
+        for gid in sorted(found):
+            logger.warning("Ignoring Slack guest %s listed in [people]; remove guest entries from config.", gid)
+        return found
+
+    routing = [_build_routing_state(config, auto_bot_user, _guest_exclusions(config))]
     last_stamps = [_watched_stamps(directory, routing[0]["project_paths"])]
 
     def _maybe_reload_config() -> None:
@@ -235,7 +252,7 @@ def listen(directory: Path, config: dict) -> None:
                     "Slack token changed on disk; restart forge-slack listen to reconnect with new tokens. "
                     "Applying updated routing rules.",
                 )
-            new_rt = _build_routing_state(reloaded, auto_bot_user)
+            new_rt = _build_routing_state(reloaded, auto_bot_user, _guest_exclusions(reloaded))
             routing[0] = new_rt
             last_stamps[0] = _watched_stamps(directory, new_rt["project_paths"])
             local.update_routing(new_rt["projects"], new_rt["session_checkouts"])

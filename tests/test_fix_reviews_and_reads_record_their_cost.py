@@ -191,7 +191,7 @@ def test_2_headless_claude_receipts_record_cache_split_nudges_and_failures(env, 
             '    yield SystemMessage("init", {\n'
             '        "session_id": session,\n'
             '        "model": options.model,\n'
-            '        "apiKeySource": os.environ.get("STUB_CLAUDE_API_KEY_SOURCE", "none"),\n'
+            '        "apiKeySource": os.environ.get("STUB_CLAUDE_AUTH_SOURCE", "none"),\n'
             '    })',
         )
         .replace(
@@ -232,7 +232,7 @@ def test_2_headless_claude_receipts_record_cache_split_nudges_and_failures(env, 
 
     # Plan read with explicit 5m and 1h cache-write split plus unsplit remainder.
     # apiKeySource="none" is inconclusive (claude.ai login or third-party cloud provider), so billing stays unknown.
-    monkeypatch.setenv('STUB_CLAUDE_API_KEY_SOURCE', 'none')
+    monkeypatch.setenv('STUB_CLAUDE_AUTH_SOURCE', 'none')
     monkeypatch.setenv('STUB_CLAUDE_USAGES', json.dumps([{
         'input_tokens': 10,
         'cache_read_input_tokens': 800,
@@ -263,7 +263,7 @@ def test_2_headless_claude_receipts_record_cache_split_nudges_and_failures(env, 
     # one failing with only placeholder output_tokens), one ignored bash task, two distinct parent ResultMessages
     # (plus a duplicate uuid replay), then a commit nudge reporting measured zero usage.
     item, folder = env.start_fix()
-    monkeypatch.setenv('STUB_CLAUDE_API_KEY_SOURCE', 'none')
+    monkeypatch.setenv('STUB_CLAUDE_AUTH_SOURCE', 'none')
     monkeypatch.setenv('ANTHROPIC_API_KEY', 'sk-test-not-proof')
     monkeypatch.setenv('STUB_CLAUDE_LEAVE', str(folder / 'dirty.txt'))
     monkeypatch.setenv('STUB_CLAUDE_COMMIT_FROM', '2')
@@ -371,7 +371,7 @@ def test_2_headless_claude_receipts_record_cache_split_nudges_and_failures(env, 
     }
 
     # Failed Claude invocation with confirmed apiKeySource billing and no usage stays visible and unknown.
-    monkeypatch.setenv('STUB_CLAUDE_API_KEY_SOURCE', 'ANTHROPIC_API_KEY')
+    monkeypatch.setenv('STUB_CLAUDE_AUTH_SOURCE', 'ANTHROPIC_API_KEY')
     monkeypatch.setenv('STUB_CLAUDE_NO_USAGE', '1')
     monkeypatch.setenv('STUB_CLAUDE_EXIT', '1')
     monkeypatch.delenv('STUB_CLAUDE_RESULTS', raising=False)
@@ -395,7 +395,7 @@ def test_2_headless_claude_receipts_record_cache_split_nudges_and_failures(env, 
     assert failed_helper['parent_attempt_id'] == failed_receipt['attempt_id']
 
     # Invalid provider apiKeySource value is never persisted verbatim.
-    monkeypatch.setenv('STUB_CLAUDE_API_KEY_SOURCE', 'sk-secret-value')
+    monkeypatch.setenv('STUB_CLAUDE_AUTH_SOURCE', 'sk-secret-value')
     monkeypatch.setenv('STUB_CLAUDE_EXIT', '0')
     monkeypatch.delenv('STUB_CLAUDE_NO_USAGE', raising=False)
     monkeypatch.delenv('STUB_CLAUDE_COMMIT_FROM', raising=False)
@@ -816,7 +816,7 @@ import json, os, sys
 sys.stdin.read()
 print(json.dumps({{"type": "system", "subtype": "init", "session_id": "sess-init",
                   "model": "claude-sonnet-4-5",
-                  "apiKeySource": os.environ.get("STUB_CLAUDE_API_KEY_SOURCE", "none")}}), flush=True)
+                  "apiKeySource": os.environ.get("STUB_CLAUDE_AUTH_SOURCE", "none")}}), flush=True)
 print(json.dumps({{"type": "result", "subtype": "success", "session_id": "sess-init",
                   "uuid": "r1",
                   "usage": json.loads(os.environ["STUB_CLAUDE_REVIEW_USAGE"])}}), flush=True)
@@ -827,7 +827,7 @@ print(json.dumps({{"type": "result", "subtype": "success", "session_id": "sess-i
     _claude_only(tmp_path, monkeypatch, repo.bin, claude_helper)
     conftest._install(repo.bin, 'claude', claude_stream)
     monkeypatch.setenv('ANTHROPIC_API_KEY', 'sk-env-not-proof')
-    monkeypatch.setenv('STUB_CLAUDE_API_KEY_SOURCE', 'none')
+    monkeypatch.setenv('STUB_CLAUDE_AUTH_SOURCE', 'none')
     monkeypatch.setenv('STUB_CLAUDE_REVIEW_USAGE', json.dumps({
         'input_tokens': 10,
         'cache_read_input_tokens': 800,
@@ -863,7 +863,7 @@ print(json.dumps({{"type": "result", "subtype": "success", "session_id": "sess-i
         {"kind": "fix", "worker": "codex", "why": "Review with zero tokens",
          "done_when": "Measured zero tokens are preserved"},
         {"notes.txt": "zero\n"})
-    monkeypatch.setenv('STUB_CLAUDE_API_KEY_SOURCE', 'ANTHROPIC_API_KEY')
+    monkeypatch.setenv('STUB_CLAUDE_AUTH_SOURCE', 'ANTHROPIC_API_KEY')
     monkeypatch.setenv('STUB_CLAUDE_REVIEW_USAGE', json.dumps({'input_tokens': 0, 'output_tokens': 0}))
     done_zero = repo.forge('close', item_claude_zero)
     assert done_zero.returncode == 0, done_zero.stdout + done_zero.stderr

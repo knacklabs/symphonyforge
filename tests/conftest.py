@@ -773,7 +773,7 @@ def isolated_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FORGE_NO_RUNNER", "1")
     monkeypatch.setenv(
         "FORGE_WORKER_ENV_ALLOW",
-        "STUB_*,STUB_CLAUDE_API_KEY_SOURCE,FAKE_GH_LOGIN,NOTE_TEST_MARKER,"
+        "STUB_*,FAKE_GH_LOGIN,NOTE_TEST_MARKER,"
         "REVIEW_DO,ROUND_PRIOR,CHECK_MODE,FULL_SUITE,PG_CONTAINER",
     )
     # cmd.exe expands %CI% in a .cmd stub's arguments, case-insensitively: git's

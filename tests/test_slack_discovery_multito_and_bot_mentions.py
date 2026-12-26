@@ -284,7 +284,7 @@ def test_2_setup_and_send_discover_channel_members_bots_and_multi_to():
         channel_members = {
             "C1": [
                 ["U1", "U2", "UBOT1", "USLACKBOT"],
-                ["U3", "U4", "U5", "U_DEL", "U_GUEST", "U_SCG", "UBOT2"],
+                ["U3", "U4", "U5", "U_DEL", "UGUEST1", "U_SCG", "UBOT2"],
             ],
         }
         users_info = {
@@ -294,8 +294,8 @@ def test_2_setup_and_send_discover_channel_members_bots_and_multi_to():
             "U4": {"id": "U4", "is_bot": False, "name": "sam.s", "profile": {"real_name": "Sam Smith"}},
             "U5": {"id": "U5", "is_bot": False, "name": "sam.j", "profile": {"real_name": "Sam Jones"}},
             "U_DEL": {"id": "U_DEL", "is_bot": False, "deleted": True, "name": "gone"},
-            "U_GUEST": {
-                "id": "U_GUEST", "is_bot": False, "is_restricted": True,
+            "UGUEST1": {
+                "id": "UGUEST1", "is_bot": False, "is_restricted": True,
                 "name": "guest.ext", "profile": {"display_name": "GuestExt"},
             },
             "U_SCG": {
@@ -341,7 +341,7 @@ def test_2_setup_and_send_discover_channel_members_bots_and_multi_to():
         assert 'Alex = "U3"' in setup_ok.stdout
         assert '"sam.s" = "U4"' in setup_ok.stdout
         assert '"sam.j" = "U5"' in setup_ok.stdout
-        assert "U_GUEST" not in setup_ok.stdout
+        assert "UGUEST1" not in setup_ok.stdout
         assert "U_SCG" not in setup_ok.stdout
         assert "B0SAKSHI" in setup_ok.stdout
         assert "not auto-authorized" in setup_ok.stdout
@@ -439,7 +439,8 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
             'B1 = "U1"\n'
             'B2 = "U2"\n\n'
             '[people]\n'
-            'alex = "U999"\n\n'
+            'alex = "U999"\n'
+            'legacy_guest = "UGUEST1"\n\n'
             f'[projects.{json.dumps(str(checkout))}]\n'
             'channel = "C1"\n'
             'sessions = ["main", "ui"]\n',
@@ -468,14 +469,14 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
         peer_posts_log = root / "peer-posts.jsonl"
 
         ready = root / "ready.flag"
-        channel_members = {"C1": [["U1", "U2", "U3", "U4", "U_GUEST", "UBOT1", "UBOT2"]]}
+        channel_members = {"C1": [["U1", "U2", "U3", "U4", "UGUEST1", "UBOT1", "UBOT2"]]}
         users_info = {
             "U1": {"id": "U1", "is_bot": False, "name": "ravi", "profile": {"display_name": "Ravi"}},
             "U2": {"id": "U2", "is_bot": False, "name": "sakshi", "profile": {"display_name": "Sakshi"}},
             "U3": {"id": "U3", "is_bot": False, "name": "alex", "profile": {"display_name": "Alex"}},
             "U4": {"id": "U4", "is_bot": False, "name": "maya", "profile": {"display_name": "Maya"}},
-            "U_GUEST": {
-                "id": "U_GUEST", "is_bot": False, "is_restricted": True,
+            "UGUEST1": {
+                "id": "UGUEST1", "is_bot": False, "is_restricted": True,
                 "name": "guest", "profile": {"display_name": "Guest"},
             },
             "UBOT1": {"id": "UBOT1", "is_bot": True, "name": "ravi-bot", "profile": {"bot_id": "B1"}},
@@ -513,7 +514,7 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
 
             # 1. Listener trusts ONLY explicitly listed humans (user_id, [bots] owners, [people]):
             #    - unlisted channel member U4 (Maya) is ignored;
-            #    - restricted Slack guest U_GUEST is ignored;
+            #    - restricted Slack guest UGUEST1 is ignored;
             #    - displaced channel member U3 (Alex, overridden by explicit alex = "U999") is ignored;
             #    - explicit override human U999 wakes main.
             w = arm_wait("main")
@@ -523,7 +524,7 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
                 "ts": "1700004001.000100",
             })
             _send_event(listener, "ev-human-guest", {
-                "type": "message", "channel": "C1", "user": "U_GUEST",
+                "type": "message", "channel": "C1", "user": "UGUEST1",
                 "text": "<@U1> Restricted Slack guest must not wake",
                 "ts": "1700004001.000125",
             })

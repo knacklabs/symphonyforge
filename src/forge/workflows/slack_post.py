@@ -1,7 +1,7 @@
 """Post project updates, threaded replies and confirmed Git claim notices to Slack."""
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 import http.client
 import json
 import logging
@@ -303,6 +303,27 @@ def discover_channel_roster(
             people[chosen] = uid
             used_lower.add(chosen.lower())
     return people, bots, None
+
+
+def restricted_user_ids(client: Any, user_ids: Iterable[str]) -> set[str]:
+    """Return any Slack guest UIDs (is_restricted/is_ultra_restricted) among configured users."""
+    from slack_sdk.errors import SlackApiError, SlackClientError
+
+    users_info_fn = getattr(client, "users_info", None)
+    if not callable(users_info_fn):
+        return set()
+    restricted: set[str] = set()
+    for uid in sorted({u for u in user_ids if isinstance(u, str) and _VALID_PERSON_ID.fullmatch(u)}):
+        try:
+            resp = users_info_fn(user=uid)
+        except (SlackApiError, SlackClientError, OSError, http.client.HTTPException, ValueError):
+            continue
+        if not hasattr(resp, "get") or not resp.get("ok", True):
+            continue
+        user = resp.get("user")
+        if isinstance(user, Mapping) and (user.get("is_restricted") or user.get("is_ultra_restricted")):
+            restricted.add(uid)
+    return restricted
 
 
 def _web_client(bot_token: str, *, timeout: int | None = None) -> Any:

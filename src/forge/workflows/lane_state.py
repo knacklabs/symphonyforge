@@ -76,18 +76,26 @@ _WORKER_ENV_EXACT = frozenset({
     "GITHUB_HEAD_REF", "GITHUB_BASE_REF", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT",
     "GITHUB_WORKFLOW", "GITHUB_EVENT_NAME", "GITHUB_API_URL", "GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY",
     "RUNNER_OS", "RUNNER_TEMP", "RUNNER_TOOL_CACHE",
+    "UV_PYTHON", "UV_PYTHON_PREFERENCE", "UV_CACHE_DIR", "UV_TOOL_DIR", "UV_TOOL_BIN_DIR",
+    "UV_FROZEN", "UV_NO_SYNC", "UV_OFFLINE", "UV_LINK_MODE", "UV_NO_PROGRESS", "UV_PYTHON_DOWNLOADS",
+    "GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL",
+    "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_NOSYSTEM",
+    "GIT_TERMINAL_PROMPT", "GIT_EDITOR", "GIT_PAGER", "GIT_MERGE_AUTOEDIT",
     "AGY_BIN", "CLAUDE_BIN", "CODEX_BIN", "CODEX_HOME", "CLAUDE_CONFIG_DIR",
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "ANTIGRAVITY_APP_DATA_DIR",
-    "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL",
-    "OPENAI_API_KEY", "OPENAI_BASE_URL", "GEMINI_API_KEY", "GOOGLE_API_KEY",
     "_FORGE_MAP_TRACE", "_FORGE_LAND_RESULT", "IMPECCABLE_NO_TELEMETRY",
 })
+_PROVIDER_ENV = {
+    "claude": frozenset({"ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL"}),
+    "codex": frozenset({"OPENAI_API_KEY", "OPENAI_BASE_URL"}),
+    "antigravity": frozenset({"GEMINI_API_KEY"}),
+}
 _WORKER_ENV_PREFIXES = (
-    "LC_", "XDG_", "PYTHON", "PYTEST_", "UV_", "GIT_", "FORGE_", "AUTOREVIEW",
+    "LC_", "XDG_", "PYTHON", "PYTEST_", "FORGE_", "AUTOREVIEW",
     "CLAUDE_", "CODEX_", "ANTIGRAVITY_", "AGY_",
 )
 _SENSITIVE_MARKERS = ("TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "PRIVATE_KEY", "API_KEY")
-_BLOCKED_PREFIXES = ("UV_PUBLISH_", "FORGE_SLACK_")
+_BLOCKED_PREFIXES = ("UV_PUBLISH_", "FORGE_SLACK_", "AWS_")
 
 
 def _extra_worker_allow(raw: str) -> tuple[set[str], tuple[str, ...]]:
@@ -104,26 +112,35 @@ def _extra_worker_allow(raw: str) -> tuple[set[str], tuple[str, ...]]:
     return exact, tuple(prefixes)
 
 
-def _allowed_worker_var(name: str, extra_exact: set[str], extra_prefixes: tuple[str, ...]) -> bool:
+def _allowed_worker_var(
+    name: str,
+    extra_exact: set[str],
+    extra_prefixes: tuple[str, ...],
+    provider_exact: frozenset[str],
+) -> bool:
     upper = name.upper()
+    if name in provider_exact or upper in provider_exact:
+        return True
+    if (upper == "FORGE_WORKER_ENV_ALLOW"
+            or upper.startswith(_BLOCKED_PREFIXES)
+            or any(marker in upper for marker in _SENSITIVE_MARKERS)):
+        return False
     if name in _WORKER_ENV_EXACT or upper in _WORKER_ENV_EXACT:
         return True
-    if name in extra_exact:
+    if name in extra_exact or any(name.startswith(prefix) for prefix in extra_prefixes):
         return True
-    if any(name.startswith(prefix) for prefix in extra_prefixes):
-        return not any(marker in upper for marker in _SENSITIVE_MARKERS)
-    if upper == "FORGE_WORKER_ENV_ALLOW" or upper.startswith(_BLOCKED_PREFIXES):
-        return False
-    if any(upper.startswith(prefix) for prefix in _WORKER_ENV_PREFIXES):
-        return not any(marker in upper for marker in _SENSITIVE_MARKERS)
-    return False
+    return any(upper.startswith(prefix) for prefix in _WORKER_ENV_PREFIXES)
 
 
-def worker_env(source: dict[str, str] | None = None) -> dict[str, str]:
+def worker_env(source: dict[str, str] | None = None, *, family: str | None = None) -> dict[str, str]:
     """Workers receive an allowlisted environment and keep the laptop CPU cap."""
     base = os.environ if source is None else source
     extra_exact, extra_prefixes = _extra_worker_allow(base.get("FORGE_WORKER_ENV_ALLOW", ""))
-    filtered = {k: v for k, v in base.items() if _allowed_worker_var(k, extra_exact, extra_prefixes)}
+    provider_exact = _PROVIDER_ENV.get(family or "", frozenset())
+    filtered = {
+        k: v for k, v in base.items()
+        if _allowed_worker_var(k, extra_exact, extra_prefixes, provider_exact)
+    }
     cpus = str(test_slots() if base.get("GITHUB_ACTIONS") == "true" else min(2, half_cores()))
     return {**filtered, "FORGE_WORKER": "1", "FORGE_TEST_CPUS": cpus, "PYTEST_XDIST_AUTO_NUM_WORKERS": cpus}
 
