@@ -480,6 +480,7 @@ def test_2_earlier_starter_repos_upgrade_and_sync_with_the_installed_ui_wheel(
 pytestmark = pytest.mark.platform
 
 
+@pytest.mark.timeout(600 if sys.platform == "win32" else 300)
 @pytest.mark.parametrize("adopted", [False], ids=["new"])
 def test_1_upgrade_to_installed_release_continues_during_runs(
         upgrade, tmp_path, adopted, monkeypatch, runner_cleanup):
