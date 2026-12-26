@@ -45,7 +45,9 @@ def _seed_host_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AZURE_STORAGE_CONNECTION_STRING", "DefaultEndpointsProtocol=https;AccountKey=secret;")
     monkeypatch.setenv("DOCKER_AUTH_CONFIG", '{"auths":{"registry.example":{"auth":"dXNlcjpwYXNz"}}}')
     monkeypatch.setenv("HTTP_PROXY", "http://alice:proxy-secret@proxy.internal:8080")
-    monkeypatch.setenv("https_proxy", "http://proxy.internal:8080")
+    monkeypatch.setenv("PIP_PROXY", "http://alice:pip-secret@proxy.internal:8080")
+    monkeypatch.setenv("ALL_PROXY", "//alice:scheme-rel-secret@proxy.internal:8080")
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.internal:8080")
     monkeypatch.setenv("GIT_CONFIG_VALUE_0", "AUTHORIZATION: basic c2VjcmV0")
     monkeypatch.setenv("GITHUB_TOKEN", "ghp_secret_token")
     monkeypatch.setenv("GH_TOKEN", "gho_secret_token")
@@ -67,7 +69,7 @@ def _seed_host_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "FORGE_WORKER_ENV_ALLOW",
         "UV_PUBLISH_TOKEN,AWS_SECRET_ACCESS_KEY,FORGE_SLACK_BOT_TOKEN,GOOGLE_API_KEY,"
         "UV_DEFAULT_INDEX,UV_INDEX_URL,UV_FIND_LINKS,PIP_INDEX_URL,PIP_EXTRA_INDEX_URL,"
-        "AZURE_STORAGE_KEY,AZURE_STORAGE_CONNECTION_STRING,DOCKER_AUTH_CONFIG,"
+        "AZURE_STORAGE_KEY,AZURE_STORAGE_CONNECTION_STRING,DOCKER_AUTH_CONFIG,ALL_PROXY,"
         "GIT_CONFIG_VALUE_0,UV_*,PIP_*,AZURE_*,DOCKER_*,GIT_*,CUSTOM_BUILD_FLAG,STUB_*",
     )
 
@@ -87,6 +89,8 @@ def _assert_common_secrets_stripped(seen: dict[str, str]) -> None:
         "AZURE_STORAGE_CONNECTION_STRING",
         "DOCKER_AUTH_CONFIG",
         "HTTP_PROXY",
+        "PIP_PROXY",
+        "ALL_PROXY",
         "GIT_CONFIG_VALUE_0",
         "GITHUB_TOKEN",
         "GH_TOKEN",
@@ -99,7 +103,7 @@ def _assert_common_secrets_stripped(seen: dict[str, str]) -> None:
         "FORGE_WORKER_ENV_ALLOW",
     ):
         assert secret not in seen, f"Sensitive or unlisted host variable leaked to worker: {secret}"
-    assert seen.get("https_proxy") == "http://proxy.internal:8080"
+    assert {k.upper(): v for k, v in seen.items()}.get("HTTPS_PROXY") == "http://proxy.internal:8080"
     assert seen.get("FORGE_WORKER") == "1"
     assert seen.get("FORGE_TEST_CPUS")
     assert seen.get("PATH")

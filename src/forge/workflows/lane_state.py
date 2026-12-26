@@ -114,12 +114,11 @@ _BLOCKED_PREFIXES = (
     "UV_PUBLISH_", "UV_INDEX_", "FORGE_SLACK_", "AWS_", "AZURE_",
     "GIT_CONFIG_VALUE_", "GIT_CONFIG_KEY_", "GIT_CONFIG_COUNT",
 )
-_PROXY_ENV_VARS = frozenset({"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"})
-
-
 def _has_url_credentials(value: str) -> bool:
     from urllib.parse import urlsplit
-    parsed = urlsplit(value.strip() if "://" in value else f"http://{value.strip()}")
+    raw = value.strip()
+    target = f"http:{raw}" if raw.startswith("//") else (raw if "://" in raw else f"http://{raw}")
+    parsed = urlsplit(target)
     return parsed.username is not None or parsed.password is not None
 
 
@@ -151,7 +150,7 @@ def _allowed_worker_var(
             or upper.startswith(_BLOCKED_PREFIXES)
             or any(marker in upper for marker in _SENSITIVE_MARKERS)):
         return False
-    if upper in _PROXY_ENV_VARS and _has_url_credentials(value):
+    if upper.endswith("_PROXY") and _has_url_credentials(value):
         return False
     if name in _WORKER_ENV_EXACT or upper in _WORKER_ENV_EXACT:
         return True
