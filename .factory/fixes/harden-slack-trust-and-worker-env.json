@@ -7,13 +7,26 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-26T15:04:17.587829+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-26T15:05:31.208908+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "bd0cd397596eeb5b5737b1b680b9ff5e38782ed2",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Require explicit Slack trust and allowlist worker env vars"
+  "why": "Require explicit Slack trust and allowlist worker env vars",
+  "worker": "antigravity"
 }
