@@ -177,61 +177,77 @@
       "security": false,
       "title": "Follow-up: Make the proxy preservation assertion portable to Windows",
       "work": 1
+    },
+    {
+      "area": "_allowed_worker_var() in src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 153,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 7,
+      "security": false,
+      "title": "Parsing NO_PROXY as a URL can prevent workers from starting",
+      "work": 2
+    },
+    {
+      "area": "_assert_common_secrets_stripped() in tests/test_worker_env_allowlist.py",
+      "file": "tests/test_worker_env_allowlist.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 106,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 7,
+      "security": false,
+      "title": "Follow-up: Avoid collapsing distinct HTTPS proxy variables in worker tests",
+      "work": 1
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "18efef4bc768517c25ec915c72c8e93d1a6bec5dff004c8cd0ea60773efa32a3",
-    "changed": "ae7d8ede291d442b28006add7343033b8392463feee92aa0452bb5358965aa43",
-    "commit": "924dd0fa90cf6f2d7f795caa48fb0df8a9d20f6d",
-    "dismissals": [
-      {
-        "accepted": true,
-        "because": "Human accepted the remaining finding: Owner accepted; also fixed *_PROXY credentials, scheme-relative URLs, and Windows proxy key normalization in 5e31a6a21",
-        "finding": 1
-      },
-      {
-        "accepted": true,
-        "because": "Human accepted the remaining finding: Owner accepted; also fixed *_PROXY credentials, scheme-relative URLs, and Windows proxy key normalization in 5e31a6a21",
-        "finding": 2
-      }
-    ],
+    "branch_diff": "1b5116e082f27f79ae824ffe6d4e5afb2892eb005c1ab4865dfc8acb903343da",
+    "changed": "576281551c11ddb04b04538ffa46825fcc066613c60039c59f0367b2ce0282ad",
+    "commit": "d0fbb0cfbec978c33f32f7981a132f880e10061b",
+    "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 12,
-      "2": 13
+      "1": 14,
+      "2": 15
     },
     "findings": [
       {
-        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - A developer enables PIP_* for build settings behind an authenticated proxy.\nThe new proxy filter checks only HTTP_PROXY, HTTPS_PROXY and ALL_PROXY. [pip supports credentials in PIP_PROXY](https://pip.pypa.io/en/stable/cli/pip/#cmdoption-proxy), which passes the wildcard used by the revised tests unchanged. Additionally, line 122 prepends http:// to scheme-relative proxy URLs beginning with //, causing urlsplit to interpret their credentials as a path. These are distinct bypasses of the attempted repair. Reject credential-bearing proxy settings before accepting overrides and cover both forms in the worker tests.",
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - A developer excludes IPv4 and IPv6 loopback addresses from a corporate proxy.\nThe new suffix check sends NO_PROXY through urlsplit before evaluating the allowlist. A bypass list such as `localhost,127.0.0.1,[::1]` becomes `http://localhost,127.0.0.1,[::1]`, which [Python 3.11 rejects with ValueError](https://raw.githubusercontent.com/python/cpython/3.11/Lib/urllib/parse.py). This interrupts worker environment construction. Bracketed IPv6 entries are supported by [proxy-from-env](https://github.com/Rob--W/proxy-from-env/blob/master/test.js). Exclude NO_PROXY from URL credential parsing and cover a mixed bypass list in the worker tests.\nAdds work: distinguish proxy bypass lists from proxy URLs; F 2 x H 2 = 4; 2 x C 1 = 2",
         "file": "src/forge/workflows/lane_state.py",
-        "gain": 5,
-        "harm": 4,
-        "line": 154,
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 153,
         "priority": "P1",
-        "title": "Disputed keep Authenticated proxy URLs expose host credentials to every worker: pip and scheme-relative URLs bypass filtering",
+        "title": "Parsing NO_PROXY as a URL can prevent workers from starting",
         "work": 2
       },
       {
-        "body": "Gain 2, Work 1, Harm 2\nThe shared assertion requires a lowercase https_proxy key in the captured dictionary. [Python uppercases environment keys on Windows](https://docs.python.org/3.11/library/os.html#os.environ), so both worker tests can fail despite correctly preserving the ordinary proxy. Seed and assert HTTPS_PROXY consistently, or normalize the captured keys before checking them.",
+        "body": "Gain 2, Work 1, Harm 2\nThe fixture now sets HTTPS_PROXY, but the assertion uppercases every captured key. On POSIX, HTTPS_PROXY and https_proxy can coexist, and [Docker supplies both forms](https://docs.docker.com/engine/cli/proxy/). If the inherited lowercase value appears last, it overwrites the seeded value in the assertion and both tests can fail despite correct forwarding. Assert the seeded uppercase key directly, which also works on Windows.",
         "file": "tests/test_worker_env_allowlist.py",
         "gain": 2,
         "harm": 2,
-        "line": 102,
+        "line": 106,
         "priority": "P2",
-        "title": "Follow-up: Make the proxy preservation assertion portable to Windows",
+        "title": "Follow-up: Avoid collapsing distinct HTTPS proxy variables in worker tests",
         "work": 1
       }
     ],
-    "id": "7f08c7d0-4ab8-41a4-b211-f3cddb00594c",
-    "last_finding_number": 13,
+    "id": "fa3f9a83-8a4a-4e73-95d6-caba22bb2dc0",
+    "last_finding_number": 15,
     "review_inputs": {
       "cited": "c87b1740069bdc566115885afc819cd7cb1d2e754f9e1f26f4661d42fae820fa",
-      "product": "89db4b2fdc4f8842a6d1541ab5f80709425467e543b7014dcf82ca171e8dbe47",
-      "proof": "d08e49b11b921d84ac931004f24460b5d6aeade6d70821fefa6614e95237be5e",
+      "product": "aa454a472df4c35cbf1e37b29d915c68bf3aa8ae44b433e70452c28230cdc1b1",
+      "proof": "9e8537f666722a77d5a4ddc79bb42e80db04a35d84628be3217c5299ca22ff66",
       "requirements": "7be2c37c20a9222418769cee65cff0acef71bc437a028f92e908af498a23ae60",
       "review_level": "P1",
-      "tests_workflows": "9a8af2fe4c616fb877e1eefadf67372a47862009fa2c1a592db4617c0f235bdf"
+      "tests_workflows": "be5dfc887a3fa63d8b8998f0d9e35d902633c1dfcb8b13998dfdd2882e01f4c5"
     },
     "status": "clean"
   },
@@ -323,6 +339,10 @@
       "choice": "accept",
       "round": 2,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-26T20:02:29.009793+00:00",
+      "step": "review"
     }
   ],
   "stop": {

@@ -122,11 +122,33 @@
       "closed_by": null
     },
     {
+      "key": "edge\tsrc/forge/workflows/lane_state.py\tParsing NO_PROXY as a URL can prevent workers from starting",
+      "kind": "edge",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 153,
+      "text": "Parsing NO_PROXY as a URL can prevent workers from starting",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tsrc/forge/workflows/slack_post.py\tFollow-up: Skip Slack verification for unconfirmed legacy roster entries",
       "kind": "edge",
       "path": "src/forge/workflows/slack_post.py",
       "line": 340,
       "text": "Follow-up: Skip Slack verification for unconfirmed legacy roster entries",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_worker_env_allowlist.py\tFollow-up: Avoid collapsing distinct HTTPS proxy variables in worker tests",
+      "kind": "edge",
+      "path": "tests/test_worker_env_allowlist.py",
+      "line": 106,
+      "text": "Follow-up: Avoid collapsing distinct HTTPS proxy variables in worker tests",
       "from": "review",
       "item": "harden-slack-trust-and-worker-env",
       "status": "open",
