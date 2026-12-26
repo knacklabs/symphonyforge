@@ -15,7 +15,7 @@
       "gain": 5,
       "harm": 4,
       "line": 55,
-      "outcome": "open",
+      "outcome": "fixed in round 3",
       "reason": "",
       "round": 1,
       "security": true,
@@ -67,7 +67,7 @@
       "gain": 4,
       "harm": 4,
       "line": 71,
-      "outcome": "open",
+      "outcome": "fixed in round 3",
       "reason": "",
       "round": 1,
       "security": false,
@@ -80,7 +80,7 @@
       "gain": 5,
       "harm": 4,
       "line": 320,
-      "outcome": "open",
+      "outcome": "fixed in round 3",
       "reason": "",
       "round": 2,
       "security": true,
@@ -90,73 +90,40 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "8659876a7b63b7208e18d3158284750050544b5bd1a11add0481543018128bc4",
-    "changed": "1179e3420fbec205b86cebef3d9c200480a6f2a66f6ef68e9c8b0bc58df7c51e",
-    "commit": "846750fad02857caa98fb1e9c790d28ba83f9f44",
+    "branch_diff": "0d02eb7dc03387dca59bf7423803789cd2a38918d34cae82fc67b8fb8be631c9",
+    "changed": "f59c53683be9ea1458b7b383571f9bbbf9e90be807c9691458e41bf0e58c7385",
+    "commit": "1bb4bf9bbcb9c802c7ae754795076867518700e9",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 1,
-      "2": 6,
-      "3": 3,
-      "4": 5
+      "1": 3
     },
     "findings": [
       {
-        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - An existing installation upgrades with ordinary channel members previously saved by discovery.\nThe new filter excludes guests but still authorizes every other ID in the legacy `[people]` table. Slack membership status cannot establish whether the owner explicitly approved an entry. Previously discovered non-guest members therefore retain access. Require confirmation of legacy entries before trusting them and exercise an upgrade containing an ordinary discovered member in the listener test.",
-        "file": "src/forge/workflows/slack_transport.py",
-        "gain": 5,
-        "harm": 4,
-        "line": 57,
-        "priority": "P1",
-        "title": "Not done: Slack listener trusts only explicitly configured user_id, bots, and people",
-        "work": 3
-      },
-      {
-        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - Slack rejects a users.info request because of missing permissions, rate limiting or a service failure during startup or reload.\nThe exception handler skips the failed lookup, and unsuccessful responses take the same path. The listener then treats every ID absent from the returned guest set as trusted. A previously discovered guest consequently retains authorization whenever verification fails. Keep unverified legacy entries unauthorized and cover a failed lookup in the listener test.",
-        "file": "src/forge/workflows/slack_post.py",
-        "gain": 5,
-        "harm": 4,
-        "line": 320,
-        "priority": "P1",
-        "title": "Guest lookup failures leave legacy Slack guests authorized",
-        "work": 2
-      },
-      {
-        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - A developer extends the worker environment with UV_* or GIT_* to preserve build settings.\nThe default tool prefixes were removed, but the extension still accepts UV_DEFAULT_INDEX, UV_INDEX_URL and GIT_CONFIG_VALUE_0 through either exact names or wildcards. None matches the mandatory exclusions, so the authenticated registry URLs and authorization header used in the new test fixtures reach workers unchanged under those overrides. Exclude credential-bearing settings before evaluating extensions.",
+        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - A developer allows UV_* to preserve build settings while using an authenticated private package repository.\nThe new exclusions protect the previously reported variables, but UV_FIND_LINKS still passes through the wildcard at line 138. [uv supports embedded credentials for find-links URLs](https://docs.astral.sh/uv/concepts/authentication/http/). Likewise, PIP_* admits PIP_INDEX_URL and PIP_EXTRA_INDEX_URL, which can contain [AWS CodeArtifact authorization tokens](https://docs.aws.amazon.com/codeartifact/latest/ug/python-configure-pip.html). The worker receives these values unchanged. Exclude these credential-bearing package settings before accepting extensions and cover them in the existing command-level tests.",
         "file": "src/forge/workflows/lane_state.py",
         "gain": 5,
         "harm": 4,
-        "line": 130,
+        "line": 100,
         "priority": "P1",
         "title": "Broad tool prefixes pass credentials embedded in package indexes and Git configuration",
         "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 4\nRaise: Test\nCase: normal use - A host allowlists package or Git settings alongside authenticated registry configuration.\nBoth command-level tests seed credential-bearing index URLs and Git configuration, but the override exercises only protected names containing TOKEN or SECRET and the benign STUB_* wildcard. Both tests therefore pass despite the remaining credential leak through tool overrides. Exercise exact and wildcard overrides for the seeded authenticated settings and retain the existing assertions that those variables are absent.",
-        "file": "tests/test_worker_env_allowlist.py",
-        "gain": 4,
-        "harm": 4,
-        "line": 55,
-        "priority": "P1",
-        "title": "Test: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
-        "work": 2
       }
     ],
-    "id": "7b30a693-fc8d-4812-81ef-0289b0c27617",
+    "id": "19cd3245-e45e-4d17-8844-b0e93ce2b18c",
     "last_finding_number": 6,
     "review_inputs": {
-      "cited": "a7d3e03a4a85292eaad15d95d8e779310768356f902949b2999c54c2b0c70a13",
-      "product": "8d0f511b8bc01a6fbc7b8b60980d2112a5ae1ed3835eedff7349ec5f231a61f3",
-      "proof": "7999a9c902aa86a0ff63557f5e2e284db73c43348ca25034a4a3c7bcbf4cca18",
+      "cited": "faa4759969be46557c892d0f59394a922a32e8c275f7d94c12bcd911d35455bb",
+      "product": "d91b9ae042a9e7662889f0d8d63f5e2ef164191dc1822642cd3cb180e4995bac",
+      "proof": "fcbe3853b0d826ed6b7559d76678f130e7be94eabb99c5e61e746f7d0e9ab03a",
       "requirements": "7be2c37c20a9222418769cee65cff0acef71bc437a028f92e908af498a23ae60",
       "review_level": "P1",
-      "tests_workflows": "7742cdacf9c9fad82b95d0b9523f7cfa23fd07321f53bd56b5b4016048fbb773"
+      "tests_workflows": "b6d51a5069f05de7aa6f846d6d420edf0f2cdf89191fc9c0cdc55f18fd096f6d"
     },
     "status": "blocked"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-26T15:04:17.587829+00:00",
@@ -191,16 +158,21 @@
       "choice": "more",
       "round": 2,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-26T18:37:35.646127+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T18:37:35.668066+00:00",
+      "round": 2,
+      "step": "hold"
     }
   ],
   "stop": {
-    "at": "2026-12-26T15:25:47.730829+00:00",
-    "by": "owner",
-    "choice": "more",
-    "file": "src/forge/workflows/slack_transport.py",
-    "reason": "Owner chose one more round to verify all Slack trust and worker env allowlist fixes",
-    "wait_id": "639fe64e-60ad-45a5-9d75-34a81b9a2bf9",
-    "worker_round": 2
+    "at": "2026-12-26T18:37:35.668066+00:00",
+    "file": "src/forge/workflows/lane_state.py",
+    "wait_id": "ed098de9-2b41-48cc-933f-dcae3ac88a1f"
   },
   "stuck": {
     "close": "61dfb218-1028-45ca-abf6-adbe48a30eb7",
