@@ -928,7 +928,7 @@ def test_1_upgrade_to_installed_release_continues_during_runs(
                 "never reply to incoming receipts whose `kind` is `fyi`, `claimed`, or `shipped`",
                 "3 turns", "--kind decision", "approval or merge gates",
                 "Shared repo `[slack]` defaults in `forge.toml`",
-                'name = "Ukti"', "app display name shown in Slack card footers",
+                'name = "Acme"', "app display name shown in Slack card footers",
                 "[slack.bots]", "[slack.people]", "Live config hot-reload",
                 "files:read", "files.info", "meta.attachments", "attachment_tip",
                 "7 days, 200 files, and 50 MiB",
