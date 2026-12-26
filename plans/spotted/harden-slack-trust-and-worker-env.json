@@ -30,8 +30,8 @@
       "text": "Disputed keep Authenticated proxy URLs expose host credentials to every worker: pip and scheme-relative URLs bypass filtering",
       "from": "blocking",
       "item": "harden-slack-trust-and-worker-env",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\tsrc/forge/workflows/lane_state.py\tExtra allowlist entries override mandatory secret exclusions\tharden-slack-trust-and-worker-env",
