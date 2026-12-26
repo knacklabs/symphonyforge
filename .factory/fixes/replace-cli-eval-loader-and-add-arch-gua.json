@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-26T21:03:26.085374+00:00",
+  "base": "c5d1f5ccf8e1ccd20f13865b580762a65938c7df",
+  "branch": "fix/replace-cli-eval-loader-and-add-arch-gua",
+  "done_when": "cli.py loads COMMANDS and GROUP_HELP via a safe AST evaluator without eval(), pyproject.toml configures ruff and pyright, and test_5_forge_stays_small enforces a 200-line function-length ratchet",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-26T21:03:26.065152+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Replace cli eval loader and add arch guardrails"
+}
