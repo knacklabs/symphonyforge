@@ -7,13 +7,26 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-26T21:06:49.602140+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-26T21:11:08.393742+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "a07993c344d192e5b50692c9fb2b02bd07ba4f06",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Decompose close._close into cohesive helper functions under 200 lines"
+  "why": "Decompose close._close into cohesive helper functions under 200 lines",
+  "worker": "antigravity"
 }
