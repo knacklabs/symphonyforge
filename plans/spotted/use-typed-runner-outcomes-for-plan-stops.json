@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\ttests/test_typed_runner_outcomes.py\tTest: runner.py reads typed land_outcome results for planrun owner stops and queued PR URLs instead of matching printed English sentences\tuse-typed-runner-outcomes-for-plan-stops",
+      "kind": "bug",
+      "path": "tests/test_typed_runner_outcomes.py",
+      "line": 26,
+      "text": "Test: runner.py reads typed land_outcome results for planrun owner stops and queued PR URLs instead of matching printed English sentences",
+      "from": "blocking",
+      "item": "use-typed-runner-outcomes-for-plan-stops",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
