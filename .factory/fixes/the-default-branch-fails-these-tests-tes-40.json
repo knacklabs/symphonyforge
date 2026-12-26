@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-26T21:00:41.071473+00:00",
+  "base": "c5d1f5ccf8e1ccd20f13865b580762a65938c7df",
+  "branch": "fix/the-default-branch-fails-these-tests-tes-40",
+  "done_when": "These tests pass on the default branch: tests/test_design_route.py::test_4_missing_or_cleanly_failed_claude_falls_back_to_sol, tests/test_fix_sync_output_skips_fix_limit.py::test_2_upgrade_and_test_heavy_fixes_close_and_a_hand_edit_is_counted_by_the_check, tests/test_hook_generated_check_speed.py::test_2_generated_file_check_is_fast_and_checks_the_whole_fix[new-husky], tests/test_hook_generated_check_speed.py::test_2_generated_file_check_is_fast_and_checks_the_whole_fix[new-repo], tests/test_models_per_family.py::test_1_a_per_family_table_gives_each_family_its_own_entry, tests/test_models_per_family.py::test_2_a_single_entry_is_used_by_its_own_family, tests/test_models_per_family.py::test_3_a_single_entry_asked_for_by_the_other_family_gives_the_default_model, tests/test_which_worker_builds.py::test_1_workers_codex_builds_user_facing_and_plain_tasks_on_codex",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-26T21:00:41.043939+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "The default branch fails these tests: tests/test_design_route.py::test_4_missing_or_cleanly_failed_claude_falls_back_to_sol, tests/test_fix_sync_output_skips_fix_limit.py::test_2_upgrade_and_test_heavy_fixes_close_and_a_hand_edit_is_counted_by_the_check, tests/test_hook_generated_check_speed.py::test_2_generated_file_check_is_fast_and_checks_the_whole_fix[new-husky], tests/test_hook_generated_check_speed.py::test_2_generated_file_check_is_fast_and_checks_the_whole_fix[new-repo], tests/test_models_per_family.py::test_1_a_per_family_table_gives_each_family_its_own_entry, tests/test_models_per_family.py::test_2_a_single_entry_is_used_by_its_own_family, tests/test_models_per_family.py::test_3_a_single_entry_asked_for_by_the_other_family_gives_the_default_model, tests/test_which_worker_builds.py::test_1_workers_codex_builds_user_facing_and_plain_tasks_on_codex"
+}
