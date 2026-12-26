@@ -26,10 +26,9 @@
   <rect x="146" y="92" width="160" height="56" rx="8" fill="#F6F8FA" stroke="#1D4ED8" stroke-width="1.5"/>
   <text x="226" y="125" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#1F2328">Codex</text>
 
-  <!-- Codex x Codex (crossed out) -->
-  <rect x="322" y="92" width="156" height="56" rx="8" fill="#F6F8FA" stroke="#D0D7DE" stroke-width="1.5"/>
-  <line x1="334" y1="102" x2="466" y2="138" stroke="#59636E" stroke-width="2" stroke-linecap="round"/>
-  <line x1="466" y1="102" x2="334" y2="138" stroke="#59636E" stroke-width="2" stroke-linecap="round"/>
+  <!-- Codex x Codex (current default) -->
+  <rect x="322" y="92" width="156" height="56" rx="8" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <path d="M 390 120 L 397 127 L 411 113" fill="none" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 
   <!-- Codex x Claude (allowed) -->
   <rect x="490" y="92" width="156" height="56" rx="8" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
