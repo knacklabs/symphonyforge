@@ -7,13 +7,26 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-26T18:17:52.864856+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-26T18:19:12.271413+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "52285cfa5169c01ead6d3c104981760413cf321c",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Raise per-test timeout on the full upgrade journey test so release function-map tracing does not time out at 150s"
+  "why": "Raise per-test timeout on the full upgrade journey test so release function-map tracing does not time out at 150s",
+  "worker": "antigravity"
 }
