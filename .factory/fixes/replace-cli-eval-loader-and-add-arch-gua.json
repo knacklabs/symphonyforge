@@ -7,13 +7,26 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-26T21:03:26.065152+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-26T21:04:27.521460+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "a5f6dc6f2f528dd21fbe0ca896f61a6be89b6c3d",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Replace cli eval loader and add arch guardrails"
+  "why": "Replace cli eval loader and add arch guardrails",
+  "worker": "antigravity"
 }
