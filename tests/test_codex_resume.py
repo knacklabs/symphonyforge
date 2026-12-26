@@ -250,7 +250,10 @@ def _continued_context(repo, monkeypatch, sdk_data):
     resume, nudge = _sent(calls, "thread/resume")
     resume_config = {
         **{key: value for key, value in FIX_CONFIG.items() if key != "model_reasoning_effort"},
-        "sandbox_workspace_write.writable_roots": [str((repo.path / ".git").resolve())],
+        "sandbox_workspace_write.writable_roots": [
+            str((repo.path / ".git").resolve()),
+            str(Path(repo.git("rev-parse", "--path-format=absolute", "--git-dir", cwd=folder)).resolve()),
+        ],
     }
     assert (resume["threadId"], resume["config"]) == ("thr-stub-1", resume_config)
     assert nudge["threadId"] == "thr-stub-1"

@@ -443,7 +443,6 @@ See the [setup and repair recipes](settings-reference.md#set-up-or-repair-forge)
 At setup, show the user the exact Host access block from `forge init` or `forge doctor`.
 After a tool change takes effect, run `forge doctor`.
 Show the user the exact Host access block from that run.
-Worker access defaults to `access = "auto"` (Claude `auto`, Codex `workspace-write` with `auto_review` and `on-request` config, Antigravity without `--dangerously-skip-permissions`); set `access = "full"` in `forge.toml` (with a settings fix) or `forge.local.toml` only when unrestricted host tools are needed. New repos get `access = "auto"` at init/adoption; existing repos switch on upgrade and `forge sync`.
 
 `forge init` checks Git's author identity before writing files. If it fails, set
 `git config user.name "Your Name"` and `git config user.email "you@example.com"`, then retry.
