@@ -48,6 +48,7 @@ def _seed_host_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PIP_PROXY", "http://alice:pip-secret@proxy.internal:8080")
     monkeypatch.setenv("ALL_PROXY", "//alice:scheme-rel-secret@proxy.internal:8080")
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.internal:8080")
+    monkeypatch.setenv("NO_PROXY", "localhost,127.0.0.1,[::1]")
     monkeypatch.setenv("GIT_CONFIG_VALUE_0", "AUTHORIZATION: basic c2VjcmV0")
     monkeypatch.setenv("GITHUB_TOKEN", "ghp_secret_token")
     monkeypatch.setenv("GH_TOKEN", "gho_secret_token")
@@ -103,7 +104,8 @@ def _assert_common_secrets_stripped(seen: dict[str, str]) -> None:
         "FORGE_WORKER_ENV_ALLOW",
     ):
         assert secret not in seen, f"Sensitive or unlisted host variable leaked to worker: {secret}"
-    assert {k.upper(): v for k, v in seen.items()}.get("HTTPS_PROXY") == "http://proxy.internal:8080"
+    assert seen.get("HTTPS_PROXY") == "http://proxy.internal:8080"
+    assert seen.get("NO_PROXY") == "localhost,127.0.0.1,[::1]"
     assert seen.get("FORGE_WORKER") == "1"
     assert seen.get("FORGE_TEST_CPUS")
     assert seen.get("PATH")

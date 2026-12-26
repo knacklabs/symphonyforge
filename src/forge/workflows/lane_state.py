@@ -150,7 +150,7 @@ def _allowed_worker_var(
             or upper.startswith(_BLOCKED_PREFIXES)
             or any(marker in upper for marker in _SENSITIVE_MARKERS)):
         return False
-    if upper.endswith("_PROXY") and _has_url_credentials(value):
+    if upper != "NO_PROXY" and upper.endswith("_PROXY") and _has_url_credentials(value):
         return False
     if name in _WORKER_ENV_EXACT or upper in _WORKER_ENV_EXACT:
         return True
