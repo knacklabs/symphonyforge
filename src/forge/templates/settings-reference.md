@@ -430,6 +430,8 @@ model and effort it starts with, and why; `forge next` names the worker beside e
 Split routing also applies in Forge's source repo: a task row's `User-facing: yes` selects
 Claude and its design entry. `forge init` writes `workers = "claude"`; existing repos keep their setting.
 
+Worker access defaults to `access = "auto"`: Claude workers run in classifier-guarded `auto` mode, Codex workers run in `workspace-write` with `auto_review` (and the shared `.git` and worktree gitdir writable for linked worktrees), `.codex/config.toml` always stays at `workspace-write` and `on-request`, and Antigravity omits `--dangerously-skip-permissions`. Only set `access = "full"` on the default branch's `forge.toml` (in a settings fix whose `--done` names `forge.toml`, followed by `forge sync`) or in `forge.local.toml` when a repo genuinely needs unrestricted host tools at worker launch; worker edits to `forge.toml` on a work branch do not elevate access. New repos get `access = "auto"` at init/adoption; existing repos switch on upgrade and `forge sync`.
+
 Codex app-server turns run at normal speed by default. Set `codex_fast = "needed"` in
 `forge.toml` (in a settings fix whose `--done` names `forge.toml`) to use the selected model's Fast tier for every fix, from the second worker
 round onward, or when other planned work waits on the item (the board's `waits_for` dependencies).

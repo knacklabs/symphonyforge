@@ -6,10 +6,11 @@ SymphonyForge orchestrates coding agents (Claude Code, Codex, and Antigravity) a
 
 Forge treats coding agents as **cooperative developers**, not untrusted code inside a hardened VM sandbox:
 
-- **Builders run with broad local tool access** so they can edit files, run compilers and test suites, commit in linked Git worktrees, and repair failing checks unattended.
-  - Claude SDK workers currently run with `bypassPermissions` (moving to classifier-guarded `auto` mode by default, with explicit opt-in for full access).
-  - Codex sessions run with host access where configured; review turns run read-only.
-  - Antigravity build turns run headless over ACP; review and read turns run read-only.
+- **Builders default to `access = "auto"`** so they can edit files, run tests, and commit in linked Git worktrees without blanket full-host access:
+  - Claude SDK workers default to classifier-guarded `permission_mode = "auto"`, and `forge sync` never writes blanket `Bash`/`Edit`/`Write`/`WebFetch`/`WebSearch` allow rules into `.claude/settings.json` (even under `access = "full"`, which applies at worker launch only).
+  - Codex sessions default to `workspace-write` with `auto_review` approvals (with the repository's shared `.git` and per-worktree gitdir writable for linked worktrees), and `.codex/config.toml` always stays at `workspace-write` and `on-request`; review turns run read-only.
+  - Antigravity build turns default to `auto` mode without `--dangerously-skip-permissions` and reject escalated delete, command, or out-of-checkout edit prompts; review and read turns run read-only.
+  - Repositories that genuinely need host tools (such as Docker or browsers outside the workspace) can explicitly opt in at worker launch with `access = "full"` on the default branch's `forge.toml` or in the clone's `forge.local.toml` (unmerged worker edits to `forge.toml` never elevate access).
 - **The command guard prevents accidents, not determined evasion.** Forge's hook guard blocks common destructive mistakes (`rm -rf`, `--no-verify`, force-pushing the default branch, or merging outside `forge merge`). It is **not** a security boundary against a compromised or prompt-injected worker executing arbitrary code or scripts.
 - **Human gates stay in control of shipping:** stories require human plan approval before building, scope/risk questions pause for an explicit owner choice, and default `merge = "human"` leaves merging to a person.
 

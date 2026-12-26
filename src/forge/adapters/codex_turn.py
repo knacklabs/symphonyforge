@@ -550,9 +550,11 @@ def main() -> int:
                 begun = None
             emit(read=[[turn.id, turn.status.value] for turn in turns], start=begun)
             return 0
-        # The SDK exposes only deny_all and auto_review. Worker requests go to
-        # Forge's accepting handler at the protocol boundary below instead.
-        settings = {"approval_mode": ApprovalMode.deny_all, "sandbox": sandbox,
+        # Workspace-write uses Codex's built-in auto_review guardian; full-access uses
+        # Forge's accepting handler at the protocol boundary; read-only denies all.
+        approval_mode = (ApprovalMode.auto_review if sandbox is Sandbox.workspace_write
+                         else ApprovalMode.deny_all)
+        settings = {"approval_mode": approval_mode, "sandbox": sandbox,
                     "cwd": request["cwd"], "config": request["config"] or None}
         if request.get("kind") in ("Build", "Fix", "Lite"):
             # Count the full context even when the user's Codex settings exclude the prefix.
@@ -700,7 +702,7 @@ def main() -> int:
             if attempt > 0 and thread.id in client.usage_replayed:
                 baseline_verified = True
             helper_state.begin_turn()
-            turn = thread.turn(prompt, approval_mode=ApprovalMode.deny_all, sandbox=sandbox,
+            turn = thread.turn(prompt, approval_mode=approval_mode, sandbox=sandbox,
                                effort=turn_effort)
             with ACTIVE_LOCK:
                 ACTIVE_TURN = turn

@@ -745,7 +745,7 @@ def doctor(args: argparse.Namespace) -> int:
                 add(f"Forge could not check Antigravity's sign-in: {reason}.",
                     "run agy to check it, then forge doctor")
             if os.environ.get("SSH_CONNECTION"):
-                signed_in, reason = antigravity.signed_in(top, mode="full")
+                signed_in, reason = antigravity.signed_in(top, mode=cfg.get("access", "auto"))
                 if signed_in is False:
                     add("Antigravity's full profile for this checkout is not signed in.", reason)
                 elif signed_in is None:

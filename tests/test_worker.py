@@ -78,7 +78,7 @@ def test_17_worker(repo, gh, monkeypatch):
     assert "stub claude: built it" in built.stdout
     call = calls(log)[-1]
     assert (call["options"]["model"], call["options"]["effort"]) == ("sonnet", "medium")
-    assert call["options"]["permission_mode"] == "bypassPermissions"
+    assert call["options"]["permission_mode"] == "auto"
     assert not call["options"].get("allowed_tools")  # full access; the deny hook guards
     assert Path(call["cwd"]).resolve() == folder.resolve()
     brief = call["brief"]
