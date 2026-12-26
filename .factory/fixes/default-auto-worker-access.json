@@ -181,9 +181,9 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "7b4a4b1973fbd4fc35ebc9be135a1d40bbc7fc12065ea7865de1b438393f4d1c",
-    "changed": "bafb4ef5a5b3617b13ca38675b520182f145ebce72824db6768d008065e8b1c1",
-    "commit": "f188fe7d6bba7fe4a0cb497880da08381d87b0c6",
+    "branch_diff": "1464e5c357ec5abc24e7e82c2365a272d633abe9023c57fb8ad84822a8d19567",
+    "changed": "85fdaec6aafe11597a2602ff4bd546909a9097088072d7c3fb6abcea1157eeaa",
+    "commit": "70a11c1a050f6992ee0fdcd4e9bb326a8c81c8d4",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
@@ -191,30 +191,30 @@
     },
     "findings": [
       {
-        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - a repository with customized Claude permissions switches from full access back to auto and runs forge sync.\nCleanup now requires the entire allow list to match Forge\u2019s five tools exactly. If the client already allowed Bash(ls) and Edit, enabling full adds unrestricted Bash, Write, WebFetch and WebSearch, but reverting to auto removes none of those grants. This contradicts SECURITY.md\u2019s default-access guarantee. The changed assertion in tests/test_fix_claude_code_sessions_in_client_repos_ask.py:45 explicitly accepts these leftover grants. Preserve the original client permissions while removing Forge-added grants on downgrade, and restore the regression assertion for that outcome.",
+        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - a client adds a Claude permission while full access is enabled, then switches back to auto and runs forge sync.\nThe suffix scan stops immediately if a client permission such as Bash(npm test) follows Forge\u2019s grants. It consequently retains unrestricted Bash, Write and the other blanket permissions. Removing any one of the five grants also bypasses cleanup at line 131. Conversely, a client-owned grant that continues the canonical ordering can be deleted. The revised regression test covers only an unchanged suffix. Track which grants Forge added so downgrade can remove them independently of subsequent client edits, and exercise that transition in the sync test.",
         "file": "src/forge/workflows/sync_helpers.py",
         "gain": 5,
         "harm": 4,
-        "line": 163,
+        "line": 138,
         "priority": "P1",
         "title": "Gate: Switching Claude back to auto leaves Forge\u2019s blanket permissions enabled",
         "work": 3
       }
     ],
-    "id": "ad849f56-a92b-4b67-b6f0-6e56d0f85a0c",
+    "id": "d6245efb-3d32-4627-9689-10a2c2af2a3a",
     "last_finding_number": 7,
     "review_inputs": {
-      "cited": "6c4aa73a8536e4a2bf357065ccec78d139aab79e9181824d52c16c34755c2425",
-      "product": "83459794361e16974b2fd08cb198209463778fa71dddafb384f6b8b7efa9ca2d",
+      "cited": "0675fccc65adb73bbd9bd7e04a3ef835448cfe009f900e4643e655700d74cd69",
+      "product": "9c4c04f6450575799b0cb34ccbd912b79fc89513b2ca4ed8a95fd04906404151",
       "proof": "4b8034869ee0f9bea57ea21ed68d762977189d887f8bc08a6eca81bc0884eb58",
       "requirements": "044251b8b25ffe77ceff4a6a63c3db8989a88d849174d7724d35bf79f84cff56",
       "review_level": "P1",
-      "tests_workflows": "d491cbe1b753b63a200fd7012998d5a0525987c2f1d3e15af7b92cf91207e7f7"
+      "tests_workflows": "d0402f3c1391594098a04d2200c46a0d81d09c4c38f7684e0e6fd438bf9890ee"
     },
     "status": "blocked"
   },
   "round": 1,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-26T16:27:21.205468+00:00",
@@ -256,16 +256,21 @@
       "choice": "more",
       "round": 1,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-26T18:41:02.997096+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T18:41:03.058098+00:00",
+      "round": 1,
+      "step": "hold"
     }
   ],
   "stop": {
-    "at": "2026-12-26T18:36:54.465022+00:00",
-    "by": "owner",
-    "choice": "more",
+    "at": "2026-12-26T18:41:03.058098+00:00",
     "file": "src/forge/workflows/sync_helpers.py",
-    "reason": "Owner chose one more round to verify Claude allow-list suffix cleanup",
-    "wait_id": "cebabc90-9072-46e6-9ae2-1aa601f09840",
-    "worker_round": 1
+    "wait_id": "e757cbaa-eae5-452b-bc77-d6df50b91547"
   },
   "stuck": {
     "close": null,
