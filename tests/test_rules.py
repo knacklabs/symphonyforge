@@ -72,12 +72,94 @@ def test_4_one_test_per_rule():
         assert not spec - numbers, f"tests citing no criterion: {sorted(spec - numbers)}"
 
 
-def test_5_forge_stays_small(repo):
-    # Decision 0106 removes the total ceiling; module and command limits still apply.
+MAX_FUNCTION_LINES = 200
+# Grandfathered functions over 200 lines; ceilings may only shrink as functions are decomposed.
+GRANDFATHERED_LONG_FUNCTIONS: dict[tuple[str, str], int] = {
+    ("src/forge/adapters/antigravity.py", "turn"): 273,
+    ("src/forge/adapters/codex.py", "turn"): 318,
+    ("src/forge/adapters/codex_turn.py", "main"): 293,
+    ("src/forge/state/slack_inbox.py", "LocalInbox._handle"): 248,
+    ("src/forge/workflows/board_cto.py", "summary"): 281,
+    ("src/forge/workflows/board_item_time.py", "machine_board"): 804,
+    ("src/forge/workflows/board_item_time.py", "machine_board.derive"): 300,
+    ("src/forge/workflows/close.py", "_close"): 601,
+    ("src/forge/workflows/doctor.py", "doctor"): 298,
+    ("src/forge/workflows/escapes.py", "collect"): 228,
+    ("src/forge/workflows/feature_python.py", "_service_source"): 210,
+    ("src/forge/workflows/feature_python_tests.py", "render_python_tests"): 798,
+    ("src/forge/workflows/feature_tests.py", "render_api_tests"): 463,
+    ("src/forge/workflows/feature_tests.py", "render_mcp_cases"): 500,
+    ("src/forge/workflows/land.py", "_land_one"): 290,
+    ("src/forge/workflows/land.py", "_queue"): 230,
+    ("src/forge/workflows/merge.py", "merge"): 355,
+    ("src/forge/workflows/prcheck_ships.py", "ships"): 392,
+    ("src/forge/workflows/review.py", "run"): 241,
+    ("src/forge/workflows/review_retry.py", "run"): 215,
+    ("src/forge/workflows/runner.py", "_loop"): 904,
+    ("src/forge/workflows/runner.py", "_loop.run_pass"): 679,
+    ("src/forge/workflows/slack.py", "main"): 249,
+    ("src/forge/workflows/slack_setup.py", "run_setup"): 374,
+    ("src/forge/workflows/slack_transport.py", "listen"): 1063,
+    ("src/forge/workflows/slack_transport.py", "listen._route_message"): 496,
+    ("src/forge/workflows/story.py", "_read"): 236,
+    ("src/forge/workflows/time_records.py", "item"): 318,
+    ("src/forge/workflows/worker.py", "_work"): 447,
+}
+
+
+def _walk_function_lengths(node: ast.AST, prefix: str = ""):
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            qname = f"{prefix}.{child.name}" if prefix else child.name
+            yield qname, (child.end_lineno or child.lineno) - child.lineno + 1
+            yield from _walk_function_lengths(child, qname)
+        elif isinstance(child, ast.ClassDef):
+            qname = f"{prefix}.{child.name}" if prefix else child.name
+            yield from _walk_function_lengths(child, qname)
+        else:
+            yield from _walk_function_lengths(child, prefix)
+
+
+def _check_function_lengths(root: Path, ceilings: dict[tuple[str, str], int]) -> None:
+    observed: dict[tuple[str, str], int] = {}
+    for path in sorted((root / "src" / "forge").rglob("*.py")):
+        rel = path.relative_to(root).as_posix()
+        if rel.startswith("src/forge/templates/"):
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+        for qname, span in _walk_function_lengths(tree):
+            if span > MAX_FUNCTION_LINES:
+                observed[(rel, qname)] = span
+    too_long = {
+        key: (span, ceilings.get(key, MAX_FUNCTION_LINES))
+        for key, span in observed.items()
+        if span > ceilings.get(key, MAX_FUNCTION_LINES)
+    }
+    assert not too_long, f"functions over length ceiling ({MAX_FUNCTION_LINES} default): {too_long}"
+    stale = [key for key in ceilings if key not in observed]
+    assert not stale, f"remove shrunk functions from GRANDFATHERED_LONG_FUNCTIONS: {stale}"
+
+
+def test_5_forge_stays_small(repo, tmp_path):
+    # Decision 0106 removes the total ceiling; module, function and command limits still apply.
+    sample = tmp_path / "src" / "forge" / "sample.py"
+    sample.parent.mkdir(parents=True)
+    body = "\n".join("    x = 1" for _ in range(MAX_FUNCTION_LINES))
+    sample.write_text(f"def too_big():\n{body}\n", encoding="utf-8")
+    with pytest.raises(AssertionError, match="functions over length ceiling"):
+        _check_function_lengths(tmp_path, {})
+    _check_function_lengths(tmp_path, {("src/forge/sample.py", "too_big"): MAX_FUNCTION_LINES + 1})
+    with pytest.raises(AssertionError, match="remove shrunk functions"):
+        _check_function_lengths(tmp_path, {
+            ("src/forge/sample.py", "too_big"): MAX_FUNCTION_LINES + 1,
+            ("src/forge/sample.py", "gone"): 250,
+        })
+
     files = (ROOT / "src" / "forge").rglob("*.py")
     lines = {p.relative_to(ROOT).as_posix(): p.read_bytes().count(b"\n") for p in files}
     too_long = {path: n for path, n in lines.items() if n > 1200}
     assert not too_long, f"modules over 1,200 lines: {too_long}"
+    _check_function_lengths(ROOT, GRANDFATHERED_LONG_FUNCTIONS)
 
     commands = callable_root_commands(repo)
     # Decisions 0104/0105 add test/stop; FORGE-MOD-1 adds lanes; FORGE-BOARD-3 adds assign.

@@ -88,3 +88,20 @@ exclude = [
 ".codex/skills/test-audit/NOTICE.md" = ".codex/skills/test-audit/NOTICE.md"
 ".codex/skills/forge/fde.md" = ".codex/skills/forge/fde.md"
 ".claude/skills/remote-approval/SKILL.md" = ".claude/skills/remote-approval/SKILL.md"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+src = ["src", "tests"]
+extend-exclude = ["src/forge/templates", "tests/fixtures"]
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "UP"]
+ignore = ["E501"]
+
+[tool.pyright]
+pythonVersion = "3.11"
+typeCheckingMode = "basic"
+include = ["src/forge"]
+exclude = ["src/forge/templates"]
+reportPrivateUsage = "warning"
