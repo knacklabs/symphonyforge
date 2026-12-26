@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-26T21:04:38.382745+00:00",
+  "base": "c5d1f5ccf8e1ccd20f13865b580762a65938c7df",
+  "branch": "fix/use-typed-runner-outcomes-for-plan-stops",
+  "done_when": "runner.py reads typed land_outcome results for planrun owner stops and queued PR URLs instead of matching printed English sentences",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-26T21:04:38.365282+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Use typed runner outcomes for plan stops and queued PRs"
+}
