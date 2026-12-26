@@ -86,7 +86,11 @@ _WORKER_ENV_EXACT = frozenset({
     "_FORGE_MAP_TRACE", "_FORGE_LAND_RESULT", "IMPECCABLE_NO_TELEMETRY",
 })
 _PROVIDER_ENV = {
-    "claude": frozenset({"ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL"}),
+    "claude": frozenset({
+        "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL",
+        "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_CLIENT_CERT", "CLAUDE_CODE_CLIENT_KEY",
+        "CLAUDE_CODE_CLIENT_KEY_PASSPHRASE",
+    }),
     "codex": frozenset({"OPENAI_API_KEY", "OPENAI_BASE_URL"}),
     "antigravity": frozenset({"GEMINI_API_KEY"}),
 }
@@ -95,19 +99,28 @@ _WORKER_ENV_PREFIXES = (
     "CLAUDE_", "CODEX_", "ANTIGRAVITY_", "AGY_",
 )
 _SENSITIVE_MARKERS = (
-    "TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "PRIVATE_KEY", "API_KEY",
-    "_INDEX_URL", "_FIND_LINKS",
+    "TOKEN", "SECRET", "PASSWORD", "PASSWD", "PASSPHRASE", "CREDENTIAL",
+    "PRIVATE_KEY", "API_KEY", "CLIENT_KEY", "ACCESS_KEY", "STORAGE_KEY",
+    "CONNECTION_STRING", "AUTH_CONFIG", "_INDEX_URL", "_FIND_LINKS",
 )
 _BLOCKED_EXACT = frozenset({
     "FORGE_WORKER_ENV_ALLOW",
     "UV_DEFAULT_INDEX", "UV_INDEX_URL", "UV_EXTRA_INDEX_URL", "UV_INDEX", "UV_FIND_LINKS",
     "PIP_INDEX_URL", "PIP_EXTRA_INDEX_URL", "PIP_FIND_LINKS", "NPM_CONFIG_REGISTRY",
+    "DOCKER_AUTH_CONFIG",
     "GIT_ASKPASS", "GIT_CONFIG_PARAMETERS", "GIT_HTTP_EXTRAHEADER", "GIT_SSH_COMMAND",
 })
 _BLOCKED_PREFIXES = (
-    "UV_PUBLISH_", "UV_INDEX_", "FORGE_SLACK_", "AWS_",
+    "UV_PUBLISH_", "UV_INDEX_", "FORGE_SLACK_", "AWS_", "AZURE_",
     "GIT_CONFIG_VALUE_", "GIT_CONFIG_KEY_", "GIT_CONFIG_COUNT",
 )
+_PROXY_ENV_VARS = frozenset({"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"})
+
+
+def _has_url_credentials(value: str) -> bool:
+    from urllib.parse import urlsplit
+    parsed = urlsplit(value.strip() if "://" in value else f"http://{value.strip()}")
+    return parsed.username is not None or parsed.password is not None
 
 
 def _extra_worker_allow(raw: str) -> tuple[set[str], tuple[str, ...]]:
@@ -126,6 +139,7 @@ def _extra_worker_allow(raw: str) -> tuple[set[str], tuple[str, ...]]:
 
 def _allowed_worker_var(
     name: str,
+    value: str,
     extra_exact: set[str],
     extra_prefixes: tuple[str, ...],
     provider_exact: frozenset[str],
@@ -136,6 +150,8 @@ def _allowed_worker_var(
     if (upper in _BLOCKED_EXACT
             or upper.startswith(_BLOCKED_PREFIXES)
             or any(marker in upper for marker in _SENSITIVE_MARKERS)):
+        return False
+    if upper in _PROXY_ENV_VARS and _has_url_credentials(value):
         return False
     if name in _WORKER_ENV_EXACT or upper in _WORKER_ENV_EXACT:
         return True
@@ -151,7 +167,7 @@ def worker_env(source: dict[str, str] | None = None, *, family: str | None = Non
     provider_exact = _PROVIDER_ENV.get(family or "", frozenset())
     filtered = {
         k: v for k, v in base.items()
-        if _allowed_worker_var(k, extra_exact, extra_prefixes, provider_exact)
+        if _allowed_worker_var(k, v, extra_exact, extra_prefixes, provider_exact)
     }
     cpus = str(test_slots() if base.get("GITHUB_ACTIONS") == "true" else min(2, half_cores()))
     return {**filtered, "FORGE_WORKER": "1", "FORGE_TEST_CPUS": cpus, "PYTEST_XDIST_AUTO_NUM_WORKERS": cpus}

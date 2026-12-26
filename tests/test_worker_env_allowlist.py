@@ -41,6 +41,11 @@ def _seed_host_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PIP_INDEX_URL", "https://aws:codeartifact-token@pypi.internal.example/simple/")
     monkeypatch.setenv("PIP_EXTRA_INDEX_URL", "https://aws:codeartifact-token@extra.internal.example/simple/")
     monkeypatch.setenv("PIP_FIND_LINKS", "https://user:secret@pip-links.internal.example/")
+    monkeypatch.setenv("AZURE_STORAGE_KEY", "azure-storage-secret-key")
+    monkeypatch.setenv("AZURE_STORAGE_CONNECTION_STRING", "DefaultEndpointsProtocol=https;AccountKey=secret;")
+    monkeypatch.setenv("DOCKER_AUTH_CONFIG", '{"auths":{"registry.example":{"auth":"dXNlcjpwYXNz"}}}')
+    monkeypatch.setenv("HTTP_PROXY", "http://alice:proxy-secret@proxy.internal:8080")
+    monkeypatch.setenv("https_proxy", "http://proxy.internal:8080")
     monkeypatch.setenv("GIT_CONFIG_VALUE_0", "AUTHORIZATION: basic c2VjcmV0")
     monkeypatch.setenv("GITHUB_TOKEN", "ghp_secret_token")
     monkeypatch.setenv("GH_TOKEN", "gho_secret_token")
@@ -49,6 +54,10 @@ def _seed_host_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_live_secret")
     monkeypatch.setenv("UNLISTED_RANDOM_VAR", "should-not-leak")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-claude-only")
+    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "gateway-claude-auth-token")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "oauth-claude-headless-token")
+    monkeypatch.setenv("CLAUDE_CODE_CLIENT_KEY", "/tmp/client.key")
+    monkeypatch.setenv("CLAUDE_CODE_CLIENT_KEY_PASSPHRASE", "super-secret-passphrase")
     monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-codex-only")
     monkeypatch.setenv("GOOGLE_API_KEY", "AIza-gcp-cloud-key")
     monkeypatch.setenv("GEMINI_API_KEY", "AIza-gemini-only")
@@ -58,7 +67,8 @@ def _seed_host_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "FORGE_WORKER_ENV_ALLOW",
         "UV_PUBLISH_TOKEN,AWS_SECRET_ACCESS_KEY,FORGE_SLACK_BOT_TOKEN,GOOGLE_API_KEY,"
         "UV_DEFAULT_INDEX,UV_INDEX_URL,UV_FIND_LINKS,PIP_INDEX_URL,PIP_EXTRA_INDEX_URL,"
-        "GIT_CONFIG_VALUE_0,UV_*,PIP_*,GIT_*,CUSTOM_BUILD_FLAG,STUB_*",
+        "AZURE_STORAGE_KEY,AZURE_STORAGE_CONNECTION_STRING,DOCKER_AUTH_CONFIG,"
+        "GIT_CONFIG_VALUE_0,UV_*,PIP_*,AZURE_*,DOCKER_*,GIT_*,CUSTOM_BUILD_FLAG,STUB_*",
     )
 
 
@@ -73,6 +83,10 @@ def _assert_common_secrets_stripped(seen: dict[str, str]) -> None:
         "PIP_INDEX_URL",
         "PIP_EXTRA_INDEX_URL",
         "PIP_FIND_LINKS",
+        "AZURE_STORAGE_KEY",
+        "AZURE_STORAGE_CONNECTION_STRING",
+        "DOCKER_AUTH_CONFIG",
+        "HTTP_PROXY",
         "GIT_CONFIG_VALUE_0",
         "GITHUB_TOKEN",
         "GH_TOKEN",
@@ -85,6 +99,7 @@ def _assert_common_secrets_stripped(seen: dict[str, str]) -> None:
         "FORGE_WORKER_ENV_ALLOW",
     ):
         assert secret not in seen, f"Sensitive or unlisted host variable leaked to worker: {secret}"
+    assert seen.get("https_proxy") == "http://proxy.internal:8080"
     assert seen.get("FORGE_WORKER") == "1"
     assert seen.get("FORGE_TEST_CPUS")
     assert seen.get("PATH")
@@ -132,6 +147,10 @@ def test_1_worker_receives_allowlisted_env_without_host_secrets(repo, gh, monkey
 
     _assert_common_secrets_stripped(seen)
     assert seen.get("ANTHROPIC_API_KEY") == "sk-ant-claude-only"
+    assert seen.get("ANTHROPIC_AUTH_TOKEN") == "gateway-claude-auth-token"
+    assert seen.get("CLAUDE_CODE_OAUTH_TOKEN") == "oauth-claude-headless-token"
+    assert seen.get("CLAUDE_CODE_CLIENT_KEY") == "/tmp/client.key"
+    assert seen.get("CLAUDE_CODE_CLIENT_KEY_PASSPHRASE") == "super-secret-passphrase"
     assert "OPENAI_API_KEY" not in seen
 
 
@@ -157,4 +176,11 @@ def test_2_codex_non_work_turn_uses_allowlisted_env_and_isolates_provider_keys(
 
     _assert_common_secrets_stripped(seen)
     assert seen.get("OPENAI_API_KEY") == "sk-openai-codex-only"
-    assert "ANTHROPIC_API_KEY" not in seen
+    for claude_secret in (
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+        "CLAUDE_CODE_OAUTH_TOKEN",
+        "CLAUDE_CODE_CLIENT_KEY",
+        "CLAUDE_CODE_CLIENT_KEY_PASSPHRASE",
+    ):
+        assert claude_secret not in seen, f"Claude credential leaked to Codex worker: {claude_secret}"
