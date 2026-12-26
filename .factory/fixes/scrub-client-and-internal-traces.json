@@ -7,13 +7,26 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-26T15:14:00.813465+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-26T15:14:59.623284+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "2feb33b6f65561ce2665b5e966bfc007c7ce79d5",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Remove client and personal traces and make Mainline optional"
+  "why": "Remove client and personal traces and make Mainline optional",
+  "worker": "antigravity"
 }
