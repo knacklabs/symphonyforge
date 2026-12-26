@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-26T18:17:52.882917+00:00",
+  "base": "8692b595ba52a679c153803da8a22f2616c1f4d2",
+  "branch": "fix/raise-upgrade-test-timeout",
+  "done_when": "test_1_upgrade_to_installed_release_continues_during_runs has an explicit 300s Linux/macOS (600s Windows) pytest timeout marker and passes locally",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-26T18:17:52.864856+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Raise per-test timeout on the full upgrade journey test so release function-map tracing does not time out at 150s"
+}
