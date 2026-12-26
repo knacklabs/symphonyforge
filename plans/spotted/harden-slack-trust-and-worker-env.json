@@ -23,6 +23,17 @@
       "closed_by": null
     },
     {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tDisputed keep Authenticated proxy URLs expose host credentials to every worker: pip and scheme-relative URLs bypass filtering\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 154,
+      "text": "Disputed keep Authenticated proxy URLs expose host credentials to every worker: pip and scheme-relative URLs bypass filtering",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tsrc/forge/workflows/lane_state.py\tExtra allowlist entries override mandatory secret exclusions\tharden-slack-trust-and-worker-env",
       "kind": "bug",
       "path": "src/forge/workflows/lane_state.py",
@@ -116,6 +127,17 @@
       "path": "src/forge/workflows/slack_post.py",
       "line": 340,
       "text": "Follow-up: Skip Slack verification for unconfirmed legacy roster entries",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_worker_env_allowlist.py\tFollow-up: Make the proxy preservation assertion portable to Windows",
+      "kind": "edge",
+      "path": "tests/test_worker_env_allowlist.py",
+      "line": 102,
+      "text": "Follow-up: Make the proxy preservation assertion portable to Windows",
       "from": "review",
       "item": "harden-slack-trust-and-worker-env",
       "status": "open",
