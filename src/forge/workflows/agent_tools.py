@@ -23,8 +23,16 @@ HERE = Path(__file__).resolve().parent.parent
 CONVENTIONS = (HERE / "templates" / "conventions").resolve()
 from forge.workflows.refusals import WORKER as WORKER_REFUSALS
 
+CODEX_AUTO = "workspace-write"
 CODEX_BUILD = "full-access"
 CODEX_READ = "read-only"
+
+
+def _build_access(top: Path) -> str:
+    try:
+        return repo.config(top, ref="HEAD" if repo.merge_open(top) else None).get("access", "auto")
+    except repo.Refused:
+        return "auto"
 
 Route = Literal["native", "sdk", "cli"]
 Operation = Literal["start", "resume", "read_only", "health"]
@@ -75,11 +83,13 @@ class AgentTool:
     def _write(self, top: Path, item: str, prompt: str, resume: str | None, **options):
         if self.route == "native":
             return native.hand_out(top, item, brief=prompt, resume=resume, family=self.family, **options)
+        mode = _build_access(top)
         if self.family == "codex":
-            return codex.run(top, item, prompt=prompt, sandbox=CODEX_BUILD, thread=resume, **options)
+            sandbox = CODEX_BUILD if mode == "full" else CODEX_AUTO
+            return codex.run(top, item, prompt=prompt, sandbox=sandbox, thread=resume, **options)
         if self.family == "claude":
-            return _run(item, top, prompt, resume=resume, **options)
-        return antigravity._agy_turn(item, top, prompt, resume=resume, **options)
+            return _run(item, top, prompt, resume=resume, access_mode=mode, **options)
+        return antigravity._agy_turn(item, top, prompt, resume=resume, mode=mode, **options)
 
     def read_only(self, top: Path, item: str, prompt: str, **options):
         self._require("read_only")
@@ -253,11 +263,12 @@ def setup_routes(
     return tuple(dict.fromkeys(routes))
 
 
-def access(family: str, *, build: bool) -> str:
+def access(family: str, *, build: bool, mode: str = "auto") -> str:
     """Access for a background turn, using the same profiles as the launchers above."""
     if family == "codex":
-        sandbox = CODEX_BUILD if build else CODEX_READ
+        sandbox = (CODEX_BUILD if mode == "full" else CODEX_AUTO) if build else CODEX_READ
         reach = {
+            "workspace-write": "It can write files in the checkout and shared .git folder under auto-review.",
             "full-access": "It can read and write files beyond the checkout and use the network from the shell. "
                            "Forge accepts permission requests.",
             "read-only": "It can read host files beyond the checkout. The sandbox blocks file writes "
@@ -267,13 +278,17 @@ def access(family: str, *, build: bool) -> str:
                 "Built-in web and connected tools follow Codex settings.")
     if family == "claude":
         if build:
-            return ("The Claude Agent SDK bypasses permission prompts. It can read and write host files "
-                    "beyond the checkout and use the network from the shell. Claude settings control "
+            if mode == "full":
+                return ("The Claude Agent SDK bypasses permission prompts. It can read and write host files "
+                        "beyond the checkout and use the network from the shell. Claude settings control "
+                        "built-in web and connected tools.")
+            return ("The Claude Agent SDK uses classifier-guarded auto mode. It screens shell commands and "
+                    "writes automatically without blocking routine checkout work. Claude settings control "
                     "built-in web and connected tools.")
         return ("The Claude Agent SDK uses plan mode. File reads can reach beyond the checkout. "
                 "Shell commands, file writes and connected tool servers are disabled. Built-in web "
                 "tools follow plan permissions.")
-    return antigravity.access("full" if build else "read")
+    return antigravity.access(mode if build else "read")
 
 
 def _session_round(item: str, top: Path, brief: str, fresh_brief: str | None, models: list[str],
@@ -332,7 +347,8 @@ def _session_round(item: str, top: Path, brief: str, fresh_brief: str | None, mo
 
 
 def _run(item: str, top: Path, brief: str, models: list[str], budget: dict[str, str],
-         *, resume: str | None = None, session_id: str | None = None, usage_role: str = "primary") -> str:
+         *, resume: str | None = None, session_id: str | None = None,
+         usage_role: str = "primary", access_mode: str = "auto") -> str:
     """Drive the isolated Claude SDK; stream its messages to the terminal and the log."""
     log = repo.work_log(top, item)
     if problem := tool("claude").health():
@@ -342,7 +358,8 @@ def _run(item: str, top: Path, brief: str, models: list[str], budget: dict[str, 
     request = {"prompt": brief, "cwd": str(top),
                "model": models[models.index("--model") + 1],
                "effort": models[models.index("--effort") + 1],
-               "permission_mode": "bypassPermissions", "add_dirs": [str(CONVENTIONS)],
+               "permission_mode": "bypassPermissions" if access_mode == "full" else "auto",
+               "add_dirs": [str(CONVENTIONS)],
                "resume": resume, "session_id": session_id,
                "agents": {name: {"description": description, "prompt": instructions,
                                  **(diagnostic_budget if kind == "review" else budget)}

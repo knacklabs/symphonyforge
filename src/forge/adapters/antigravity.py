@@ -58,7 +58,9 @@ def _permission(params: dict, mode: str, questions: list[str], tool_kinds: dict[
         questions.append(f"\n\nQuestion: {tool['title']} (options: {names})")
         return {"outcome": "cancelled"}
     kind = tool.get("kind") or tool_kinds.get(tool.get("toolCallId"))
-    allow = mode == "full" or kind in ("read", "search", "execute", "think")
+    allow = (mode == "full"
+             or (mode == "auto" and kind in ("read", "search", "edit", "execute", "think", "delete"))
+             or kind in ("read", "search", "execute", "think"))
     kinds = (("allow_always", "allow_once") if mode == "full" else ("allow_once",)) if allow else ("reject_once",)
     for option_kind in kinds:
         for option in options:

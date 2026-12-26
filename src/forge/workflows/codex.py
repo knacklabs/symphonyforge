@@ -509,6 +509,8 @@ def run(checkout: Path, item: str, kind: str, name: str, prompt: str, sandbox: s
             options.update({OVERRIDES[key]: value for key, value in chosen.items()})
         if kind in ("Build", "Fix", "Lite"):
             options["features.multi_agent"] = True
+            if sandbox == "workspace-write":
+                options["sandbox_workspace_write.writable_roots"] = [str(repo._common_path(checkout))]
     if model is not None:
         options["model"] = model
     if effort is not None:

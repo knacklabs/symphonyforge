@@ -44,9 +44,9 @@ def test_1_doctor_reports_host_routes(repo, gh, tmp_path, monkeypatch):
     mixed = _doctor(repo, client, 'tools = "both"\nworkers = "split"\n')
     rows = _rows(mixed.stdout)
     assert "user-facing work, Claude Code runs in the background" in rows["Builds"]
-    assert "bypasses permission prompts" in rows["Builds"]
+    assert "classifier-guarded auto mode" in rows["Builds"]
     assert "other work, Codex runs as a native agent" in rows["Builds"]
-    assert "full host access" in rows["Builds"] and "full-access sandbox" in rows["Builds"]
+    assert "workspace-write access" in rows["Builds"] and "workspace-write sandbox" in rows["Builds"]
     for name in ("Builds", "Reviews", "Cold reads"):
         assert "remote Linux" in rows[name] and "local fallback" in rows[name]
     assert "on this machine" in rows["Asks"]
@@ -91,7 +91,7 @@ def test_2_doctor_explains_antigravity_read_reach(repo, gh, tmp_path):
                       '[models.ask]\nmodel = "gemini-4-neon"\neffort = "high"\n')
     assert checked.returncode == 1 and "gh is not signed in to GitHub" in checked.stdout
     rows = _rows(checked.stdout)
-    assert "full profile" in rows["Builds"] and "command guard" in rows["Builds"]
+    assert "auto profile" in rows["Builds"] and "command guard" in rows["Builds"]
     for row in (rows["Reviews"], rows["Cold reads"], rows["Asks"]):
         assert "Antigravity" in row and "disposable checkout copy" in row
         assert "read files outside the copy" in row

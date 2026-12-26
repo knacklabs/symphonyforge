@@ -6,9 +6,9 @@
 model_verbosity = "low"
 model_reasoning_summary = "concise"
 personality = "pragmatic"
-# Forge runs Codex with full access and no approval prompts; forge sync and forge upgrade keep it so.
-sandbox_mode = "danger-full-access"
-approval_policy = "never"
+# Forge runs Codex in workspace-write auto mode by default; set access = "full" in forge.toml for full host access. forge sync and forge upgrade keep it so.
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
 web_search = "cached"
 
 [features]

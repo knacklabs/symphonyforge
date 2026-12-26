@@ -214,9 +214,8 @@ def test_28_sync(repo, tmp_path, monkeypatch):
     assert agents.startswith("# Our agents\n\nOur own rules.\n")
     assert agents.count("<!-- forge:begin -->") == agents.count("<!-- forge:end -->") == 1
     settings = json.loads((repo.path / ".claude/settings.json").read_text(encoding="utf-8"))
-    # The repo's own allow entry stays; Forge adds the tools its full access means.
-    assert settings["permissions"] == {"allow": ["Bash(ls)", "Bash", "Edit", "Write", "WebFetch",
-                                                 "WebSearch"]}
+    # The repo's own allow entry stays; default access = "auto" does not inject blanket full-access tools.
+    assert settings["permissions"] == {"allow": ["Bash(ls)"]}
     commands = [hook["command"] for groups in settings["hooks"].values() for group in groups
                 for hook in group["hooks"]]
     assert "our-guard" in commands
@@ -225,7 +224,7 @@ def test_28_sync(repo, tmp_path, monkeypatch):
     config = tomllib.loads((repo.path / ".codex/config.toml").read_text(encoding="utf-8"))
     # Sync now registers every shipped role with its description, rather than only reader.
     registered = config.pop("agents")
-    assert config == {"sandbox_mode": "danger-full-access", "approval_policy": "never",
+    assert config == {"sandbox_mode": "workspace-write", "approval_policy": "on-request",
                       "features": {"web_search": True, "hooks": True}}
     codex_roles = [Path(rel) for rel in ROLE_FILES if rel.startswith(".codex/")]
     assert set(registered) == {path.stem for path in codex_roles}

@@ -35,12 +35,15 @@ CODEX_CONFIG = """\
 [features]
 hooks = true
 """
-# Forge gives Codex full access; forge.toml's models and the host choose the model, so an old pin goes.
+# Forge defaults Codex to workspace-write auto mode; access = "full" enables full access.
+AUTO_ACCESS = {"sandbox_mode": "workspace-write", "approval_policy": "on-request"}
 FULL_ACCESS = {"sandbox_mode": "danger-full-access", "approval_policy": "never"}
+AUTO_ACCESS_COMMENT = ("# Forge runs Codex in workspace-write auto mode by default; set access = \"full\" "
+                       "in forge.toml for full host access. forge sync and forge upgrade keep it so.\n")
 ACCESS_COMMENT = ("# Forge runs Codex with full access and no approval prompts; forge sync and forge "
                   "upgrade keep it so.\n")
 # Every comment a Forge release wrote above those lines, this one's too; a team's own comment stays.
-FORGE_COMMENTS = {ACCESS_COMMENT.strip(),
+FORGE_COMMENTS = {ACCESS_COMMENT.strip(), AUTO_ACCESS_COMMENT.strip(),
                   "# Workspace-write by default (decision 0041). Needing broader access means",
                   "# editing this value deliberately in the client repo — the diff-visible edit",
                   "# is the ledgered escape hatch, and `forge upgrade` restores this default.",
@@ -121,9 +124,9 @@ def _agents(top: Path, cfg: dict[str, Any]) -> str:
 
 
 def _hooks(top: Path, rel: str, events: dict[str, tuple[str | None, str]],
-           allow: list[str]) -> str:
+           allow: list[str], *, remove_allow: list[str] = ()) -> str:
     """The host's hook file with Forge's entries replaced (old Forge's too) and the tools in allow
-    added to its allow list; the rest stays."""
+    added (or remove_allow stripped) in its allow list; the rest stays."""
     text = read(top / rel)
     try:
         data = json.loads(text) if text.strip() else {}
@@ -147,14 +150,24 @@ def _hooks(top: Path, rel: str, events: dict[str, tuple[str | None, str]],
         if allow:
             allowed = data.setdefault("permissions", {}).setdefault("allow", [])
             allowed += [tool for tool in allow if tool not in allowed]
+        elif remove_allow and isinstance(data.get("permissions"), dict):
+            allowed = data["permissions"].get("allow")
+            if isinstance(allowed, list):
+                kept = [tool for tool in allowed if tool not in remove_allow]
+                if kept:
+                    data["permissions"]["allow"] = kept
+                else:
+                    data["permissions"].pop("allow", None)
+                    if not data["permissions"]:
+                        data.pop("permissions", None)
     except (ValueError, AttributeError, TypeError) as exc:
         repo.refuse(REFUSALS["cant_merge"], path=rel, problem=exc)
     return json.dumps(data, indent=2) + "\n"
 
 
-def _access_comment(top: str) -> str:
+def _access_comment(top: str, comment: str = AUTO_ACCESS_COMMENT) -> str:
     """The settings above .codex/config.toml's first table with Forge's comment right above the
-    full-access lines. Comment lines a Forge release wrote above them go; the team's own stay."""
+    access lines. Comment lines a Forge release wrote above them go; the team's own stay."""
     lines = top.splitlines(keepends=True)
     keys = [i for i, line in enumerate(lines) if ACCESS_LINE.match(line)]
     if not keys:
@@ -167,20 +180,23 @@ def _access_comment(top: str) -> str:
                 gone.add(i)
     kept = [(line, i in keys) for i, line in enumerate(lines) if i not in gone]
     at = next(n for n, (_, key) in enumerate(kept) if key)
-    return "".join([line for line, _ in kept[:at]] + [ACCESS_COMMENT]
+    return "".join([line for line, _ in kept[:at]] + [comment]
                    + [line for line, _ in kept[at:]])
 
 
 def _codex_config(top: Path, cfg: dict[str, Any]) -> str:
-    """Set full access, hooks, shipped roles and the subagent budget; keep team settings."""
+    """Set configured access mode, hooks, shipped roles and the subagent budget; keep team settings."""
     rel = ".codex/config.toml"
     text = read(top / rel)
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as exc:
         repo.refuse(REFUSALS["cant_merge"], path=rel, problem=exc)
+    shared_access = (cfg.get("shared") or cfg).get("access", "auto")
+    target_access = FULL_ACCESS if shared_access == "full" else AUTO_ACCESS
+    access_comment = ACCESS_COMMENT if shared_access == "full" else AUTO_ACCESS_COMMENT
     features = data.get("features")
-    wanted = {**{key: value for key, value in data.items() if key not in PINS}, **FULL_ACCESS,
+    wanted = {**{key: value for key, value in data.items() if key not in PINS}, **target_access,
               "features": {**(features if isinstance(features, dict) else {}), "hooks": True}}
     if isinstance(data.get("agents"), dict):
         wanted["agents"] = {key: value for key, value in data["agents"].items()
@@ -200,7 +216,7 @@ def _codex_config(top: Path, cfg: dict[str, Any]) -> str:
     exact = lambda parsed: parsed == wanted and parsed["features"]["hooks"] is True  # noqa: E731 -- short local predicate
     first = TABLE.search(text)
     top, rest = (text[:first.start()], text[first.start():]) if first else (text, "")
-    if exact(data) and _access_comment(top) == top:
+    if exact(data) and _access_comment(top, access_comment) == top:
         return text
     # ponytail: stdlib has no TOML writer, so edit lines as text, then require the result to parse
     # to exactly the wanted settings. Anything else (features as dotted keys or an inline table, a
@@ -208,7 +224,7 @@ def _codex_config(top: Path, cfg: dict[str, Any]) -> str:
     for key in PINS:
         top = re.sub(rf"^[ \t]*{key}[ \t]*=.*\n?", "", top, count=1, flags=re.M)
     missing = ""
-    for key, value in FULL_ACCESS.items():
+    for key, value in target_access.items():
         line = re.search(rf"^[ \t]*{key}[ \t]*=.*$", top, re.M)
         if line:
             top = top[:line.start()] + f'{key} = "{value}"' + top[line.end():]
@@ -216,7 +232,7 @@ def _codex_config(top: Path, cfg: dict[str, Any]) -> str:
             missing += f'{key} = "{value}"\n'
     if missing:
         top = (f"{top.rstrip()}\n" if top.strip() else "") + missing + ("\n" if rest else "")
-    text = _access_comment(top) + rest
+    text = _access_comment(top, access_comment) + rest
     header = AGENTS.search(text)
     if header:
         after = TABLE.search(text, header.end())

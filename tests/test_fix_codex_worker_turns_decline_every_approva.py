@@ -14,6 +14,8 @@ def _answers(calls, before):
 
 def test_1_full_access_turn_accepts_and_read_only_turn_declines(repo, monkeypatch, sdk_data, claude_session):
     folder, calls = _codex_repo(repo, monkeypatch, sdk_data)
+    toml = folder / "forge.toml"
+    toml.write_text('access = "full"\n' + toml.read_text("utf-8"), "utf-8")
 
     # forge work routes requests to Forge, where each is accepted and logged.
     built = repo.forge("work", "BOARD/PAGE")
