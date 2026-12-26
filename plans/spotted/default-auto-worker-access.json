@@ -63,8 +63,8 @@
       "text": "Gate: Switching Claude back to auto leaves Forge\u2019s blanket permissions enabled",
       "from": "blocking",
       "item": "default-auto-worker-access",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\tsrc/forge/workflows/sync_helpers.py\tNot done: Sync still writes unrestricted Codex permissions into the repository\tdefault-auto-worker-access",
