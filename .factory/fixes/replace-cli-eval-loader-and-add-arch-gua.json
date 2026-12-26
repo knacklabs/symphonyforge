@@ -8,8 +8,106 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
+  "known": [
+    {
+      "area": "_check_function_lengths() in tests/test_rules.py",
+      "file": "tests/test_rules.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 139,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: test_5_forge_stays_small enforces a 200-line function-length ratchet",
+      "work": 2
+    },
+    {
+      "area": "test_1_cli_declaration_loader_refuses_code_execution() in tests/test_cli_static_declarations.py",
+      "file": "tests/test_cli_static_declarations.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 18,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: cli.py loads COMMANDS and GROUP_HELP via a safe AST evaluator without eval()",
+      "work": 2
+    },
+    {
+      "area": "test_5_forge_stays_small() in tests/test_rules.py",
+      "file": "tests/test_rules.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 147,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: test_5_forge_stays_small enforces a 200-line function-length ratchet",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "549fbd1e35fed01fa70cc10809b32cbef86fe339d39e62a01bb151cd79f3fb4b",
+    "changed": "312f99c861db95944252fe4fdf64a2bcc3d9b4231f6c0f49f4ebb707bdda9ea1",
+    "commit": "3802cd8bafe88e56d672b044620a0abfe49b564e",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2,
+      "3": 3
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - A developer shortens a grandfathered function while keeping it above 200 lines.\nThe stale check only rejects entries that disappear or shrink to 200 lines or fewer. For example, shrinking codex.py's turn from 318 to 250 lines leaves its ceiling at 318, so a subsequent increase to 310 passes. Require grandfathered ceilings to match the observed length so each reduction becomes permanent, and cover partial reductions in the ratchet test.",
+        "file": "tests/test_rules.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 139,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: test_5_forge_stays_small enforces a 200-line function-length ratchet",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - Forge loads command declarations and group help during CLI startup.\nThe named proof supplies only an invalid COMMANDS declaration. It would pass if GROUP_HELP still used eval(), if GROUP_HELP were ignored entirely, or if the loader rejected every declaration with the expected error. Exercise valid declarations for both names through the CLI and independently verify that an executable GROUP_HELP expression is refused without creating the marker.",
+        "file": "tests/test_cli_static_declarations.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 18,
+        "priority": "P1",
+        "title": "Test: cli.py loads COMMANDS and GROUP_HELP via a safe AST evaluator without eval()",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - A change accidentally relaxes the function-size limit or exempts grandfathered functions from growth checks.\nThe sample derives its length from MAX_FUNCTION_LINES, so changing the limit from 200 to 205 also moves the test input and leaves all listed grandfathered functions above the new limit. The sample also never exceeds an existing grandfathered ceiling. Use independent 200- and 201-line boundary cases and verify that growth beyond an existing ceiling fails.",
+        "file": "tests/test_rules.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 147,
+        "priority": "P1",
+        "title": "Test: test_5_forge_stays_small enforces a 200-line function-length ratchet",
+        "work": 2
+      }
+    ],
+    "id": "1c57dbb3-d23b-457a-a537-3279b699c6d4",
+    "last_finding_number": 3,
+    "review_inputs": {
+      "cited": "1c33c45da53b2b804d7e16b8170adde3c7fb0762bcc06078b2e11049f8ff9653",
+      "product": "5f21726dcf734a6c0b4cbfab1fab1a5b115bf419786bce9d284dd23bf49d83a8",
+      "proof": "d9f77c6922c8af599748385f34e51d8c2b01df79149dce21393c80ea2a53ae66",
+      "requirements": "797a262f4a96c43c67b33b954dbaf9ca8ec4861496c8a469229692da248b78c6",
+      "review_level": "P1",
+      "tests_workflows": "872eaa5c823492c50a91a36c65b148d9bd538ed327273d46526930d829671956"
+    },
+    "status": "blocked"
+  },
   "round": 1,
-  "status": "working",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-26T21:03:26.065152+00:00",
@@ -19,6 +117,10 @@
       "at": "2026-12-26T21:04:27.521460+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-26T21:12:07.594666+00:00",
+      "step": "review"
     }
   ],
   "stuck": {

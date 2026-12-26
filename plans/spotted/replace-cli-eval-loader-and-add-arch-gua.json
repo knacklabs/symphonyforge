@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "key": "bug\ttests/test_cli_static_declarations.py\tTest: cli.py loads COMMANDS and GROUP_HELP via a safe AST evaluator without eval()\treplace-cli-eval-loader-and-add-arch-gua",
+      "kind": "bug",
+      "path": "tests/test_cli_static_declarations.py",
+      "line": 18,
+      "text": "Test: cli.py loads COMMANDS and GROUP_HELP via a safe AST evaluator without eval()",
+      "from": "blocking",
+      "item": "replace-cli-eval-loader-and-add-arch-gua",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_rules.py\tNot done: test_5_forge_stays_small enforces a 200-line function-length ratchet\treplace-cli-eval-loader-and-add-arch-gua",
+      "kind": "bug",
+      "path": "tests/test_rules.py",
+      "line": 139,
+      "text": "Not done: test_5_forge_stays_small enforces a 200-line function-length ratchet",
+      "from": "blocking",
+      "item": "replace-cli-eval-loader-and-add-arch-gua",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_rules.py\tTest: test_5_forge_stays_small enforces a 200-line function-length ratchet\treplace-cli-eval-loader-and-add-arch-gua",
+      "kind": "bug",
+      "path": "tests/test_rules.py",
+      "line": 147,
+      "text": "Test: test_5_forge_stays_small enforces a 200-line function-length ratchet",
+      "from": "blocking",
+      "item": "replace-cli-eval-loader-and-add-arch-gua",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
