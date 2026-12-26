@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-26T20:49:53.028879+00:00",
+  "base": "c5d1f5ccf8e1ccd20f13865b580762a65938c7df",
+  "branch": "fix/align-tests-with-auto-access",
+  "done_when": "test_models_per_family, test_which_worker_builds, test_design_route, test_worker_approval_requests, test_fix_sync_output_skips_fix_limit, and test_hook_generated_check_speed all pass under default access = auto",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-26T20:49:53.004116+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Align remaining legacy Codex and sync tests with default auto access"
+}
