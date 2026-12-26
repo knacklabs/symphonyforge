@@ -76,22 +76,22 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "97fab6d812f8d9f53b1b694e5f4750b0c8c6b680b1ef6915f432e8660fc0db4d",
-    "changed": "71ff739771d6677dc69d90b20d62ca86d1837828da5e31fea6730b9c61afa5aa",
-    "commit": "3f6637f11e8a64acf5a8b73e77c16eaf5a9cb8a4",
+    "branch_diff": "d189a35324b79ac1e77b65296127686a95c3bcb256fade61531adf50c5f54113",
+    "changed": "93502213e1e4d489adc60a1aabdb5234149b73c838f1f1e05b543da1d8d33f25",
+    "commit": "129a2cda86e52975375cd2533869913f9bbb46b6",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {},
     "findings": [],
-    "id": "787d955f-e4d8-4931-9a85-30e14c7ca978",
+    "id": "faec99a2-3c5d-40fb-9ded-0cbb20753a3b",
     "last_finding_number": 5,
     "review_inputs": {
       "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "product": "7534da4261d6fd127aff73babd4c9adda9d92e03f394f09dbd865187730f3ab1",
-      "proof": "adc35ff6ec2bacb124c235e39873ad3679925732006a9538a3d141c37bb8dbbb",
+      "proof": "4ca2599e2412b0cbbd4f719619fa87eae5f94f2a39d0d41bc35f8b547c2dffc5",
       "requirements": "9ef46bdf9bccd4c768b6037cb1369b530502e38084f4c5434c070913defae0a9",
       "review_level": "P1",
-      "tests_workflows": "82b9332854b0e4a3a9845326b168de4b34db3220c49829f75d2ddce0eb20be72"
+      "tests_workflows": "969ead2303c8f8a3293767caf7eb0a86cee1ac75832daa322406906ee70c0017"
     },
     "status": "clean"
   },
@@ -129,6 +129,10 @@
     },
     {
       "at": "2026-12-26T18:35:19.346574+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T19:22:51.355101+00:00",
       "step": "review"
     }
   ],
