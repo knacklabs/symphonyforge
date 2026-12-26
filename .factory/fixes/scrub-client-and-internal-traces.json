@@ -5,7 +5,7 @@
   "done_when": "All client names, personal paths, internal pilot docs, and unconditional Mainline advice are removed or generalized across tracked files, LICENSE year and README reviewer caption are accurate, and all related tests pass",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "known": [
     {
@@ -110,7 +110,7 @@
     "status": "blocked"
   },
   "round": 1,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-26T15:14:00.813465+00:00",
@@ -133,12 +133,23 @@
       "at": "2026-12-26T15:25:49.690320+00:00",
       "round": 1,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-26T18:34:18.703914+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 1,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-26T15:25:49.690320+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": ".factory/fixes/scrub-client-and-internal-traces.json",
-    "wait_id": "4267bf31-cedc-4bf0-b600-a6b09d4eb1d3"
+    "reason": "Owner chose one more round to verify all client and internal trace scrubs",
+    "wait_id": "4267bf31-cedc-4bf0-b600-a6b09d4eb1d3",
+    "worker_round": 1
   },
   "stuck": {
     "close": null,
@@ -146,7 +157,11 @@
     "keys": {},
     "round": null
   },
+  "touch_ids": [
+    "fad9370efebe8ea816c84345"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Remove client and personal traces and make Mainline optional",
   "worker": "antigravity"
 }
