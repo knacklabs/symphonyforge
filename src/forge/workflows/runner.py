@@ -417,8 +417,7 @@ def _loop(wake_path: Path, info_path: Path, runner_info: dict[str, Any]) -> int:
                     _log_append(top, f"[runner] {problem}\n")
                     del batches[top]
                 continue
-            outcome = (land_outcome.consume(out_path, item)
-                       if key not in answering and not branch.startswith("story/") else None)
+            outcome = land_outcome.consume(out_path, item) if key not in answering else None
             if (batch := batches.get(top)) and batch.landing == item:
                 batch.advance(top, bool(outcome and (outcome.kind in ("merged", "cleanup")
                                                      or outcome.reason == "queue")))
@@ -438,13 +437,17 @@ def _loop(wake_path: Path, info_path: Path, runner_info: dict[str, Any]) -> int:
                 continue
             if branch.startswith("story/"):
                 code = proc.returncode
-                if code in (0, 3) or f"The plan for {item} needs you." in lines:
+                if code in (0, 3) or (outcome is not None and outcome.kind == "owner"):
                     clear_item_retry(key)
                     if code == 0:
                         stops.lift(top, item, keep_stop=True)
                     else:
                         if code != 3:
-                            stops.ended(top, item, code, lines)
+                            stops.ended(
+                                top, item, code, lines,
+                                message=outcome.message if outcome is not None else "",
+                                next_step=outcome.detail if outcome is not None else "",
+                            )
                         quiet.add(key)
                 else:
                     schedule_item_retry(key, code, lines, now)
@@ -505,9 +508,7 @@ def _loop(wake_path: Path, info_path: Path, runner_info: dict[str, Any]) -> int:
                 clear_item_retry(key)
                 if stops.recovery(top, item).get("kind") == "routine":
                     stops.lift(top, item, keep_stop=True)
-                queued_url = next((line.removeprefix(f"{item} is queued on GitHub: ") for line in reversed(lines)
-                                   if line.startswith(f"{item} is queued on GitHub: ")), "")
-                update_poll(key, {"branch": branch, "number": github_watch.pr_number(outcome.detail or queued_url),
+                update_poll(key, {"branch": branch, "number": github_watch.pr_number(outcome.detail),
                                   "next": now + poll_initial, "deadline": float("inf")})
                 if reason == "human" and (claimed is None or runner_claim.is_recipient(
                         top, claimed[0], originating=claimed[1])):

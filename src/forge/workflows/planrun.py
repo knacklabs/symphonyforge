@@ -38,10 +38,13 @@ def eligible(key: str, folder: Path, lock_path: Path) -> bool:
 
 
 def _needs_owner(key: str, question: str, step: str = "") -> int:
+    from forge.workflows import land_outcome
+
     print(f"The plan for {key} needs you.\n{question}")
     if step:
         print(step)
-    return 1
+    body = question.strip() or f"The plan for {key} needs you."
+    return land_outcome.publish(key, "owner", "question", detail=step, message=body, code=1)
 
 
 def _turn(key: str, folder: Path, step: str, family: str, cfg: dict, resumed: bool) -> str:
