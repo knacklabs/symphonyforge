@@ -152,7 +152,7 @@
     },
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -167,13 +167,24 @@
     {
       "at": "2026-12-26T15:16:42.694727+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-26T15:20:04.683570+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "bd0cd397596eeb5b5737b1b680b9ff5e38782ed2",
-    "keys": {},
-    "round": null
+    "close": "61dfb218-1028-45ca-abf6-adbe48a30eb7",
+    "head": "54337c778eb5dd8c51d3572d14a9fd907d6ee5ea",
+    "keys": {
+      "the open P0 broad tool prefixes pass credentials embedded in package indexes and git configuration in src/forge/workflows/lane_state.py": 1,
+      "the open P0 extra allowlist entries override mandatory secret exclusions in src/forge/workflows/lane_state.py": 1,
+      "the open P0 not done: slack listener trusts only explicitly configured user_id, bots, and people in src/forge/workflows/slack_transport.py": 1,
+      "the open P0 not done: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers in src/forge/workflows/lane_state.py": 1,
+      "the open P0 test: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers in tests/test_worker_env_allowlist.py": 1
+    },
+    "round": 1
   },
   "touch_tracking": true,
   "why": "Require explicit Slack trust and allowlist worker env vars",
