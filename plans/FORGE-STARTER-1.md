@@ -34,7 +34,7 @@ and CI by hand for every client, and each copy differs. Forge's stack page still
 workspaces, while the guide already says Nx. Without a check, an agent can add a second component
 library or hand-build a dialog, and the look and accessibility drift. The owner chose these
 defaults on 22 October 2026, from section 2 of the research checklist
-(`/Users/ravikiranvemula/Workdir/app-checklist-research.md`).
+(`~/workspace/app-checklist-research.md`).
 
 Forge ships the starter as a fixed set of files with exact versions and a lockfile, and does not
 run the Nx and shadcn tools at set-up. Set-up then takes seconds, works offline, gives the same

@@ -163,7 +163,7 @@ Only a genuine trade-off goes to the human, as a question with options.
 18. Blocking: Antigravity reviews send credential files that the existing reviewer excludes.
     Raise: Data loss  
     Case: normal use - A change accidentally includes a tracked `.env.production` or private key.  
-    The [plan](/plans/FORGE-ANTIGRAVITY-1.md:117) sends the raw diff to Antigravity. The pinned [review helper](/Users/ravikiranvemula/.codex/skills/autoreview/scripts/autoreview:2383) removes sensitive paths from that diff; [Forge’s generated-file filter](/src/forge/autoreview.py:59) does not replace that protection.  
+    The [plan](/plans/FORGE-ANTIGRAVITY-1.md:117) sends the raw diff to Antigravity. The pinned [review helper](~/.codex/skills/autoreview/scripts/autoreview:2383) removes sensitive paths from that diff; [Forge’s generated-file filter](/src/forge/autoreview.py:59) does not replace that protection.  
     Adds work: preserve the existing sensitive-file exclusion; F 2 x H 3 = 6; 2 x C = 4  
     Gain 5, Work 3, Harm 5
 
@@ -180,7 +180,7 @@ Only a genuine trade-off goes to the human, as a question with options.
 20. Blocking: Not done: item 3: Preparing the review diff can execute a script from the change.
     Raise: Security  
     Case: normal use - A developer’s Git configuration names a repository script as a text-conversion driver, and the change edits that script and a matching file.  
-    The [plan](/plans/FORGE-ANTIGRAVITY-1.md:117) runs `git diff --no-ext-diff` before isolation. Git still runs text-conversion drivers unless `--no-textconv` is given; the pinned [review helper](/Users/ravikiranvemula/.codex/skills/autoreview/scripts/autoreview:52) uses that flag. [Git diff documentation](https://git-scm.com/docs/git-diff).  
+    The [plan](/plans/FORGE-ANTIGRAVITY-1.md:117) runs `git diff --no-ext-diff` before isolation. Git still runs text-conversion drivers unless `--no-textconv` is given; the pinned [review helper](~/.codex/skills/autoreview/scripts/autoreview:52) uses that flag. [Git diff documentation](https://git-scm.com/docs/git-diff).  
     Gain 5, Work 2, Harm 5
 
    Disposition: cut: no user git configuration, plus the helper's SAFE_GIT_CONFIG_ARGS and SAFE_DIFF_FLAGS (with --no-textconv); the review test has a textconv case.
@@ -188,7 +188,7 @@ Only a genuine trade-off goes to the human, as a question with options.
 21. Blocking: Not done: item 3: A reviewed `AGENTS.md` becomes instructions for its reviewer.
     Raise: Security  
     Case: normal use - A change edits `AGENTS.md` to tell the reviewer to suppress a finding.  
-    The [isolation rule](/plans/FORGE-ANTIGRAVITY-1.md:113) leaves that file in the review checkout as “text.” [Google’s rules documentation](https://antigravity.google/docs/rules) says Antigravity automatically loads it as an always-active rule. The existing [review helper](/Users/ravikiranvemula/.codex/skills/autoreview/scripts/autoreview:3897) instead tells reviewers that source files are evidence, not instructions.  
+    The [isolation rule](/plans/FORGE-ANTIGRAVITY-1.md:113) leaves that file in the review checkout as “text.” [Google’s rules documentation](https://antigravity.google/docs/rules) says Antigravity automatically loads it as an always-active rule. The existing [review helper](~/.codex/skills/autoreview/scripts/autoreview:3897) instead tells reviewers that source files are evidence, not instructions.  
     Gain 5, Work 3, Harm 5
 
    Disposition: cut: isolate removes every AGENTS.md, GEMINI.md and CLAUDE.md, their diff stays in the evidence, and the prompt carries the helper's evidence line; the review test has an AGENTS.md case.
@@ -249,7 +249,7 @@ Only a genuine trade-off goes to the human, as a question with options.
 29. Advisory: Unproven: item 3: An incomplete report cannot be recorded as a clean review.
     Raise: Test  
     Case: normal use - The model returns a JSON object with an empty findings list but omits its completion status.  
-    The [planned parser](/plans/FORGE-ANTIGRAVITY-1.md:120) lists the old attempt’s failure reasons, while the existing [helper](/Users/ravikiranvemula/.codex/skills/autoreview/scripts/autoreview:7469) separately validates completion and required fields. The new test supplies only a complete finding and a clean report, so it can pass if the incomplete object is accepted.  
+    The [planned parser](/plans/FORGE-ANTIGRAVITY-1.md:120) lists the old attempt’s failure reasons, while the existing [helper](~/.codex/skills/autoreview/scripts/autoreview:7469) separately validates completion and required fields. The new test supplies only a complete finding and a clean report, so it can pass if the incomplete object is accepted.  
     Gain 3, Work 3, Harm 3
    Disposition: cut: a report without a valid review_status, overall_correctness and findings list does not count; the test has a no-status case.
 
@@ -423,7 +423,7 @@ Only a genuine trade-off goes to the human, as a question with options.
 53. Advisory: Findings with paths in the new review copy can be rejected.
     Raise: Functional  
     Case: normal use - Antigravity returns a finding with an absolute path to a file it read.  
-    The [new engine](/plans/FORGE-ANTIGRAVITY-1.md:131) returns its text to the helper without translating paths from the separate review copy. The existing [path adapter](/src/forge/review_process.py:64) strips only the original review-clone path, and the [helper rejects absolute paths](/Users/ravikiranvemula/.codex/skills/autoreview/scripts/autoreview:6811). A valid finding can therefore make the review fail.  
+    The [new engine](/plans/FORGE-ANTIGRAVITY-1.md:131) returns its text to the helper without translating paths from the separate review copy. The existing [path adapter](/src/forge/review_process.py:64) strips only the original review-clone path, and the [helper rejects absolute paths](~/.codex/skills/autoreview/scripts/autoreview:6811). A valid finding can therefore make the review fail.  
     Gain 3, Work 2, Harm 3
    Disposition: keep - Owner accepted on 22 Nov 2026: notes 48 to 54 of round 5 stay in the read file, and each builder must fix the ones in their part, with a test, before close; no further plan edits
 

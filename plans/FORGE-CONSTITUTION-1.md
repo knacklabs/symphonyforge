@@ -34,7 +34,7 @@ A new or adopted app starts with its product facts and its stack choices unrecor
 stories rest on guesses. A non-technical owner has no single place to confirm them. On 21 and 22
 October 2026 the owner chose an interview in two halves: the product questions before the
 prototype, and the constitution after sign-off and before the first real story. The research
-checklist (`/Users/ravikiranvemula/Workdir/app-checklist-research.md`, section 1) lists the
+checklist (`~/workspace/app-checklist-research.md`, section 1) lists the
 questions and their defaults.
 
 ## Done when

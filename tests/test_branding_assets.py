@@ -182,7 +182,6 @@ def test_4_branding_assets():
         "docs/guide.md",
         "docs/start.md",
         "docs/start-a-prototype.md",
-        "docs/slack-pilot.md",
         "pyproject.toml",
         "companions/starters/pyproject.toml",
         "companions/ui/pyproject.toml",
