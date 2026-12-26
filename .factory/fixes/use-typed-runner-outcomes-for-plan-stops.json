@@ -7,13 +7,26 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-26T21:04:38.365282+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-26T21:05:55.216865+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "1f830e0c432cad4189fcbde72ee108f27fcc58c4",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Use typed runner outcomes for plan stops and queued PRs"
+  "why": "Use typed runner outcomes for plan stops and queued PRs",
+  "worker": "antigravity"
 }
