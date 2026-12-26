@@ -37,6 +37,10 @@ def _seed_host_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("UV_PUBLISH_TOKEN", "pypi-secret-token")
     monkeypatch.setenv("UV_DEFAULT_INDEX", "https://aws:secret-token@codeartifact.example/simple/")
     monkeypatch.setenv("UV_INDEX_URL", "https://user:secret@pypi.internal.example/simple/")
+    monkeypatch.setenv("UV_FIND_LINKS", "https://user:secret@wheels.internal.example/links/")
+    monkeypatch.setenv("PIP_INDEX_URL", "https://aws:codeartifact-token@pypi.internal.example/simple/")
+    monkeypatch.setenv("PIP_EXTRA_INDEX_URL", "https://aws:codeartifact-token@extra.internal.example/simple/")
+    monkeypatch.setenv("PIP_FIND_LINKS", "https://user:secret@pip-links.internal.example/")
     monkeypatch.setenv("GIT_CONFIG_VALUE_0", "AUTHORIZATION: basic c2VjcmV0")
     monkeypatch.setenv("GITHUB_TOKEN", "ghp_secret_token")
     monkeypatch.setenv("GH_TOKEN", "gho_secret_token")
@@ -53,7 +57,8 @@ def _seed_host_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(
         "FORGE_WORKER_ENV_ALLOW",
         "UV_PUBLISH_TOKEN,AWS_SECRET_ACCESS_KEY,FORGE_SLACK_BOT_TOKEN,GOOGLE_API_KEY,"
-        "UV_DEFAULT_INDEX,UV_INDEX_URL,GIT_CONFIG_VALUE_0,UV_*,GIT_*,CUSTOM_BUILD_FLAG,STUB_*",
+        "UV_DEFAULT_INDEX,UV_INDEX_URL,UV_FIND_LINKS,PIP_INDEX_URL,PIP_EXTRA_INDEX_URL,"
+        "GIT_CONFIG_VALUE_0,UV_*,PIP_*,GIT_*,CUSTOM_BUILD_FLAG,STUB_*",
     )
 
 
@@ -64,6 +69,10 @@ def _assert_common_secrets_stripped(seen: dict[str, str]) -> None:
         "UV_PUBLISH_TOKEN",
         "UV_DEFAULT_INDEX",
         "UV_INDEX_URL",
+        "UV_FIND_LINKS",
+        "PIP_INDEX_URL",
+        "PIP_EXTRA_INDEX_URL",
+        "PIP_FIND_LINKS",
         "GIT_CONFIG_VALUE_0",
         "GITHUB_TOKEN",
         "GH_TOKEN",
