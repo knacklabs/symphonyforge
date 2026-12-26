@@ -16,6 +16,7 @@ STORY = "codex-builders-must-write-a-failing-test"
 
 def test_1_worker_requests_use_forges_accepting_reviewer(repo, monkeypatch, sdk_data, claude_session):
     _folder, calls = _codex_repo(repo, monkeypatch, sdk_data)
+    (repo.path / "forge.local.toml").write_text('access = "full"\n', encoding="utf-8")
     # First build and resumed fix rounds must both let commands such as forge test ask
     # Forge's accepting handler. "never" refuses escalation before that handler runs;
     # auto_review delegates the choice to another model instead of Forge.
