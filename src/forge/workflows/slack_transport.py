@@ -213,6 +213,8 @@ def listen(directory: Path, config: dict) -> None:
             )
         if isinstance(resolved, str) and resolved.startswith(("U", "W")):
             auto_bot_user = resolved
+    scope_tip_logged: set[str] = set()
+
     def _guest_exclusions(cfg: dict) -> set[str]:
         if cfg.get("people_confirmed") is not True and any(
             isinstance(uid, str) and uid != user for uid in (cfg.get("people") or {}).values()
