@@ -181,41 +181,22 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "3732279eb0107d2be2d1d96e4ea9abcd62142d70ee72d568ae6a20efe321225a",
-    "changed": "401224f35ce71c022c1ba57c9476b6d33ebaad4a3e5a26ff44ab9613d332ca7f",
-    "commit": "70a11c1a050f6992ee0fdcd4e9bb326a8c81c8d4",
-    "dismissals": [
-      {
-        "accepted": true,
-        "because": "Human accepted the remaining finding: Owner accepted; also fixed by never injecting blanket Claude tool allows into .claude/settings.json under access = full",
-        "finding": 1
-      }
-    ],
+    "branch_diff": "7e1872ee6b3140a1c3d61a414b617e9444769c003d12c4a2d0bcdc7cd5fe37a6",
+    "changed": "092ea3012bf3ae5148e2104b8c2fe112c35ca78b98438fbc746f1284c8a4e047",
+    "commit": "c65c1ba45c25a18fc78ecd5d3dcb9dd52eed78b5",
+    "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 7
-    },
-    "findings": [
-      {
-        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - a client adds a Claude permission while full access is enabled, then switches back to auto and runs forge sync.\nThe suffix scan stops immediately if a client permission such as Bash(npm test) follows Forge\u2019s grants. It consequently retains unrestricted Bash, Write and the other blanket permissions. Removing any one of the five grants also bypasses cleanup at line 131. Conversely, a client-owned grant that continues the canonical ordering can be deleted. The revised regression test covers only an unchanged suffix. Track which grants Forge added so downgrade can remove them independently of subsequent client edits, and exercise that transition in the sync test.",
-        "file": "src/forge/workflows/sync_helpers.py",
-        "gain": 5,
-        "harm": 4,
-        "line": 138,
-        "priority": "P1",
-        "title": "Gate: Switching Claude back to auto leaves Forge\u2019s blanket permissions enabled",
-        "work": 3
-      }
-    ],
-    "id": "d6245efb-3d32-4627-9689-10a2c2af2a3a",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "bfcf80bb-39d8-402f-9b04-503ed231c338",
     "last_finding_number": 7,
     "review_inputs": {
-      "cited": "0675fccc65adb73bbd9bd7e04a3ef835448cfe009f900e4643e655700d74cd69",
-      "product": "1ccff7fea65387f59dc93c13d15383bb5e700e77c7cd3120dffc3db0be46f932",
-      "proof": "4b8034869ee0f9bea57ea21ed68d762977189d887f8bc08a6eca81bc0884eb58",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "c708fd743e186e99e711f859e24ccbb567d6dbf58c25b93adbea4a2000b200c9",
+      "proof": "85471eb04477b1427db38e56d3694f02d58b1188ade24bafc50e0d2b63160ba6",
       "requirements": "044251b8b25ffe77ceff4a6a63c3db8989a88d849174d7724d35bf79f84cff56",
       "review_level": "P1",
-      "tests_workflows": "fbdc1d6b12e6765e4e2136228ba191bc3976e6c6f08fa5f08c6251dca5222c7b"
+      "tests_workflows": "1048cf6e9d51558cc7eaa02b983e1e841ee657437d70773236030830081f4b86"
     },
     "status": "clean"
   },
@@ -278,6 +259,10 @@
       "choice": "accept",
       "round": 1,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-26T19:30:33.823030+00:00",
+      "step": "review"
     }
   ],
   "stop": {
