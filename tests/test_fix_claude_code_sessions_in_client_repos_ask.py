@@ -35,14 +35,14 @@ def test_1_sync_merges_the_allow_list_keeps_the_client_s_own_and_blocks_first(re
     assert path.read_text(encoding="utf-8") == synced
     assert "Wrote .claude/settings.json" not in second.stdout
 
-    # Switching back to default access = "auto" preserves customized client allow entries
-    # (never deleting client-owned permissions like Edit).
+    # Switching back to default access = "auto" removes Forge's added full-access suffix while
+    # preserving the client's original permissions (including client-owned Edit).
     repo.write("forge.toml", (repo.path / "forge.toml").read_text(encoding="utf-8").replace('access = "full"\n', ""))
     reverted = repo.forge("sync")
     assert reverted.returncode == 0, reverted.stderr
     auto_settings = json.loads(path.read_text(encoding="utf-8"))
     assert auto_settings["permissions"] == {
-        "allow": ["Bash(ls)", "Edit", "Bash", "Write", "WebFetch", "WebSearch"],
+        "allow": ["Bash(ls)", "Edit"],
         "deny": ["Read(./.env)"], "defaultMode": "acceptEdits"}
 
     # The deny hook still guards every Bash command, so a destructive one is blocked before

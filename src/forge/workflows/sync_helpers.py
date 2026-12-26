@@ -125,6 +125,23 @@ def _agents(top: Path, cfg: dict[str, Any]) -> str:
     return text + ("\n" if text.endswith("\n") else "\n\n") + moved + "\n"
 
 
+def _strip_forge_allow(allowed: list[Any], remove_allow: list[str]) -> list[Any]:
+    """Remove Forge's appended canonical-order allow suffix while preserving earlier client entries."""
+    order = {tool: idx for idx, tool in enumerate(remove_allow)}
+    if not all(tool in allowed for tool in remove_allow):
+        return allowed
+    cut = len(allowed)
+    prev = len(remove_allow)
+    while cut > 0:
+        item = allowed[cut - 1]
+        idx = order.get(item) if isinstance(item, str) else None
+        if idx is None or idx >= prev:
+            break
+        prev = idx
+        cut -= 1
+    return allowed[:cut]
+
+
 def _hooks(top: Path, rel: str, events: dict[str, tuple[str | None, str]],
            allow: list[str], *, remove_allow: list[str] = ()) -> str:
     """The host's hook file with Forge's entries replaced (old Forge's too) and the tools in allow
@@ -160,10 +177,14 @@ def _hooks(top: Path, rel: str, events: dict[str, tuple[str | None, str]],
             allowed += [tool for tool in allow if tool not in allowed]
         elif had_forge_hooks and remove_allow and isinstance(data.get("permissions"), dict):
             allowed = data["permissions"].get("allow")
-            if isinstance(allowed, list) and allowed == list(remove_allow):
-                data["permissions"].pop("allow", None)
-                if not data["permissions"]:
-                    data.pop("permissions", None)
+            if isinstance(allowed, list):
+                kept = _strip_forge_allow(allowed, list(remove_allow))
+                if kept:
+                    data["permissions"]["allow"] = kept
+                else:
+                    data["permissions"].pop("allow", None)
+                    if not data["permissions"]:
+                        data.pop("permissions", None)
     except (ValueError, AttributeError, TypeError) as exc:
         repo.refuse(REFUSALS["cant_merge"], path=rel, problem=exc)
     return json.dumps(data, indent=2) + "\n"
