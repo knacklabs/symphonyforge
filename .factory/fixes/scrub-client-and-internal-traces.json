@@ -77,8 +77,8 @@
   "main_red_fix": "released",
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "d189a35324b79ac1e77b65296127686a95c3bcb256fade61531adf50c5f54113",
-    "changed": "93502213e1e4d489adc60a1aabdb5234149b73c838f1f1e05b543da1d8d33f25",
+    "branch_diff": "9dc8a20662899bd454a2e55679058ea18dbfd9bd7525ed9191d71d2709d721f6",
+    "changed": "1466ff073a534c9b6dbafe3361743150fee3d24839f796286c03b4670084279a",
     "commit": "129a2cda86e52975375cd2533869913f9bbb46b6",
     "dismissals": [],
     "family": "codex",
@@ -88,11 +88,11 @@
     "last_finding_number": 5,
     "review_inputs": {
       "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "product": "7534da4261d6fd127aff73babd4c9adda9d92e03f394f09dbd865187730f3ab1",
+      "product": "73eab718d497133061159a8025b2fa4da0c03e899703188ac53bcbff017c78ce",
       "proof": "4ca2599e2412b0cbbd4f719619fa87eae5f94f2a39d0d41bc35f8b547c2dffc5",
       "requirements": "9ef46bdf9bccd4c768b6037cb1369b530502e38084f4c5434c070913defae0a9",
       "review_level": "P1",
-      "tests_workflows": "969ead2303c8f8a3293767caf7eb0a86cee1ac75832daa322406906ee70c0017"
+      "tests_workflows": "2636251a0f5fba7308c14dad4988d4310babebcc79c9d19e076f447ec0804f07"
     },
     "status": "clean"
   },
