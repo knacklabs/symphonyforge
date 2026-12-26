@@ -34,6 +34,17 @@
       "closed_by": "dismissed"
     },
     {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tDisputed keep Extra allowlist entries override mandatory secret exclusions: Google Cloud keys still pass\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 157,
+      "text": "Disputed keep Extra allowlist entries override mandatory secret exclusions: Google Cloud keys still pass",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tsrc/forge/workflows/lane_state.py\tExtra allowlist entries override mandatory secret exclusions\tharden-slack-trust-and-worker-env",
       "kind": "bug",
       "path": "src/forge/workflows/lane_state.py",
@@ -50,6 +61,17 @@
       "path": "src/forge/workflows/lane_state.py",
       "line": 82,
       "text": "Not done: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tThe shared CODEX_ prefix exposes Codex login credentials to unrelated workers\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 99,
+      "text": "The shared CODEX_ prefix exposes Codex login credentials to unrelated workers",
       "from": "blocking",
       "item": "harden-slack-trust-and-worker-env",
       "status": "open",
