@@ -271,7 +271,7 @@ elif args[:3] != ["pip", "install", "--python"] or args[-1] != "claude-agent-sdk
         assert "Claude workers keep their conversation" in fresh["prompt"]
         assert fresh["options"]["model"] == "sonnet"
         assert fresh["options"]["effort"] == "medium"
-        assert fresh["options"]["permission_mode"] == "bypassPermissions"
+        assert fresh["options"]["permission_mode"] == "auto"
         assert fresh["options"]["cli_path"] is None  # SDK resolves its bundled native program.
         assert fresh["options"]["env"]["FORGE_WORKER"] == "1"
         assert fresh["options"]["system_prompt"] == {"type": "preset", "preset": "claude_code"}

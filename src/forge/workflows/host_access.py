@@ -5,7 +5,7 @@ from typing import Any
 from forge.workflows import repo_runtime as repo
 from forge.adapters.review_process import CLAUDE_FILE_TOOLS
 from forge.state import item_records as task
-from forge.workflows import agent_tools, plan_records as story, read_notes, resources as sync, roles, routing, sync_helpers
+from forge.workflows import agent_tools, plan_records as story, read_notes, resources as sync, roles, routing
 from forge.workflows import codex_records as codex
 
 NAMES = roles.FAMILY_NAMES
@@ -13,16 +13,16 @@ NAMES = roles.FAMILY_NAMES
 
 def _turn(family: str, cfg: dict, here: str | None, *, build: bool) -> str:
     name = NAMES[family]
-    background = agent_tools.access(family, build=build)
+    mode = cfg.get("access", "auto")
+    background = agent_tools.access(family, build=build, mode=mode)
     native = here is None or repo.route(cfg, family, command="work" if build else "read", item="") == "native"
     if not native or family == "antigravity" or (build and family == "codex" and cfg["codex_fast"] == "off"):
         return f"{name} runs in the background. {background}"
     session = "this session" if here else "a matching session"
     text = (f"{name} runs as a native agent in {session}. Session and project permissions control "
             "file reads and writes, shell network access, built-in web and connected tools.")
-    if family == "codex" and sync_helpers.FULL_ACCESS["sandbox_mode"] == "danger-full-access":
-        text += " Where applied, Forge gives Codex full host access"
-        text += " without approval prompts." if sync_helpers.FULL_ACCESS["approval_policy"] == "never" else "."
+    if family == "codex":
+        text += " Where applied, Forge configures Codex with workspace-write access and on-request approvals."
     if here and cfg["boxes"] != "ssh":
         return text
     return f"{text} Background runs use different permissions. {background}"

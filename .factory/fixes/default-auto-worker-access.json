@@ -1,0 +1,292 @@
+{
+  "accounting_since": "2026-12-26T16:27:21.232672+00:00",
+  "allow_large": "Access mode spans settings, Claude/Codex/Antigravity workers, sync templates, docs, and regression tests",
+  "base": "8692b595ba52a679c153803da8a22f2616c1f4d2",
+  "branch": "fix/default-auto-worker-access",
+  "done_when": "Forge defaults workers to access = auto (Claude permission_mode auto, Codex workspace-write with auto_review and shared .git writable root, Antigravity auto without --dangerously-skip-permissions) with explicit access = full opt-in, stops writing danger-full-access/approval_policy=never to .codex/config.toml, updates templates and SECURITY.md, and passes all access and sync tests",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 3,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "_permission() in src/forge/adapters/antigravity.py",
+      "file": "src/forge/adapters/antigravity.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 62,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Antigravity auto mode approves sensitive operations without checking their targets",
+      "work": 3
+    },
+    {
+      "area": "_codex_config() in src/forge/workflows/sync_helpers.py",
+      "file": "src/forge/workflows/sync_helpers.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 196,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Not done: Sync still writes unrestricted Codex permissions into the repository",
+      "work": 2
+    },
+    {
+      "area": "main() in src/forge/adapters/codex_turn.py",
+      "file": "src/forge/adapters/codex_turn.py",
+      "gain": 5,
+      "harm": 3,
+      "line": 705,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Codex turn overrides discard the shared Git writable root",
+      "work": 3
+    },
+    {
+      "area": "_build_access() in src/forge/workflows/agent_tools.py",
+      "file": "src/forge/workflows/agent_tools.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 34,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Worker-controlled settings can escalate subsequent worker runs to full access",
+      "work": 3
+    },
+    {
+      "area": "test_2_codex_worker_defaults_to_workspace_write_with_git_root_and_opts_into_full() in tests/test_auto_worker_access.py",
+      "file": "tests/test_auto_worker_access.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 109,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Verify Codex auto-review and Antigravity full opt-in at the worker boundary",
+      "work": 2
+    },
+    {
+      "area": ".factory/fixes/default-auto-worker-access.json",
+      "file": ".factory/fixes/default-auto-worker-access.json",
+      "gain": 3,
+      "harm": 3,
+      "line": 3,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Gate: The mechanical-change allowance introduces a public settings interface",
+      "work": 1
+    },
+    {
+      "area": "_permission() in src/forge/adapters/antigravity.py",
+      "file": "src/forge/adapters/antigravity.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 62,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Antigravity auto mode unconditionally approves destructive permission requests",
+      "work": 3
+    },
+    {
+      "area": "_build_access() in src/forge/workflows/agent_tools.py",
+      "file": "src/forge/workflows/agent_tools.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 34,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Worker-editable settings can grant full host access on the next round",
+      "work": 3
+    },
+    {
+      "area": "_codex_config() in src/forge/workflows/sync_helpers.py",
+      "file": "src/forge/workflows/sync_helpers.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 196,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Sync still writes danger-full-access and never into shared Codex configuration",
+      "work": 2
+    },
+    {
+      "area": "run() in src/forge/workflows/codex.py",
+      "file": "src/forge/workflows/codex.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 513,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Codex's writable root leaves linked worktree indexes read-only",
+      "work": 3
+    },
+    {
+      "area": "test_2_codex_worker_defaults_to_workspace_write_with_git_root_and_opts_into_full() in tests/test_auto_worker_access.py",
+      "file": "tests/test_auto_worker_access.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 109,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Verify Codex auto_review independently of the approval policy",
+      "work": 2
+    },
+    {
+      "area": "_hooks() in src/forge/workflows/sync_helpers.py",
+      "file": "src/forge/workflows/sync_helpers.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 156,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Sync removes client-owned Claude permissions during adoption",
+      "work": 2
+    },
+    {
+      "area": "_hooks() in src/forge/workflows/sync_helpers.py",
+      "file": "src/forge/workflows/sync_helpers.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 163,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Owner accepted; also fixed by never injecting blanket Claude tool allows into .claude/settings.json under access = full",
+      "round": 2,
+      "security": true,
+      "title": "Gate: Switching Claude back to auto leaves Forge\u2019s blanket permissions enabled",
+      "work": 3
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "7e1872ee6b3140a1c3d61a414b617e9444769c003d12c4a2d0bcdc7cd5fe37a6",
+    "changed": "092ea3012bf3ae5148e2104b8c2fe112c35ca78b98438fbc746f1284c8a4e047",
+    "commit": "c65c1ba45c25a18fc78ecd5d3dcb9dd52eed78b5",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "bfcf80bb-39d8-402f-9b04-503ed231c338",
+    "last_finding_number": 7,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "c708fd743e186e99e711f859e24ccbb567d6dbf58c25b93adbea4a2000b200c9",
+      "proof": "85471eb04477b1427db38e56d3694f02d58b1188ade24bafc50e0d2b63160ba6",
+      "requirements": "044251b8b25ffe77ceff4a6a63c3db8989a88d849174d7724d35bf79f84cff56",
+      "review_level": "P1",
+      "tests_workflows": "1048cf6e9d51558cc7eaa02b983e1e841ee657437d70773236030830081f4b86"
+    },
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-26T16:27:21.205468+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-26T16:29:02.826216+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-26T17:00:37.898504+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T17:00:37.927527+00:00",
+      "round": 1,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-26T18:35:22.292747+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 1,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-26T18:36:54.430377+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T18:36:54.465022+00:00",
+      "round": 1,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-26T18:40:00.210081+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 1,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-26T18:41:02.997096+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T18:41:03.058098+00:00",
+      "round": 1,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-26T18:43:13.787624+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 1,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-26T19:30:33.823030+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-26T18:41:03.058098+00:00",
+    "by": "owner",
+    "choice": "accept",
+    "file": "src/forge/workflows/sync_helpers.py",
+    "reason": "Owner accepted; also fixed by never injecting blanket Claude tool allows into .claude/settings.json under access = full",
+    "wait_id": "e757cbaa-eae5-452b-bc77-d6df50b91547",
+    "worker_round": 1
+  },
+  "stuck": {
+    "close": null,
+    "head": "456ddf2292d3802ec80fc546d1b0b74df21c273d",
+    "keys": {},
+    "round": null
+  },
+  "touch_ids": [
+    "95992076afb56663f6d5495e",
+    "d75e87b40edcf6dab6df1ab4",
+    "e48415e0749c57faba143492"
+  ],
+  "touch_tracking": true,
+  "touches": 3,
+  "why": "Default workers to auto mode and stop writing danger-full-access to .codex/config.toml",
+  "worker": "antigravity"
+}

@@ -42,7 +42,7 @@ def test_1_sync_gives_codex_full_access_and_drops_model_pins(repo):
     config = tomllib.loads(text)
     agents = config.pop("agents")
     assert config == {
-        "sandbox_mode": "danger-full-access", "approval_policy": "never",
+        "sandbox_mode": "workspace-write", "approval_policy": "on-request",
         "model_verbosity": "low",
         "features": {"multi_agent": True, "hooks": True}}
     # Sync now registers all shipped roles, while preserving the team's own role fields.
@@ -52,9 +52,9 @@ def test_1_sync_gives_codex_full_access_and_drops_model_pins(repo):
     # The client's comments stay too.
     assert text.startswith("#:schema ") and "# the client's own choice" in text
 
-    # Full access already, but hooks = 1, which Python compares equal to true: sync still sets true.
-    repo.write(".codex/config.toml", 'sandbox_mode = "danger-full-access"\n'
-                                     'approval_policy = "never"\n\n[features]\nhooks = 1\n')
+    # Auto mode already, but hooks = 1, which Python compares equal to true: sync still sets true.
+    repo.write(".codex/config.toml", 'sandbox_mode = "workspace-write"\n'
+                                     'approval_policy = "on-request"\n\n[features]\nhooks = 1\n')
     done = repo.forge("sync")
     assert done.returncode == 0, done.stderr
     config = tomllib.loads((repo.path / ".codex/config.toml").read_text(encoding="utf-8"))

@@ -135,7 +135,7 @@ See the [v1.2.71 release notes](src/forge/release-notes/v1.2.71.md) for the late
 
 ## Security and trust model
 
-SymphonyForge runs coding agents locally in isolated Git worktrees with broad file and command access so they can build and test changes unattended. Human approval gates every story plan, scope question, and (by default) every merge (`merge = "human"`).
+SymphonyForge runs coding agents locally in isolated Git worktrees using **auto mode by default (`access = "auto"`)** — classifier-guarded `auto` mode on Claude, `workspace-write` + `auto_review` on Codex (never committing `danger-full-access` into `.codex/config.toml`), and no `--dangerously-skip-permissions` on Antigravity — with explicit `access = "full"` opt-in when a repo needs host tools. Human approval gates every story plan, scope question, and (by default) every merge (`merge = "human"`).
 
 - **Worker environment isolation:** Workers receive an allowlisted shell environment — host cloud credentials, PyPI/publish tokens, GitHub tokens, and Slack tokens are stripped, and provider API keys are scoped to their own worker family.
 - **Explicit Slack trust:** `forge-slack listen` accepts wakes only from explicitly configured users and bots; unlisted channel members and Slack guests are ignored.

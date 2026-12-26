@@ -170,10 +170,10 @@ READ_BLOCKS = {
 def profile(top: Path, mode: str, checkout: Path | None = None) -> Path:
     checkout = (checkout or top).resolve()
     root = home(top)
-    folder = root / ("full" if mode == "full" else "read-profile")
+    folder = root / ("read-profile" if mode == "read" else "full")
     if shared := os.environ.get("FORGE_BOX_AGY_PROFILE"):
         folder = Path(shared)
-    elif mode == "full":
+    elif mode in ("auto", "full"):
         folder /= _key(checkout)
 
     def write(name: str, value: dict) -> None:
@@ -203,7 +203,7 @@ def profile(top: Path, mode: str, checkout: Path | None = None) -> Path:
     if source_settings.is_file():
         personal = json.loads(source_settings.read_text(encoding="utf-8-sig"))
         settings = {key: personal[key] for key in ("auth", "gcp", "modelProvider") if key in personal}
-    if mode == "full":
+    if mode in ("auto", "full"):
         write("config/skills.json", {"entries": [{"path": str(checkout / ".codex/skills")}]})
     else:
         if shared:
@@ -221,6 +221,11 @@ def access(mode: str) -> str:
         prompts = " skips permission prompts and" if "--dangerously-skip-permissions" in FULL_FLAGS else ""
         return (f"The full profile{prompts} allows file reads and writes beyond the checkout, built-in web "
                 "tools and shell network access under Forge's command guard. Forge loads no "
+                "connected tool servers.")
+    if mode == "auto":
+        return ("The auto profile runs without --dangerously-skip-permissions; it approves read, search, "
+                "think and in-checkout edit requests one action at a time and rejects escalated delete, "
+                "out-of-checkout edit or command prompts under Forge's command guard. Forge loads no "
                 "connected tool servers.")
     blocked = list(READ_BLOCKS)
     return ("Forge starts in a disposable checkout copy. Antigravity can read files outside the copy. "
@@ -544,11 +549,12 @@ def _turn(top: Path, item: str, prompt: str, *, cwd: Path, mode: str, model: str
 
 
 def _agy_turn(item: str, top: Path, brief: str, chosen: dict[str, str], kind: str,
-              resume: str | None, session: dict[str, Any] | None = None, *, usage_role: str = "primary") -> str:
+              resume: str | None, session: dict[str, Any] | None = None, *,
+              usage_role: str = "primary", mode: str = "auto") -> str:
     with repo.record_run(top, item, "worker", family="antigravity", **chosen) as ran:
         ran["model_kind"] = kind.lower()
         try:
-            result = turn(top, item, brief, cwd=top, mode="full", model=chosen["model"],
+            result = turn(top, item, brief, cwd=top, mode=mode, model=chosen["model"],
                           effort=chosen["effort"], again=f"forge work {item}", ran=ran,
                           resume=resume, usage_activity="build", usage_role=usage_role)
         finally:

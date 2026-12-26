@@ -276,6 +276,17 @@ for line in sys.stdin:
                 "toolCall": {"toolCallId": "interaction_test", "title": "Which option?"},
                 "options": [{"name": "First", "kind": "allow_once", "optionId": "yes"}],
             })
+        if probes := os.environ.get("STUB_AGY_PERMISSION_PROBES"):
+            for probe in json.loads(probes):
+                if pre := probe.get("update"):
+                    update(sessionUpdate="tool_call", **pre)
+                send(id=f"probe-{probe['id']}", method="session/request_permission", params={
+                    "toolCall": probe["toolCall"],
+                    "options": [{"kind": "allow_once", "optionId": "yes"},
+                                {"kind": "reject_once", "optionId": "no"}],
+                })
+                answer = json.loads(next(sys.stdin))
+                record(probe=probe["id"], outcome=answer["result"]["outcome"])
         if os.environ.get("STUB_AGY_DIRTY"):
             Path("antigravity.txt").write_text("Antigravity worked.\n", encoding="utf-8")
         if os.environ.get("STUB_AGY_BUILD"):

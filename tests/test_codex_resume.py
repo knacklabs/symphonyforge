@@ -248,13 +248,18 @@ def _continued_context(repo, monkeypatch, sdk_data):
     # The round leaves the edits above uncommitted, so a second turn on the same conversation
     # asks the worker to commit them.
     resume, nudge = _sent(calls, "thread/resume")
-    resume_config = {key: value for key, value in FIX_CONFIG.items()
-                     if key != "model_reasoning_effort"}
+    resume_config = {
+        **{key: value for key, value in FIX_CONFIG.items() if key != "model_reasoning_effort"},
+        "sandbox_workspace_write.writable_roots": [
+            str((repo.path / ".git").resolve()),
+            str(Path(repo.git("rev-parse", "--path-format=absolute", "--git-dir", cwd=folder)).resolve()),
+        ],
+    }
     assert (resume["threadId"], resume["config"]) == ("thr-stub-1", resume_config)
     assert nudge["threadId"] == "thr-stub-1"
     assert "model_reasoning_effort" not in nudge["config"]
     assert [turn["effort"] for turn in _sent(calls, "turn/start")[-2:]] == ["high", "high"]
-    assert (resume["sandbox"], resume["approvalPolicy"]) == ("danger-full-access", "on-request")
+    assert (resume["sandbox"], resume["approvalPolicy"]) == ("workspace-write", "on-request")
     assert Path(resume["cwd"]).resolve() == folder.resolve()
     # The chat is named on start and keeps that name when this fix round resumes it.
     assert [named["name"] for named in _sent(calls, "thread/name/set")] == ["BOARD · The page"]
