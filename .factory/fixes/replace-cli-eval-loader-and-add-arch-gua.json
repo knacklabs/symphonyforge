@@ -106,7 +106,7 @@
     },
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -121,13 +121,18 @@
     {
       "at": "2026-12-26T21:12:07.594666+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-26T21:12:23.610482+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "a5f6dc6f2f528dd21fbe0ca896f61a6be89b6c3d",
+    "close": "8f9e622d-f34e-46b1-a046-af460a68e87b",
+    "head": "6885e63edc60f3d5dad31c8de96403e7fc6c05cf",
     "keys": {},
-    "round": null
+    "round": 1
   },
   "touch_tracking": true,
   "why": "Replace cli eval loader and add arch guardrails",
