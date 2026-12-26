@@ -34,6 +34,17 @@
       "closed_by": null
     },
     {
+      "key": "bug\tsrc/forge/workflows/slack_post.py\tGuest lookup failures leave legacy Slack guests authorized\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/slack_post.py",
+      "line": 320,
+      "text": "Guest lookup failures leave legacy Slack guests authorized",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tsrc/forge/workflows/slack_transport.py\tNot done: Slack listener trusts only explicitly configured user_id, bots, and people\tharden-slack-trust-and-worker-env",
       "kind": "bug",
       "path": "src/forge/workflows/slack_transport.py",
