@@ -26,7 +26,7 @@
   - The history comes from each finished change's plain-English title and summary, so Forge keeps
     no separate history of its own.
   - When a story finishes, you give it a one-line outcome.
-- Clients that copied Forge in move over in one pull request each, starting with the pilot client right after
+- Clients that copied Forge in move over in one pull request each, starting with myclaw right after
   the switch, where one fresh story is then built and timed end to end. Older clients follow in a
   later story. Moving a client folds its old verify commands into `forge.toml`, keeps only
   office-hours design docs from gstack's store, and pins its client sign-off record.
@@ -60,8 +60,8 @@ tests and a clean review) stays exactly as already agreed.
 
 1. The FDE story, re-planned for the new Forge, is built, reviewed clean, tested green and merged.
 2. A brand-new client set up with the new Forge makes a small fix, and it is merged the same way.
-3. After the switch, the pilot client moves to the new Forge in one merged pull request, and one fresh story
-   in the pilot client is then built and merged the same way, with its time measured.
+3. After the switch, myclaw moves to the new Forge in one merged pull request, and one fresh story
+   in myclaw is then built and merged the same way, with its time measured.
 4. Claude Code and Codex give the same result on the same steps. Every rule in the spec has one
    automatic test, and Forge's own tests finish in under five minutes on Linux, macOS and Windows.
 5. Forge stays small: no file over 1,200 lines, the whole tool under its size limit, and at most 20
@@ -559,7 +559,7 @@ itself; building-block tasks show "—" and are judged by their criteria.
 | Pilot / PILOT-FDE | The FDE story and its spec re-planned and approved for v1, and its tasks (skill, `spec payback`, `spec measure`, the impeccable row) closed and merged | 1 | the FDE story's own pull requests | the FDE story's tests | ADOPT, FIXES | false |
 | Client / CLIENT-FIX | A fresh private client, a fresh private client repo, made with `forge init` from the release candidate, closes and merges one fix | 2 | the trial client repo | its CI | ADOPT, FIXES | false |
 | Switch / SWITCH | The old workflows replaced by v1's generated CI, branch protection on this repo, the old tree, `.envrc`, gstack's store and old Forge docs deleted (pilot, product and context docs and Codex's role files kept), decisions and old pending stories marked superseded, version 1.0.0 set and tagged on the merge commit | 9 | `.github/workflows/`, `factory/`, `forge`, `forge.cmd`, `harness.yaml`, `constitution/`, `install/`, `harness/`, `setup`, `.envrc`, `.gstack/`, `.codex/` routing, `src/forge/__init__.py`, old Forge docs under `docs/` | the full v1 suite in CI | ADOPT, FIXES, PILOT-FDE, CLIENT-FIX | false |
-| Client / MIGRATE-CLIENT | After the switch: a client repo's open old-Forge work finished or dropped by the owner, its migrate pull request merged, then one fresh small pending story built on v1 end to end and timed | 3 | the the pilot client repo | its CI | SWITCH | false |
+| Client / MIGRATE-CLIENT | After the switch: a client repo's open old-Forge work finished or dropped by the owner, its migrate pull request merged, then one fresh small pending story built on v1 end to end and timed | 3 | the pilot client repo | its CI | SWITCH | false |
 
 New moving parts:
 - the v1 package (Done when 4, 5);
