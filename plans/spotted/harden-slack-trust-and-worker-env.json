@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tAuthenticated proxy URLs expose host credentials to every worker\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 71,
+      "text": "Authenticated proxy URLs expose host credentials to every worker",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tsrc/forge/workflows/lane_state.py\tBroad tool prefixes pass credentials embedded in package indexes and Git configuration\tharden-slack-trust-and-worker-env",
       "kind": "bug",
       "path": "src/forge/workflows/lane_state.py",
@@ -28,6 +39,28 @@
       "path": "src/forge/workflows/lane_state.py",
       "line": 82,
       "text": "Not done: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tThe shared Claude prefix exposes client key passphrases to unrelated workers\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 95,
+      "text": "The shared Claude prefix exposes client key passphrases to unrelated workers",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tWorker allowlist extensions still admit Azure Storage and registry credentials\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 142,
+      "text": "Worker allowlist extensions still admit Azure Storage and registry credentials",
       "from": "blocking",
       "item": "harden-slack-trust-and-worker-env",
       "status": "open",
@@ -62,6 +95,28 @@
       "line": 71,
       "text": "Test: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
       "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/lane_state.py\tClaude workers lose supported headless and gateway authentication",
+      "kind": "edge",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 89,
+      "text": "Claude workers lose supported headless and gateway authentication",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/slack_post.py\tFollow-up: Skip Slack verification for unconfirmed legacy roster entries",
+      "kind": "edge",
+      "path": "src/forge/workflows/slack_post.py",
+      "line": 340,
+      "text": "Follow-up: Skip Slack verification for unconfirmed legacy roster entries",
+      "from": "review",
       "item": "harden-slack-trust-and-worker-env",
       "status": "open",
       "closed_by": null

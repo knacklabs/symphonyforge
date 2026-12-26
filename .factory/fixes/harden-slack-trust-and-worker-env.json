@@ -86,31 +86,154 @@
       "security": true,
       "title": "Guest lookup failures leave legacy Slack guests authorized",
       "work": 2
+    },
+    {
+      "area": "src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 71,
+      "outcome": "open",
+      "reason": "",
+      "round": 5,
+      "security": true,
+      "title": "Authenticated proxy URLs expose host credentials to every worker",
+      "work": 2
+    },
+    {
+      "area": "src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 95,
+      "outcome": "open",
+      "reason": "",
+      "round": 5,
+      "security": true,
+      "title": "The shared Claude prefix exposes client key passphrases to unrelated workers",
+      "work": 2
+    },
+    {
+      "area": "_allowed_worker_var() in src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 142,
+      "outcome": "open",
+      "reason": "",
+      "round": 5,
+      "security": true,
+      "title": "Worker allowlist extensions still admit Azure Storage and registry credentials",
+      "work": 2
+    },
+    {
+      "area": "src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 89,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 5,
+      "security": false,
+      "title": "Claude workers lose supported headless and gateway authentication",
+      "work": 2
+    },
+    {
+      "area": "excluded_guest_ids() in src/forge/workflows/slack_post.py",
+      "file": "src/forge/workflows/slack_post.py",
+      "gain": 3,
+      "harm": 2,
+      "line": 340,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 5,
+      "security": false,
+      "title": "Follow-up: Skip Slack verification for unconfirmed legacy roster entries",
+      "work": 2
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "9033d682cafd21e74ec6dcb2468cd072775498a848bf9326368fc00c185621f4",
-    "changed": "0453165adae91ac7658012c8cd36dc70d6a530d1ffc92312289471bc5880b81a",
-    "commit": "94ccad264731ee89e1beb0f472c8a9863e77ab1f",
+    "branch_diff": "3371ff41ebe026ec9220407e908392d994f93c30184f8cb68a12aad2f499e3c9",
+    "changed": "5eba82ecdd47b29047a6d4ed64f93d3acc5f9ec44b5c9ce23c9da0e9d00fa76f",
+    "commit": "9b6f22a16e3b6e4434a0d132674c6540031a0d6d",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {},
-    "findings": [],
-    "id": "7eacde94-28fd-4596-a3bb-017b6e70aaeb",
-    "last_finding_number": 6,
+    "finding_numbers": {
+      "1": 7,
+      "2": 8,
+      "3": 9,
+      "4": 10,
+      "5": 11
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - A developer runs Forge behind an authenticated corporate proxy.\nThe default allowlist includes HTTP_PROXY and HTTPS_PROXY, including their lowercase forms. The filter checks only variable names and copies values unchanged. [Requests supports proxy credentials embedded in these URLs](https://requests.readthedocs.io/en/latest/user/advanced/#proxies), so every worker receives the proxy username and password without any explicit override. Reject credential-bearing proxy values and cover both authenticated and ordinary proxy URLs in the worker environment tests.",
+        "file": "src/forge/workflows/lane_state.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 71,
+        "priority": "P1",
+        "title": "Authenticated proxy URLs expose host credentials to every worker",
+        "work": 2
+      },
+      {
+        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - A developer uses Claude with an encrypted client certificate and also launches Codex or Antigravity workers.\nThe shared CLAUDE_ prefix admits CLAUDE_CODE_CLIENT_KEY_PASSPHRASE because PASSPHRASE matches none of the sensitive markers. [Claude documents this variable as the password for its encrypted client key](https://code.claude.com/docs/en/env-vars). The key path is also forwarded. Restrict credential-bearing Claude settings to the intended authentication boundary and test that unrelated workers cannot inherit them.",
+        "file": "src/forge/workflows/lane_state.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 95,
+        "priority": "P1",
+        "title": "The shared Claude prefix exposes client key passphrases to unrelated workers",
+        "work": 2
+      },
+      {
+        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - A build enables AZURE_* or DOCKER_* to preserve tool configuration.\nThe extension check accepts AZURE_STORAGE_KEY, AZURE_STORAGE_CONNECTION_STRING and DOCKER_AUTH_CONFIG through exact names or wildcard entries. None matches the mandatory exclusions. [Azure documents that the connection string can contain an account key or SAS token](https://learn.microsoft.com/en-us/azure/storage/blobs/authorize-data-operations-cli), and [GitLab documents registry authentication in DOCKER_AUTH_CONFIG](https://docs.gitlab.com/ci/docker/using_docker_images/). Block these credential settings before evaluating extensions and exercise them in both worker environment tests.",
+        "file": "src/forge/workflows/lane_state.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 142,
+        "priority": "P1",
+        "title": "Worker allowlist extensions still admit Azure Storage and registry credentials",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - A CI runner authenticates Claude through CLAUDE_CODE_OAUTH_TOKEN or a developer uses a gateway requiring ANTHROPIC_AUTH_TOKEN.\nThe Claude provider allowlist omits both variables, and the TOKEN exclusion prevents even an explicit override. The previous environment passed them through. [Claude supports both authentication methods for automated sessions](https://code.claude.com/docs/en/authentication). A runner relying on either credential loses access, while a gateway's ANTHROPIC_BASE_URL is still forwarded. Preserve supported authentication through a Claude-specific credential path and verify isolation from other worker families.",
+        "file": "src/forge/workflows/lane_state.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 89,
+        "priority": "P1",
+        "title": "Claude workers lose supported headless and gateway authentication",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 2\nThe listener calls users.info serially for every legacy [people] entry even when people_confirmed is absent and those entries cannot authorize anyone. An upgraded installation with hundreds of discovered members repeats this work on startup and configuration reload. This also consumes the [users.info rate limit](https://docs.slack.dev/reference/methods/users.info/) before approved users are verified, potentially leaving them excluded until another reload. Collect only the IDs eligible for authorization, retaining verification for repository-approved people.",
+        "file": "src/forge/workflows/slack_post.py",
+        "gain": 3,
+        "harm": 2,
+        "line": 340,
+        "priority": "P2",
+        "title": "Follow-up: Skip Slack verification for unconfirmed legacy roster entries",
+        "work": 2
+      }
+    ],
+    "id": "fd414681-33fb-4881-94d4-9743a176054c",
+    "last_finding_number": 11,
     "review_inputs": {
-      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cited": "09efe4aba9b2b95f63d834ccb3b27230dc5759dab8d81f57587f8ff97b24906b",
       "product": "05bd0c855b62197c0e1bcaf63844dd7c2be1888b0cd581aba5ee3c772b258d90",
-      "proof": "1002810c5f38a7ea8bf40ed0c9b17e9cb958b9ed2b41b0c7ed0ff9f8d44d63b0",
+      "proof": "d08e49b11b921d84ac931004f24460b5d6aeade6d70821fefa6614e95237be5e",
       "requirements": "7be2c37c20a9222418769cee65cff0acef71bc437a028f92e908af498a23ae60",
       "review_level": "P1",
-      "tests_workflows": "89379801c3f5bdfd02c66e3f0b052860dccdcd51291044e68dec58c018203efe"
+      "tests_workflows": "532e35db51d60a1ef980664c18f0d4b4481856fc28cfcf16563e945f41d5b50c"
     },
-    "status": "clean"
+    "status": "blocked"
   },
   "round": 2,
-  "status": "waiting for checks",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-26T15:04:17.587829+00:00",
@@ -165,16 +288,21 @@
     {
       "at": "2026-12-26T18:41:29.976665+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-26T18:50:41.441893+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T18:50:41.471691+00:00",
+      "round": 2,
+      "step": "hold"
     }
   ],
   "stop": {
-    "at": "2026-12-26T18:37:35.668066+00:00",
-    "by": "owner",
-    "choice": "more",
+    "at": "2026-12-26T18:50:41.471691+00:00",
     "file": "src/forge/workflows/lane_state.py",
-    "reason": "Owner chose one more round to verify UV_FIND_LINKS and PIP index/find-links exclusion",
-    "wait_id": "ed098de9-2b41-48cc-933f-dcae3ac88a1f",
-    "worker_round": 2
+    "wait_id": "3b5d7656-d228-4394-9c61-eba667c6a397"
   },
   "stuck": {
     "close": "61dfb218-1028-45ca-abf6-adbe48a30eb7",
