@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-26T21:06:49.636798+00:00",
+  "base": "c5d1f5ccf8e1ccd20f13865b580762a65938c7df",
+  "branch": "fix/decompose-close-close-into-cohesive-help",
+  "done_when": "close._close and every extracted helper in close.py / close_steps.py is at most 200 lines and all close behavior tests pass unchanged",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-26T21:06:49.602140+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose close._close into cohesive helper functions under 200 lines"
+}
