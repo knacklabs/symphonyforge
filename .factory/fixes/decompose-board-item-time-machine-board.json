@@ -80,7 +80,7 @@
     },
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -95,13 +95,20 @@
     {
       "at": "2026-12-26T21:35:25.647470+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-26T21:35:37.333373+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "ed3ef4acfb7952bf060c476ba691f8b7c96a6d06",
-    "keys": {},
-    "round": null
+    "close": "97e4682c-d2b9-4717-9b89-1cca35acea33",
+    "head": "45e1f7f7421909c5e75b072c004a1f5126177942",
+    "keys": {
+      "the open P0 restore the time_records import used to finalize the board in src/forge/workflows/board_item_time.py": 1
+    },
+    "round": 1
   },
   "touch_tracking": true,
   "why": "Decompose board_item_time.machine_board into cohesive helper functions under 200 lines",
