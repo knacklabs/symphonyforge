@@ -330,7 +330,13 @@ def test_3_only_a_missing_chat_or_changed_tool_starts_fresh(repo, monkeypatch, s
                 line = _lines(record.with_suffix(".log"))[-1]
                 assert (line["kind"], line["continued"], line["fresh_start"]) == ("Fix", False, why)
                 assert _sent(log, "thread/name/set")[-1]["name"] == "BOARD · The page"
-                assert _sent(log, "thread/start")[-1]["config"] == FIX_CONFIG
+                assert _sent(log, "thread/start")[-1]["config"] == {
+                    **FIX_CONFIG,
+                    "sandbox_workspace_write.writable_roots": [
+                        str((repo.path / ".git").resolve()),
+                        str(Path(repo.git("rev-parse", "--path-format=absolute", "--git-dir", cwd=folder)).resolve()),
+                    ],
+                }
                 full_brief = _sent(log, "turn/start")[-1]["input"][0]["text"]
                 assert "You are the worker." in full_brief
                 assert "### Done when" in full_brief and "## Your task" in full_brief

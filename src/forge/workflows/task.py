@@ -229,7 +229,7 @@ def _task_next(item: str, path: Path) -> str:
     config = routing.routed(path, repo.config(path))
     if config["boxes"] == "ssh" or repo.worker_family(config, False) != "antigravity":
         return f"Next: forge land {item}"
-    signed_in, reason = antigravity.signed_in(path, mode="full", again=f"forge work {item}")
+    signed_in, reason = antigravity.signed_in(path, mode=config.get("access", "auto"), again=f"forge work {item}")
     if signed_in is False:
         return ("Antigravity's full profile for this worktree is not signed in.\n"
                 f"Next: {reason}")

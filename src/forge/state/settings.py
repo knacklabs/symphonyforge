@@ -65,13 +65,13 @@ def config_problem(use: str, name: Any) -> str:
 
 
 # ponytail: stop_default only loads settings from earlier releases; it no longer chooses a stop action.
-KEYS = {"version": str, "repo": str, "stage": str, "workers": str, "reviews": str, "tools": str, "test": str, "fast_test": str,
+KEYS = {"version": str, "repo": str, "stage": str, "workers": str, "reviews": str, "tools": str, "access": str, "test": str, "fast_test": str,
         "review_backup": str, "signoff": str, "sample_data": bool, "runner": str, "test_runner": str, "codex_fast": str, "stop_default": str,
         "merge": str, "stack": str, "auto_more_round": bool, "test_place": str, "checks": list, "interfaces": list,
         "always_test": list, "groups": int, "models": dict, "full_suite_workflow": str, "test_select": str, "release_branch": str,
         "added_work_min_gain": int, "always_block": list, "cold_read_rounds": int, "task_review_rounds": int, "boxes": str, "runners": str, "aws_account": str, "aws_spend_stop": int, "slack": dict}
 # A client repo without a stage counts as live: prototype rules never reach an app by default.
-DEFAULTS = {"repo": "client", "stage": "live", "workers": "codex", "tools": "both", "test": "", "fast_test": "",
+DEFAULTS = {"repo": "client", "stage": "live", "workers": "codex", "tools": "both", "access": "auto", "test": "", "fast_test": "",
             "signoff": "", "runner": "ubuntu-24.04", "test_runner": "", "codex_fast": "off",
             "stop_default": "narrow", "merge": "human", "stack": "on", "checks": [], "interfaces": [], "always_test": [],
             "models": {}, "slack": {}, "cold_read_rounds": 2, "task_review_rounds": 2, "auto_more_round": False, "boxes": "off", "runners": "off", "aws_account": ""}
@@ -79,7 +79,7 @@ DEFAULTS = {"repo": "client", "stage": "live", "workers": "codex", "tools": "bot
 FAMILIES = ("codex", "claude", "antigravity")
 CHOICES = {"repo": ("client", "forge-source"), "stage": ("live", "prototype"),
            "workers": (*FAMILIES, "split"), "reviews": FAMILIES, "review_backup": FAMILIES,
-           "tools": ("both", "claude", "codex", "antigravity"), "merge": ("agent", "human"),
+           "tools": ("both", "claude", "codex", "antigravity"), "access": ("auto", "full"), "merge": ("agent", "human"),
            "codex_fast": ("needed", "off", "always"), "stop_default": ("narrow", "off"), "stack": ("on", "off"),
            "test_place": ("ci", "local"), "test_select": ("related", "small")}
 # signoff pins the client's sign-off record: a decision directly under docs/decisions whose slug
@@ -141,7 +141,7 @@ def _with_local(cfg: dict[str, Any], path: Path) -> dict[str, Any]:
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
         refuse(REFUSALS["bad_local"], problem=exc)
     for key in data:
-        if key not in ("tools", "workers", "reviews", "boxes", "models"):
+        if key not in ("tools", "workers", "reviews", "boxes", "access", "models"):
             refuse(REFUSALS["local_key"], key=key)
     problem = (_config_problem({"version": cfg["version"], **{k: v for k, v in data.items() if k != "models"}})
                or _models_problem(data.get("models", {})))

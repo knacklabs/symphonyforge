@@ -89,7 +89,7 @@ def test_1_builds_and_fixes_run_on_antigravity_with_their_model_and_effort(repo,
     first, *requests = calls(log)
     assert Path(first["cwd"]).resolve() == folder.resolve()
     assert first["argv"][0:2] == ["acp", "--gemini-dir"]
-    assert first["argv"][-1] == "--dangerously-skip-permissions"
+    assert "--dangerously-skip-permissions" not in first["argv"]
     profile = Path(first["argv"][2])
     assert any(r.get("method") == "session/new" and Path(r["params"]["cwd"]) == folder for r in requests)
     assert [(r["params"]["configId"], r["params"]["value"]) for r in requests

@@ -180,15 +180,16 @@ def test_1_codex_builds_on_a_named_conversation(repo, monkeypatch, sdk_data, tmp
     built = repo.forge("work", "BOARD/PAGE")
     assert built.returncode == 0, built.stdout + built.stderr
 
-    # One new conversation in the task's folder, with full access and approvals sent to Forge, named
+    # One new conversation in the task's folder, with workspace-write auto mode by default, named
     # after the task; one turn with the same, carrying the same brief a Claude worker gets.
     [start] = _sent(calls, "thread/start")
     assert Path(start["cwd"]).resolve() == folder.resolve()
-    assert (start["sandbox"], start["approvalPolicy"]) == ("danger-full-access", "on-request")
+    assert (start["sandbox"], start["approvalPolicy"]) == ("workspace-write", "on-request")
     assert [named["name"] for named in _sent(calls, "thread/name/set")] == [
         "BOARD · The page"]
     [turn] = _sent(calls, "turn/start")
-    assert (turn["sandboxPolicy"], turn["approvalPolicy"]) == ({"type": "dangerFullAccess"}, "on-request")
+    assert turn["sandboxPolicy"]["type"] == "workspaceWrite"
+    assert turn["approvalPolicy"] == "on-request"
     brief = turn["input"][0]["text"]
     assert "You are the worker." in brief and "| PAGE | The page | The board page |" in brief
 
@@ -208,9 +209,9 @@ def test_1_codex_builds_on_a_named_conversation(repo, monkeypatch, sdk_data, tmp
     assert "stub test line 5\n" not in log and "stub delta chunk" not in log
     state = json.loads((folder / ".factory/stories/BOARD/tasks/PAGE.json").read_text("utf-8"))
     assert state["status"] == "working"
-    # Forge leaves nothing behind; the files are what the stub's accepted requests wrote.
-    assert repo.git("status", "--porcelain", "--ignored", cwd=folder) == (
-        "!! ran-stub-ask-1\n!! ran-stub-ask-2")
+    # In default auto mode, Forge's approval handler declines raw stub requests; explicit full-access
+    # acceptance is covered by test_2_every_request_is_answered.
+    assert repo.git("status", "--porcelain", "--ignored", cwd=folder) == ""
 
     # A fix gets a Lite conversation named after the fix and its why.
     fixed = repo.forge("fix", "start", "Fix the login typo", "--done", "The login page says Log in")
@@ -226,6 +227,7 @@ def test_1_codex_builds_on_a_named_conversation(repo, monkeypatch, sdk_data, tmp
 
 def test_2_every_request_is_answered(repo, monkeypatch, sdk_data, tmp_path, claude_session):
     folder, calls = _codex_repo(repo, monkeypatch, sdk_data)
+    (repo.path / "forge.local.toml").write_text('access = "full"\n', encoding="utf-8")
     built = repo.forge("work", "BOARD/PAGE")
     assert built.returncode == 0, built.stdout + built.stderr
 
@@ -289,12 +291,19 @@ def test_3_models_per_kind(repo, monkeypatch, sdk_data, claude_session):
     # second call is a fix round, on the fix kind's models, in the same conversation.
     toml.write_text(_toml(version, "codex", MODELS), encoding="utf-8")
     assert repo.forge("work", "BOARD/PAGE").returncode == 0
-    assert _sent(calls, "thread/start")[-1]["config"] == BUILD
+    expected_roots = [
+        str((repo.path / ".git").resolve()),
+        str(Path(repo.git("rev-parse", "--path-format=absolute", "--git-dir", cwd=folder)).resolve()),
+    ]
+    assert _sent(calls, "thread/start")[-1]["config"] == {
+        **BUILD, "sandbox_workspace_write.writable_roots": expected_roots,
+    }
     nova = {"model": "gpt-6-nova", "effort": "high"}
     toml.write_text(_toml(version, "codex", {"build": nova, "fix": nova}), encoding="utf-8")
     again = repo.forge("work", "BOARD/PAGE")
     assert again.returncode == 0, again.stdout + again.stderr
-    config = {**BUILDER_CONFIG, "features.multi_agent": True, "model": "gpt-6-nova"}
+    config = {**BUILDER_CONFIG, "features.multi_agent": True,
+              "sandbox_workspace_write.writable_roots": expected_roots, "model": "gpt-6-nova"}
     assert _sent(calls, "thread/resume")[-1]["config"] == config
     assert _sent(calls, "turn/start")[-1]["effort"] == "high"
     assert f"stub codex: built it with {json.dumps(config, sort_keys=True)}" in again.stdout
@@ -303,12 +312,20 @@ def test_3_models_per_kind(repo, monkeypatch, sdk_data, claude_session):
     # A fix uses the lite kind.
     started_fix = repo.forge("fix", "start", "Fix the login typo", "--done", "It says Log in")
     assert started_fix.returncode == 0, started_fix.stderr
-    fix_record = Path(started_fix.stdout.splitlines()[0].rsplit(" in ", 1)[1]) / ".factory/fixes/fix-the-login-typo.json"
+    fix_folder = Path(started_fix.stdout.splitlines()[0].rsplit(" in ", 1)[1])
+    fix_record = fix_folder / ".factory/fixes/fix-the-login-typo.json"
     fix_record.write_text(json.dumps({**json.loads(fix_record.read_text("utf-8")), "scope": ["login.txt"]}), "utf-8")
     assert repo.forge("work", "fix-the-login-typo").returncode == 0
-    assert _sent(calls, "thread/start")[-1]["config"] == {**BUILDER_CONFIG, "features.multi_agent": True,
-                                                          "model": "gpt-6-sol",
-                                                          "model_reasoning_effort": "low"}
+    fix_roots = [
+        str((repo.path / ".git").resolve()),
+        str(Path(repo.git("rev-parse", "--path-format=absolute", "--git-dir", cwd=fix_folder)).resolve()),
+    ]
+    assert _sent(calls, "thread/start")[-1]["config"] == {
+        **BUILDER_CONFIG, "features.multi_agent": True,
+        "sandbox_workspace_write.writable_roots": fix_roots,
+        "model": "gpt-6-sol",
+        "model_reasoning_effort": "low",
+    }
 
     # Claude workers take the kind's model and effort; Codex-only subagent settings are ignored.
     claude = install_claude(repo)

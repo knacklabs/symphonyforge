@@ -1,0 +1,136 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/adapters/antigravity.py\tAntigravity auto mode approves sensitive operations without checking their targets\tdefault-auto-worker-access",
+      "kind": "bug",
+      "path": "src/forge/adapters/antigravity.py",
+      "line": 62,
+      "text": "Antigravity auto mode approves sensitive operations without checking their targets",
+      "from": "blocking",
+      "item": "default-auto-worker-access",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/adapters/antigravity.py\tAntigravity auto mode unconditionally approves destructive permission requests\tdefault-auto-worker-access",
+      "kind": "bug",
+      "path": "src/forge/adapters/antigravity.py",
+      "line": 62,
+      "text": "Antigravity auto mode unconditionally approves destructive permission requests",
+      "from": "blocking",
+      "item": "default-auto-worker-access",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/adapters/codex_turn.py\tNot done: Codex turn overrides discard the shared Git writable root\tdefault-auto-worker-access",
+      "kind": "bug",
+      "path": "src/forge/adapters/codex_turn.py",
+      "line": 705,
+      "text": "Not done: Codex turn overrides discard the shared Git writable root",
+      "from": "blocking",
+      "item": "default-auto-worker-access",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/agent_tools.py\tWorker-controlled settings can escalate subsequent worker runs to full access\tdefault-auto-worker-access",
+      "kind": "bug",
+      "path": "src/forge/workflows/agent_tools.py",
+      "line": 34,
+      "text": "Worker-controlled settings can escalate subsequent worker runs to full access",
+      "from": "blocking",
+      "item": "default-auto-worker-access",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/agent_tools.py\tWorker-editable settings can grant full host access on the next round\tdefault-auto-worker-access",
+      "kind": "bug",
+      "path": "src/forge/workflows/agent_tools.py",
+      "line": 34,
+      "text": "Worker-editable settings can grant full host access on the next round",
+      "from": "blocking",
+      "item": "default-auto-worker-access",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/sync_helpers.py\tGate: Switching Claude back to auto leaves Forge\u2019s blanket permissions enabled\tdefault-auto-worker-access",
+      "kind": "bug",
+      "path": "src/forge/workflows/sync_helpers.py",
+      "line": 163,
+      "text": "Gate: Switching Claude back to auto leaves Forge\u2019s blanket permissions enabled",
+      "from": "blocking",
+      "item": "default-auto-worker-access",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/sync_helpers.py\tNot done: Sync still writes unrestricted Codex permissions into the repository\tdefault-auto-worker-access",
+      "kind": "bug",
+      "path": "src/forge/workflows/sync_helpers.py",
+      "line": 196,
+      "text": "Not done: Sync still writes unrestricted Codex permissions into the repository",
+      "from": "blocking",
+      "item": "default-auto-worker-access",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/sync_helpers.py\tSync still writes danger-full-access and never into shared Codex configuration\tdefault-auto-worker-access",
+      "kind": "bug",
+      "path": "src/forge/workflows/sync_helpers.py",
+      "line": 196,
+      "text": "Sync still writes danger-full-access and never into shared Codex configuration",
+      "from": "blocking",
+      "item": "default-auto-worker-access",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_auto_worker_access.py\tTest: Verify Codex auto-review and Antigravity full opt-in at the worker boundary\tdefault-auto-worker-access",
+      "kind": "bug",
+      "path": "tests/test_auto_worker_access.py",
+      "line": 109,
+      "text": "Test: Verify Codex auto-review and Antigravity full opt-in at the worker boundary",
+      "from": "blocking",
+      "item": "default-auto-worker-access",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_auto_worker_access.py\tTest: Verify Codex auto_review independently of the approval policy\tdefault-auto-worker-access",
+      "kind": "bug",
+      "path": "tests/test_auto_worker_access.py",
+      "line": 109,
+      "text": "Test: Verify Codex auto_review independently of the approval policy",
+      "from": "blocking",
+      "item": "default-auto-worker-access",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\t.factory/fixes/default-auto-worker-access.json\tGate: The mechanical-change allowance introduces a public settings interface",
+      "kind": "edge",
+      "path": ".factory/fixes/default-auto-worker-access.json",
+      "line": 3,
+      "text": "Gate: The mechanical-change allowance introduces a public settings interface",
+      "from": "review",
+      "item": "default-auto-worker-access",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/sync_helpers.py\tSync removes client-owned Claude permissions during adoption",
+      "kind": "edge",
+      "path": "src/forge/workflows/sync_helpers.py",
+      "line": 156,
+      "text": "Sync removes client-owned Claude permissions during adoption",
+      "from": "review",
+      "item": "default-auto-worker-access",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

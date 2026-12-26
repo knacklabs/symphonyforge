@@ -98,6 +98,7 @@ def ships(top: Path, cfg: dict[str, Any], *, husky: str | None = None) -> dict[s
         "AGENTS.md": sync_helpers._agents(top, cfg),
         **({"CLAUDE.md": ""} if (top / "CLAUDE.md").exists() or (top / "CLAUDE.md").is_symlink()
            else {}),  # a dangling link counts too
-        **{rel: sync_helpers._hooks(top, rel, events, ALLOW.get(rel, [])) for rel, events in resources.HOSTS.items()},
+        **{rel: sync_helpers._hooks(top, rel, events, [], remove_allow=ALLOW.get(rel, []))
+           for rel, events in resources.HOSTS.items()},
         ".codex/config.toml": sync_helpers._codex_config(top, cfg),
     }

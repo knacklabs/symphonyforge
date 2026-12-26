@@ -41,7 +41,7 @@ def _adopted_on_an_earlier_release(repo):
     toml = (repo.path / "forge.toml").read_text(encoding="utf-8")
     repo.write("forge.toml", toml.replace('"v1.2.2"', f'"{_version(repo)}"'))
     config = (repo.path / ".codex/config.toml").read_text(encoding="utf-8")
-    repo.write(".codex/config.toml", TEAM_NOTE + STALE + config.replace('"danger-full-access"', '"workspace-write"'))
+    repo.write(".codex/config.toml", TEAM_NOTE + STALE + config)
 
 
 @pytest.mark.parametrize("setup", [_new, _adopted_on_an_earlier_release])
@@ -63,9 +63,10 @@ def test_1_synced_files_say_what_they_set_and_claude_md_moves_only_the_team_s_li
     assert "Never merge a pull request" not in agents
 
     text = (repo.path / ".codex/config.toml").read_text(encoding="utf-8")
-    assert tomllib.loads(text)["sandbox_mode"] == "danger-full-access"
+    assert tomllib.loads(text)["sandbox_mode"] == "workspace-write"
+    assert tomllib.loads(text)["approval_policy"] == "on-request"
     above = re.search(r"((?:^#.*\n)*)^sandbox_mode", text, re.M)[1]
-    assert "full access" in above and "workspace" not in text.lower(), text
+    assert "workspace-write auto mode" in above and "danger-full-access" not in text, text
     if setup is _adopted_on_an_earlier_release:
         assert above.startswith(TEAM_NOTE), text
     assert "Nothing to change" in repo.forge("sync").stdout
