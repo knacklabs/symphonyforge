@@ -93,7 +93,7 @@
       "gain": 5,
       "harm": 4,
       "line": 62,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": true,
@@ -106,7 +106,7 @@
       "gain": 5,
       "harm": 4,
       "line": 34,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": true,
@@ -119,7 +119,7 @@
       "gain": 5,
       "harm": 4,
       "line": 196,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": true,
@@ -145,7 +145,7 @@
       "gain": 3,
       "harm": 3,
       "line": 109,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -164,100 +164,57 @@
       "security": false,
       "title": "Sync removes client-owned Claude permissions during adoption",
       "work": 2
+    },
+    {
+      "area": "_hooks() in src/forge/workflows/sync_helpers.py",
+      "file": "src/forge/workflows/sync_helpers.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 163,
+      "outcome": "open",
+      "reason": "",
+      "round": 2,
+      "security": true,
+      "title": "Gate: Switching Claude back to auto leaves Forge\u2019s blanket permissions enabled",
+      "work": 3
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "4e0077a7dea48165666f8804db2ce6e7bdf0cbf4d869bd43c51880afb350b399",
-    "changed": "9c82e4488ad40a4ac37677b3d70764ff3e0cae7a92d956edcc60c0e224f87076",
-    "commit": "f8cb10981999b4c1a07a19428ade4caa4d09a88c",
+    "branch_diff": "7b4a4b1973fbd4fc35ebc9be135a1d40bbc7fc12065ea7865de1b438393f4d1c",
+    "changed": "bafb4ef5a5b3617b13ca38675b520182f145ebce72824db6768d008065e8b1c1",
+    "commit": "f188fe7d6bba7fe4a0cb497880da08381d87b0c6",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4,
-      "5": 5,
-      "6": 6
+      "1": 7
     },
     "findings": [
       {
-        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - an Antigravity worker requests permission to delete a file or execute a command outside the checkout.\nThe new auto branch selects allow_once for every edit, delete and execute request without checking the target or the reason approval was requested. Repeating this for each request still grants every such action. [Antigravity's ACP contract](https://antigravity.google/docs/ide/extensions/acp/) reserves irreversible actions for approval in auto mode. Preserve that decision instead of automatically accepting those requests. The changed build test checks only the absence of the skip-permissions flag, so it misses this behavior.",
-        "file": "src/forge/adapters/antigravity.py",
-        "gain": 5,
-        "harm": 4,
-        "line": 62,
-        "priority": "P1",
-        "title": "Antigravity auto mode unconditionally approves destructive permission requests",
-        "work": 3
-      },
-      {
-        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - a worker edits forge.toml and is resumed for another build or fix round.\n_build_access reads the worker's current checkout unless a merge is open. The changed tests in tests/test_codex_worker.py and tests/test_fix_codex_worker_turns_decline_every_approva.py demonstrate that an uncommitted edit in that checkout is enough to activate full access. A worker can therefore grant itself unrestricted permissions before the settings change passes review or close. Resolve the shared access decision from trusted configuration outside the worker's editable checkout while retaining the operator's local override.",
-        "file": "src/forge/workflows/agent_tools.py",
-        "gain": 5,
-        "harm": 4,
-        "line": 34,
-        "priority": "P1",
-        "title": "Worker-editable settings can grant full host access on the next round",
-        "work": 3
-      },
-      {
-        "body": "Gain 5, Work 2, Harm 4\nRaise: Not done\nCase: normal use - a repository opts into full worker access and runs forge sync.\nThe full branch selects FULL_ACCESS for .codex/config.toml, persisting unrestricted access and disabled approvals for other Codex sessions using the repository. This contradicts the stated requirement to stop writing those settings and README.md's assurance that Forge never commits them. Keep the shared Codex configuration at workspace-write/on-request and apply the full opt-in at worker launch. Update the opposite assertions in tests/test_auto_worker_access.py and the native-session description in host_access.py.\nRaise: Security",
+        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - a repository with customized Claude permissions switches from full access back to auto and runs forge sync.\nCleanup now requires the entire allow list to match Forge\u2019s five tools exactly. If the client already allowed Bash(ls) and Edit, enabling full adds unrestricted Bash, Write, WebFetch and WebSearch, but reverting to auto removes none of those grants. This contradicts SECURITY.md\u2019s default-access guarantee. The changed assertion in tests/test_fix_claude_code_sessions_in_client_repos_ask.py:45 explicitly accepts these leftover grants. Preserve the original client permissions while removing Forge-added grants on downgrade, and restore the regression assertion for that outcome.",
         "file": "src/forge/workflows/sync_helpers.py",
         "gain": 5,
         "harm": 4,
-        "line": 196,
+        "line": 163,
         "priority": "P1",
-        "title": "Sync still writes danger-full-access and never into shared Codex configuration",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 3, Harm 3\nRaise: Functional\nCase: normal use - a default Codex worker stages changes in a linked Git worktree.\nOnly the common Git directory is granted. [Codex's sandbox implementation](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/permissions.rs#L2646-L2666) explicitly protects the gitdir pointed to by the checkout's .git file. That directory is .git/worktrees/<id>, where Git creates index.lock. A writable ancestor alone leaves that more specific restriction in place, so staging requires escalation. Include the actual per-worktree Git directory in the effective writable policy and verify staging through a linked worktree. The new test currently asserts only the common directory in the thread configuration.",
-        "file": "src/forge/workflows/codex.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 513,
-        "priority": "P1",
-        "title": "Codex's writable root leaves linked worktree indexes read-only",
+        "title": "Gate: Switching Claude back to auto leaves Forge\u2019s blanket permissions enabled",
         "work": 3
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - a Codex build starts with on-request approvals but no automatic reviewer.\nThe new test checks approvalPolicy and sandbox only. The explicit full-access case also expects on-request, demonstrating that this assertion cannot distinguish the promised reviewer from another approval handler. The [SDK mapping](https://github.com/openai/codex/blob/main/sdk/python/src/openai_codex/_approval_mode.py#L18-L32) supplies the reviewer separately. Assert approvalsReviewer on the worker's thread and turn requests so losing automatic review fails the test.",
-        "file": "tests/test_auto_worker_access.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 109,
-        "priority": "P1",
-        "title": "Test: Verify Codex auto_review independently of the approval policy",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Functional\nCase: normal use - Forge is adopted into a repository with an existing Claude tool allow list.\nThe removal filters every matching tool name regardless of who configured it. The changed Claude sync test starts with a client-owned Edit entry and explicitly expects it to disappear after switching back to auto. This also affects first-time adoption, where Forge has never installed those permissions. Limit cleanup to identifiable Forge-installed permissions or surface the conflict before deleting existing client settings.\nAdds work: distinguish existing client permissions during cleanup; F 2 x H 2 = 4; 2 x C 2 = 4",
-        "file": "src/forge/workflows/sync_helpers.py",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 3,
-        "harm": 3,
-        "line": 156,
-        "priority": "P2",
-        "title": "Sync removes client-owned Claude permissions during adoption",
-        "work": 2
       }
     ],
-    "id": "84a10151-fadd-4cbe-9377-646cc6512204",
-    "last_finding_number": 6,
+    "id": "ad849f56-a92b-4b67-b6f0-6e56d0f85a0c",
+    "last_finding_number": 7,
     "review_inputs": {
-      "cited": "a2b20121d996a07b718af172c331664128b0e9625cc2a79e4fed3ef2ef3b7e60",
-      "product": "9107351a9ab534a1a7769f1c523885bcadc26ecf12bc086e6a2ba3907d06d984",
-      "proof": "7fbcc84f6c46b8fbb3d06ac71ced0c4a17c42545c8dba1e7290061a779c30afd",
+      "cited": "6c4aa73a8536e4a2bf357065ccec78d139aab79e9181824d52c16c34755c2425",
+      "product": "83459794361e16974b2fd08cb198209463778fa71dddafb384f6b8b7efa9ca2d",
+      "proof": "4b8034869ee0f9bea57ea21ed68d762977189d887f8bc08a6eca81bc0884eb58",
       "requirements": "044251b8b25ffe77ceff4a6a63c3db8989a88d849174d7724d35bf79f84cff56",
       "review_level": "P1",
-      "tests_workflows": "f083b6179dc6cb7954be1a2281cb11897bad2dfe1e435b2e7cec9f91842f460e"
+      "tests_workflows": "d491cbe1b753b63a200fd7012998d5a0525987c2f1d3e15af7b92cf91207e7f7"
     },
     "status": "blocked"
   },
   "round": 1,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-26T16:27:21.205468+00:00",
@@ -283,16 +240,21 @@
       "choice": "more",
       "round": 1,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-26T18:36:54.430377+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T18:36:54.465022+00:00",
+      "round": 1,
+      "step": "hold"
     }
   ],
   "stop": {
-    "at": "2026-12-26T17:00:37.927527+00:00",
-    "by": "owner",
-    "choice": "more",
-    "file": "src/forge/adapters/antigravity.py",
-    "reason": "Owner chose one more round to verify all 6 auto-access fixes",
-    "wait_id": "ed1645d7-02ab-4b78-ab21-8a0921dd4acb",
-    "worker_round": 1
+    "at": "2026-12-26T18:36:54.465022+00:00",
+    "file": "src/forge/workflows/sync_helpers.py",
+    "wait_id": "cebabc90-9072-46e6-9ae2-1aa601f09840"
   },
   "stuck": {
     "close": null,
