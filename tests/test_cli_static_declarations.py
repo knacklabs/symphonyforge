@@ -11,21 +11,57 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_1_cli_declaration_loader_refuses_code_execution(repo, tmp_path):
-    """load_declarations parses COMMANDS statically and never evaluates arbitrary calls."""
+    """load_declarations parses valid COMMANDS/GROUP_HELP statically and refuses arbitrary calls."""
     package = _copy_forge(repo, tmp_path)
-    marker = tmp_path / "executed.txt"
-    (package / "probe.py").write_text(
-        f'COMMANDS = [{{"words": "probe", "run": "probe", "changes_state": False, '
-        f'"help": __import__("pathlib").Path({str(marker)!r}).write_text("ran") or "bad", '
-        f'"args": [], "position": 15, "listing": "| `forge probe` | bad |"}}]\n',
+    owner = package / "probe.py"
+    with (package / "cli.py").open("a", encoding="utf-8") as handle:
+        handle.write('\nROUTES["probe run"] = "probe"\nGROUP_OWNERS["probe"] = "probe"\n')
+
+    # Valid COMMANDS and GROUP_HELP load statically through the real CLI.
+    owner.write_text(
+        'import argparse\n'
+        'def run(args):\n    print(f"count={args.count}")\n'
+        'GROUP_HELP = {"probe": "Static probe group"}\n'
+        'COMMANDS = [{"words": "probe run", "run": "run", "changes_state": False, '
+        '"help": "Run the static probe", '
+        '"args": [(("--count",), {"type": int, "default": 1}), '
+        '(("--hidden",), {"help": argparse.SUPPRESS})], '
+        '"position": 15, "listing": "| `forge probe run` | Run the static probe |"}]\n',
         encoding="utf-8",
     )
-    with (package / "cli.py").open("a", encoding="utf-8") as handle:
-        handle.write('\nROUTES["probe"] = "probe"\n')
-    result = repo.forge("probe", "--help")
-    assert result.returncode != 0
-    assert not marker.exists(), "declaration loader executed arbitrary code!"
-    assert "Unsupported declaration expression" in result.stderr
+    group_help = repo.forge("probe", "--help")
+    assert group_help.returncode == 0, group_help.stderr
+    assert "Static probe group" in group_help.stdout
+    ran = repo.forge("probe", "run", "--count", "4")
+    assert ran.returncode == 0, ran.stderr
+    assert ran.stdout == "count=4\n"
+
+    # Executable expressions inside COMMANDS are refused without running.
+    cmd_marker = tmp_path / "cmd-executed.txt"
+    owner.write_text(
+        'GROUP_HELP = {"probe": "Static probe group"}\n'
+        f'COMMANDS = [{{"words": "probe run", "run": "run", "changes_state": False, '
+        f'"help": __import__("pathlib").Path({str(cmd_marker)!r}).write_text("ran") or "bad", '
+        f'"args": [], "position": 15, "listing": "| `forge probe run` | bad |"}}]\n',
+        encoding="utf-8",
+    )
+    bad_cmd = repo.forge("probe", "run", "--help")
+    assert bad_cmd.returncode != 0
+    assert not cmd_marker.exists(), "COMMANDS declaration loader executed arbitrary code!"
+    assert "Unsupported declaration expression" in bad_cmd.stderr
+
+    # Executable expressions inside GROUP_HELP are also refused without running.
+    group_marker = tmp_path / "group-executed.txt"
+    owner.write_text(
+        f'GROUP_HELP = {{"probe": __import__("pathlib").Path({str(group_marker)!r}).write_text("ran") or "bad"}}\n'
+        'COMMANDS = [{"words": "probe run", "run": "run", "changes_state": False, '
+        '"help": "Safe", "args": [], "position": 15, "listing": "| `forge probe run` | Safe |"}]\n',
+        encoding="utf-8",
+    )
+    bad_group = repo.forge("probe", "--help")
+    assert bad_group.returncode != 0
+    assert not group_marker.exists(), "GROUP_HELP declaration loader executed arbitrary code!"
+    assert "Unsupported declaration expression" in bad_group.stderr
 
 
 def test_2_pyproject_configures_ruff_and_pyright():

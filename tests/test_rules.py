@@ -98,7 +98,7 @@ GRANDFATHERED_LONG_FUNCTIONS: dict[tuple[str, str], int] = {
     ("src/forge/workflows/runner.py", "_loop"): 904,
     ("src/forge/workflows/runner.py", "_loop.run_pass"): 679,
     ("src/forge/workflows/slack.py", "main"): 249,
-    ("src/forge/workflows/slack_setup.py", "run_setup"): 374,
+    ("src/forge/workflows/slack_setup.py", "run_setup"): 360,
     ("src/forge/workflows/slack_transport.py", "listen"): 1063,
     ("src/forge/workflows/slack_transport.py", "listen._route_message"): 496,
     ("src/forge/workflows/story.py", "_read"): 236,
@@ -138,20 +138,35 @@ def _check_function_lengths(root: Path, ceilings: dict[tuple[str, str], int]) ->
     assert not too_long, f"functions over length ceiling ({MAX_FUNCTION_LINES} default): {too_long}"
     stale = [key for key in ceilings if key not in observed]
     assert not stale, f"remove shrunk functions from GRANDFATHERED_LONG_FUNCTIONS: {stale}"
+    can_tighten = {
+        key: (observed[key], ceiling)
+        for key, ceiling in ceilings.items()
+        if observed[key] < ceiling
+    }
+    assert not can_tighten, f"lower ceiling in GRANDFATHERED_LONG_FUNCTIONS: {can_tighten}"
 
 
 def test_5_forge_stays_small(repo, tmp_path):
     # Decision 0106 removes the total ceiling; module, function and command limits still apply.
     sample = tmp_path / "src" / "forge" / "sample.py"
     sample.parent.mkdir(parents=True)
-    body = "\n".join("    x = 1" for _ in range(MAX_FUNCTION_LINES))
-    sample.write_text(f"def too_big():\n{body}\n", encoding="utf-8")
+    # Independent 200-line (allowed) and 201-line (rejected) boundaries.
+    sample.write_text("def at_limit():\n" + "\n".join("    x = 1" for _ in range(199)) + "\n", encoding="utf-8")
+    _check_function_lengths(tmp_path, {})
+    sample.write_text("def over_limit():\n" + "\n".join("    x = 1" for _ in range(200)) + "\n", encoding="utf-8")
     with pytest.raises(AssertionError, match="functions over length ceiling"):
         _check_function_lengths(tmp_path, {})
-    _check_function_lengths(tmp_path, {("src/forge/sample.py", "too_big"): MAX_FUNCTION_LINES + 1})
+    _check_function_lengths(tmp_path, {("src/forge/sample.py", "over_limit"): 201})
+    # Partial reduction above 200 lines must tighten the grandfathered ceiling permanently.
+    with pytest.raises(AssertionError, match="lower ceiling"):
+        _check_function_lengths(tmp_path, {("src/forge/sample.py", "over_limit"): 205})
+    # Growth past a grandfathered ceiling must fail.
+    sample.write_text("def over_limit():\n" + "\n".join("    x = 1" for _ in range(201)) + "\n", encoding="utf-8")
+    with pytest.raises(AssertionError, match="functions over length ceiling"):
+        _check_function_lengths(tmp_path, {("src/forge/sample.py", "over_limit"): 201})
     with pytest.raises(AssertionError, match="remove shrunk functions"):
         _check_function_lengths(tmp_path, {
-            ("src/forge/sample.py", "too_big"): MAX_FUNCTION_LINES + 1,
+            ("src/forge/sample.py", "over_limit"): 202,
             ("src/forge/sample.py", "gone"): 250,
         })
 
