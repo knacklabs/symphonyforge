@@ -6,7 +6,7 @@
   "done_when": "Forge defaults workers to access = auto (Claude permission_mode auto, Codex workspace-write with auto_review and shared .git writable root, Antigravity auto without --dangerously-skip-permissions) with explicit access = full opt-in, stops writing danger-full-access/approval_policy=never to .codex/config.toml, updates templates and SECURITY.md, and passes all access and sync tests",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 1,
+  "human_touches": 2,
   "kind": "fix",
   "known": [
     {
@@ -214,7 +214,7 @@
     "status": "blocked"
   },
   "round": 1,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-26T16:27:21.205468+00:00",
@@ -249,12 +249,23 @@
       "at": "2026-12-26T18:36:54.465022+00:00",
       "round": 1,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-26T18:40:00.210081+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 1,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-26T18:36:54.465022+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "src/forge/workflows/sync_helpers.py",
-    "wait_id": "cebabc90-9072-46e6-9ae2-1aa601f09840"
+    "reason": "Owner chose one more round to verify Claude allow-list suffix cleanup",
+    "wait_id": "cebabc90-9072-46e6-9ae2-1aa601f09840",
+    "worker_round": 1
   },
   "stuck": {
     "close": null,
@@ -263,10 +274,11 @@
     "round": null
   },
   "touch_ids": [
-    "95992076afb56663f6d5495e"
+    "95992076afb56663f6d5495e",
+    "e48415e0749c57faba143492"
   ],
   "touch_tracking": true,
-  "touches": 1,
+  "touches": 2,
   "why": "Default workers to auto mode and stop writing danger-full-access to .codex/config.toml",
   "worker": "antigravity"
 }
