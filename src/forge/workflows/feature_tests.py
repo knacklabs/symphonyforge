@@ -31,19 +31,9 @@ def _field_cases(fields: list[dict[str, Any]], kinds: dict[str, Any]) -> str:
     return "\n".join(cases)
 
 
-def render_mcp_cases(fields: list[dict[str, Any]], one: str, plural: str, kinds: dict[str, Any]) -> str:
-    """Render the three feature-specific MCP permission and history cases."""
-    root = f"/api/v1/{plural}"
-    feature = plural.replace("-", "_")
-    item_id = f"{_snake(one)}_id"
-    display_one, display_plural = one.replace("-", " "), plural.replace("-", " ")
-    label = _snake(_column(next(field for field in fields if field["kind"] == "text" and not field.get("optional"))))
-    concise = [_snake(_column(field)) for field in fields if kinds["kinds"][field["kind"]]["column"]]
-    numbers = [_snake(_column(field)) for field in fields
-               if field["kind"] in ("number", "money") and kinds["kinds"][field["kind"]]["column"]]
-    statuses = [_snake(_column(field)) for field in fields if field["kind"] == "status"]
-    links = [_snake(_column(field)) for field in fields if field["kind"] == "link"]
-    optional_input_fields = [_column(field) for field in fields if field.get("optional")]
+def _mcp_optional_fields(
+    fields: list[dict[str, Any]], kinds: dict[str, Any]
+) -> tuple[list[str], list[str], list[str]]:
     optional_fields = []
     nullable_optional_fields = []
     optional_concise_fields = []
@@ -67,8 +57,10 @@ def render_mcp_cases(fields: list[dict[str, Any]], one: str, plural: str, kinds:
             nullable_optional_fields.append(label_field)
             if kinds["kinds"][field["kind"]]["column"]:
                 optional_concise_fields.append(label_field)
-    detail_only = [_snake(_column(field)) for field in fields
-                   if not kinds["kinds"][field["kind"]]["column"] and field["kind"] != "link"]
+    return optional_fields, nullable_optional_fields, optional_concise_fields
+
+
+def _mcp_filter_cases(fields: list[dict[str, Any]]) -> str:
     filter_fields = [field for field in fields if field["kind"] in ("link", "yes-no")
                      or (field["kind"] == "status" and len(field.get("options", [])) > 1)]
     filter_cases = []
@@ -101,10 +93,13 @@ def render_mcp_cases(fields: list[dict[str, Any]], one: str, plural: str, kinds:
         expect(filteredIds).toContain(matchingItem.@@ITEM_ID@@);
         expect(filteredIds).not.toContain(excludedItem.@@ITEM_ID@@);
       }}''')
-    filter_cases_text = "\n".join(filter_cases)
-    optional_case = ""
-    if optional_fields:
-        optional_case = r'''  it('omitted optional fields stay valid in concise and detailed MCP results', async () => {
+    return "\n".join(filter_cases)
+
+
+def _mcp_optional_case(optional_fields: list[str]) -> str:
+    if not optional_fields:
+        return ""
+    return r'''  it('omitted optional fields stay valid in concise and detailed MCP results', async () => {
     // Audit: protects nullable service responses at the real MCP boundary for every optional feature field.
     // Omission is accepted by the API but returns null from storage; REST tests cannot catch MCP output parsing, and no test-only production seam is used.
     const FEATURE_OPTIONAL_INPUT_FIELDS: string[] = @@OPTIONAL_INPUT@@;
@@ -176,20 +171,23 @@ def render_mcp_cases(fields: list[dict[str, Any]], one: str, plural: str, kinds:
     }
   });
 '''
-    deleted_link_case = ""
-    if any(field["kind"] == "link" for field in fields):
-        link_checks = []
-        for field in fields:
-            if field["kind"] != "link":
-                continue
-            column = _column(field)
-            arg = _snake(column)
-            target = field["target"]
-            target_feature = target.replace("-", "_")
-            target_view = f"{target}.view"
-            target_restore = f"{target}.restore"
-            link_name = arg[:-3] + "_name" if arg.endswith("_id") else arg + "_name"
-            link_checks.append(f'''      {{
+
+
+def _mcp_deleted_link_case(fields: list[dict[str, Any]]) -> str:
+    if not any(field["kind"] == "link" for field in fields):
+        return ""
+    link_checks = []
+    for field in fields:
+        if field["kind"] != "link":
+            continue
+        column = _column(field)
+        arg = _snake(column)
+        target = field["target"]
+        target_feature = target.replace("-", "_")
+        target_view = f"{target}.view"
+        target_restore = f"{target}.restore"
+        link_name = arg[:-3] + "_name" if arg.endswith("_id") else arg + "_name"
+        link_checks.append(f'''      {{
         const mark = randomUUID();
         const targetId = await linkedItem(client, csrf, {json.dumps(target)}, `${{mark}}-{arg}`);
         const input = await featureInput(client, csrf, mark, 'sample');
@@ -226,7 +224,7 @@ def render_mcp_cases(fields: list[dict[str, Any]], one: str, plural: str, kinds:
           else expect(resultError(targetResult)).toMatchObject({{ kind: 'not_found', retryable: false }});
         }} else expect(availableTools.map((tool) => tool.name)).not.toContain({json.dumps(target_feature + '_get')});
             }}''')
-        deleted_link_case = f'''  it('a deleted linked item does not stop parent reads or bypass the member role', async () => {{
+    return f'''  it('a deleted linked item does not stop parent reads or bypass the member role', async () => {{
     // Audit: protects parent reads through MCP when a link target is no longer readable to this member.
     // Deleted targets must not fail the parent response or bypass target permissions; REST tests cannot reach MCP name resolution, and no test-only production seam is used.
     const {{ client, csrf }} = await signedIn();
@@ -243,7 +241,10 @@ def render_mcp_cases(fields: list[dict[str, Any]], one: str, plural: str, kinds:
     }}
   }});
 '''
-    template = r'''describe('@@PLURAL@@ MCP tools', () => {
+
+
+def _mcp_helpers_template() -> str:
+    return r'''describe('@@PLURAL@@ MCP tools', () => {
   async function featureAgent(client: ApiClient, csrf: string, role: 'admin' | 'member') {
     const name = `feature-${randomUUID().slice(0, 8)}`;
     const added = await client.post('/api/v1/agents').set('x-csrf-token', csrf)
@@ -335,9 +336,11 @@ def render_mcp_cases(fields: list[dict[str, Any]], one: str, plural: str, kinds:
     const permissions = await featurePermissions(client, 'member');
     return FEATURE_MAIN_ACTIONS.every((action) => permissions.includes(FEATURE_PERMISSIONS[action]))
       ? 'member' : 'admin';
-  }
+  }'''
 
-  it('an agent searches, reads, creates and updates @@PLURAL@@ through MCP as its account', async () => {
+
+def _mcp_crud_case_template() -> str:
+    return r'''  it('an agent searches, reads, creates and updates @@PLURAL@@ through MCP as its account', async () => {
     const { client, csrf } = await signedIn();
     const role = await featureRoleForMainActions(client);
     const permissions = await featurePermissions(client, role);
@@ -427,13 +430,11 @@ def render_mcp_cases(fields: list[dict[str, Any]], one: str, plural: str, kinds:
     } finally {
       await mcp.close();
     }
-  });
+  });'''
 
-@@OPTIONAL_CASE@@
 
-@@DELETED_LINK_CASE@@
-
-  it('a member agent cannot delete or restore a @@ONE@@ through MCP', async () => {
+def _mcp_toggle_cases_template() -> str:
+    return r'''  it('a member agent cannot delete or restore a @@ONE@@ through MCP', async () => {
     const { client, csrf } = await signedIn();
     const memberPermissions = await featurePermissions(client, 'member');
     const { mcp } = await featureAgent(client, csrf, 'member');
@@ -505,11 +506,35 @@ def render_mcp_cases(fields: list[dict[str, Any]], one: str, plural: str, kinds:
       await mcp.close();
     }
   });
-});
-'''
-    template = template.replace("@@FILTER_CASES@@", filter_cases_text)
-    template = template.replace("@@OPTIONAL_CASE@@", optional_case)
-    template = template.replace("@@DELETED_LINK_CASE@@", deleted_link_case)
+});'''
+
+
+def render_mcp_cases(fields: list[dict[str, Any]], one: str, plural: str, kinds: dict[str, Any]) -> str:
+    """Render the three feature-specific MCP permission and history cases."""
+    root = f"/api/v1/{plural}"
+    feature = plural.replace("-", "_")
+    item_id = f"{_snake(one)}_id"
+    display_one, display_plural = one.replace("-", " "), plural.replace("-", " ")
+    label = _snake(_column(next(field for field in fields if field["kind"] == "text" and not field.get("optional"))))
+    concise = [_snake(_column(field)) for field in fields if kinds["kinds"][field["kind"]]["column"]]
+    numbers = [_snake(_column(field)) for field in fields
+               if field["kind"] in ("number", "money") and kinds["kinds"][field["kind"]]["column"]]
+    statuses = [_snake(_column(field)) for field in fields if field["kind"] == "status"]
+    links = [_snake(_column(field)) for field in fields if field["kind"] == "link"]
+    optional_input_fields = [_column(field) for field in fields if field.get("optional")]
+    optional_fields, nullable_optional_fields, optional_concise_fields = _mcp_optional_fields(fields, kinds)
+    detail_only = [_snake(_column(field)) for field in fields
+                   if not kinds["kinds"][field["kind"]]["column"] and field["kind"] != "link"]
+    template = "\n\n".join((
+        _mcp_helpers_template(),
+        _mcp_crud_case_template(),
+        "@@OPTIONAL_CASE@@",
+        "@@DELETED_LINK_CASE@@",
+        _mcp_toggle_cases_template(),
+    )) + "\n"
+    template = template.replace("@@FILTER_CASES@@", _mcp_filter_cases(fields))
+    template = template.replace("@@OPTIONAL_CASE@@", _mcp_optional_case(optional_fields))
+    template = template.replace("@@DELETED_LINK_CASE@@", _mcp_deleted_link_case(fields))
     replacements = {
         "@@PLURAL@@": display_plural,
         "@@SLUG@@": plural,
@@ -575,29 +600,15 @@ async function linkedItem(
 }'''
 
 
-def render_api_tests(
-    fields: list[dict[str, Any]], one: str, plural: str, kinds: dict[str, Any]
-) -> str:
-    """Return the generated feature's HTTP tests, using the kind table as test data."""
-    text_fields = [field for field in fields if field["kind"] == "text" and not field.get("optional")]
-    search_fields = [field for field in fields if field["kind"] in ("text", "email")]
-    if not text_fields or not search_fields:
-        raise ValueError("Generated feature API tests need a text field and a searchable field.")
-
-    root = f"/api/v1/{plural}"
-    primary = _column(text_fields[0])
-    primary_label = _label(text_fields[0]["name"])
-    has_link = any(field["kind"] == "link" for field in fields)
-    field_cases = _field_cases(fields, kinds)
-    target_helper = _target_helper(fields)
-    link_case = ""
-    if has_link:
-        link_fields = [field for field in fields if field["kind"] == "link"]
-        link_checks = []
-        for field in link_fields:
-            column = _column(field)
-            target = field["target"]
-            link_checks.append(f'''    {{
+def _api_link_case(fields: list[dict[str, Any]], root: str) -> str:
+    link_fields = [field for field in fields if field["kind"] == "link"]
+    if not link_fields:
+        return ""
+    link_checks = []
+    for field in link_fields:
+        column = _column(field)
+        target = field["target"]
+        link_checks.append(f'''    {{
       const {column} = await linkedItem(client, csrf, {json.dumps(target)}, `${{mark}}-{column}`);
       const other{column[0].upper() + column[1:]} = await linkedItem(otherClient, otherCsrf, {json.dumps(target)}, `other-${{mark}}-{column}`);
       const deleted{column[0].upper() + column[1:]} = await linkedItem(client, csrf, {json.dumps(target)}, `deleted-${{mark}}-{column}`);
@@ -612,7 +623,7 @@ def render_api_tests(
       const deletedRefused = await client.post('{root}').set('x-csrf-token', csrf).send(deletedLink).expect(400);
       expect(deletedRefused.body.error.details.fieldErrors).toEqual(expect.arrayContaining([expect.objectContaining({{ field: {json.dumps(column)} }})]));
     }}''')
-        link_case = f'''  it('checks linked items through their public API', async () => {{
+    return f'''  it('checks linked items through their public API', async () => {{
     const {{ client, csrf }} = await sharedSignedIn();
     const other = credentials();
     const otherClient = request.agent(apiBaseUrl);
@@ -623,6 +634,8 @@ def render_api_tests(
   }});
 '''
 
+
+def _api_filter_cases(fields: list[dict[str, Any]], root: str) -> str:
     filter_fields = [field for field in fields if field["kind"] in ("status", "link", "yes-no")]
     filter_check_lines = []
     for field in filter_fields:
@@ -656,23 +669,11 @@ def render_api_tests(
       const exported = await client.get(`{root}/export?search=${{mark}}&{column}=${{encodeURIComponent({query_value})}}`).expect(200);
       expect(exported.text.trim().split(/\\r?\\n/)).toHaveLength(2);
     }}''')
+    return "\n".join(filter_check_lines)
 
-    filter_cases = "\n".join(filter_check_lines)
-    sortable = [(_column(field), field) for field in fields if field["kind"] != "long-text"] + [
-        ("createdAtUtc", None), ("updatedAtUtc", None),
-    ]
-    sort_fields = ",\n  ".join(json.dumps(column) for column, _ in sortable) + ","
-    bad_cases = "\n".join(
-        f'''    {{
-      const body = await featureInput(client, csrf, randomUUID(), 'sample');
-      body.{_column(field)} = FIELD_CASES.{_column(field)}.bad;
-      const refused = await client.post('{root}').set('x-csrf-token', csrf).send(body).expect(400);
-      expect(refused.body.error.details.fieldErrors).toEqual(expect.arrayContaining([expect.objectContaining({{ field: {json.dumps(_column(field))} }})]));
-    }}'''
-        for field in fields
-    )
 
-    template = r'''type ApiClient = ReturnType<typeof request.agent>;
+def _api_helpers_template() -> str:
+    return r'''type ApiClient = ReturnType<typeof request.agent>;
 type FeatureFieldCase = { kind: string; sample: unknown; changed: unknown; bad: unknown; optional: boolean; options: string[]; target?: string };
 type FeatureItem = Record<string, unknown> & { id: string };
 
@@ -778,9 +779,11 @@ function expectFeatureValues(actual: Record<string, unknown>, input: Record<stri
       expect(Number(actual[column])).toBe(Number(expected));
     } else expect(actual[column]).toEqual(expected);
   }
-}
+}'''
 
-describe('@@PLURAL@@ API', () => {
+
+def _api_crud_paging_template() -> str:
+    return r'''describe('@@PLURAL@@ API', () => {
   it('creates, lists, reads, updates, soft-deletes, and restores a feature item', async () => {
     const { client, csrf } = await sharedSignedIn();
     const mark = randomUUID();
@@ -881,10 +884,11 @@ describe('@@PLURAL@@ API', () => {
     }
     const exported = await client.get(`@@ROOT@@/export?search=${mark}`).expect(200);
     for (const formula of formulas) expect(exported.text).toContain(`'${formula}`);
-  });
+  });'''
 
-@@LINK_CASE@@
-  it('records each @@ONE@@ change in the change history', async () => {
+
+def _api_history_permissions_template() -> str:
+    return r'''  it('records each @@ONE@@ change in the change history', async () => {
     const { client, csrf } = await sharedSignedIn();
     const actorEmail = (await client.get('/api/v1/auth/me').expect(200)).body.data.email as string;
     const mark = randomUUID();
@@ -1017,21 +1021,52 @@ describe('@@PLURAL@@ API', () => {
     await client.post('@@ROOT@@').send(input).expect(403);
     await client.post('@@ROOT@@').set('x-csrf-token', `${csrf}wrong`).send(input).expect(403);
   });
-});
-'''
+});'''
 
+
+def render_api_tests(
+    fields: list[dict[str, Any]], one: str, plural: str, kinds: dict[str, Any]
+) -> str:
+    """Return the generated feature's HTTP tests, using the kind table as test data."""
+    text_fields = [field for field in fields if field["kind"] == "text" and not field.get("optional")]
+    search_fields = [field for field in fields if field["kind"] in ("text", "email")]
+    if not text_fields or not search_fields:
+        raise ValueError("Generated feature API tests need a text field and a searchable field.")
+
+    root = f"/api/v1/{plural}"
+    primary = _column(text_fields[0])
+    primary_label = _label(text_fields[0]["name"])
+    has_link = any(field["kind"] == "link" for field in fields)
+    sortable = [(_column(field), field) for field in fields if field["kind"] != "long-text"] + [
+        ("createdAtUtc", None), ("updatedAtUtc", None),
+    ]
+    sort_fields = ",\n  ".join(json.dumps(column) for column, _ in sortable) + ","
+    bad_cases = "\n".join(
+        f'''    {{
+      const body = await featureInput(client, csrf, randomUUID(), 'sample');
+      body.{_column(field)} = FIELD_CASES.{_column(field)}.bad;
+      const refused = await client.post('{root}').set('x-csrf-token', csrf).send(body).expect(400);
+      expect(refused.body.error.details.fieldErrors).toEqual(expect.arrayContaining([expect.objectContaining({{ field: {json.dumps(_column(field))} }})]));
+    }}'''
+        for field in fields
+    )
+    template = "\n\n".join((
+        _api_helpers_template(),
+        _api_crud_paging_template(),
+        "@@LINK_CASE@@\n" + _api_history_permissions_template(),
+    )) + "\n"
     link_input = "value = await linkedItem(client, csrf, field.target!, `${mark}-${variant}-${column}`);"
     replacements = {
-        "@@FIELD_CASES@@": field_cases,
+        "@@FIELD_CASES@@": _field_cases(fields, kinds),
         "@@PLURAL@@": plural,
         "@@ONE@@": one,
         "@@ROOT@@": root,
         "@@PRIMARY@@": primary,
         "@@PRIMARY_LABEL@@": primary_label,
         "@@SORT_FIELDS@@": sort_fields,
-        "@@FILTER_CASES@@": filter_cases,
-        "@@LINK_CASE@@": link_case,
-        "@@TARGET_HELPER@@": target_helper,
+        "@@FILTER_CASES@@": _api_filter_cases(fields, root),
+        "@@LINK_CASE@@": _api_link_case(fields, root),
+        "@@TARGET_HELPER@@": _target_helper(fields),
         "@@LINK_INPUT@@": link_input if has_link else "value = field.sample;",
         "@@BAD_CASES@@": bad_cases,
     }

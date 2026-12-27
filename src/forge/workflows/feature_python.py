@@ -450,6 +450,52 @@ def _module_source(one: str, plural: str, *, include_mcp: bool) -> str:
     return _remove_marks(template)
 
 
+def _service_cursor_parsers(sort_types: dict[str, str]) -> str:
+    cursor_parsers = []
+    for kind, types in (
+        ("datetime", [name for name, value in sort_types.items() if value == "datetime"]),
+        ("date", [name for name, value in sort_types.items() if value == "date"]),
+        ("decimal", [name for name, value in sort_types.items() if value == "decimal"]),
+        ("integer", [name for name, value in sort_types.items() if value == "integer"]),
+        ("boolean", [name for name, value in sort_types.items() if value == "boolean"]),
+        ("uuid", [name for name, value in sort_types.items() if value == "uuid"]),
+    ):
+        if not types:
+            continue
+        type_names = "(" + ", ".join(_literal(value) for value in types) + ("," if len(types) == 1 else "") + ")"
+        cursor_parsers.extend([f"            if sort_by in {type_names}:"])
+        parser = {
+            "datetime": "datetime.fromisoformat(text)",
+            "date": "date.fromisoformat(text)",
+            "decimal": "Decimal(text)",
+            "integer": "int(text)",
+            "boolean": 'text == "True"',
+            "uuid": "UUID(text)",
+        }[kind]
+        if kind == "datetime":
+            cursor_parsers.extend([
+                "                value = datetime.fromisoformat(text)",
+                "                if value.tzinfo is None:",
+                "                    raise ValueError()",
+                "                return value, UUID(cursor_id)",
+            ])
+        else:
+            if kind == "boolean":
+                cursor_parsers.extend([
+                    '                if text not in ("True", "False"):',
+                    "                    raise ValueError()",
+                ])
+            cursor_parsers.extend([f"                return {parser}, UUID(cursor_id)"])
+    if [name for name, value in sort_types.items() if value == "string"]:
+        names = [name for name, value in sort_types.items() if value == "string"]
+        string_types = "(" + ", ".join(_literal(name) for name in names) + ("," if len(names) == 1 else "") + ")"
+        cursor_parsers.extend([
+            f"            if sort_by in {string_types}:",
+            "                return text, UUID(cursor_id)",
+        ])
+    return "\n".join(cursor_parsers)
+
+
 def _service_source(
     fields: list[dict[str, Any]], one: str, plural: str, kinds: dict[str, Any], root: Path,
     *, include_mcp: bool,
@@ -541,49 +587,7 @@ def _service_source(
     data_fields = "\n".join(inputs_create)
     assigns = "\n".join(inputs_update)
     sort_attrs = "\n".join(f"    {_literal(key)}: {_literal(attr)}," for key, attr in sort_columns.items())
-    cursor_parsers = []
-    for kind, types in (
-        ("datetime", [name for name, value in sort_types.items() if value == "datetime"]),
-        ("date", [name for name, value in sort_types.items() if value == "date"]),
-        ("decimal", [name for name, value in sort_types.items() if value == "decimal"]),
-        ("integer", [name for name, value in sort_types.items() if value == "integer"]),
-        ("boolean", [name for name, value in sort_types.items() if value == "boolean"]),
-        ("uuid", [name for name, value in sort_types.items() if value == "uuid"]),
-    ):
-        if not types:
-            continue
-        type_names = "(" + ", ".join(_literal(value) for value in types) + ("," if len(types) == 1 else "") + ")"
-        cursor_parsers.extend([f"            if sort_by in {type_names}:"])
-        parser = {
-            "datetime": "datetime.fromisoformat(text)",
-            "date": "date.fromisoformat(text)",
-            "decimal": "Decimal(text)",
-            "integer": "int(text)",
-            "boolean": 'text == "True"',
-            "uuid": "UUID(text)",
-        }[kind]
-        if kind == "datetime":
-            cursor_parsers.extend([
-                "                value = datetime.fromisoformat(text)",
-                "                if value.tzinfo is None:",
-                "                    raise ValueError()",
-                "                return value, UUID(cursor_id)",
-            ])
-        else:
-            if kind == "boolean":
-                cursor_parsers.extend([
-                    '                if text not in ("True", "False"):',
-                    "                    raise ValueError()",
-                ])
-            cursor_parsers.extend([f"                return {parser}, UUID(cursor_id)"])
-    if [name for name, value in sort_types.items() if value == "string"]:
-        names = [name for name, value in sort_types.items() if value == "string"]
-        string_types = "(" + ", ".join(_literal(name) for name in names) + ("," if len(names) == 1 else "") + ")"
-        cursor_parsers.extend([
-            f"            if sort_by in {string_types}:",
-            "                return text, UUID(cursor_id)",
-        ])
-    parsers = "\n".join(cursor_parsers)
+    parsers = _service_cursor_parsers(sort_types)
     type_imports = []
     if any(field["kind"] == "date" for field in fields):
         type_imports.append("from datetime import date")
