@@ -7,13 +7,26 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-27T07:15:45.711554+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-27T07:16:46.166926+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "c4fe2053e82f710fad9b44c07f5fee4aff716f67",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Decompose worker._work into cohesive preparation, session, and fallback helpers"
+  "why": "Decompose worker._work into cohesive preparation, session, and fallback helpers",
+  "worker": "antigravity"
 }
