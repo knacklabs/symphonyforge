@@ -20,7 +20,6 @@ BINARY = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".woff", ".w
 
 def listing(top: Path) -> dict[str, Any]:
     """The open gaps as the sign-off block's line and rows. The caller has found the prototype signed off."""
-    empty: dict[str, Any] = {"line": "", "open": []}
     ref = landed_ref(top)
     return repo.command_fact(("before production", ref), top, lambda: _listing(top, ref))
 

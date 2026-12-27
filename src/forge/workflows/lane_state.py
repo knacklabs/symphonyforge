@@ -544,7 +544,7 @@ def join(kind: str, repo_path: Path, item: str | None, model: str | None, effort
     round_number = None
     near_end = False
     state: dict[str, Any] = {}
-    if item and (match := repo.ITEM.fullmatch(item)):
+    if item and repo.ITEM.fullmatch(item):
         state = repo.read_state(item, repo_path) or {}
         round_number = state.get("round", 0 if kind in ("test", "review") else None)
         if kind == "work":
