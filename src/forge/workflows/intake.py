@@ -473,11 +473,11 @@ def _ls_remote_refs(top: Path, *patterns: str, label: str = "remote story keys")
         return {}
     try:
         remote = repo.run("git", "ls-remote", "--refs", "origin", *patterns, cwd=top, timeout=10)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as exc:
         raise repo.Refused(
             f"Forge could not check {label} on origin because the request timed out.",
             "check your connection to origin, then run forge start again",
-        )
+        ) from exc
     if remote.returncode != 0:
         detail = remote.stderr.strip() or "git ls-remote failed."
         raise repo.Refused(
@@ -530,11 +530,11 @@ def _story_closed_to_ideas(top: Path, key: str, path: Path | None) -> bool:
     if refspecs:
         try:
             fetched = repo.run("git", "fetch", "-q", "--no-tags", "origin", *refspecs, cwd=top, timeout=10)
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as exc:
             raise repo.Refused(
                 f"Forge could not check story {key} on origin because the request timed out.",
                 "check your connection to origin, then run forge start again",
-            )
+            ) from exc
         if fetched.returncode != 0:
             detail = fetched.stderr.strip() or "git fetch failed."
             raise repo.Refused(
@@ -610,7 +610,7 @@ def save_first_plan(top: Path, key: str, path: Path, text: str) -> None:
             staged.unlink(missing_ok=True)
     except OSError as exc:
         _remove_plan_checkout(top, key, path)
-        raise repo.Refused(f"Forge could not save the plan for {key}. {exc}", "retry after you fix the write error")
+        raise repo.Refused(f"Forge could not save the plan for {key}. {exc}", "retry after you fix the write error") from exc
 
 
 def board_story_states(top: Path, history: dict) -> dict:
