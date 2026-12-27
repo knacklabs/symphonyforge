@@ -435,8 +435,7 @@ def test_15_dynamic_hooks_and_shadowing_precision(tmp_path):
     assert "workflows.resources" not in result.stdout
 
 
-def test_16_layered_modules_avoid_root_compatibility_shims():
-    pkg = ROOT / "src" / "forge"
+def _root_shim_violations(pkg: Path, display_root: Path) -> list[str]:
     root_shims = {
         path.stem
         for path in pkg.glob("*.py")
@@ -445,20 +444,69 @@ def test_16_layered_modules_avoid_root_compatibility_shims():
     violations: list[str] = []
     for layer in ("state", "git", "adapters", "workflows"):
         for path in sorted((pkg / layer).rglob("*.py")):
-            rel = path.relative_to(ROOT).as_posix()
+            rel = path.relative_to(display_root).as_posix()
+            rel_parts = list(path.relative_to(pkg).with_suffix("").parts)
+            if rel_parts[-1] == "__init__":
+                rel_parts.pop()
+                pkg_parts = ["forge", *rel_parts]
+            else:
+                pkg_parts = ["forge", *rel_parts[:-1]]
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
             for node in ast.walk(tree):
-                if isinstance(node, ast.ImportFrom) and node.level == 0:
-                    if node.module == "forge":
+                if isinstance(node, ast.ImportFrom):
+                    if node.level == 0:
+                        module = node.module or ""
+                    else:
+                        drop = node.level - 1
+                        if drop > len(pkg_parts):
+                            continue
+                        base_parts = pkg_parts[:-drop] if drop else pkg_parts
+                        module = ".".join([*base_parts, *([node.module] if node.module else [])])
+                    if module == "forge":
                         for alias in node.names:
                             if alias.name in root_shims:
                                 violations.append(f"{rel}:{node.lineno} from forge import {alias.name}")
-                    elif node.module and node.module.startswith("forge."):
-                        top = node.module.split(".")[1]
-                        if top in root_shims:
-                            violations.append(f"{rel}:{node.lineno} from {node.module} import ...")
+                    elif module.startswith("forge.") and module.split(".")[1] in root_shims:
+                        violations.append(f"{rel}:{node.lineno} from {module} import ...")
                 elif isinstance(node, ast.Import):
                     for alias in node.names:
                         if alias.name.startswith("forge.") and alias.name.split(".")[1] in root_shims:
                             violations.append(f"{rel}:{node.lineno} import {alias.name}")
+    return violations
+
+
+def test_16_layered_modules_avoid_root_compatibility_shims(tmp_path):
+    synthetic = _write_pkg(tmp_path, {
+        "__init__.py": "",
+        "cli.py": "",
+        "score.py": "def open_findings():\n    return []\n",
+        "state/__init__.py": "",
+        "state/core.py": "VALUE = 1\n",
+        "git/__init__.py": "",
+        "adapters/__init__.py": "",
+        "workflows/__init__.py": "from .. import score\nfrom . import helper\n",
+        "workflows/helper.py": "VALUE = 2\n",
+        "workflows/bad.py": (
+            "from .. import score\n"
+            "from ..score import open_findings\n"
+            "from .. import score as s\n"
+            "from . import helper\n"
+            "from ..state import core\n"
+            "from .. import cli\n"
+        ),
+        "workflows/sub/__init__.py": "",
+        "workflows/sub/mod.py": (
+            "from ...score import open_findings\n"
+            "from .. import helper\n"
+        ),
+    })
+    assert _root_shim_violations(synthetic, tmp_path) == [
+        "src/forge/workflows/__init__.py:1 from forge import score",
+        "src/forge/workflows/bad.py:1 from forge import score",
+        "src/forge/workflows/bad.py:2 from forge.score import ...",
+        "src/forge/workflows/bad.py:3 from forge import score",
+        "src/forge/workflows/sub/mod.py:1 from forge.score import ...",
+    ]
+
+    violations = _root_shim_violations(ROOT / "src" / "forge", ROOT)
     assert not violations, "Layered modules must import canonical layer paths, not root shims:\n" + "\n".join(violations[:20])
