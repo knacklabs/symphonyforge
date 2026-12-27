@@ -86,8 +86,6 @@ GRANDFATHERED_LONG_FUNCTIONS: dict[tuple[str, str], int] = {
     ("src/forge/workflows/merge.py", "merge"): 355,
     ("src/forge/workflows/review.py", "run"): 241,
     ("src/forge/workflows/review_retry.py", "run"): 215,
-    ("src/forge/workflows/runner.py", "_loop"): 903,
-    ("src/forge/workflows/runner.py", "_loop.run_pass"): 678,
     ("src/forge/workflows/slack.py", "main"): 249,
     ("src/forge/workflows/story.py", "_read"): 236,
 }
