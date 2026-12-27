@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T16:58:20.548863+00:00",
+  "base": "365f67a3b8bb9fd92ab5854c16375f5ac3e9ae8f",
+  "branch": "fix/clean-ruff-unused-vars-and-format",
+  "done_when": "Fix ruff F522 in feature_python.py, F402 in event_log.py and work_queue.py, and F841 in lane_state.py; uvx ruff check reports zero F522/F402/F841 on those four files and tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T16:58:20.521453+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Clean remaining ruff F522, F402 and F841 across four workflow files"
+}
