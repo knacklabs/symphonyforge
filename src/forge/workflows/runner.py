@@ -167,9 +167,8 @@ class RunnerLoop:
     """State and phase helpers for the background runner loop."""
 
     def __init__(self, wake_path: Path, info_path: Path, runner_info: dict[str, Any]) -> None:
-        from forge import github_watch, recovery as _recovery
         from forge.adapters import runner_events
-        from forge.workflows import mainred
+        from forge.workflows import github_watch, mainred, recovery as _recovery
 
         self._github_watch = github_watch
         self._recovery = _recovery
