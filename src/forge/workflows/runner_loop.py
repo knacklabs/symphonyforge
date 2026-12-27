@@ -99,7 +99,7 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
         self.previous_pin = os.environ.pop(runner_dispatch._seam("_PREVIOUS_PIN", _PREVIOUS_PIN), None)
         self.info_written = False
         self.disk_top = Path.cwd()
-        self.repos_file = machine._repos_file()
+        self.repos_file = runner_dispatch._seam("machine", machine)._repos_file()
         self.events = runner_events.EventWaiter()
         self.events.arm_runner(wake_path, self.repos_file, Path(__file__).resolve().parents[1],
                                on_error=lambda msg: runner_dispatch._seam("_log_append", _log_append)(self.disk_top, msg))
@@ -278,7 +278,7 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
 
         repos_before = self._runner_events._stat_sig(self.repos_file)
         allowed_repo = runner_dispatch._seam("_allowed_repo", _allowed_repo)
-        remembered = [top for top in machine.remembered() if allowed_repo(top)]
+        remembered = [top for top in runner_dispatch._seam("machine", machine).remembered() if allowed_repo(top)]
         self.events.note_if_changed(self.repos_file, repos_before)
         remembered_set = self.events.sync_repos(
             self.seen_repos, remembered, self.remote_checks, self.woken, self.pass_needed, stops._path,
@@ -555,7 +555,7 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
         if not self.running and (code_changed or self.pass_needed) and runner_dispatch._seam("_source_mtime", _source_mtime)() != self.source_mtime:
             return runner_dispatch._seam("_RESTART", _RESTART)
         if self.pass_needed:
-            live_entries = machine.entries()
+            live_entries = runner_dispatch._seam("machine", machine).entries()
             for top in remembered:
                 if top not in self.pass_needed:
                     continue

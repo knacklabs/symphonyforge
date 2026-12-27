@@ -100,6 +100,23 @@ orig_dep_dropped = runner._dependency_dropped
 orig_source_mtime = runner._source_mtime
 orig_install_lock = runner.install_lock
 orig_allowed_repo = runner._allowed_repo
+orig_machine = runner.machine
+orig_version = runner.__version__
+
+class FakeMachine:
+    def _repos_file(self):
+        calls.append("machine._repos_file")
+        return top / "repos.json"
+    def remembered(self):
+        calls.append("machine.remembered")
+        return [top]
+    def entries(self):
+        calls.append("machine.entries")
+        return []
+
+fake_repo_dir = top / "pinned-repo"
+fake_repo_dir.mkdir()
+(fake_repo_dir / "forge.toml").write_text('version = "9.9.9"\n', encoding="utf-8")
 
 runner._spawn = lambda *a, **kw: (calls.append("spawn"), ("proc", out))[1]
 runner._write_json = lambda path, data: calls.append(("write_json", data.get("polling")))
@@ -112,9 +129,13 @@ runner._dependency_dropped = lambda t, item: (calls.append(("dep_dropped", item)
 runner._source_mtime = lambda: 11.0
 runner.install_lock = lambda: top / "install.lock"
 runner._allowed_repo = lambda t: True
+runner.machine = FakeMachine()
+runner.__version__ = "9.9.9"
 
 loop = runner.RunnerLoop(wake, info, {"pid": 1})
 try:
+    repos_file = loop.repos_file
+    remembered, _, _, _ = loop._sync_repos_and_events(set(), 100.0)
     spawn_result = loop._spawn(top, "demo")
     loop.polling[(top, "demo")] = {"deadline": 1.0}
     loop.update_poll((top, "demo"), None)
@@ -125,6 +146,27 @@ try:
     loop.fail_startable(top, 100.0, RuntimeError("boom"))
     dep_drop = runner._item_dropped(top, "demo")
     orig_collect(top, "demo", out)
+    # _scan_repo must honor patched runner.__version__ (9.9.9) and reach stops.maintain
+    # instead of returning early on version mismatch.
+    orig_stops_path = runner_dispatch.stops._path
+    orig_maintain = runner_dispatch.stops.maintain
+    orig_retain = runner_dispatch.doctor.retain_local
+    def fake_maintain(repo_top, utc_now, wake=False):
+        calls.append(("version_passed_pin", repo_top.name))
+        raise runner_dispatch.repo.Refused("stop after pin check", "continue")
+    runner_dispatch.stops._path = lambda repo_top: repo_top / "stops.json"
+    runner_dispatch.stops.maintain = fake_maintain
+    runner_dispatch.doctor.retain_local = lambda repo_top: None
+    try:
+        loop._scan_repo(fake_repo_dir, [], 100.0, 100.0)
+    finally:
+        runner_dispatch.stops._path = orig_stops_path
+        runner_dispatch.stops.maintain = orig_maintain
+        runner_dispatch.doctor.retain_local = orig_retain
+    # run_pass with pass_needed must call patched runner.machine.entries().
+    loop.pass_needed.add(top)
+    loop.repo_retries[top] = 9999.0
+    loop.run_pass(set())
 finally:
     loop.watches.close()
     loop.events.close()
@@ -149,6 +191,8 @@ runner._dependency_dropped = orig_dep_dropped
 runner._source_mtime = orig_source_mtime
 runner.install_lock = orig_install_lock
 runner._allowed_repo = orig_allowed_repo
+runner.machine = orig_machine
+runner.__version__ = orig_version
 
 # Verify board_cto helper monkeypatch seams through original board_cto imports.
 cto_calls = []
@@ -170,6 +214,18 @@ board_cto._story_finished_at = lambda parent, st, ch: (
     cto_calls.append("story_finished_at"),
     dt.datetime(2026, 1, 2, tzinfo=dt.timezone.utc),
 )[1]
+class FakeRates:
+    def estimate_cost(self, groups, *, has_legacy_unknown=False, include_non_api=False):
+        cto_calls.append("usage_rates.estimate_cost")
+        return {
+            "usd": 7.5,
+            "status": "estimated",
+            "attempts": 1,
+            "unknown_attempts": 0,
+            "plan_attempts": 0,
+        }
+orig_usage_rates = board_cto.usage_rates
+board_cto.usage_rates = FakeRates()
 
 usage = board_cto._item_usage_summary([], {})
 outcome = board_cto._single_review_outcome(
@@ -178,6 +234,7 @@ outcome = board_cto._single_review_outcome(
     [],
 )
 cost = board_cto._build_ai_cost([usage], [], [], False, 0, 1)
+board_cto.usage_rates = orig_usage_rates
 completed, _, _ = board_cto._story_metrics(
     top,
     {"items": [{"id": "S1", "kind": "story", "stage": "done", "children": []}]},
@@ -197,12 +254,18 @@ finally:
 
 print(json.dumps({
     "spawn_result": [spawn_result[0], spawn_result[1].name],
+    "repos_file": repos_file.name,
+    "remembered": [p.name for p in remembered],
+    "version_passed_pin": ["version_passed_pin", "pinned-repo"] in [list(c) if isinstance(c, tuple) else c for c in calls],
     "collected": collected,
     "locked": locked,
     "retry_due": retry_due,
     "dep_drop": dep_drop,
     "fallback_wait": fallback_wait,
     "calls_has_spawn": "spawn" in calls,
+    "calls_has_machine_repos": "machine._repos_file" in calls,
+    "calls_has_machine_remembered": "machine.remembered" in calls,
+    "calls_has_machine_entries": "machine.entries" in calls,
     "calls_has_write_json": ["write_json", []] in [list(c) if isinstance(c, tuple) else c for c in calls],
     "calls_has_collect": ["collect", "demo"] in [list(c) if isinstance(c, tuple) else c for c in calls],
     "calls_has_lock_free": ["lock_free", "demo", "land"] in [list(c) if isinstance(c, tuple) else c for c in calls],
@@ -211,6 +274,8 @@ print(json.dumps({
     "calls_has_collect_log": any(isinstance(c, tuple) and c[0] == "log_append" and "[demo] hello" in c[1] for c in calls),
     "usage_tokens": usage["tokens"],
     "usage_measured": usage["measured"],
+    "usage_cost_usd": usage["estimate"]["usd"],
+    "cost_total_usd": cost["total_cost_usd"],
     "outcome": outcome,
     "model_billing": cost["by_model"][0]["billing"],
     "completed_stories": completed,
@@ -220,12 +285,18 @@ print(json.dumps({
 """
     data = _run_py(script, tmp_path, home)
     assert data["spawn_result"] == ["proc", "child.log"]
+    assert data["repos_file"] == "repos.json"
+    assert data["remembered"] == [tmp_path.name]
+    assert data["version_passed_pin"] is True
     assert data["collected"] == ["line"]
     assert data["locked"] is False
     assert data["retry_due"] == 142.0
     assert data["dep_drop"] is True
     assert data["fallback_wait"] == 99.0
     assert data["calls_has_spawn"] is True
+    assert data["calls_has_machine_repos"] is True
+    assert data["calls_has_machine_remembered"] is True
+    assert data["calls_has_machine_entries"] is True
     assert data["calls_has_write_json"] is True
     assert data["calls_has_collect"] is True
     assert data["calls_has_lock_free"] is True
@@ -234,12 +305,15 @@ print(json.dumps({
     assert data["calls_has_collect_log"] is True
     assert data["usage_tokens"] == 123
     assert data["usage_measured"] is True
+    assert data["usage_cost_usd"] == 7.5
+    assert data["cost_total_usd"] == 7.5
     assert data["outcome"] == "blocked"
     assert data["model_billing"] == "plan"
     assert data["completed_stories"] == 1
     assert "usage_groups" in data["cto_calls"]
     assert "billable_tokens" in data["cto_calls"]
     assert "has_measured" in data["cto_calls"]
+    assert "usage_rates.estimate_cost" in data["cto_calls"]
     assert ["is_non_ai", "r1"] in data["cto_calls"]
     assert "model_billing" in data["cto_calls"]
     assert "story_finished_at" in data["cto_calls"]

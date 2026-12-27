@@ -380,8 +380,9 @@ def _item_usage_summary(events: list[Item], published_usage: Item | None) -> Ite
         for g in groups
         if isinstance(g.get("tokens"), dict)
     )
-    estimate = usage_rates.estimate_cost(groups, has_legacy_unknown=incomplete)
-    equivalent_estimate = usage_rates.estimate_cost(
+    rates = _seam("usage_rates", usage_rates)
+    estimate = rates.estimate_cost(groups, has_legacy_unknown=incomplete)
+    equivalent_estimate = rates.estimate_cost(
         groups, has_legacy_unknown=incomplete, include_non_api=True,
     )
     return {
@@ -492,19 +493,20 @@ def _build_ai_cost(
             equiv_priced_items += 1
             merge_equiv_usd += float(equiv_est["usd"])
 
-    story_reads_est = usage_rates.estimate_cost(
+    rates = _seam("usage_rates", usage_rates)
+    story_reads_est = rates.estimate_cost(
         story_read_groups,
         has_legacy_unknown=story_reads_incomplete,
     )
-    story_reads_equiv = usage_rates.estimate_cost(
+    story_reads_equiv = rates.estimate_cost(
         story_read_groups,
         has_legacy_unknown=story_reads_incomplete,
         include_non_api=True,
     )
     team_groups = item_usage.merge_groups(merge_groups_all, story_read_groups)
     team_incomplete = merge_incomplete or story_reads_incomplete
-    team_est = usage_rates.estimate_cost(team_groups, has_legacy_unknown=team_incomplete)
-    team_equiv = usage_rates.estimate_cost(
+    team_est = rates.estimate_cost(team_groups, has_legacy_unknown=team_incomplete)
+    team_equiv = rates.estimate_cost(
         team_groups,
         has_legacy_unknown=team_incomplete,
         include_non_api=True,
@@ -522,8 +524,8 @@ def _build_ai_cost(
     by_activity: list[Item] = []
     for act in sorted(act_buckets):
         groups = act_buckets[act]
-        est = usage_rates.estimate_cost(groups, has_legacy_unknown=False)
-        equiv_est = usage_rates.estimate_cost(groups, has_legacy_unknown=False, include_non_api=True)
+        est = rates.estimate_cost(groups, has_legacy_unknown=False)
+        equiv_est = rates.estimate_cost(groups, has_legacy_unknown=False, include_non_api=True)
         tok = sum(billable(g.get("tokens") or {}) for g in groups if isinstance(g.get("tokens"), dict))
         by_activity.append({
             "activity": act,
@@ -545,8 +547,8 @@ def _build_ai_cost(
         model_buckets.setdefault(model, []).append(group)
     model_rows: list[Item] = []
     for model, groups in model_buckets.items():
-        est = usage_rates.estimate_cost(groups, has_legacy_unknown=False)
-        equiv_est = usage_rates.estimate_cost(groups, has_legacy_unknown=False, include_non_api=True)
+        est = rates.estimate_cost(groups, has_legacy_unknown=False)
+        equiv_est = rates.estimate_cost(groups, has_legacy_unknown=False, include_non_api=True)
         tok = sum(billable(g.get("tokens") or {}) for g in groups if isinstance(g.get("tokens"), dict))
         model_rows.append({
             "model": model,
@@ -635,5 +637,6 @@ _ORIGINALS.update({
         "_model_billing",
         "_story_finished_at",
         "_usage_groups",
+        "usage_rates",
     )
 })

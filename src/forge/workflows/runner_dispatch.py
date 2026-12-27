@@ -18,6 +18,7 @@ from forge.workflows import (
     doctor,
     ideas,
     land,
+    lane_state as machine,
     merge,
     nextstep,
     plan_records as story,
@@ -147,12 +148,12 @@ _ORIGINALS.update({
     name: globals()[name]
     for name in (
         "_DISK_FULL", "_DISK_RETRY", "_POLL_CAP", "_POLL_INITIAL", "_POLL_MAX_AGE",
-        "_PREVIOUS_PIN", "_RESTART", "_UNPUBLISHED_PIN",
+        "_PREVIOUS_PIN", "_RESTART", "_UNPUBLISHED_PIN", "__version__",
         "_allowed_repo", "_child_cmd", "_collect_output", "_dependency_dropped",
         "_item_dropped", "_local_started", "_lock_free", "_log_append",
         "_ready_for_human", "_retry_wait", "_runner_env", "_source_mtime",
         "_spawn", "_still_red", "_transient", "_wake_mtime", "_write_json",
-        "install_lock",
+        "install_lock", "machine",
     )
 })
 
@@ -445,15 +446,16 @@ class RunnerDispatchMixin:
 
     def _scan_repo(self, top: Path, live_entries: list[dict[str, Any]], now: float, utc_now: float) -> bool:
         merge_happened = False
+        version = _seam("__version__", __version__)
         try:
             repo_pin = repo._pin((top / "forge.toml").read_text(encoding="utf-8"))
-            if repo_pin not in (__version__, self.previous_pin):
+            if repo_pin not in (version, self.previous_pin):
                 return False
         except OSError as exc:
             if exc.errno == errno.ENOSPC:
                 self.schedule_repo_disk_retry(top, now)
             return False
-        use_recovery = repo_pin == __version__
+        use_recovery = repo_pin == version
         elsewhere = remote_claim_wait = False
         try:
             try:
