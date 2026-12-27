@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "edge\tsrc/forge/workflows/ask_tool.py\tBind implicit Slack approvals to the stop that prompted the ask",
+      "kind": "edge",
+      "path": "src/forge/workflows/ask_tool.py",
+      "line": 666,
+      "text": "Bind implicit Slack approvals to the stop that prompted the ask",
+      "from": "review",
+      "item": "fix-resolve-mismatch-and-slack-reply",
+      "status": "done",
+      "closed_by": "split-worktree-recovery-and-ask-tool"
+    }
+  ]
+}
