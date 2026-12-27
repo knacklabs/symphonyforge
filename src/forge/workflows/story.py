@@ -76,7 +76,7 @@ from forge.workflows.slack_post import publish_start as publish_start
 
 
 def _clear_incomplete_chats(top: Path) -> None:
-    from forge import codex
+    from forge.workflows import codex
 
     repo.command_fact("incomplete chat cleanup", top, lambda: codex.clear_incomplete_chat_checkouts(top))
 
@@ -157,7 +157,7 @@ def new(args: Any, render: Callable[[str], str] = str) -> int:
     repo.roadmap(top)  # Validate local input before starting from the default branch.
     base = (repo.start_base(top) if repo.run("git", "remote", "get-url", "origin", cwd=top).returncode == 0
             else repo.default_branch(top))
-    from forge import owner_touches
+    from forge.workflows import owner_touches
     doc = f"plans/{key}.md"
     text = Template((TEMPLATES / "story.md").read_text(encoding="utf-8"))
     with _new_story_worktree(top, key, base) as path:
@@ -245,7 +245,7 @@ def _resolve_read_choice(
     record: dict[str, str], findings: str, is_story: bool, isolated: bool,
     choice: str | None, reason: str | None, limit: int,
 ) -> int:
-    from forge import antigravity, read_notes as review
+    from forge.workflows import antigravity, read_notes as review
     from forge.workflows import ask_tool
 
     if not choice or not reason or not reason.strip() or not read_notes.legacy_stop(record, findings, limit):
@@ -274,7 +274,7 @@ def _resolve_read_choice(
     record = read_notes.refresh_read_usage(top, target, record, is_story=is_story)
     _write(notes, _notes(record, findings))
     if is_story and (state := repo.read_state(target, top)) is not None:
-        from forge import owner_touches
+        from forge.workflows import owner_touches
 
         decision_hash = record.get("read_hash") or repo.git("hash-object", "--", str(doc), cwd=top)
         action = f"cold-read:{target}:{record.get('round') or 1}:{decision_hash}"
@@ -400,7 +400,7 @@ def _run_read_turn(
 
 def _read(args: Any, top: Path, doc: Path, notes: Path, is_story: bool, config: dict[str, Any],
           stack: ExitStack) -> int:
-    from forge import antigravity, box_rounds
+    from forge.workflows import antigravity, box_rounds
     from forge.adapters import review_process
     from forge.workflows import proof
 
@@ -542,7 +542,7 @@ def _accept_read_limit(top: Path, doc: Path, notes: Path, record: dict[str, str]
     folder = design.check(top, text) if is_story else None
     changed = [_rel(top, doc), _rel(top, notes), *([folder] if folder else [])]
     if isolated:
-        from forge.antigravity import require_unfiltered
+        from forge.workflows.antigravity import require_unfiltered
         require_unfiltered(top, changed)
     record = read_notes.refresh_read_usage(top, notes.stem.removesuffix(".read"), record, is_story=is_story)
     _write(notes, _notes(record, findings))
@@ -656,7 +656,7 @@ def read_result(top: Path, target: str, result: dict[str, Any], said: str,
         outcome = ("reached its round limit" if limited else
                    "found nothing" if said == "No findings." else "had no blocking notes")
         if reader == "antigravity":
-            from forge.antigravity import require_unfiltered
+            from forge.workflows.antigravity import require_unfiltered
             require_unfiltered(top, changed)
         repo.commit_state(f"Round {round_number} of the cold read of {rel} {outcome}", *changed,
                           top=top)

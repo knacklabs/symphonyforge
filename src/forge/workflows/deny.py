@@ -61,7 +61,7 @@ def hook(args: argparse.Namespace | None, *, antigravity: bool = False) -> None:
         rule, found = blocked
         refuse(REFUSALS[rule], code=2, found=found)
     from forge.workflows.contextsize import warning
-    from forge.stops import hook_line
+    from forge.workflows.stops import hook_line
 
     cwd = payload.get("cwd", ".")
     owner_line = None

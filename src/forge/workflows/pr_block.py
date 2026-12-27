@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from forge import time_records
+from forge.workflows import time_records
 from forge.workflows import repo_runtime as repo
 from forge.state import score
 from forge.workflows import review_skip

@@ -193,7 +193,7 @@ def busy_ci_pools(top: Path, state: dict[str, Any] | None = None) -> set[str]:
 
 def item_dependencies(top: Path, item: str, state: dict[str, Any]) -> list[str]:
     """Return stacked_on and story After dependencies for an item."""
-    from forge import plan_scope
+    from forge.workflows import plan_scope
     from forge.state import item_records as task
     from forge.workflows import plan_records as story
 
@@ -375,7 +375,7 @@ def runner_conflicts_with_waiting(top: Path, default: str, item: str, tree: Path
                                   state: dict[str, Any], waiting_trees: dict[str, Path],
                                   files_cache: dict[str, set[str]]) -> bool:
     """Keep dependency, stacking and overlapping-file conflicts blocked while a ready PR yields merge priority."""
-    from forge import spotted
+    from forge.workflows import spotted
     from forge.workflows import repo_runtime as repo
     from forge.git.item_records import merged as _merged
 

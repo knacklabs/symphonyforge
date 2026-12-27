@@ -159,7 +159,7 @@ def handback(args: Any) -> int:
 
 def _proof_paragraph(text: str) -> str:
     """The report's Proof list: its label through the last proof line, blank lines included."""
-    from forge import proof
+    from forge.workflows import proof
 
     lines = text.splitlines()
     start = next((i for i, line in enumerate(lines) if line.startswith("Proof list:")), None)
@@ -236,7 +236,7 @@ def _work_result(path: Path, item: str, pending: dict[str, Any], said: str, owne
               f"{run_records.commit_nudge(top, head, incoming)}")
         return True
     # Native builders report their proof in text, but close reads only commit messages.
-    from forge import proof as proof_list
+    from forge.workflows import proof as proof_list
     from forge.workflows import review_records as review
     replies.insert(0, pending.get("said", ""))  # An older pending nudge stores one prior reply.
     report = next((proof for reply in replies if (proof := _proof_paragraph(reply))), "")

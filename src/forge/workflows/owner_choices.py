@@ -4,7 +4,8 @@ import re
 import shlex
 from pathlib import Path
 
-from forge import score, time_records
+from forge.state import score
+from forge.workflows import time_records
 from forge.workflows import repo_runtime as repo
 
 
@@ -68,7 +69,7 @@ from forge.workflows.plan_scope import code_files as code_files
 
 def size_choice(top: Path, item: str, state: dict, files: list[str]) -> None:
     """Record the fix scope and any size stop in the first published fix commit."""
-    from forge import githooks
+    from forge.workflows import githooks
 
     if not files:
         return
@@ -106,7 +107,7 @@ def worker_question(top: Path, item: str, pr: dict | None) -> str | None:
 
 
 def signoff_question(top: Path, result: dict, *, sample_data: bool) -> str:
-    from forge import review
+    from forge.workflows import review
 
     acceptance = (("this accepts a P0 if one remains. A person declared only sample data and no back end, "
                    "so owner acceptance is allowed here. " if sample_data else "")
@@ -121,8 +122,8 @@ from forge.workflows.close_remote import _pull_request as _pull_request, branch_
 
 def _refresh_record(top: Path, item: str, state: dict, pr: dict | None = None,
                     *, runner_stop: dict | None | object = False) -> str:
-    from forge import owner_touches
-    from forge.pr_block import bounded_body
+    from forge.workflows import owner_touches
+    from forge.workflows.pr_block import bounded_body
     from forge.workflows import close_remote
 
     if close_remote.blocked_in_ci(top, state):
@@ -159,7 +160,7 @@ def share_wait(top: Path, item: str, state: dict, push: bool = False, *,
                question: tuple[str, str] | None = None, clear_question: str | None = None) -> None:
     """Publish a person wait: on the pull request once open, or in branch state before one exists."""
     import subprocess
-    from forge import checks
+    from forge.workflows import checks
     from forge.workflows import stop_records as stops
     from forge.workflows import close_remote
 
@@ -193,7 +194,7 @@ def share_wait(top: Path, item: str, state: dict, push: bool = False, *,
 
 def answer_command(top: Path, item: str, state: dict, command: str) -> bool:
     """End only the Question blocks answered by this command, here or on another machine."""
-    from forge import owner_touches
+    from forge.workflows import owner_touches
     from forge.workflows import codex_records as codex, status_facts
     from forge.workflows import plan_records
 
@@ -224,7 +225,7 @@ def answer_command(top: Path, item: str, state: dict, command: str) -> bool:
 
 def documents(top: Path, trees: dict[str, Path]) -> list[str]:
     """Use the latest read of each document, rather than inherited copies in older worktrees."""
-    from forge import review
+    from forge.workflows import review
     from forge.workflows import plan_records, read_notes, read_notes as story
 
     latest, signoff, lines = {}, None, []

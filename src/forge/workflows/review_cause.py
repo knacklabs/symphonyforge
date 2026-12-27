@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from forge import time_records
+from forge.workflows import time_records
 from forge.workflows import repo_runtime as repo
 from forge.workflows import read_notes, review, review_skip, spotted
 

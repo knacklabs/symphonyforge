@@ -20,7 +20,9 @@ from io import StringIO
 from pathlib import Path
 from typing import Any
 
-from forge import __version__, agychat, owner_touches
+from forge import __version__
+from forge.state import agychat
+from forge.workflows import owner_touches
 from forge.workflows import repo_runtime as repo
 
 from forge.workflows import lane_state as machine
@@ -334,7 +336,7 @@ def _checkouts(top: Path) -> dict[Path, None]:
 
 
 def _antigravity(payload: dict[str, Any]) -> int:
-    from forge import agy_approval
+    from forge.adapters import agy_approval
 
     action, reason = agy_approval.inspect(payload, CHOICES)
     cwd = payload.get("cwd")
@@ -534,7 +536,7 @@ def _save_approval(key: str, path: Path, doc: str, digest: str, state: dict[str,
             "git", "push", "-q", "origin", f"story/{key}", cwd=path).returncode:
         print(f"Forge couldn't push story/{key}; run git push origin story/{key} so tasks see "
               "this approval.")
-    from forge import file_queue
+    from forge.workflows import file_queue
     for wait in file_queue.check_story_approval(path, key, doc):
         print(wait.message)
     _to_promoted(key, path)

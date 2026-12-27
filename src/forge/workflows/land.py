@@ -20,7 +20,9 @@ from contextlib import contextmanager, suppress
 from graphlib import TopologicalSorter
 from pathlib import Path
 
-from forge import __version__, ask_tool, codex, mainred, owner_choices, review, round_notes, score, spotted, stops, task, worker
+from forge import __version__
+from forge.state import score
+from forge.workflows import ask_tool, codex, mainred, owner_choices, review, round_notes, spotted, stops, task, worker
 from forge.workflows import repo_runtime as repo
 from forge.adapters import runner_events
 from forge.workflows import plan_records as story
@@ -160,7 +162,7 @@ def _land(args: argparse.Namespace) -> int:
     if bool(args.item) == bool(getattr(args, "all", False)):
         repo.refuse(REFUSALS["one_or_all"])
     if not tool and os.environ.get(QUEUED) != "1":
-        from forge import doctor
+        from forge.workflows import doctor
 
         if removed := doctor.tidy_finished(repo.root(), requested=args.item):
             say(f"Removed {removed} finished folders.")
@@ -442,7 +444,7 @@ def _land_one(args: argparse.Namespace, item: str, top: Path, queued: bool) -> i
             _problems(top, item)
             say(f"Next: run the subagent, forge handback {item}, then forge land {item}")
             return land_outcome.publish(item, "wait", "progress")
-        from forge import box_rounds
+        from forge.workflows import box_rounds
         remote_round = (box_rounds.pending(top, item) or {}).get("operation") not in (None, "review")
         noted = step.note is not None and state.get("kind") not in ("story-done", "adopt")
         if remote_round or not merged and (released or noted or needs_build(top, item, state)):
@@ -454,7 +456,7 @@ def _land_one(args: argparse.Namespace, item: str, top: Path, queued: bool) -> i
                 announcement = f"Building {item}."
             step.land_rounds = rounds
             step.tool = tool
-            from forge import file_queue
+            from forge.workflows import file_queue
             try:
                 if _handed_out(step, top, announcement):
                     return land_outcome.publish(item, "wait", "progress")

@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path, PureWindowsPath
 
-from forge import review
+from forge.workflows import review
 from forge.workflows import repo_runtime as repo
 from forge.workflows import stop_records as stops
 from forge.workflows import task_records as task
@@ -74,7 +74,7 @@ def _command(test: str, ids: list[str]) -> str:
 
 def _case_report(text: str) -> dict | None:
     """Read complete named failures captured by the additive runner reporters."""
-    from forge.fasttest import CASE_REPORT
+    from forge.workflows.fasttest import CASE_REPORT
 
     found = {}
     for line in clean_log(text).splitlines():

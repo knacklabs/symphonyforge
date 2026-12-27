@@ -11,7 +11,7 @@ from contextlib import chdir, contextmanager, redirect_stdout
 from pathlib import Path
 from typing import Any
 
-from forge import agent_tools, codex
+from forge.workflows import agent_tools, codex
 from forge.workflows import repo_runtime as repo
 from forge.workflows import native_session as native
 
@@ -40,7 +40,7 @@ RETRY = "Your reply does not match the requested lines. Send the full reply in t
 def start(args: Any) -> int:
     import sys
 
-    from forge import doctor, routing
+    from forge.workflows import doctor, routing
 
     top = repo.root()
     if removed := doctor.tidy_finished(top):
@@ -64,7 +64,7 @@ def start(args: Any) -> int:
             result={"intake": args.idea, "prototype": prototype, "reader": family, "round": 1},
             fresh_prompt=prompt, why="sort this idea", models=models)
 
-    from forge import init, worker
+    from forge.workflows import init, worker
 
     again = f"forge start {repo.quote(args.idea)}"
     candidates = (family, "codex", "claude") if family == "antigravity" else (family,)
@@ -95,7 +95,7 @@ def start(args: Any) -> int:
 
 def _explore(top: Path, target: str, family: str, models: dict[str, str], flags: list[str],
              prompt: str, again: str, prototype: bool, attempts: int) -> dict[str, list[str]] | None:
-    from forge import doctor
+    from forge.workflows import doctor
 
     driver = agent_tools.tool(family)
     for attempt in range(1, attempts + 1):
@@ -170,11 +170,11 @@ def _reply(said: str, prototype: bool) -> dict[str, list[str]] | None:
     if lane == "fix" and fields["Kind"][0] not in ("backend", "ui", "mechanical"):
         return None
     if lane == "fix" and "Story" in fields:
-        from forge import story
+        from forge.workflows import story
         if not story.KEY.fullmatch(fields["Story"][0]):
             return None
     if lane == "plan":
-        from forge import story
+        from forge.workflows import story
         if prototype or not story.KEY.fullmatch(fields["Key"][0]) or len(fields["Done"]) > 6:
             return None
     return fields
@@ -196,7 +196,7 @@ def result(path: Path, pending: dict[str, Any], said: str, subagent: str) -> boo
 
 
 def act(top: Path, fields: dict[str, list[str]], idea: str) -> None:
-    from forge import ideas as idea_list, story, task
+    from forge.workflows import ideas as idea_list, story, task
 
     lane = fields["Lane"][0]
     chosen = {"fix": "a fix", "plan": "a plan", "discovery": "discovery", "later": "the idea list"}[lane]
@@ -214,7 +214,7 @@ def act(top: Path, fields: dict[str, list[str]], idea: str) -> None:
         return
     before = story.worktrees(top)
     if lane == "fix":
-        from forge import plan_scope
+        from forge.workflows import plan_scope
 
         files = fields.get("File", [])
         story_key = fields.get("Story", [""])[0]
@@ -296,7 +296,7 @@ def _single_line(value: str) -> str:
 
 
 def story_drop(args: Any) -> None:
-    from forge import antigravity, close, story, task
+    from forge.workflows import antigravity, close, story, task
 
     top, key = repo.root(), args.key
     if not story.KEY.fullmatch(key):
@@ -407,7 +407,7 @@ def story_drop(args: Any) -> None:
 
 
 def _draft(text: str, fields: dict[str, list[str]], joining: bool) -> str:
-    from forge import story
+    from forge.workflows import story
 
     done_text = story.sections(text)["Done when"] if joining else ""
     done_count = len(re.findall(r"(?m)^\d+\. ", done_text))
@@ -441,7 +441,7 @@ def _missing_plan_message(key: str) -> tuple[str, str]:
 
 
 def missing_plan_lines(top: Path, history: dict[str, Any] | None = None) -> list[str]:
-    from forge import story
+    from forge.workflows import story
 
     prefix = "refs/heads/story/"
     trees = history["worktrees"] if history is not None else story.worktrees(top)
@@ -488,7 +488,7 @@ def _ls_remote_refs(top: Path, *patterns: str, label: str = "remote story keys")
 
 
 def _taken_story_keys(top: Path) -> set[str]:
-    from forge import story
+    from forge.workflows import story
 
     prefixes = ("refs/heads/story/", "refs/remotes/origin/story/", "refs/tags/forge-start/story/")
     refs = repo.git("for-each-ref", "--format=%(refname)", *prefixes, cwd=top).splitlines()
@@ -512,7 +512,7 @@ def _next_story_key(key: str, taken: set[str]) -> str:
 
 
 def _story_closed_to_ideas(top: Path, key: str, path: Path | None) -> bool:
-    from forge import story
+    from forge.workflows import story
 
     def closed(state: dict[str, Any]) -> bool:
         return bool(state.get("approval") or state.get("status") in ("approved", "done", "dropped"))
@@ -553,7 +553,7 @@ def _cleanup_new_story(
     remove_worktree: bool = True, remove_branch: bool = True, remove_tag: bool = False,
 ) -> None:
     """Remove only the story worktree, branch and start tag created by a failed attempt."""
-    from forge import story
+    from forge.workflows import story
 
     root = machine.main_checkout(top)
     branch = f"story/{key}"
@@ -574,7 +574,7 @@ def _cleanup_new_story(
 @contextmanager
 def new_story_worktree(top: Path, key: str, base: str):
     """Create a story worktree and clean it up if acquisition or story creation fails mid-way."""
-    from forge import story
+    from forge.workflows import story
 
     branch = f"story/{key}"
     tag = f"refs/tags/forge-start/{branch}"
@@ -614,7 +614,7 @@ def save_first_plan(top: Path, key: str, path: Path, text: str) -> None:
 
 
 def board_story_states(top: Path, history: dict) -> dict:
-    from forge import story
+    from forge.workflows import story
 
     # A surviving worktree can still carry an older copy of a held or restored story.
     states = {}
@@ -630,7 +630,7 @@ def board_story_states(top: Path, history: dict) -> dict:
 
 def _restore_parts(top: Path, key: str, ref: str, main: str, records: list[str],
                    merged: list[str], trees: dict[str, Path]) -> list[tuple[str, str, str | None]]:
-    from forge import story, task
+    from forge.workflows import story, task
 
     busy = task._started(main, top)
     refs = set(repo.git("for-each-ref", "--format=%(refname:short)", "refs/heads/fix/",
@@ -680,7 +680,7 @@ def _restore_parts(top: Path, key: str, ref: str, main: str, records: list[str],
 
 
 def _restore_story(path: Path, key: str, state: dict, records: list[str]) -> None:
-    from forge import close, story, task
+    from forge.workflows import close, story, task
 
     branch = f"story/{key}"
     drop = state.get("drop") or {}

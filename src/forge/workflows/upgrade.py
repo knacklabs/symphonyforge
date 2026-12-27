@@ -19,7 +19,8 @@ from typing import Any
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
-from forge import __version__, event_log, land, task
+from forge import __version__
+from forge.workflows import event_log, land, task
 from forge.workflows import repo_runtime as repo
 
 from forge.workflows import native_offer as native
@@ -32,7 +33,7 @@ from forge.workflows import sync_output as sync
 from forge.adapters import process_control
 from forge.state import locks
 from forge.workflows import pins, quicktest
-from forge.release_notes import version_order as _numbers
+from forge.workflows.release_notes import version_order as _numbers
 
 COMMANDS = [{
     "words": "upgrade", "run": "upgrade", "changes_state": False,
@@ -569,7 +570,7 @@ def check_pin(cwd: str | os.PathLike[str] | None = None, item: str = "", words: 
     from forge.workflows import land
 
     def _prepare_work(work_item: str, work_tool: str | None) -> Path | None:
-        from forge.worker import prepare
+        from forge.workflows.worker import prepare
 
         _, top, _, _ = prepare(work_item, work_tool)
         return None if merge_open(top) else top

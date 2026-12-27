@@ -48,7 +48,7 @@ approval_hash = task_records.approval_hash
 
 def apply_review_choice(top: Path, item: str, choice: str, reason: str) -> tuple[bool, str]:
     """Publish a task's owner choice in its builder plan and bring it to the worker."""
-    from forge import story
+    from forge.workflows import story
     from forge.state import score
     from forge.workflows import plan_scope, read_notes
 
@@ -154,7 +154,7 @@ def apply_review_choice(top: Path, item: str, choice: str, reason: str) -> tuple
 
 def check_settings_change(item: str, top: Path, state: dict[str, Any], default: str) -> None:
     """Refuse unlisted settings changes without editing the branch."""
-    from forge import review_skip
+    from forge.workflows import review_skip
 
     if state.get("kind") == "adopt" or settings_allowed(item, top, state) or not git(
             "diff", f"origin/{default}...HEAD", "--", "forge.toml", cwd=top):
@@ -189,7 +189,7 @@ def check_tool(top: Path, item: str, family: str, *, ref: str = "HEAD",
 def pick_up(item: str, branches: list[str], *, allow_size: bool = False,
             tool: str | None = None) -> Path | None:
     """Find the item's checkout, or make one from its verified Git or pull-request source."""
-    from forge import recovery
+    from forge.workflows import recovery
 
     return recovery.pick_up_work(item, branches, allow_size=allow_size, tool=tool)
 
@@ -198,7 +198,7 @@ def _new_checkout(item: str, branch: str, folder: str, base: str, state: dict[st
                   message: str, carry: tuple[str, list[str]] | None = None) -> Path:
     """Make the branch in its own worktree and commit the item's state there, after a first
     commit of the files `carry` names from its branch."""
-    from forge import workqueue
+    from forge.workflows import workqueue
 
     path = _folder(folder)
     resuming, carry_done = workqueue.prepare_checkout(item, branch, path, base, carry)
@@ -212,7 +212,7 @@ def _new_checkout(item: str, branch: str, folder: str, base: str, state: dict[st
         entries = json.loads(show(carry[0], "plans/roadmap.json") or "{}").get("items", [])
         entry = next((entry for entry in entries if entry["key"] == key), None)
         if entry and key not in {entry["key"] for entry in repo.roadmap(path)}:
-            from forge import story
+            from forge.workflows import story
             carry[1].extend(plan_records.add_to_roadmap(path, [entry]))
         repo.commit_state(f"Bring in the approved plan from {carry[0]}", *carry[1], top=path)
     repo.commit_state(message, rel, top=path)
@@ -224,7 +224,7 @@ def _task_next(item: str, path: Path) -> str:
     """Check the profile after its worktree exists, before telling an SSH user to work."""
     if not os.environ.get("SSH_CONNECTION"):
         return f"Next: forge land {item}"
-    from forge import antigravity, routing
+    from forge.workflows import antigravity, routing
 
     config = routing.routed(path, repo.config(path))
     if config["boxes"] == "ssh" or repo.worker_family(config, False) != "antigravity":
@@ -256,7 +256,7 @@ github_login = plan_records.github_login
 
 
 def assign(args: argparse.Namespace) -> None:
-    from forge import story
+    from forge.workflows import story
 
     top, login = repo.root(), args.login
     match = repo.ITEM.fullmatch(args.item)
@@ -321,7 +321,7 @@ def start(args: argparse.Namespace) -> None:
     if not match or not match["task"]:
         refuse(REFUSALS["bad_task"], item=item)
     key, task = match["key"], match["task"]
-    from forge import dependency_time, design, merge_records, owner_touches, story
+    from forge.workflows import dependency_time, design, merge_records, owner_touches, story
     from forge.workflows import board_reads as board
     main = main_ref()
     top, doc_rel, story_branch = repo.root(), f"plans/{key}.md", f"story/{key}"
@@ -543,7 +543,7 @@ def _one_line(text: str) -> bool:
 
 
 def fix_start(args: argparse.Namespace) -> None:
-    from forge import design, escapes, owner_choices, owner_touches, story
+    from forge.workflows import design, escapes, owner_choices, owner_touches, story
 
     if not (_one_line(args.why) and _one_line(args.done)):
         refuse(REFUSALS["fix_lines"])
@@ -598,7 +598,7 @@ def fix_start(args: argparse.Namespace) -> None:
     owner_choices.size_choice(top, name, state, getattr(args, "files", []))
     path = _new_checkout(name, f"fix/{name}", f"fix-{name}", base, state, f"Start the fix: {why}")
     print(f"Started fix {name} on fix/{name} in {path}")
-    from forge import file_queue
+    from forge.workflows import file_queue
     if wait := file_queue.check_fix_start(top, name):
         print(wait.message)
     if stop := state.get("stop"):
@@ -619,7 +619,7 @@ def allow_large(args: argparse.Namespace) -> None:
     if found is None:
         refuse(REFUSALS["not_fix"], branch=branch or "A detached HEAD")
     name, state = found
-    from forge import owner_choices, owner_touches
+    from forge.workflows import owner_choices, owner_touches
     from forge.workflows import board_reads as board
     if os.environ.get("FORGE_WORKER") or ("/" in name and any(
             run.get("kind") in ("work", "worker") for run in board.active_runs(top, name))):
@@ -646,12 +646,12 @@ def allow_large(args: argparse.Namespace) -> None:
 def require_fix_changes(item: str, state: dict, top: Path, files: list[str],
                         decisions: set[str]) -> None:
     """Close and land cannot publish an interrupted fix's bookkeeping as its result."""
-    from forge import land_repair
+    from forge.workflows import land_repair
     if state.get("kind") != "fix" or decisions or any(path and not land_repair.fix_record(path) for path in files):
         return
     untracked = repo.git("ls-files", "--others", "--exclude-standard", cwd=top)
     detail = f"\nUntracked files in the worktree: {untracked}" if untracked else ""
-    from forge.close_remote import fix_change_sources
+    from forge.workflows.close_remote import fix_change_sources
     default = f"origin/{repo.default_branch(top)}"
     sources = fix_change_sources(top, state, default, land_repair.fix_record)
     if sources:
@@ -665,7 +665,7 @@ def require_fix_changes(item: str, state: dict, top: Path, files: list[str],
 
 
 def amend(args: argparse.Namespace) -> None:
-    from forge import escapes, owner_choices, owner_touches
+    from forge.workflows import escapes, owner_choices, owner_touches
     has_done = args.done is not None or args.append is not None
     has_reg = (getattr(args, "regression_of", None) is not None
                or getattr(args, "escape_kind", None) is not None)
@@ -732,7 +732,7 @@ def amend(args: argparse.Namespace) -> None:
 def require_active(item: str, top: Path | None = None, *, allow_size: bool = False,
                    allow_stopped: bool = False) -> None:
     """Check that the item can resume from its checkout."""
-    from forge import owner_choices, story
+    from forge.workflows import owner_choices, story
     from forge.workflows import board_reads as nextstep
 
     location = top or repo.root()
@@ -761,7 +761,7 @@ _restore_settings = task_records._restore_settings
 
 
 def fix_drop(args: argparse.Namespace) -> None:
-    from forge import antigravity, story
+    from forge.workflows import antigravity, story
     from forge.workflows import close_remote
 
     item = args.item

@@ -1,4 +1,5 @@
 """Command-level tests for the Forge import layer and cycle check."""
+import ast
 import os
 import subprocess
 import sys
@@ -432,3 +433,32 @@ def test_15_dynamic_hooks_and_shadowing_precision(tmp_path):
     assert "_command_cache" not in result.stdout
     assert "reexports.VALUE" not in result.stdout
     assert "workflows.resources" not in result.stdout
+
+
+def test_16_layered_modules_avoid_root_compatibility_shims():
+    pkg = ROOT / "src" / "forge"
+    root_shims = {
+        path.stem
+        for path in pkg.glob("*.py")
+        if path.name not in {"__init__.py", "__main__.py", "cli.py"}
+    }
+    violations: list[str] = []
+    for layer in ("state", "git", "adapters", "workflows"):
+        for path in sorted((pkg / layer).rglob("*.py")):
+            rel = path.relative_to(ROOT).as_posix()
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ImportFrom) and node.level == 0:
+                    if node.module == "forge":
+                        for alias in node.names:
+                            if alias.name in root_shims:
+                                violations.append(f"{rel}:{node.lineno} from forge import {alias.name}")
+                    elif node.module and node.module.startswith("forge."):
+                        top = node.module.split(".")[1]
+                        if top in root_shims:
+                            violations.append(f"{rel}:{node.lineno} from {node.module} import ...")
+                elif isinstance(node, ast.Import):
+                    for alias in node.names:
+                        if alias.name.startswith("forge.") and alias.name.split(".")[1] in root_shims:
+                            violations.append(f"{rel}:{node.lineno} import {alias.name}")
+    assert not violations, "Layered modules must import canonical layer paths, not root shims:\n" + "\n".join(violations[:20])

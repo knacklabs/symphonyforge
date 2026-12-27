@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from forge import review
+from forge.workflows import review
 from forge.workflows import repo_runtime as repo
 from forge.workflows import resources
 from forge.workflows.selection import REVIEW_WORKFLOW_PATH, WORKFLOW_PATH
@@ -122,7 +122,7 @@ def pr_check(args: argparse.Namespace) -> int:
                     and not docskip.names_plan_test(review.commit_paragraph(
                         top, proof_base, "Proof list:", head))):
                 print(f"Done-when proof: {proof.CI_DOCS_ONLY}", flush=True)
-    from forge import review_skip
+    from forge.workflows import review_skip
 
     result = state.get("review")
     if isinstance(result, dict) and isinstance(result.get("findings"), list):

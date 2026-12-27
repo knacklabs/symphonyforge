@@ -17,7 +17,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from forge import recovery
+from forge.workflows import recovery
 from forge.workflows import repo_runtime as repo
 from forge.workflows import work_queue
 from forge.state import agychat, score
@@ -87,7 +87,7 @@ from forge.workflows.records import (
 def signoff(top: Path, cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     """The sign-off status line and the open items, each with the phrase that fixes it; after
     sign-off, the Before production list. Empty outside a prototype and once nothing is open."""
-    from forge import open_decisions
+    from forge.workflows import open_decisions
 
     empty: dict[str, Any] = {"line": "", "open": []}
     if not repo.is_prototype(top, cfg):  # signed off: the gaps that remain before production
@@ -116,7 +116,7 @@ def next_step(args: Any) -> int:
     top = repo.root()
     if getattr(args, "wait", False):
         return stops.wait_for_stop(top)
-    from forge import doctor, fullrun, workqueue
+    from forge.workflows import doctor, fullrun, workqueue
 
     if (top / "forge.toml").is_file():
         try:
@@ -205,7 +205,7 @@ def context_hook(args: Any, payload: dict[str, Any]) -> int:
 
 @repo.command_cache(snapshot=True)
 def handoff_hook(args: Any) -> int:
-    from forge import workqueue
+    from forge.workflows import workqueue
 
     top = repo.root()
     path = repo.forge_dir(top) / "handoff.md"
@@ -343,7 +343,7 @@ def _report(top: Path, history: dict[str, Any] | None = None,
     if (top / "forge.toml").is_file():
         cfg = _report_config(top, refusals)
         if cfg["repo"] == "client":
-            from forge import open_decisions
+            from forge.workflows import open_decisions
 
             lines += open_decisions.due_lines(top)
         shown = signoff(top, cfg)
@@ -391,7 +391,7 @@ def _report(top: Path, history: dict[str, Any] | None = None,
         commands = {line for _, _, line in ready}
         report = [line for line in report if line not in commands]
         report.insert(ready[0][0], "Next: forge land " + " ".join(item for _, item, _ in ready))
-    from forge import workqueue
+    from forge.workflows import workqueue
 
     return (report + machine.capacity_lines() + workqueue.runner_advice(report, (facts or {}).get("queue"))
             + spotted.hotspot_lines(top, story.landed_ref(top), trees))
@@ -455,7 +455,7 @@ def _failed_schedules(top: Path, runs: list[dict[str, Any]]) -> dict[str, list[s
 
 def _needs_demo_address(top: Path) -> bool:
     """Read the fetched default branch, not a demo address still being edited here."""
-    from forge import design
+    from forge.workflows import design
 
     if not (top / "forge.toml").is_file():
         return False
@@ -551,7 +551,7 @@ def _story(top: Path, key: str, path: Path | None, text: str,
            shown: set[str] | None = None,
            ) -> tuple[list[str], list[dict[str, Any]]]:
     """A story's lines, and its tasks' states."""
-    from forge import workqueue
+    from forge.workflows import workqueue
 
     inventory = inventory or {}
     shown = shown if shown is not None else set()

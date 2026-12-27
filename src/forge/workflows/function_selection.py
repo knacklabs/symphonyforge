@@ -6,7 +6,7 @@ import subprocess
 import zlib
 from pathlib import Path
 
-from forge import function_map
+from forge import state as function_map
 from forge.workflows import review_records as review
 from forge.workflows import selection
 

@@ -198,7 +198,7 @@ def resolve_regression(
 
 def amend_next(top: Path, item: str, state: dict[str, Any], *, unbuilt: bool) -> list[str]:
     """Return pending owner-wait guidance when an amend leaves an existing wait open."""
-    from forge import ask_tool, owner_choices
+    from forge.workflows import ask_tool, owner_choices
     from forge.workflows import pr_lookup, refusals
 
     if (stop := state.get("stop")) and not stop.get("choice"):

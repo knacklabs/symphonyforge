@@ -8,7 +8,7 @@ import tomllib
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from forge import ui_checks
+from forge.workflows import ui_checks
 from forge.workflows import repo_runtime as repo
 
 REFUSALS = {

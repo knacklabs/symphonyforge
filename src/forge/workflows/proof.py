@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
-from forge import docskip
+from forge.state import docskip
 from forge.workflows import repo_runtime as repo
 from forge.git.item_records import branch_item
 from forge.state.item_records import sections
@@ -440,7 +440,7 @@ def _generated_only(top: Path, base: str, head: str) -> bool:
 
 
 def _missing_docs_fix_proof(top: Path, base: str, head: str, proof: str) -> bool:
-    from forge import docskip
+    from forge.state import docskip
 
     has_proof = any(
         parsed and "Done when" in parsed[0] and parsed[2]

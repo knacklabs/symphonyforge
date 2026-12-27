@@ -13,23 +13,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable
 
-from forge import (
-    ask_tool,
-    autoreview,
-    dependency_time,
-    init,
-    owner_choices,
-    pr_block,
-    proof as done_when_proof,
-    read_notes,
-    review,
-    review_cause,
-    review_skip,
-    score,
-    spotted,
-    task,
-    time_records,
-)
+from forge.state import score
+from forge.workflows import ask_tool, autoreview, dependency_time, init, owner_choices, pr_block, proof as done_when_proof, read_notes, review, review_cause, review_skip, spotted, task, time_records
 from forge.workflows import checks, merge_review, repo_runtime as repo
 from forge.workflows.close_remote import blocked_in_ci, gh as _gh, push_ready as _push_ready
 from forge.workflows.refusals import CLOSE as REFUSALS
@@ -135,7 +120,7 @@ def apply_owner_resolve(
         state["stop"].update(by="owner", worker_round=state.get("round"))
         state["stop"].update(choice=choice, reason=reason.strip())
         state["status"] = "waiting for checks" if choice == "accept" else "fixing"
-        from forge import owner_touches
+        from forge.workflows import owner_touches
         owner_touches.capture(top, item, state, f"review-choice:{item}:{state['stop'].get('wait_id') or state['stop'].get('at')}")
         save_fn(top, item, state, f"Record the human's review loop choice: {choice}")
         ask_tool.consume_resolve(top, resolve_token)
@@ -184,7 +169,7 @@ def finish_already_merged(
     pass_default: bool = False,
 ) -> int:
     """Record completion when the item is already merged on GitHub or the default branch."""
-    from forge import backfill
+    from forge.workflows import backfill
 
     if adopting:  # forge-pr-check can run now that the default branch has Forge, so require it
         init.protect(top, default, cfg["checks"])
@@ -663,7 +648,7 @@ def finalize_ready(
     close_fn: Callable[..., int],
 ) -> int:
     """Promote draft PR, restart if default moved during checks, or write ready receipt."""
-    from forge import backfill
+    from forge.workflows import backfill
     from forge.workflows import pins
 
     if pr and pr.get("isDraft") and not stacked_waiting:  # a blocked review left it a draft

@@ -514,7 +514,7 @@ def _turn(top: Path, item: str, prompt: str, *, cwd: Path, mode: str, model: str
           effort: str, again: str, ran: dict, resume: str | None, group: bool,
           probe: bool, extract_json: Callable[[str], dict] | None, exact_effort: bool,
           usage_activity: str | None = None, usage_role: str = "primary") -> dict:
-    from forge import run_usage
+    from forge.workflows import run_usage
 
     log = cwd / "agy.log" if probe else repo.work_log(top, item)
     activity = None if probe else usage_activity

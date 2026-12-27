@@ -15,7 +15,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from forge import codex
+from forge.workflows import codex
 from forge.workflows import repo_runtime as repo
 from forge.adapters import box
 from forge.adapters.box import TURN_NAMES as TURN_NAMES, Request as Request, Result as Result
@@ -143,7 +143,7 @@ def enter_work_slot(holding: contextlib.ExitStack, top: Path, item: str, chosen:
 def adopt_native_hold(holding: contextlib.ExitStack, top: Path, item: str, kind: str,
                       chosen: dict[str, str], admission: dict[str, Any]) -> dict[str, Any]:
     """Hand an already-held work lock and admitted local slot to the native session in place."""
-    from forge import round_notes
+    from forge.workflows import round_notes
     from forge.workflows import native_offer as native
 
     owner = native.session()
@@ -287,7 +287,7 @@ def _guest_event_ids(top: Path) -> set[str]:
 
 
 def _collect_usage(top: Path, item: str, activity: str, before_ids: set[str]) -> list[dict[str, Any]]:
-    from forge import run_usage
+    from forge.workflows import run_usage
     from forge.state import event_log as state_event_log
 
     new_rows = [
@@ -304,7 +304,7 @@ def _collect_usage(top: Path, item: str, activity: str, before_ids: set[str]) ->
 
 
 def _sanitize_receipt(raw: Any, item: str, activity: str, starter_name: str | None) -> dict[str, Any] | None:
-    from forge import run_usage
+    from forge.workflows import run_usage
 
     if not isinstance(raw, dict):
         return None
@@ -335,7 +335,7 @@ def _sanitize_receipt(raw: Any, item: str, activity: str, starter_name: str | No
 
 def _import_usage(top: Path, item: str, saved: dict[str, Any], result: Result | None, *,
                   round_number: int | None = None) -> None:
-    from forge import run_usage
+    from forge.workflows import run_usage
     from forge.state import event_log as state_event_log
 
     activity = {"work": "build", "read": "read"}.get(saved.get("operation") or "")
@@ -711,7 +711,7 @@ def _plan(request: Request, top: Path) -> Result:
 
 
 def _review(request: Request, top: Path) -> Result:
-    from forge import antigravity
+    from forge.workflows import antigravity
     from forge.adapters import autoreview
     from forge.workflows import autoreview as autoreview_usage, review_records as review
 
@@ -760,7 +760,7 @@ def _overlay(top: Path, files: dict[str, str | None]) -> None:
 
 
 def _read(request: Request, top: Path) -> Result:
-    from forge import antigravity
+    from forge.workflows import antigravity
     from forge.adapters import review_process
     from forge.workflows import codex_records as records, plan_records as story
 
@@ -807,7 +807,7 @@ def _read(request: Request, top: Path) -> Result:
 
 
 def _reader_output(request: Request, top: Path) -> str:
-    from forge import antigravity
+    from forge.workflows import antigravity
     from forge.workflows import sdk_read as story
 
     item, prompt = request.item, request.inputs["prompt"]

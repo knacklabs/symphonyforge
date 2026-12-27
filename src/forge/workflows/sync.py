@@ -112,7 +112,7 @@ COMMANDS = [{
 
 
 def sync(args: argparse.Namespace) -> None:
-    from forge import agent_tools, codex, quicktest, release_notes
+    from forge.workflows import agent_tools, codex, quicktest, release_notes
     top = repo.root()
     cfg = repo.config(top)
     preflight_ui(cfg)
@@ -175,7 +175,7 @@ def sync(args: argparse.Namespace) -> None:
         try:
             old = repo._pin(repo.read_blob(top, f"origin/{repo.default_branch(top)}:forge.toml") or "")
             if old and release_notes._key(str(cfg["version"])) > release_notes._key(old):
-                from forge import antigravity
+                from forge.workflows import antigravity
 
                 antigravity.clean_old_data(top)
                 print(MERGE_GUIDE_NOTICE)

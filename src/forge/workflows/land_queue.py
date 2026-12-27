@@ -8,7 +8,7 @@ from graphlib import TopologicalSorter
 from pathlib import Path
 from typing import Any
 
-from forge import codex, spotted, task
+from forge.workflows import codex, spotted, task
 from forge.workflows import board_reads as board
 from forge.workflows import ci_pools, close
 from forge.workflows import lane_state as machine

@@ -63,7 +63,7 @@ def gh(top: Path, *args: str, item: str = "") -> str:
 
 def _pull_request(top: Path, branch: str, *, gh_fn=None) -> dict[str, Any] | None:
     """The branch's open pull request, else its merged one, else None."""
-    from forge import release
+    from forge.workflows import release
 
     production = release.setting(top)
     caller = gh_fn or gh
