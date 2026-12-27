@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "simplify\tsrc/forge/workflows/merge.py\tSimpler: `not merged_externally` conditions inside the merge loop \u2192 cut",
+      "kind": "simplify",
+      "path": "src/forge/workflows/merge.py",
+      "line": 353,
+      "text": "Simpler: `not merged_externally` conditions inside the merge loop \u2192 cut",
+      "from": "review",
+      "item": "merge-exits-when-merged-outside-forge",
+      "status": "done",
+      "closed_by": "decompose-merge-merge"
+    }
+  ]
+}
