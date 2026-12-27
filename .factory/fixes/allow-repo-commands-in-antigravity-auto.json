@@ -7,13 +7,26 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-27T10:19:21.918583+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-27T10:20:20.656009+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "6f1f9859ee82736f592d381c53b13591c407c572",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Allow repo commands in Antigravity auto mode and decompose antigravity.turn"
+  "why": "Allow repo commands in Antigravity auto mode and decompose antigravity.turn",
+  "worker": "antigravity"
 }
