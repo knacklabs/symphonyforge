@@ -41,8 +41,8 @@
       "text": "Disputed keep Extra allowlist entries override mandatory secret exclusions: Google Cloud keys still pass",
       "from": "blocking",
       "item": "harden-slack-trust-and-worker-env",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\tsrc/forge/workflows/lane_state.py\tExtra allowlist entries override mandatory secret exclusions\tharden-slack-trust-and-worker-env",
@@ -74,8 +74,8 @@
       "text": "The shared CODEX_ prefix exposes Codex login credentials to unrelated workers",
       "from": "blocking",
       "item": "harden-slack-trust-and-worker-env",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\tsrc/forge/workflows/lane_state.py\tThe shared Claude prefix exposes client key passphrases to unrelated workers\tharden-slack-trust-and-worker-env",
