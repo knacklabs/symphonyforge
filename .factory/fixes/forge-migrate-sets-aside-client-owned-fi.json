@@ -43,5 +43,5 @@
       "step": "review"
     }
   ],
-  "why": "forge migrate sets aside client-owned files that live under old-Forge folders, such as myclaw's bundled factory/skills/gantry-admin/SKILL.md, even when the client's code or package still references them"
+  "why": "forge migrate sets aside client-owned files that live under old-Forge folders, such as a client repo's bundled factory/skills/gantry-admin/SKILL.md, even when the client's code or package still references them"
 }

@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "key": "bug\t.factory/fixes/scrub-client-and-internal-traces.json\tNot done: All client names are removed or generalized across tracked files\tscrub-client-and-internal-traces",
+      "kind": "bug",
+      "path": ".factory/fixes/scrub-client-and-internal-traces.json",
+      "line": 90,
+      "text": "Not done: All client names are removed or generalized across tracked files",
+      "from": "blocking",
+      "item": "scrub-client-and-internal-traces",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tplans/FORGE-NEXT-1.md\tNot done: All client names are removed or generalized across tracked files\tscrub-client-and-internal-traces",
+      "kind": "bug",
+      "path": "plans/FORGE-NEXT-1.md",
+      "line": 92,
+      "text": "Not done: All client names are removed or generalized across tracked files",
+      "from": "blocking",
+      "item": "scrub-client-and-internal-traces",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tdocs/assets/family-pairing-light.svg\tFollow-up: Make both README pairing grids show the default Codex review",
+      "kind": "edge",
+      "path": "docs/assets/family-pairing-light.svg",
+      "line": 77,
+      "text": "Follow-up: Make both README pairing grids show the default Codex review",
+      "from": "review",
+      "item": "scrub-client-and-internal-traces",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tdocs/specs/one-chat-approval.md\tRefresh the confirmed specification after anonymizing its body",
+      "kind": "edge",
+      "path": "docs/specs/one-chat-approval.md",
+      "line": 14,
+      "text": "Refresh the confirmed specification after anonymizing its body",
+      "from": "review",
+      "item": "scrub-client-and-internal-traces",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

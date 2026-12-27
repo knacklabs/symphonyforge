@@ -57,7 +57,7 @@ Only a genuine trade-off goes to the human, as a question with options.
 4. Blocking: Trap: item 3 relies on an incomplete SDK configuration schema.
    Raise: Plan gap  
    Case: normal use - the builder checks which Codex settings HOST can send.  
-   The pinned SDK’s [thread-start configuration](/Users/ravikiranvemula/.local/share/forge/codex-sdk/openai-codex-0.171.0/lib/python3.11/site-packages/openai_codex/generated/v2_all.py:11559) is an arbitrary dictionary, and its [configuration type](/Users/ravikiranvemula/.local/share/forge/codex-sdk/openai-codex-0.171.0/lib/python3.11/site-packages/openai_codex/generated/v2_all.py:12046) permits extra fields. It does not establish that an unlisted key is unsupported; the [pinned review helper](/tests/fixtures/autoreview-ce14dcca/scripts/autoreview:4401) already uses an unlisted skill setting. The planned check can therefore omit an available setting.  
+   The pinned SDK’s [thread-start configuration](~/.local/share/forge/codex-sdk/openai-codex-0.171.0/lib/python3.11/site-packages/openai_codex/generated/v2_all.py:11559) is an arbitrary dictionary, and its [configuration type](~/.local/share/forge/codex-sdk/openai-codex-0.171.0/lib/python3.11/site-packages/openai_codex/generated/v2_all.py:12046) permits extra fields. It does not establish that an unlisted key is unsupported; the [pinned review helper](/tests/fixtures/autoreview-ce14dcca/scripts/autoreview:4401) already uses an unlisted skill setting. The planned check can therefore omit an available setting.  
    Gain 4, Work 2, Harm 2
    Disposition: cut (item 3 detail now takes keys from Codex's config reference and source and proves each with a live first-call token comparison)
 
