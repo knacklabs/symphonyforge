@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T11:26:56.466344+00:00",
+  "base": "db71dfbbcb1b8ccaf2cdcde167f1ccad08b73798",
+  "branch": "fix/decompose-story-read-and-escapes",
+  "done_when": "src/forge/workflows/story.py::_read, src/forge/workflows/escapes.py::collect, and every extracted helper are at most 200 lines, both entries are removed from GRANDFATHERED_LONG_FUNCTIONS, and story and escape tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T11:26:56.434569+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose story._read and escapes.collect into cohesive helpers under 200 lines"
+}
