@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T04:58:51.787247+00:00",
+  "base": "7919c6026f8993348121e67d3f4391d607ba698b",
+  "branch": "fix/update-v1-2-71-release-notes-for-securit",
+  "done_when": "src/forge/release-notes/v1.2.71.md covers all client-visible changes since v1.2.70 and passes .github/release-notes-check.py",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T04:58:51.726516+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Update v1.2.71 release notes for security and worker defaults"
+}
