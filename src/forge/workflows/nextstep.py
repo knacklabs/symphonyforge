@@ -22,7 +22,7 @@ from forge.workflows import repo_runtime as repo
 from forge.workflows import work_queue
 from forge.state import agychat, score
 from forge.workflows import (approval, ask_tool, board_reads as board, board_facts, contextsize, dependency_time, gaps, ideas, machine, migration_warnings,
-                             intake, journey, native, owner_choices, read_notes, records, refusals, release_notes, review, routing, spotted, status_facts, stop_records, stops, story, task_records as task, time_records, upgrade)
+                             intake, journey, native, owner_choices, read_notes, records, release_notes, review, routing, spotted, status_facts, stop_records, stops, story, task_records as task, time_records, upgrade)
 from forge.workflows.board_facts import queue_listing as _prs
 from forge.workflows.read_notes import read_loop as _read_loop
 from forge.workflows.task_records import developer, github_login, owner, sections, start_base, unbuilt_fix
@@ -615,15 +615,15 @@ def _story(top: Path, key: str, path: Path | None, text: str,
                 f'Next: git fetch origin, then forge story done {key} "<outcome sentence>"'], list(states.values())
     lines: list[str] = cleanup
     part_statuses: dict[str, str] = {}
-    for task in doc["tasks"]:
-        if states[task["id"]] and task["id"] not in merged:
-            item = f"{key}/{task['id']}"
-            state = states[task["id"]]
+    for row in doc["tasks"]:
+        if states[row["id"]] and row["id"] not in merged:
+            item = f"{key}/{row['id']}"
+            state = states[row["id"]]
             shown.add(item)
             if (entry := inventory.get(item)) and (entry.action == "wait" or entry.reason):
                 lines += recovery.lines(top, entry, prs, refusals)
                 continue
-            found = _item(item, item, state, top, trees.get(f"task/{key}-{task['id']}"), prs, refusals,
+            found = _item(item, item, state, top, trees.get(f"task/{key}-{row['id']}"), prs, refusals,
                           part_statuses, resolved=entry is not None, plan_text=text)
             if (base := state.get("stacked_on")) and "/" in base:
                 base_key, base_name = base.split("/")
@@ -645,7 +645,7 @@ def _story(top: Path, key: str, path: Path | None, text: str,
                     base_text = text if base_key == key else story._plan(top, base_key, history=history)
                     base_title = task_rows(sections(base_text)).get(base_name, {}).get("Name") or base_name
                     if readiness is not None:
-                        readiness["stacked"][task["id"]] = (f"Waiting for {base_title} to merge" if built
+                        readiness["stacked"][row["id"]] = (f"Waiting for {base_title} to merge" if built
                                                            else f"Building on {base_title}")
                     if built:
                         base_lines = (_item(base, base, base_state, top, trees.get(f"task/{base_key}-{base_name}"),

@@ -1,0 +1,103 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/sync.py\tKeep guide subprocesses compatible with pre-move source checkouts\tFORGE-LAYERS-1/COMMANDS",
+      "kind": "bug",
+      "path": "src/forge/workflows/sync.py",
+      "line": 845,
+      "text": "Keep guide subprocesses compatible with pre-move source checkouts",
+      "from": "blocking",
+      "item": "FORGE-LAYERS-1/COMMANDS",
+      "status": "done",
+      "closed_by": "clean-ruff-method-cache-and-redefs"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/sync_output.py\tGuide checks cannot load Forge source checkouts predating repo_runtime\tFORGE-LAYERS-1/CYCLE-BOOTSTRAP",
+      "kind": "bug",
+      "path": "src/forge/workflows/sync_output.py",
+      "line": 580,
+      "text": "Guide checks cannot load Forge source checkouts predating repo_runtime",
+      "from": "blocking",
+      "item": "FORGE-LAYERS-1/CYCLE-BOOTSTRAP",
+      "status": "done",
+      "closed_by": "clean-ruff-method-cache-and-redefs"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/sync_output.py\tMarketplace replacement can corrupt unrelated Claude user settings\tFORGE-REBRAND-1/PLUGIN",
+      "kind": "bug",
+      "path": "src/forge/workflows/sync_output.py",
+      "line": 862,
+      "text": "Marketplace replacement can corrupt unrelated Claude user settings",
+      "from": "blocking",
+      "item": "FORGE-REBRAND-1/PLUGIN",
+      "status": "done",
+      "closed_by": "clean-ruff-method-cache-and-redefs"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/sync_output.py\tNot done: Plan check 26: upgrading after an older installer registers the renamed marketplace\tFORGE-REBRAND-1/PLUGIN",
+      "kind": "bug",
+      "path": "src/forge/workflows/sync_output.py",
+      "line": 860,
+      "text": "Not done: Plan check 26: upgrading after an older installer registers the renamed marketplace",
+      "from": "blocking",
+      "item": "FORGE-REBRAND-1/PLUGIN",
+      "status": "done",
+      "closed_by": "clean-ruff-method-cache-and-redefs"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/sync_output.py\tProject installations prevent the renamed marketplace from migrating\tFORGE-REBRAND-1/PLUGIN",
+      "kind": "bug",
+      "path": "src/forge/workflows/sync_output.py",
+      "line": 906,
+      "text": "Project installations prevent the renamed marketplace from migrating",
+      "from": "blocking",
+      "item": "FORGE-REBRAND-1/PLUGIN",
+      "status": "done",
+      "closed_by": "clean-ruff-method-cache-and-redefs"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/sync_output.py\tUnused legacy user marketplaces survive migration and cleanup retries\tFORGE-REBRAND-1/PLUGIN",
+      "kind": "bug",
+      "path": "src/forge/workflows/sync_output.py",
+      "line": 889,
+      "text": "Unused legacy user marketplaces survive migration and cleanup retries",
+      "from": "blocking",
+      "item": "FORGE-REBRAND-1/PLUGIN",
+      "status": "done",
+      "closed_by": "clean-ruff-method-cache-and-redefs"
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/sync_output.py\tFollow-up: recordings made from an app subfolder are not ignored",
+      "kind": "edge",
+      "path": "src/forge/workflows/sync_output.py",
+      "line": 224,
+      "text": "Follow-up: recordings made from an app subfolder are not ignored",
+      "from": "review",
+      "item": "gitignore-layout-shift-outputs",
+      "status": "done",
+      "closed_by": "clean-ruff-method-cache-and-redefs"
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/sync_output.py\tGate: upgrade test for a web app with only a nested package.json",
+      "kind": "edge",
+      "path": "src/forge/workflows/sync_output.py",
+      "line": 348,
+      "text": "Gate: upgrade test for a web app with only a nested package.json",
+      "from": "review",
+      "item": "gitignore-layout-shift-outputs",
+      "status": "done",
+      "closed_by": "clean-ruff-method-cache-and-redefs"
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/sync_output.py\tUpgrade is refused for web apps whose package.json is nested: sync's comparison copy omits it",
+      "kind": "edge",
+      "path": "src/forge/workflows/sync_output.py",
+      "line": 225,
+      "text": "Upgrade is refused for web apps whose package.json is nested: sync's comparison copy omits it",
+      "from": "review",
+      "item": "gitignore-layout-shift-outputs",
+      "status": "done",
+      "closed_by": "clean-ruff-method-cache-and-redefs"
+    }
+  ]
+}
