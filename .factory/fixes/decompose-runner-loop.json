@@ -10,22 +10,22 @@
   "known": [],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "20b99fd2134d474bf12329a19cde9507767e3a115c1653e8b85b37ffda3301c6",
-    "changed": "d17476533f4bdbdb65ddb984de98d8197444958444cdb97338fd61f944596e8e",
-    "commit": "d422147891171c3860956193cf4c4e50bd93edde",
+    "branch_diff": "49b663f420d25df2fa20d9ee531caf5b51a59bda57f703851277dd4b3701ce78",
+    "changed": "379a1e38d976d84b6cceff9fef0dc9d4b0f34e88367051f8ffb4b9d99818dbb2",
+    "commit": "aff18dd13a9ec375007c5bf0073c8c654c5045b3",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {},
     "findings": [],
-    "id": "dc70f490-8c85-4059-843b-909787d0e15f",
+    "id": "3cb75007-64ad-421f-8f9c-7bef9b37c6f2",
     "last_finding_number": 0,
     "review_inputs": {
       "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "product": "8702dcb7caea38edd8b32cd8ae71fa50ae00cca2acfe64a5f1f3b163ff5b016c",
-      "proof": "06df495905469d9b2e9dafae148cac1302c67c3aebd7e3a8ec00bcef7389227a",
+      "product": "20d7c6cca36fe949f616d16e0b6ed0dee2a83a8c37577a8d2e935b87b04459b9",
+      "proof": "de749f09ff0cef3177ea1accc0f8ed786b4fbdd59dadd9e4e75fc7d258760b8a",
       "requirements": "aaa5cca13e127c95208a7a83bc56b7bd200aa1acafb612a5aba3154f9626c994",
       "review_level": "P1",
-      "tests_workflows": "718d821de9eb5037c09f89fa148e5541c8569ab50a5898f4bb706049140d9d59"
+      "tests_workflows": "473b23e4b73686c42c314138b538ae4ce8dbbc894e11d006bd3619dcc4542205"
     },
     "status": "clean"
   },
@@ -43,6 +43,10 @@
     },
     {
       "at": "2026-12-27T11:29:45.589151+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T11:46:23.978942+00:00",
       "step": "review"
     }
   ],
