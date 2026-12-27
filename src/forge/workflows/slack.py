@@ -25,8 +25,7 @@ from forge.state.slack_format import (
     config,
     repo_slack_config,
 )
-from forge.workflows import lane_state as machine
-from forge.workflows import slack_service
+from forge.workflows import lane_state as machine, slack_service
 
 MANIFEST = Path(__file__).resolve().parent.parent / "templates" / "slack-app-manifest.json"
 BACKGROUND_START_TIMEOUT = 15.0
