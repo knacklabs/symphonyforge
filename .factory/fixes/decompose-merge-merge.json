@@ -7,13 +7,26 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-27T11:12:30.940277+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-27T11:13:49.264894+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "6874d6272c322b7c17a59b1b03d276252ea3caa7",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Decompose merge.merge into cohesive helpers under 200 lines"
+  "why": "Decompose merge.merge into cohesive helpers under 200 lines",
+  "worker": "antigravity"
 }
