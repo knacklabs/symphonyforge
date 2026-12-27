@@ -309,7 +309,6 @@ def first(top: Path, lines: list[str], prs: list[dict] | None = None) -> list[st
         branches = {f"fix/{item}", f"forge/{item}", f"task/{item.replace('/', '-')}"}
         pr = next((pr for pr in prs or [] if pr.get("headRefName") in branches), {})
         body = pr.get("body") or ""
-        from forge.workflows import board_reads
 
         waits = [event for event in board_reads.wait_records(top, item, body) if event["open"]] if item else []
         location = re.match(r"Next: cd (.+?) && ", command)
