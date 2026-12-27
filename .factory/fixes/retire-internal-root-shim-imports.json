@@ -28,7 +28,7 @@
       "gain": 4,
       "harm": 2,
       "line": 471,
-      "outcome": "open",
+      "outcome": "fixed in round 5",
       "reason": "",
       "round": 3,
       "security": false,
@@ -38,40 +38,27 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "014a937f347686fcbfb6cf0acff328744375bc4338244362b69c7d17a47b1ab9",
-    "changed": "fd361602f7549779f3be713c1da52396e52b64f3e976e73b636c62c2ccaf0b47",
-    "commit": "50e6091332c2a0decf8b2a3b18288e4e08ad0669",
+    "branch_diff": "16d81665443a36bde6792328dac33529904d6b70e6dd941bda670e505d85aae8",
+    "changed": "bdfae1c8a13b1a657007cd167e26f12595bcc8243366b66f154d59b8c349fdb2",
+    "commit": "608dca67625f08a45a29f6579969b1b95f3e5825",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 2
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 2, Harm 2\nRaise: Test\nCase: normal use - A workflow imports `importlib.util` to check provider availability with `find_spec`, then calls `importlib.import_module('forge.antigravity')`. Python binds `importlib` for that unaliased submodule import, but line 477 records only an exact `import importlib`. The scanner therefore skips the literal call and the zero-shim test passes despite the prohibited edge. Recognize unaliased `importlib` submodule imports and cover this case in the synthetic fixture.",
-        "file": "tests/test_forge_import_layers.py",
-        "gain": 4,
-        "harm": 2,
-        "line": 477,
-        "priority": "P1",
-        "title": "Test: The zero-root-shim check misses literal dynamic imports",
-        "work": 2
-      }
-    ],
-    "id": "687ba538-acc0-4454-a9a6-00e2538fbcd3",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "8713a13d-8df8-4c7f-a583-4d5d31f5ac07",
     "last_finding_number": 2,
     "review_inputs": {
-      "cited": "55340aa4674a9f5445a6860866fc2821e683796191e7bdb5692e53517a445d8b",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "product": "8533e72e1ac4a7152c90d4a159fa54b34c8d0c7e623bb10aa673157c2ace2e94",
       "proof": "77e452906be6a31261dce1716af2265ebb142d505a6bdd0e4cc17e223f04cfac",
       "requirements": "59f40988953b9a62462a3792264d84cd010f88cccbd35945199ef2c94b4b4c99",
       "review_level": "P1",
-      "tests_workflows": "e5cd13efd7f73884a22ef9c3382eb26c65d9a9c455d387f8954a9e609fe081dd"
+      "tests_workflows": "318e3749da7f61597b1db6ea5c473f22501969b72001304c10d3cd163be37f85"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 3,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-27T12:20:08.812290+00:00",
@@ -131,6 +118,10 @@
       "choice": "more",
       "round": 3,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-27T13:21:34.201041+00:00",
+      "step": "review"
     }
   ],
   "stop": {
