@@ -475,6 +475,7 @@ def _root_shim_violations(pkg: Path, display_root: Path) -> list[str]:
     return violations
 
 
+@pytest.mark.platform
 def test_16_layered_modules_avoid_root_compatibility_shims(tmp_path):
     synthetic = _write_pkg(tmp_path, {
         "__init__.py": "",
