@@ -6,7 +6,7 @@
   "done_when": "Slack listener trusts only explicitly configured user_id, bots, and people (excluding discovered members and Slack guests from auto-trust), and worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 6,
+  "human_touches": 7,
   "kind": "fix",
   "known": [
     {
@@ -236,8 +236,8 @@
       "gain": 5,
       "harm": 4,
       "line": 157,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept as follow-ups to unblock v1.2.71",
       "round": 10,
       "security": true,
       "title": "Disputed keep Extra allowlist entries override mandatory secret exclusions: GitLab and Yarn publishing credentials still pass",
@@ -249,8 +249,8 @@
       "gain": 5,
       "harm": 4,
       "line": 95,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept as follow-ups to unblock v1.2.71",
       "round": 10,
       "security": true,
       "title": "Provider filtering drops configured gateways while retaining authentication",
@@ -288,8 +288,8 @@
       "gain": 2,
       "harm": 2,
       "line": 56,
-      "outcome": "lived with",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept as follow-ups to unblock v1.2.71",
       "round": 10,
       "security": false,
       "title": "Follow-up: Correct the Slack upgrade instructions for apps without users:read",
@@ -298,10 +298,26 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "ba8f64419261579dce4f77a17aca98272e75ca9d9dac47ad1abc6df3a17e65b3",
+    "branch_diff": "7f402f47bab28512dfb6f920933962c99959130c81fcff46d889b34089f9a732",
     "changed": "a62ef43440a7f75dff3da44687b6d320d961619c32d5726f61207dc8efcc46b2",
     "commit": "7c3a47a98ae60787b40a7d8a0cdfb898b440b932",
-    "dismissals": [],
+    "dismissals": [
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Accept as follow-ups to unblock v1.2.71",
+        "finding": 1
+      },
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Accept as follow-ups to unblock v1.2.71",
+        "finding": 2
+      },
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Accept as follow-ups to unblock v1.2.71",
+        "finding": 5
+      }
+    ],
     "family": "codex",
     "finding_numbers": {
       "1": 18,
@@ -369,15 +385,15 @@
     "review_inputs": {
       "cited": "4dddbd399d93f5bf358042064e3ffe3a95e31b83e218a02b7dae3d7aa1efeac1",
       "product": "7062dc8a25f4a9b3568efb1c025a9ebd3e2c367ed7252873fc29f868422d4600",
-      "proof": "31fd2b685ab79aa019b07a0ed586183516781945cb9bcce1ebd6bccaf4eb2b6a",
+      "proof": "7d881ec8dfe0df69b7bc267b8e85e18fd9aca50597ab4b69eebb495f18e9ed23",
       "requirements": "7be2c37c20a9222418769cee65cff0acef71bc437a028f92e908af498a23ae60",
       "review_level": "P1",
       "tests_workflows": "574fb6e7b8a8a68dca9a525218b8d20a1eaf3c40f9510a0cc2892368b4bc30de"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 3,
-  "status": "hotspot",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-26T15:04:17.587829+00:00",
@@ -502,12 +518,23 @@
       "at": "2026-12-27T03:24:11.928045+00:00",
       "round": 3,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-27T03:25:07.750238+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 3,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-27T03:24:11.928045+00:00",
+    "by": "owner",
+    "choice": "accept",
     "file": "src/forge/workflows/lane_state.py",
-    "wait_id": "a71ff43c-3645-49bd-a6a8-f5b4a68d0d98"
+    "reason": "Accept as follow-ups to unblock v1.2.71",
+    "wait_id": "a71ff43c-3645-49bd-a6a8-f5b4a68d0d98",
+    "worker_round": 3
   },
   "stuck": {
     "close": "5b246e13-9aac-4310-87dd-8cb388c1a29e",
@@ -516,6 +543,7 @@
     "round": 2
   },
   "touch_ids": [
+    "25ead5a4b8ef39cbc2bea5fc",
     "3321476689d603a6d6284667",
     "5f832f350b241a17478f1d69",
     "6458438e174055e24d4f8a6a",
@@ -524,7 +552,7 @@
     "e36c07f7855724c57d8a4364"
   ],
   "touch_tracking": true,
-  "touches": 6,
+  "touches": 7,
   "why": "Require explicit Slack trust and allowlist worker env vars",
   "worker": "antigravity"
 }
