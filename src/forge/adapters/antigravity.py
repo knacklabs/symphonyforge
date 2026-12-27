@@ -409,7 +409,7 @@ def turn(item: str, prompt: str, *, cwd: Path, mode: str, model: str, effort: st
             return response
     except Refused as error:
         if kind == "ask" and acp is not None and acp.refused_tools:
-            names = dict.fromkeys(" ".join(name.split()) or "unknown tool" for name in refused_tools)
+            names = dict.fromkeys(" ".join(name.split()) or "unknown tool" for name in acp.refused_tools)
             raise Refused(f"Refused calls: {', '.join(names)}.\n{error}", "", error.code) from None
         raise
     except (OSError, ValueError, KeyError, TypeError) as error:
