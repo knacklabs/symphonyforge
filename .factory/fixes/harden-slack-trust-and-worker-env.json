@@ -233,53 +233,18 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "ae2c69bb8b60e737badcda5810cd5411e615444943805af4516ddff1d3a3d444",
-    "changed": "bf190a779eca2bb90dcb130098ba802ef89291461568cfea33f7e6c43df44d93",
-    "commit": "c74a6648c041418d990ca2fa89f1b8958bd61548",
-    "dismissals": [
-      {
-        "accepted": true,
-        "because": "Human accepted the remaining finding: Accept as follow-ups to unblock v1.2.71",
-        "finding": 1
-      },
-      {
-        "accepted": true,
-        "because": "Human accepted the remaining finding: Accept as follow-ups to unblock v1.2.71",
-        "finding": 2
-      }
-    ],
+    "branch_diff": "125b79122c00ee41c1a13180e7f224673bf20974518cfd7421235991e9b43a66",
+    "changed": "a096ea28d295c6c087e895f38091b93def0d879cde27d2e69ceec807df3c6af5",
+    "commit": "a2aa6022529fb612988f363c697140f79bb01e85",
+    "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 16,
-      "2": 17
-    },
-    "findings": [
-      {
-        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - A CI runner supplies Codex account credentials through CODEX_AUTH_JSON and launches a Claude or Antigravity worker.\nThe shared CODEX_ prefix accepts CODEX_AUTH_JSON because its name contains none of the sensitive markers. [OpenAI's CI authentication guide](https://learn.chatgpt.com/docs/auth/ci-cd-auth) uses this variable for the contents of auth.json, which include access tokens. Every worker inherits those credentials without an override. This is a separate credential path from the provider API keys covered by earlier fixes. Exclude Codex authentication payloads from the shared environment and test cross-family isolation.",
-        "file": "src/forge/workflows/lane_state.py",
-        "gain": 5,
-        "harm": 4,
-        "line": 99,
-        "priority": "P1",
-        "title": "The shared CODEX_ prefix exposes Codex login credentials to unrelated workers",
-        "work": 2
-      },
-      {
-        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - A developer allows GOOGLE_* or GCLOUD_* to preserve project and region settings on a Terraform build host.\nThe extension check admits GOOGLE_CLOUD_KEYFILE_JSON and GCLOUD_KEYFILE_JSON through exact names or wildcards. Neither matches the mandatory exclusions. [HashiCorp's Google provider documentation](https://github.com/hashicorp/terraform-provider-google/blob/main/website/docs/guides/provider_reference.html.markdown) identifies both as credentials that can contain an entire service-account key. The earlier fixes cover other cloud credential names, leaving these private keys available to every worker. Exclude both names before accepting extensions and exercise them in the existing worker environment tests.",
-        "file": "src/forge/workflows/lane_state.py",
-        "gain": 5,
-        "harm": 4,
-        "line": 157,
-        "priority": "P1",
-        "title": "Disputed keep Extra allowlist entries override mandatory secret exclusions: Google Cloud keys still pass",
-        "work": 2
-      }
-    ],
-    "id": "76c8e33c-e8e7-4640-a04d-5503ff095601",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "cb4078f9-f07e-4177-a9fd-53a82ba745e1",
     "last_finding_number": 17,
     "review_inputs": {
-      "cited": "b6f6e8fd7dff1958f71a38ff0cbf12ba37fab409a0e240649fc6ae2c91e9fc20",
-      "product": "615b7e50dc9bfe20b8b9ebf4b6caf2d6af44806935ed0b995f3dd307ed637edc",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "d746bff7f705d801ea586fcd7ba1c638d014d3e97c3441dac26bbc5afd1243f3",
       "proof": "9e8537f666722a77d5a4ddc79bb42e80db04a35d84628be3217c5299ca22ff66",
       "requirements": "7be2c37c20a9222418769cee65cff0acef71bc437a028f92e908af498a23ae60",
       "review_level": "P1",
@@ -395,6 +360,10 @@
       "choice": "accept",
       "round": 2,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-27T02:37:59.253276+00:00",
+      "step": "review"
     }
   ],
   "stop": {
