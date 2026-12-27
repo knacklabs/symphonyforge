@@ -7,7 +7,7 @@
   "fix_kind_explicit": false,
   "human_touches": 1,
   "kind": "fix",
-  "round": 2,
+  "round": 3,
   "status": "working",
   "steps": [
     {
@@ -23,13 +23,18 @@
       "at": "2026-12-27T10:26:53.095926+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-27T10:27:51.951992+00:00",
+      "round": 3,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "6f1f9859ee82736f592d381c53b13591c407c572",
+    "close": "eeeed94e-d7b2-4dc5-b15d-86019ffbd10d",
+    "head": "a9e13a40fe6df8ad99c0cfeab0ddd9060af0a7a4",
     "keys": {},
-    "round": null
+    "round": 2
   },
   "touch_ids": [
     "748bb6dc9670f7b2bf624188"
