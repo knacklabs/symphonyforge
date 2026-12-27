@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T07:25:10.945770+00:00",
+  "base": "b310dc6a702e3b246a92f532b89864ad17eaca59",
+  "branch": "fix/decompose-doctor-doctor-into-cohesive-ch",
+  "done_when": "doctor.doctor and every extracted helper in doctor.py and doctor_checks.py is at most 200 lines and all existing doctor tests pass unchanged.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T07:25:10.915189+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose doctor.doctor into cohesive check and reporting helpers"
+}
