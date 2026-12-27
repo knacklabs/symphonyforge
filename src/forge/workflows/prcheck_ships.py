@@ -546,12 +546,11 @@ CHOOSE = r"""          pin() {
 """
 
 
-def ships(top: Path, cfg: dict[str, Any]) -> dict[str, str]:
-    from forge.workflows import event_log as review, pr_database, quicktest, resources
-
-    if repo.sample_data(top, cfg):
-        return {}
-    package = json.loads(resources.read(top / "package.json") or "{}")
+def _node_and_pnpm_setup(
+    top: Path,
+    cfg: dict[str, Any],
+    package: dict[str, Any],
+) -> tuple[str, str, str, str]:
     manager = package.get("packageManager")
     dev_manager = package.get("devEngines", {}).get("packageManager")
     dev_manager = next((m for m in (dev_manager if isinstance(dev_manager, list) else [dev_manager])
@@ -563,7 +562,8 @@ def ships(top: Path, cfg: dict[str, Any]) -> dict[str, str]:
     named = (dev_manager or {}).get("version") or package.get("engines", {}).get("pnpm")
     root_decides = lockfile or (isinstance(manager, str) and manager.startswith("pnpm@")) or (
         isinstance(named, str) and named.strip())
-    if not root_decides and cfg.get("repo") != "forge-source":
+    source = cfg.get("repo") == "forge-source"
+    if not root_decides and not source:
         # Only tracked lockfiles are listed: a whole-tree listing is slow on Windows.
         found = repo.run("git", "ls-files", "-z", "--", ":(glob)**/pnpm-lock.yaml", cwd=top)
         listing = found.stdout.split("\0") if found.returncode == 0 else [
@@ -598,74 +598,10 @@ def ships(top: Path, cfg: dict[str, Any]) -> dict[str, str]:
             version = package.get("engines", {}).get("node")
             version = version if isinstance(version, str) and version.strip() else "22"
             node += f"        with:\n          node-version: {json.dumps(version)}\n"
-        if (cfg.get("repo") != "forge-source" and not (top / "pnpm-lock.yaml").is_file()
+        if (not source and not (top / "pnpm-lock.yaml").is_file()
                 and (top / "package-lock.json").is_file()):
             node += ("          cache: npm\n"
                      "          cache-dependency-path: package-lock.json\n")
-    source = cfg.get("repo") == "forge-source"
-    configured_groups = cfg.get("groups")
-    change_command = quicktest.group_command(cfg)
-    warning = quicktest.group_warning(top, cfg)
-    groups = (1 if warning else configured_groups if configured_groups is not None
-              else 6 if repo.pytest_split(top, change_command) else 1)
-    full_warning = quicktest.group_warning(top, {**cfg, "fast_test": ""})
-    full_groups = (1 if full_warning else configured_groups if configured_groups is not None
-                   else 6 if repo.pytest_split(top, cfg["test"]) else 1)
-    full_command = cfg["test"] or change_command
-    fixed = re.search(r"\{group\}/([1-9]\d*)\b", full_command)
-    if not fixed and "{group}" in full_command:
-        fixed = re.search(r"(?:^|\s)--splits(?:=|\s+)([1-9]\d*)\b", full_command)
-    shared_groups = int(fixed[1]) if fixed else full_groups if cfg["test"] else groups
-    ci_tests = repo.test_place(cfg) == "ci" and "tests" in cfg.get("checks", [])
-    db_tests = ci_tests and not source and (top / pr_database.CONFIG_PATH).is_file()
-    browser_ci = not source and (
-        any(name in package.get(field, {}) for field in ("dependencies", "devDependencies")
-            for name in ("@playwright/test", "playwright"))
-        or re.search(r"\bplaywright\b", cfg["test"] + "\n" + (cfg.get("fast_test") or ""))
-    )
-    browser_packages = """\
-      - name: Refresh Ubuntu package list for Playwright
-        if: runner.os == 'Linux'<reuse-condition>
-        shell: bash
-        run: |
-          if [[ -r /etc/os-release ]] && ( . /etc/os-release && [[ "$ID" == ubuntu ]] ); then
-            sudo apt-get update
-          fi
-""" if browser_ci else ""
-    test = "forge test --change" if ci_tests else cfg["test"]
-    dispatch_workflow = cfg.get("full_suite_workflow") or ("forge.yml" if repo.test_place(cfg) == "ci" else None)
-    full_run = repo.test_place(cfg) == "ci" and not cfg.get("full_suite_workflow")
-    test_install = ("      - run: " + ("uv tool install ." if source else resources.install_line(cfg["version"]))
-                    + "\n        if: steps.parent-tests.outputs.reuse != 'true'\n"
-                    if ci_tests else "")
-    if source and ci_tests:
-        from forge.function_map import ARTIFACT, MAP_PATH_ENV, MAP_TAG_ENV
-
-        test_install += f"""\
-      - name: Download release function map
-        if: steps.parent-tests.outputs.reuse != 'true' && runner.os == 'Linux'
-        env:
-          GH_TOKEN: ${{{{ github.token }}}}
-        run: |
-          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName) || exit 0
-          mkdir -p "$RUNNER_TEMP/forge-map"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern {ARTIFACT} --dir "$RUNNER_TEMP/forge-map" || exit 0
-          echo "{MAP_PATH_ENV}=$RUNNER_TEMP/forge-map/{ARTIFACT}" >> "$GITHUB_ENV"
-          echo "{MAP_TAG_ENV}=$tag" >> "$GITHUB_ENV"
-"""
-    regular_runner = cfg.get("runner", repo.DEFAULTS["runner"])
-    test_runner = cfg.get("test_runner") or regular_runner
-    plain_test = test
-    windows_test = test
-    windows = test_runner.startswith("windows-")
-    if windows or regular_runner.startswith("windows-"):
-        # Preserve the configured command's PowerShell exit status without replaying assertions.
-        script = ("$ErrorActionPreference = 'Stop'\n& {\n" + test +
-                  "\n}\nif (Test-Path variable:LASTEXITCODE) { exit $LASTEXITCODE }")
-        attempt = ("& (Get-Process -Id $PID).Path -NoProfile -NonInteractive -Command '" +
-                   script.replace("'", "''") + "'")
-        windows_test = f"{attempt}\nexit $LASTEXITCODE"
-        test = windows_test if windows else plain_test
     node += pnpm_setup
     full_node = node.replace("        if: steps.parent-tests.outputs.reuse != 'true'\n", "")
     npm_cache = ("      - uses: actions/cache@v4\n"
@@ -682,9 +618,18 @@ def ships(top: Path, cfg: dict[str, Any]) -> dict[str, str]:
                      "            ~/AppData/Local/pnpm/store\n"
                      "          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}\n")
     full_npm_cache = npm_cache.replace("        if: steps.parent-tests.outputs.reuse != 'true'\n", "")
-    full_triggers = "  schedule:\n    - cron: '0 3 * * *'\n  workflow_dispatch:\n" if full_run else ""
-    if ci_tests:
-        full_triggers += "  push:\n    branches: ['forge-batch/**']\n"
+    return node, full_node, npm_cache, full_npm_cache
+
+
+def _full_suite_job(
+    *,
+    full_run: bool,
+    source: bool,
+    full_groups: int,
+    full_warning: str,
+    warning: str,
+    test_runner: str,
+) -> tuple[str, str, str, str]:
     cpu_sample = cpu_report = test_id = ""
     if source and test_runner.startswith("ubuntu-"):
         # Aggregate user, nice, system, IRQ and soft IRQ ticks across all runner CPUs.
@@ -781,14 +726,31 @@ def ships(top: Path, cfg: dict[str, Any]) -> dict[str, str]:
     if full_warning and not warning:
         full_suite = full_suite.replace("    steps:\n", "    steps:\n      - run: " + json.dumps(
             'echo "::warning::' + full_warning + '"') + "\n", 1)
-    template = pr_database.apply_workflow(WORKFLOW) if db_tests else WORKFLOW
+    return cpu_sample, cpu_report, test_id, full_suite
+
+
+def _shape_workflow_template(
+    top: Path,
+    template: str,
+    *,
+    ci_tests: bool,
+    db_tests: bool,
+    groups: int,
+    shared_groups: int,
+    change_command: str,
+    regular_runner: str,
+    test_runner: str,
+    windows: bool,
+    plain_test: str,
+    windows_test: str,
+) -> str:
     if (("{groups}" not in change_command and not repo.pytest_split(top, change_command))
             or re.search(r"(?:\{group\}|--shard=\d+)/\d+", change_command)):
         # A fixed shard count must keep every shard, even for a small change.
         template = template.replace("steps.docs.outputs.one-group", "'false'")
     # A separate test runner stays free until docs-check selects real test work.
     if not ci_tests:
-        template = template[:template.index("  docs-check:\n")] + (
+        return template[:template.index("  docs-check:\n")] + (
             "  review-trigger:\n"
             "    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'\n"
             "    runs-on: <runner>\n"
@@ -797,7 +759,7 @@ def ships(top: Path, cfg: dict[str, Any]) -> dict[str, str]:
             "      - run: echo 'The trusted Forge review follows this run.'\n"
             "<full-suite-job>"
         )
-    elif groups == shared_groups == 1 and test_runner == regular_runner and not db_tests:
+    if groups == shared_groups == 1 and test_runner == regular_runner and not db_tests:
         start = template.index("  docs-check:\n")
         tests = template.index("  tests:\n", start)
         runner = template.index("    runs-on:", tests)
@@ -812,8 +774,8 @@ def ships(top: Path, cfg: dict[str, Any]) -> dict[str, str]:
         single = single.replace("    steps:\n", "    steps:\n<group-warning>", 1)
         for output in ("reuse", "parent-conclusion"):
             single = single.replace("${{ needs.docs-check.outputs." + output + " }}", "''")
-        template = template[:start] + single + template[template.index("<full-suite-job>", end):]
-    elif test_runner != regular_runner:
+        return template[:start] + single + template[template.index("<full-suite-job>", end):]
+    if test_runner != regular_runner:
         regular_label, tests_label = ("'" + label.replace("'", "''") + "'" for label in
                                      (regular_runner, test_runner))
         template = template.replace("    runs-on: <test-runner>\n",
@@ -827,6 +789,92 @@ def ships(top: Path, cfg: dict[str, Any]) -> dict[str, str]:
                 "        if: steps.parent-tests.outputs.reuse != 'true' && needs.docs-check.outputs.docs-tests == 'true'\n"
                 "      - run: <test>\n<test-env>"
                 "        if: steps.parent-tests.outputs.reuse != 'true' && github.event_name != 'push' && needs.docs-check.outputs.docs-tests != 'true'\n")
+    return template
+
+
+def ships(top: Path, cfg: dict[str, Any]) -> dict[str, str]:
+    from forge.workflows import event_log as review, pr_database, quicktest, resources
+
+    if repo.sample_data(top, cfg):
+        return {}
+    package = json.loads(resources.read(top / "package.json") or "{}")
+    source = cfg.get("repo") == "forge-source"
+    node, full_node, npm_cache, full_npm_cache = _node_and_pnpm_setup(top, cfg, package)
+    configured_groups = cfg.get("groups")
+    change_command = quicktest.group_command(cfg)
+    warning = quicktest.group_warning(top, cfg)
+    groups = (1 if warning else configured_groups if configured_groups is not None
+              else 6 if repo.pytest_split(top, change_command) else 1)
+    full_warning = quicktest.group_warning(top, {**cfg, "fast_test": ""})
+    full_groups = (1 if full_warning else configured_groups if configured_groups is not None
+                   else 6 if repo.pytest_split(top, cfg["test"]) else 1)
+    full_command = cfg["test"] or change_command
+    fixed = re.search(r"\{group\}/([1-9]\d*)\b", full_command)
+    if not fixed and "{group}" in full_command:
+        fixed = re.search(r"(?:^|\s)--splits(?:=|\s+)([1-9]\d*)\b", full_command)
+    shared_groups = int(fixed[1]) if fixed else full_groups if cfg["test"] else groups
+    ci_tests = repo.test_place(cfg) == "ci" and "tests" in cfg.get("checks", [])
+    db_tests = ci_tests and not source and (top / pr_database.CONFIG_PATH).is_file()
+    browser_ci = not source and (
+        any(name in package.get(field, {}) for field in ("dependencies", "devDependencies")
+            for name in ("@playwright/test", "playwright"))
+        or re.search(r"\bplaywright\b", cfg["test"] + "\n" + (cfg.get("fast_test") or ""))
+    )
+    browser_packages = """\
+      - name: Refresh Ubuntu package list for Playwright
+        if: runner.os == 'Linux'<reuse-condition>
+        shell: bash
+        run: |
+          if [[ -r /etc/os-release ]] && ( . /etc/os-release && [[ "$ID" == ubuntu ]] ); then
+            sudo apt-get update
+          fi
+""" if browser_ci else ""
+    test = "forge test --change" if ci_tests else cfg["test"]
+    dispatch_workflow = cfg.get("full_suite_workflow") or ("forge.yml" if repo.test_place(cfg) == "ci" else None)
+    full_run = repo.test_place(cfg) == "ci" and not cfg.get("full_suite_workflow")
+    test_install = ("      - run: " + ("uv tool install ." if source else resources.install_line(cfg["version"]))
+                    + "\n        if: steps.parent-tests.outputs.reuse != 'true'\n"
+                    if ci_tests else "")
+    if source and ci_tests:
+        from forge.function_map import ARTIFACT, MAP_PATH_ENV, MAP_TAG_ENV
+
+        test_install += f"""\
+      - name: Download release function map
+        if: steps.parent-tests.outputs.reuse != 'true' && runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{{{ github.token }}}}
+        run: |
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName) || exit 0
+          mkdir -p "$RUNNER_TEMP/forge-map"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern {ARTIFACT} --dir "$RUNNER_TEMP/forge-map" || exit 0
+          echo "{MAP_PATH_ENV}=$RUNNER_TEMP/forge-map/{ARTIFACT}" >> "$GITHUB_ENV"
+          echo "{MAP_TAG_ENV}=$tag" >> "$GITHUB_ENV"
+"""
+    regular_runner = cfg.get("runner", repo.DEFAULTS["runner"])
+    test_runner = cfg.get("test_runner") or regular_runner
+    plain_test = windows_test = test
+    windows = test_runner.startswith("windows-")
+    if windows or regular_runner.startswith("windows-"):
+        # Preserve the configured command's PowerShell exit status without replaying assertions.
+        script = ("$ErrorActionPreference = 'Stop'\n& {\n" + test +
+                  "\n}\nif (Test-Path variable:LASTEXITCODE) { exit $LASTEXITCODE }")
+        attempt = ("& (Get-Process -Id $PID).Path -NoProfile -NonInteractive -Command '" +
+                   script.replace("'", "''") + "'")
+        windows_test = f"{attempt}\nexit $LASTEXITCODE"
+        test = windows_test if windows else plain_test
+    full_triggers = "  schedule:\n    - cron: '0 3 * * *'\n  workflow_dispatch:\n" if full_run else ""
+    if ci_tests:
+        full_triggers += "  push:\n    branches: ['forge-batch/**']\n"
+    cpu_sample, cpu_report, test_id, full_suite = _full_suite_job(
+        full_run=full_run, source=source, full_groups=full_groups,
+        full_warning=full_warning, warning=warning, test_runner=test_runner,
+    )
+    template = _shape_workflow_template(
+        top, pr_database.apply_workflow(WORKFLOW) if db_tests else WORKFLOW,
+        ci_tests=ci_tests, db_tests=db_tests, groups=groups, shared_groups=shared_groups,
+        change_command=change_command, regular_runner=regular_runner, test_runner=test_runner,
+        windows=windows, plain_test=plain_test, windows_test=windows_test,
+    )
     selector = "steps.parent-tests" if "  docs-check:\n" not in template else "needs.docs-check"
     setup = "" if source else CI_SETUP_STEP
     test_setup = setup + "        if: steps.parent-tests.outputs.reuse != 'true'\n" if setup else ""
