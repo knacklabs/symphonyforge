@@ -335,8 +335,8 @@ def _run_non_codex_round(
     brief: str,
     fresh_brief: str | None,
     with_tests: Any,
-    replies: list[str],
-) -> tuple[str, Any, dict[str, str], str, str | None, str, str, str | None]:
+    round_state: dict[str, Any],
+) -> tuple[str, dict[str, str], str, str | None, str, str, str | None]:
     """Run a local Claude/Antigravity round; returns ('completed'|'native_fallback'|'codex_fallback', ...)."""
     budget = repo.subagent_budget(config, "build" if design else kind.lower())
     before = review_process.snapshot(top) if design else None
@@ -360,6 +360,7 @@ def _run_non_codex_round(
             session, thread, None if fresh == "first turn" else fresh,
             budget, before_turn, family=family, chosen=chosen, kind=kind,
         )
+        round_state["final"] = final
     except (repo.Refused, OSError) as error:
         # Only both with split falls back; one tool, or the owner's chosen one, keeps its failed round.
         if (getattr(args, "conflict_base", None) or not design or config["tools"] != "both"
@@ -377,7 +378,7 @@ def _run_non_codex_round(
             out.write(message + "\n")
         if (repo.route(config, "codex", command="work", item=item) == "native"
                 and config["codex_fast"] != "off"):
-            return "native_fallback", None, chosen, building, thread, fresh, brief, fresh_brief
+            return "native_fallback", chosen, building, thread, fresh, brief, fresh_brief
         ready(top, config, kind, True, design=True)
         codex.recover(top, item)
         if previous and last != "codex":
@@ -394,7 +395,7 @@ def _run_non_codex_round(
             fresh_brief = brief
             brief, _ = _brief(match, top, state, findings, failing, note, question,
                               round_number, _changes(top, saved.get("head") or saved["start"]))
-        return "codex_fallback", None, chosen, building, thread, fresh, brief, fresh_brief
+        return "codex_fallback", chosen, building, thread, fresh, brief, fresh_brief
 
     saved = codex.record(top, item)[family]
     follow = _next_commit_nudge(top, item, state, args, base_holder[0], incoming)
@@ -405,12 +406,13 @@ def _run_non_codex_round(
         try:
             reply = driver.resume(top, item, prompt, saved["id"],
                                   usage_role="nudge" if follow else "primary", **options)
-            replies.append(reply)
+            round_state["replies"].append(reply)
         finally:
             codex._record(codex._item_file(top, item, ".json", kind),
                           **{family: {**saved, "head": git("rev-parse", "HEAD", cwd=top)}})
         follow = _next_commit_nudge(top, item, state, args, base_holder[0], incoming, follow)
-    return "completed", final, chosen, building, thread, fresh, brief, fresh_brief
+    round_state["outcome"] = "completed"
+    return "completed", chosen, building, thread, fresh, brief, fresh_brief
 
 
 def _run_remote_or_codex_round(
@@ -437,8 +439,8 @@ def _run_remote_or_codex_round(
     fresh_brief: str | None,
     admission: dict[str, Any],
     with_tests: Any,
-    replies: list[str],
-) -> tuple[dict[str, Any], str, str | None]:
+    round_state: dict[str, Any],
+) -> dict[str, Any]:
     base = remote["source"] if remote else git("rev-parse", "HEAD", cwd=top)
     brief = with_tests(brief, base)
     if fresh_brief:
@@ -465,8 +467,10 @@ def _run_remote_or_codex_round(
              "related_tests": related.read_text(encoding="utf-8")
              if "{forge-related-tests}" in brief else ""})
         remote_result = box_rounds.run(top, request, remote, admission)
-        replies.append(remote_result.nudged)
-        return {"status": remote_result.outcome}, remote_result.outcome, remote_result.output
+        round_state["outcome"] = remote_result.outcome
+        round_state["final"] = remote_result.output
+        round_state["replies"].append(remote_result.nudged)
+        return {"status": remote_result.outcome}
 
     driver = agent_tools.tool("codex")
     options = dict(kind=kind, name=name, fresh=fresh, approval=approval, usage_activity="build",
@@ -476,21 +480,22 @@ def _run_remote_or_codex_round(
                    on_thread=(lambda _: print(building, flush=True)) if on_codex else None)
     result = (driver.resume(top, item, brief, thread, **options) if thread
               else driver.start(top, item, brief, **options))
-    outcome = "completed" if result["status"] == "completed" else "failed"
-    final = (result.get("text") or "") if outcome == "completed" else None
-    follow = _next_commit_nudge(top, item, state, args, base, incoming, completed=outcome == "completed")
-    while outcome == "completed" and (follow or (notes := round_notes.take(top, item, finish=True))):
+    round_state["outcome"] = "completed" if result["status"] == "completed" else "failed"
+    round_state["final"] = (result.get("text") or "") if round_state["outcome"] == "completed" else None
+    follow = _next_commit_nudge(top, item, state, args, base, incoming, completed=round_state["outcome"] == "completed")
+    while round_state["outcome"] == "completed" and (follow or (notes := round_notes.take(top, item, finish=True))):
         again = driver.resume(top, item, follow or round_notes.text(notes),
                               result["conversation"], kind=kind, name=name, fresh="",
                               approval=approval, design=design, effort=chosen["effort"],
                               same_thread=not follow, usage_activity="build",
                               usage_role="nudge" if follow else "primary")
         if again["status"] != "completed":
-            result, outcome = again, "failed"
+            result, round_state["outcome"] = again, "failed"
         else:
-            replies.append(again.get("text") or "")
-        follow = _next_commit_nudge(top, item, state, args, base, incoming, follow, completed=outcome == "completed")
-    return result, outcome, final
+            round_state["replies"].append(again.get("text") or "")
+        follow = _next_commit_nudge(top, item, state, args, base, incoming, follow,
+                                    completed=round_state["outcome"] == "completed")
+    return result
 
 
 def _finalize_work_round(
@@ -733,42 +738,42 @@ def _work(args: argparse.Namespace) -> bool:
             box_rounds.record(top, item, round_location=None)
         if is_native:
             base = git("rev-parse", "HEAD", cwd=top)
+            prepared_brief = with_tests(brief, base)
             driver = agent_tools.tool(family, native=True)
             options = dict(owner=owner, entry=admission, round_number=round_number, role=role,
-                           fresh_brief=with_tests(fresh_brief, base) if fresh_brief else with_tests(brief, base),
+                           fresh_brief=with_tests(fresh_brief, base) if fresh_brief else prepared_brief,
                            why=fresh, chosen=chosen, head=base, incoming=incoming)
-            (driver.resume(top, item, with_tests(brief, base), thread, **options) if thread
-             else driver.start(top, item, with_tests(brief, base), **options))
+            (driver.resume(top, item, prepared_brief, thread, **options) if thread
+             else driver.start(top, item, prepared_brief, **options))
             return False
         start, clock = repo.now(), time.monotonic()
-        outcome, final, replies = "failed", None, []
+        round_state: dict[str, Any] = {"outcome": "failed", "final": None, "replies": []}
         try:
             if not remote and not on_codex:
-                status, final, chosen, building, thread, fresh, brief, fresh_brief = _run_non_codex_round(
+                status, chosen, building, thread, fresh, brief, fresh_brief = _run_non_codex_round(
                     top, item, match, state, config, args, kind=kind, family=family, design=design,
                     on_agy=on_agy, later=later, previous=previous, last=last, moved=moved,
                     claude=claude, chosen=chosen, building=building, session=session, thread=thread,
                     fresh=fresh, approval=approval, merge_first=merge_first, incoming=incoming,
                     findings=findings, failing=failing, note=note, question=question,
                     round_number=round_number, brief=brief, fresh_brief=fresh_brief,
-                    with_tests=with_tests, replies=replies)
+                    with_tests=with_tests, round_state=round_state)
                 if status == "native_fallback":
                     return True
                 if status == "completed":
-                    outcome = "completed"
                     return False
                 on_codex = True
-            result, outcome, final = _run_remote_or_codex_round(
+            result = _run_remote_or_codex_round(
                 top, item, match, state, args, kind=kind, family=family, design=design,
                 on_codex=on_codex, remote=remote, chosen=chosen, building=building, subject=subject,
                 thread=thread, fresh=fresh, approval=approval, note=note, incoming=incoming,
                 brief=brief, fresh_brief=fresh_brief, admission=admission, with_tests=with_tests,
-                replies=replies)
+                round_state=round_state)
         finally:
             _finalize_work_round(
                 top, item, state, kind=kind, remote=remote, start=start, clock=clock,
-                outcome=outcome, chosen=chosen, final=final, replies=replies,
-                pr=pr, note=note, pending_merge=pending_merge)
+                outcome=round_state["outcome"], chosen=chosen, final=round_state["final"],
+                replies=round_state["replies"], pr=pr, note=note, pending_merge=pending_merge)
         if result["status"] != "completed":
             driver = family.title() if remote else "Codex"
             why = (f"{driver} reported it {result['status']}" if result["status"]
