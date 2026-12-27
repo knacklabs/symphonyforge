@@ -75,29 +75,29 @@ def _repos_file() -> Path:
 def _retain_runs(runs: list[dict[str, Any]], identities: dict[int, dict[str, Any] | None]) -> list[dict[str, Any]]:
     """Keep only runs whose owning process is still live."""
     retained = []
-    for run in runs:
-        recorded = run["process"]
+    for entry in runs:
+        recorded = entry["process"]
         current = identities.get(recorded["pid"])
         if current is not None and ("started" not in recorded or "command" not in current
                                     or process_control._legacy_identity(recorded)
                                     or current["started"] == recorded["started"]):
-            retained.append(run)
-        elif run["kind"] != "test" and _running(run.get("forge"), identities):
-            run["process"] = run["forge"]
-            retained.append(run)
+            retained.append(entry)
+        elif entry["kind"] != "test" and _running(entry.get("forge"), identities):
+            entry["process"] = entry["forge"]
+            retained.append(entry)
     return retained
 
 
 def _normalize_runs(runs: list[dict[str, Any]]) -> None:
-    for run in runs:
-        if "id" not in run:
-            root = Path(run["repo"]).resolve()
-            run.update(id=str(uuid.uuid4()), legacy=True, repo_root=root.as_posix(), repo_name=root.name,
-                       item=None, model=None, effort=None, joined_at=None,
-                       started_at=run["agent"].get("started") if run["agent"] else None,
-                       process=run["agent"] or run["forge"], output_path=None, progress=None)
-        if run.get("legacy"):
-            run["process"] = run["agent"] or run["forge"]
+    for entry in runs:
+        if "id" not in entry:
+            root = Path(entry["repo"]).resolve()
+            entry.update(id=str(uuid.uuid4()), legacy=True, repo_root=root.as_posix(), repo_name=root.name,
+                         item=None, model=None, effort=None, joined_at=None,
+                         started_at=entry["agent"].get("started") if entry["agent"] else None,
+                         process=entry["agent"] or entry["forge"], output_path=None, progress=None)
+        if entry.get("legacy"):
+            entry["process"] = entry["agent"] or entry["forge"]
 
 
 def live_lanes(top: Path) -> dict[str, dict[str, Any]]:
