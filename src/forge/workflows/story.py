@@ -28,7 +28,8 @@ from pathlib import Path
 from string import Template
 from typing import Any
 
-from forge import agent_tools, claude_sdk, codex
+from forge.adapters import claude_sdk
+from forge.workflows import agent_tools, codex
 from forge.workflows import repo_runtime as repo
 from forge.git.transport import landed_ref as landed_ref
 from forge.state import score
