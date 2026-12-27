@@ -14,7 +14,7 @@
       "gain": 4,
       "harm": 3,
       "line": 167,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -24,41 +24,27 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "4a6628243a2238dea076cf3f171ae688c9d7c116aad7d385a282a95e492628f0",
-    "changed": "88ce56a4b3f399fbd21abf84033ac7e068545298be68385c720878f7190f6657",
-    "commit": "b07d96441e3a92347ae0cebf89ca78722e5f0e45",
+    "branch_diff": "f653bd6dcac4e5647e9365289494a9b90caf0b6cdb0fe11f38496b1969c9f448",
+    "changed": "00e4f441245ece4a7c37d8e369ada46ded67a56fc7c70312abc3f38bd249d173",
+    "commit": "4131c497b06533c510f34106c6e62de41da8cc8e",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - Slack tests replace persistence or process-control helpers to exercise failure paths without real writes or shutdowns.\nThe extracted persistence code calls slack_platform.write_private_text directly at slack_inbox_handlers.py:167 and 228, bypassing patches to slack_inbox.write_private_text. The reload and channel cleanup paths also bypass LocalInbox's existing override points at lines 155, 210 and 280. Similarly, re-exporting helpers from slack.py does not preserve their global lookups. In slack_process.py:424, 429, 439 and 445, _stop_listener ignores replacements of slack._inspect_listener_pid, slack._log_size, slack.STOP_TIMEOUT and slack._read_shutdown_error. The extracted log readers and PID inspection helpers have the same issue with their nested calls. Preserve these lookups through the original module or instance, as the new delivery delegates already do for deliver_codex and _send_bounded.",
-        "file": "src/forge/state/slack_inbox_handlers.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 167,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: existing public imports and monkeypatch seams remain intact",
-        "work": 2
-      }
-    ],
-    "id": "6352654e-3f7c-43ff-b013-e25a063fb334",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "5bae70ff-157f-43f4-98e8-ca5beab1f58e",
     "last_finding_number": 1,
     "review_inputs": {
-      "cited": "d28186ca3fdc31c467760b2247e11c43bc940371e610fe7ab1d7ad40886c93f7",
-      "product": "9afe145543379b61fddb0e125ec298ae950a939bb605d849411df5f0cb834b29",
-      "proof": "54e9faee06570cef79be809b26e40a2bbf62bf14ee4e1d93fa0d2913c933d0df",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "54a196bd81b37cf5384b96e728e2e0d21462b137aaf7dc6ddc460c8fe6fcc15b",
+      "proof": "bee7d75ddb2123726f8032ac9747dcf24eb9de0c1a8f58ba249e2f830e3e1d45",
       "requirements": "2b37a5ecf2303a4ae7b2d6c67485d971bbca03e9d23290744df1769bde48e9d8",
       "review_level": "P1",
       "tests_workflows": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-27T17:09:31.168649+00:00",
@@ -77,6 +63,10 @@
       "at": "2026-12-27T17:36:20.296366+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-27T17:44:42.841532+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
