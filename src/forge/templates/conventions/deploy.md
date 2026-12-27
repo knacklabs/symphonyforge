@@ -111,4 +111,4 @@ Mainline runs one test restore before the first launch.
 Mainline checks the release for the added file itself and does both; the agent does neither and writes no mark.
 The migration rule belongs to FORGE-EXPAND-1.
 
-Mainline sends error alerts from the app's `error` log lines. Each carries an `errorId`, which the person sees on the error screen, so search the platform logs for it. In an app whose `.env.example` names `LOG_LEVEL`, set it in the platform's settings to change how much the app writes.
+When deployed on Mainline, Mainline sends error alerts from the app's `error` log lines. Each carries an `errorId`, which the person sees on the error screen, so search the platform logs for it. In an app whose `.env.example` names `LOG_LEVEL`, set it in the platform's settings to change how much the app writes.
