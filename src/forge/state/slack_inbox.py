@@ -14,7 +14,7 @@ from threading import BoundedSemaphore, Event, Lock, Thread
 import time
 import uuid
 
-from forge.state import slack_platform
+from forge.state import slack_inbox_handlers, slack_platform
 
 REARM_QUEUE_LIMIT = 64
 CHANNEL_OUTBOX_LIMIT = 64
@@ -770,27 +770,9 @@ class LocalInbox:
                 _send_bounded(connection, {"ok": True})
                 return
             if action in ("track_thread", "untrack_thread", "mark_thread_ambiguous"):
-                channel = request.get("channel")
-                thread_ts = request.get("thread_ts")
-                session = request.get("session")
-                if not (isinstance(channel, str) and channel
-                        and isinstance(thread_ts, str) and thread_ts):
-                    _send_bounded(connection, {"ok": False, "error": "Invalid Slack thread request."})
-                    return
-                if action == "track_thread":
-                    if not (isinstance(session, str) and session):
-                        _send_bounded(connection, {"ok": False, "error": "Invalid Slack thread request."})
-                        return
-                    raw_item = request.get("item")
-                    self.track_thread(channel, thread_ts, session, explicit=False, item=raw_item if isinstance(raw_item, str) and raw_item else None)
-                elif action == "mark_thread_ambiguous":
-                    self.mark_thread_ambiguous(channel, thread_ts)
-                else:
-                    if session is not None and not (isinstance(session, str) and session):
-                        _send_bounded(connection, {"ok": False, "error": "Invalid Slack thread request."})
-                        return
-                    self.untrack_thread(channel, thread_ts, session=session)
-                _send_bounded(connection, {"ok": True})
+                slack_inbox_handlers.handle_thread_action(
+                    self, connection, action, request, _send_bounded,
+                )
                 return
             channel = request.get("channel")
             session = request.get("session")
@@ -802,58 +784,10 @@ class LocalInbox:
             if action not in ("bind", "wait", "channel"):
                 _send_bounded(connection, {"ok": False, "error": "Unknown Slack inbox action."})
                 return
-            with self._lock:
-                checkouts = self._session_checkouts
-            if checkouts:
-                expected_checkout = checkouts.get(key)
-                req_checkout = request.get("checkout")
-                has_checkout = isinstance(req_checkout, str) and bool(req_checkout)
-                if (expected_checkout is None or not has_checkout
-                        or not slack_platform.same_checkout(req_checkout, expected_checkout)):
-                    mismatch_key = (
-                        action,
-                        channel,
-                        session,
-                        req_checkout if has_checkout else None,
-                        expected_checkout,
-                    )
-                    should_warn = False
-                    with self._lock:
-                        if mismatch_key not in self._warned_mismatches:
-                            self._warned_mismatches[mismatch_key] = None
-                            if len(self._warned_mismatches) > 256:
-                                self._warned_mismatches.popitem(last=False)
-                            should_warn = True
-                    if should_warn:
-                        if not has_checkout:
-                            self._logger.warning(
-                                "Rejected Slack %s registration for session %s on channel %s "
-                                "without a checkout path (likely a pre-upgrade client; further "
-                                "identical rejections will be suppressed). Restart forge-slack %s "
-                                "%s from %s.",
-                                action, session, channel, action, session,
-                                expected_checkout or "its configured project checkout",
-                            )
-                        else:
-                            self._logger.warning(
-                                "Rejected Slack %s registration for session %s on channel %s: "
-                                "checkout %r does not match configured project %r "
-                                "(further identical rejections will be suppressed).",
-                                action, session, channel, req_checkout, expected_checkout,
-                            )
-                    error_msg = (
-                        f"Slack {action} registration for session {session} on channel {channel} "
-                        "omitted its checkout path. Restart this session from the configured "
-                        "project checkout."
-                        if not has_checkout
-                        else self._checkout_mismatch_error(req_checkout, key)
-                    )
-                    _send_bounded(connection, {
-                        "ok": False,
-                        "code": "checkout_mismatch",
-                        "error": error_msg,
-                    })
-                    return
+            if not slack_inbox_handlers.validate_session_checkout(
+                self, connection, action, key, request, _send_bounded,
+            ):
+                return
             if action == "bind":
                 self._handle_bind(connection, key, request)
                 return
