@@ -46,11 +46,10 @@ from forge.workflows.runner_env import _PREVIOUS_PIN, _allowed_repo, _write_json
 class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
     """State and phase helpers for the background runner loop."""
 
-    def __init__(self, wake_path: Path, info_path: Path, runner_info: dict[str, Any], *, hooks: Any = None) -> None:
+    def __init__(self, wake_path: Path, info_path: Path, runner_info: dict[str, Any]) -> None:
         from forge.adapters import runner_events
         from forge.workflows import github_watch, mainred, recovery as _recovery
 
-        self._hooks = hooks
         self._github_watch = github_watch
         self._recovery = _recovery
         self._runner_events = runner_events
@@ -68,8 +67,11 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
         self.retries: dict[tuple[Path, str], float] = {}
         self.attempts: dict[tuple[Path, str], int] = {}
         self.resource_waits: dict[tuple[Path, str], tuple[str, float, float]] = {}
-        self.disk = workqueue.DiskWaits(_DISK_FULL, _DISK_RETRY, _POLL_MAX_AGE,
-                                        lambda top: doctor.tidy_finished(top, all_prs=False), stops._notify, stops.ended)
+        self.disk = workqueue.DiskWaits(
+            runner_dispatch._seam("_DISK_FULL", _DISK_FULL),
+            runner_dispatch._seam("_DISK_RETRY", _DISK_RETRY),
+            runner_dispatch._seam("_POLL_MAX_AGE", _POLL_MAX_AGE),
+            lambda top: doctor.tidy_finished(top, all_prs=False), stops._notify, stops.ended)
         self.repo_retries: dict[Path, float] = {}
         self.stop_retries: dict[Path, float] = {}
         self.repo_attempts: dict[Path, int] = {}
@@ -86,27 +88,31 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
         self.remote_checks: dict[Path, float] = {}
         self.remote_interval_env = os.environ.get("FORGE_RUNNER_PASS")
         self.remote_interval = float(self.remote_interval_env or "30")
-        self.poll_initial = min(_POLL_INITIAL, self.remote_interval) if self.remote_interval_env is not None else _POLL_INITIAL
-        self.poll_cap = min(_POLL_CAP, max(self.poll_initial * 4, self.remote_interval)) if self.remote_interval_env is not None else _POLL_CAP
+        poll_initial = runner_dispatch._seam("_POLL_INITIAL", _POLL_INITIAL)
+        poll_cap = runner_dispatch._seam("_POLL_CAP", _POLL_CAP)
+        self.poll_initial = min(poll_initial, self.remote_interval) if self.remote_interval_env is not None else poll_initial
+        self.poll_cap = min(poll_cap, max(self.poll_initial * 4, self.remote_interval)) if self.remote_interval_env is not None else poll_cap
         self.epoch = time.time() - time.monotonic()
-        self.source_mtime = _source_mtime()
-        self.last_wake = _wake_mtime(wake_path)
-        self.pause_path = install_lock()
-        self.previous_pin = os.environ.pop(_PREVIOUS_PIN, None)
+        self.source_mtime = runner_dispatch._seam("_source_mtime", _source_mtime)()
+        self.last_wake = runner_dispatch._seam("_wake_mtime", _wake_mtime)(wake_path)
+        self.pause_path = runner_dispatch._seam("install_lock", install_lock)()
+        self.previous_pin = os.environ.pop(runner_dispatch._seam("_PREVIOUS_PIN", _PREVIOUS_PIN), None)
         self.info_written = False
         self.disk_top = Path.cwd()
         self.repos_file = machine._repos_file()
         self.events = runner_events.EventWaiter()
         self.events.arm_runner(wake_path, self.repos_file, Path(__file__).resolve().parents[1],
-                               on_error=lambda msg: _log_append(self.disk_top, msg))
-        self.watches = github_watch.RunnerWatch(self.events, poll=self.poll_initial, max_poll=self.poll_cap, on_error=_log_append)
+                               on_error=lambda msg: runner_dispatch._seam("_log_append", _log_append)(self.disk_top, msg))
+        self.watches = github_watch.RunnerWatch(
+            self.events, poll=self.poll_initial, max_poll=self.poll_cap,
+            on_error=lambda top, msg: runner_dispatch._seam("_log_append", _log_append)(top, msg))
 
     def start_child(self, key: tuple[Path, str], proc: subprocess.Popen[bytes], out_path: Path, branch: str) -> None:
         self.running[key] = (proc, out_path, branch)
         self.events.watch_child(proc, tag=("child", *key))
 
     def lock_free_or_watch(self, top: Path, item: str, kind: str = "land") -> bool:
-        if not _lock_free(top, item, kind):
+        if not runner_dispatch._seam("_lock_free", _lock_free)(top, item, kind):
             self.events.watch_lock(repo.forge_dir(top) / f"{kind}-{item.replace('/', '-')}.lock", tag=("lock", top))
             return False
         if kind == "land" and item != "all":
@@ -119,16 +125,13 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
         return True
 
     def _write_json(self, path: Path, data: Any) -> None:
-        writer = self._hooks._write_json if self._hooks is not None else _write_json
-        writer(path, data)
+        runner_dispatch._seam("_write_json", _write_json)(path, data)
 
     def _collect_output(self, top: Path, item: str, out_path: Path) -> list[str]:
-        collector = self._hooks._collect_output if self._hooks is not None else _collect_output
-        return collector(top, item, out_path)
+        return runner_dispatch._seam("_collect_output", _collect_output)(top, item, out_path)
 
     def _spawn(self, *args: Any, **kwargs: Any) -> Any:
-        spawner = self._hooks._spawn if self._hooks is not None else runner_dispatch._spawn
-        return spawner(*args, **kwargs)
+        return runner_dispatch._seam("_spawn", runner_dispatch._spawn)(*args, **kwargs)
 
     def update_poll(self, key: tuple[Path, str], wait: dict[str, Any] | None) -> None:
         if wait is not None:
@@ -148,7 +151,7 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
     def clear_item_retry(self, key: tuple[Path, str]) -> None:
         self.retries.pop(key, None)
         self.attempts.pop(key, None)
-        if (prev := self.resource_waits.pop(key, None)) and prev[0] == _DISK_FULL:
+        if (prev := self.resource_waits.pop(key, None)) and prev[0] == runner_dispatch._seam("_DISK_FULL", _DISK_FULL):
             self.sync_disk_waits()
 
     def schedule_repo_disk_retry(self, top: Path, now: float) -> None:
@@ -156,9 +159,12 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
         self.sync_disk_waits()
 
     def schedule_resource_retry(self, key: tuple[Path, str], code: int, lines: list[str], now: float) -> bool:
-        was_disk = self.resource_waits.get(key, ("",))[0] == _DISK_FULL
-        status = self.disk.schedule_item(key, lines, now, self.resource_waits, self.retries,
-                                         pin_pattern=_UNPUBLISHED_PIN, poll_initial=_POLL_INITIAL, poll_cap=_POLL_CAP)
+        was_disk = self.resource_waits.get(key, ("",))[0] == runner_dispatch._seam("_DISK_FULL", _DISK_FULL)
+        status = self.disk.schedule_item(
+            key, lines, now, self.resource_waits, self.retries,
+            pin_pattern=runner_dispatch._seam("_UNPUBLISHED_PIN", _UNPUBLISHED_PIN),
+            poll_initial=runner_dispatch._seam("_POLL_INITIAL", _POLL_INITIAL),
+            poll_cap=runner_dispatch._seam("_POLL_CAP", _POLL_CAP))
         if not status:
             return False
         if status.endswith("_expired"):
@@ -176,17 +182,17 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
         except OSError as exc:
             if exc.errno != errno.ENOSPC:
                 raise
-            self.schedule_resource_retry(key, 1, [_DISK_FULL], now)
+            self.schedule_resource_retry(key, 1, [runner_dispatch._seam("_DISK_FULL", _DISK_FULL)], now)
 
     def schedule_item_retry(self, key: tuple[Path, str], code: int, lines: list[str], now: float, *,
                             message: str = "", evidence: bool = False) -> None:
         top, item = key
         count = self.attempts.get(key, 0)
         if count < 2:
-            if (prev := self.resource_waits.pop(key, None)) and prev[0] == _DISK_FULL:
+            if (prev := self.resource_waits.pop(key, None)) and prev[0] == runner_dispatch._seam("_DISK_FULL", _DISK_FULL):
                 self.sync_disk_waits()
             self.attempts[key] = count + 1
-            self.retries[key] = now + _retry_wait(count)
+            self.retries[key] = now + runner_dispatch._seam("_retry_wait", _retry_wait)(count)
         else:
             self.clear_item_retry(key)
             if evidence:
@@ -199,11 +205,11 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
 
     def retry_network(self, key: tuple[Path, str], branch: str, code: int, now: float, message: str) -> None:
         top, item = key
-        if self.resource_waits.get(key, ("",))[0] == _DISK_FULL:
+        if self.resource_waits.get(key, ("",))[0] == runner_dispatch._seam("_DISK_FULL", _DISK_FULL):
             self.clear_item_retry(key)
         count = stops.recovery(top, item).get("retry_count", 0)
         if count < 2:
-            stops.retry(top, item, branch, stops._worktree(top, item), now + _retry_wait(count), count + 1)
+            stops.retry(top, item, branch, stops._worktree(top, item), now + runner_dispatch._seam("_retry_wait", _retry_wait)(count), count + 1)
         else:
             stops.ended(top, item, code, [], exhausted=True, message=message)
             self.quiet.add(key)
@@ -212,7 +218,7 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
         count = self.repo_attempts.get(top, 0)
         if count < 2:
             self.repo_attempts[top] = count + 1
-            self.repo_retries[top] = now + _retry_wait(count)
+            self.repo_retries[top] = now + runner_dispatch._seam("_retry_wait", _retry_wait)(count)
         else:
             self.repo_retries.pop(top, None)
             self.repo_attempts.pop(top, None)
@@ -223,7 +229,7 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
     def fail_startable(self, top: Path, now: float, exc: Exception) -> None:
         if isinstance(exc, OSError) and exc.errno == errno.ENOSPC:
             raise exc
-        _log_append(top, f"[runner] startable failed: {exc}\n")
+        runner_dispatch._seam("_log_append", _log_append)(top, f"[runner] startable failed: {exc}\n")
         if not isinstance(exc, repo.Refused):
             self.schedule_repo_retry(top, now, "Forge could not check which parts can start.")
 
@@ -249,7 +255,7 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
         if task._merged(f"origin/{default}", item, top):
             self.record_merge(top, item)
             return
-        if _item_dropped(top, item):
+        if runner_dispatch._seam("_item_dropped", _item_dropped)(top, item):
             stops.lift(top, item)
             self.quiet.add(key)
             self.pass_needed.add(top)
@@ -271,18 +277,19 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
             self.sync_disk_waits()
 
         repos_before = self._runner_events._stat_sig(self.repos_file)
-        remembered = [top for top in machine.remembered() if _allowed_repo(top)]
+        allowed_repo = runner_dispatch._seam("_allowed_repo", _allowed_repo)
+        remembered = [top for top in machine.remembered() if allowed_repo(top)]
         self.events.note_if_changed(self.repos_file, repos_before)
         remembered_set = self.events.sync_repos(
             self.seen_repos, remembered, self.remote_checks, self.woken, self.pass_needed, stops._path,
-            on_error=_log_append,
+            on_error=lambda top, msg: runner_dispatch._seam("_log_append", _log_append)(top, msg),
         )
         self.pending_repos.intersection_update(remembered_set)
         self.pass_needed.intersection_update(remembered_set)
         if self.disk.prune(remembered_set):
             self.sync_disk_waits()
         open_polling = self.watches.sync_open_pulls(remembered, remembered_set, now)
-        current_wake = _wake_mtime(self.wake_path)
+        current_wake = runner_dispatch._seam("_wake_mtime", _wake_mtime)(self.wake_path)
         wake_changed = current_wake != self.last_wake
         self.last_wake = current_wake
         code_changed = self._runner_events.apply_arrived(
@@ -319,7 +326,7 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
                         remove_worktree=not had_local_tree,
                     )
                 except Exception as exc:
-                    _log_append(top, f"[runner] Could not publish owner stop for {item}: {exc}\n")
+                    runner_dispatch._seam("_log_append", _log_append)(top, f"[runner] Could not publish owner stop for {item}: {exc}\n")
                 self.quiet.add(key)
         elif reason == "question" and (child := stops.try_answer(top, item, outcome.detail)):
             self.start_child(key, *child, branch)
@@ -338,7 +345,7 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
         if branch == "batch":
             self.clear_item_retry(key)
             if problem := self.batches[top].finish(top, proc.returncode == 0):
-                _log_append(top, f"[runner] {problem}\n")
+                runner_dispatch._seam("_log_append", _log_append)(top, f"[runner] {problem}\n")
                 del self.batches[top]
             return False
         outcome = land_outcome.consume(out_path, item) if key not in self.answering else None
@@ -443,7 +450,7 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
             except OSError as exc:
                 if exc.errno != errno.ENOSPC:
                     raise
-                self.schedule_resource_retry(key, 1, [_DISK_FULL], now)
+                self.schedule_resource_retry(key, 1, [runner_dispatch._seam("_DISK_FULL", _DISK_FULL)], now)
                 if key in self.quiet:
                     for store in (self.running, self.claimed_recoveries, self.answering):
                         store.pop(key, None)
@@ -482,7 +489,7 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
             top, item = key
             info = self.polling[key]
             with self.isolate_item_disk(key, now):
-                if stops.stopped(top, item) or _item_dropped(top, item) or now >= info["deadline"]:
+                if stops.stopped(top, item) or runner_dispatch._seam("_item_dropped", _item_dropped)(top, item) or now >= info["deadline"]:
                     self.update_poll(key, None)
                     self.clear_item_retry(key)
                     self.quiet.add(key)
@@ -528,7 +535,7 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
             return True
         if not (self.running or self.polling or self.retries or self.repo_retries or self.stop_retries or self.pass_needed
                 or self.pending_repos or self.remote_checks or open_polling):
-            if _wake_mtime(self.wake_path) != self.last_wake or self.events.has_pending():
+            if runner_dispatch._seam("_wake_mtime", _wake_mtime)(self.wake_path) != self.last_wake or self.events.has_pending():
                 return True
             for top in sorted(self.worked_repos):
                 stops.summary(top, self.merged_by_repo.get(top, []))
@@ -545,8 +552,8 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
         if self._poll_waiting_prs(now):
             merge_happened = True
         self._promote_due_retries(now, utc_now)
-        if not self.running and (code_changed or self.pass_needed) and _source_mtime() != self.source_mtime:
-            return _RESTART
+        if not self.running and (code_changed or self.pass_needed) and runner_dispatch._seam("_source_mtime", _source_mtime)() != self.source_mtime:
+            return runner_dispatch._seam("_RESTART", _RESTART)
         if self.pass_needed:
             live_entries = machine.entries()
             for top in remembered:
@@ -571,7 +578,7 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
                         raise
                     next_due = self.disk.runner_wait(self.disk_top, time.monotonic())
                     if next_due is None:
-                        self.disk.stop(None, 1, [_DISK_FULL])
+                        self.disk.stop(None, 1, [runner_dispatch._seam("_DISK_FULL", _DISK_FULL)])
                         return 1
                     self.pass_needed.update(self.seen_repos)
                     self.events.wait(next_due)

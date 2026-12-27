@@ -1,13 +1,44 @@
 """Background runner: moves approved stories and started fixes to merge without an open chat."""
 from __future__ import annotations
 
+import contextlib
+import errno
+import json
 import os
+import re
+import shutil
+import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
-from forge.workflows import codex_records as codex
-from forge.workflows import runner_env
+from forge import __version__
+from forge.workflows import (
+    close,
+    codex_records as codex,
+    doctor,
+    event_log,
+    ideas,
+    land,
+    land_outcome,
+    lane_state as machine,
+    merge,
+    native_offer as native,
+    nextstep,
+    plan_records as story,
+    repo_runtime as repo,
+    runner_batch,
+    runner_claim,
+    runner_env,
+    runner_log,
+    runner_recovery,
+    status_facts,
+    stops,
+    task_records as task,
+    work_queue,
+    workqueue,
+)
 from forge.workflows.runner_dispatch import (
     _DISK_FULL,
     _DISK_RETRY,
@@ -78,4 +109,4 @@ def main() -> int:
 
 
 def _loop(wake_path: Path, info_path: Path, runner_info: dict[str, Any]) -> int:
-    return RunnerLoop(wake_path, info_path, runner_info, hooks=sys.modules[__name__]).run()
+    return RunnerLoop(wake_path, info_path, runner_info).run()

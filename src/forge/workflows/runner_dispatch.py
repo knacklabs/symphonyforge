@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -31,7 +32,7 @@ from forge.workflows import (
     work_queue,
     workqueue,
 )
-from forge.workflows.runner_env import _child_cmd, _runner_env, _spawn
+from forge.workflows.runner_env import _PREVIOUS_PIN, _allowed_repo, _child_cmd, _runner_env, _spawn, _write_json, install_lock
 from forge.workflows.runner_log import _transient
 
 _POLL_INITIAL = 60.0
@@ -75,6 +76,19 @@ def _log_append(top: Path, text: str) -> None:
         pass
 
 
+_ORIGINALS: dict[str, Any] = {}
+
+
+def _seam(name: str, local: Any) -> Any:
+    """Resolve a re-exported name from forge.workflows.runner when patched there."""
+    mod = sys.modules.get("forge.workflows.runner")
+    if mod is not None and name in mod.__dict__:
+        current = mod.__dict__[name]
+        if current is not _ORIGINALS.get(name):
+            return current
+    return local
+
+
 def _collect_output(top: Path, item: str, out_path: Path) -> list[str]:
     try:
         raw = out_path.read_text(encoding="utf-8", errors="replace")
@@ -88,7 +102,7 @@ def _collect_output(top: Path, item: str, out_path: Path) -> list[str]:
         pass
     lines = raw.splitlines()
     if raw:
-        _log_append(top, "".join(f"[{item}] {line}\n" for line in lines))
+        _seam("_log_append", _log_append)(top, "".join(f"[{item}] {line}\n" for line in lines))
     return lines
 
 
@@ -100,14 +114,15 @@ def _wake_mtime(path: Path) -> float:
 
 
 def _source_mtime() -> float:
-    return max((_wake_mtime(path) for path in Path(__file__).resolve().parents[1].rglob("*.py")), default=0.0)
+    wake_mtime = _seam("_wake_mtime", _wake_mtime)
+    return max((wake_mtime(path) for path in Path(__file__).resolve().parents[1].rglob("*.py")), default=0.0)
 
 
 def _still_red(top: Path, item: str) -> bool:
     try:
         return bool(merge.red(top, item=item))
     except repo.Refused as error:  # GitHub did not answer: keep waiting and ask on the next pass
-        _log_append(top, f"[runner] full run check failed: {error}\n")
+        _seam("_log_append", _log_append)(top, f"[runner] full run check failed: {error}\n")
         return True
 
 
@@ -125,7 +140,21 @@ def _item_dropped(top: Path, item: str) -> bool:
     tree = stops._worktree(top, item)
     if tree != top and (repo.read_state(item, tree) or {}).get("status") == "dropped":
         return True
-    return _dependency_dropped(top, item)
+    return _seam("_dependency_dropped", _dependency_dropped)(top, item)
+
+
+_ORIGINALS.update({
+    name: globals()[name]
+    for name in (
+        "_DISK_FULL", "_DISK_RETRY", "_POLL_CAP", "_POLL_INITIAL", "_POLL_MAX_AGE",
+        "_PREVIOUS_PIN", "_RESTART", "_UNPUBLISHED_PIN",
+        "_allowed_repo", "_child_cmd", "_collect_output", "_dependency_dropped",
+        "_item_dropped", "_local_started", "_lock_free", "_log_append",
+        "_ready_for_human", "_retry_wait", "_runner_env", "_source_mtime",
+        "_spawn", "_still_red", "_transient", "_wake_mtime", "_write_json",
+        "install_lock",
+    )
+})
 
 
 
@@ -140,10 +169,11 @@ class RunnerDispatchMixin:
         check_dependencies = any("dependency" in self.polling[key] for key in waiting_merge)
         refs = [] if to_start or has_unblocked or top in self.tidy_needed or check_dependencies else [default]
         fetched = repo.run("git", "fetch", "-q", "origin", *refs, cwd=top)
+        disk_full = _seam("_DISK_FULL", _DISK_FULL)
         if fetched.returncode != 0:
-            if _DISK_FULL in f"{fetched.stderr}{fetched.stdout}":
-                raise OSError(errno.ENOSPC, _DISK_FULL)
-            _log_append(top, f"[runner] git fetch failed: {fetched.stderr}{fetched.stdout}\n")
+            if disk_full in f"{fetched.stderr}{fetched.stdout}":
+                raise OSError(errno.ENOSPC, disk_full)
+            _seam("_log_append", _log_append)(top, f"[runner] git fetch failed: {fetched.stderr}{fetched.stdout}\n")
             self.schedule_repo_retry(top, now, "Forge could not fetch changes from the remote repository.")
             return False
         held = []
@@ -158,14 +188,14 @@ class RunnerDispatchMixin:
                     self.update_poll(key, None)
                 elif (dependency in unavailable or stops.stopped(top, dependency)
                       or (dependency not in local_names and stops.parked(top, dependency))
-                      or _dependency_dropped(top, dependency)):
+                      or _seam("_dependency_dropped", _dependency_dropped)(top, dependency)):
                     self.update_poll(key, None)
                     self.quiet.add(key)
                     unavailable.add(key[1])
             elif "full_run" in self.polling[key]:
                 held.append(key)
         # One check per repo; a pass sends held parts back to their normal land run.
-        if held and not _still_red(top, held[0][1]):
+        if held and not _seam("_still_red", _still_red)(top, held[0][1]):
             for key in held:
                 self.update_poll(key, None)
                 resumed.add(key)
@@ -194,26 +224,27 @@ class RunnerDispatchMixin:
                     branch, tree, state = local[item]
                 else:
                     done = subprocess.run(
-                        _child_cmd(["task", "start", item]), cwd=top,
-                        env=_runner_env({"FORGE_RUNNER": "1"}),
+                        _seam("_child_cmd", _child_cmd)(["task", "start", item]), cwd=top,
+                        env=_seam("_runner_env", _runner_env)({"FORGE_RUNNER": "1"}),
                         stdin=subprocess.DEVNULL, capture_output=True, text=True,
                         encoding="utf-8", errors="replace")
                     combined = f"{done.stdout}{done.stderr}"
+                    disk_full = _seam("_DISK_FULL", _DISK_FULL)
                     if combined:
-                        _log_append(top, f"[task start {item}] {combined}")
+                        _seam("_log_append", _log_append)(top, f"[task start {item}] {combined}")
                     if done.returncode == 0:
                         self.clear_item_retry(key)
                         self.worked_repos.add(top)
-                    elif _DISK_FULL in combined:
+                    elif disk_full in combined:
                         self.schedule_resource_retry(key, done.returncode, combined.splitlines(), time.monotonic())
                         continue
-                    elif _transient(combined):
-                        if self.resource_waits.get(key, ("",))[0] == _DISK_FULL:
+                    elif _seam("_transient", _transient)(combined):
+                        if self.resource_waits.get(key, ("",))[0] == disk_full:
                             self.clear_item_retry(key)
                         start_retry = True
                         continue
                     else:
-                        was_disk = self.resource_waits.get(key, ("",))[0] == _DISK_FULL
+                        was_disk = self.resource_waits.get(key, ("",))[0] == disk_full
                         self.clear_item_retry(key)
                         recheck = workqueue.start_eligibility(
                             top, local=local_names, unavailable=unavailable, exclude=recovered_keys,
@@ -235,7 +266,7 @@ class RunnerDispatchMixin:
                 if stops.stopped(top, item):
                     continue
                 if not was_merged and stops.parked(top, item, tree):
-                    if _ready_for_human(top, item, tree, state):
+                    if _seam("_ready_for_human", _ready_for_human)(top, item, tree, state):
                         pr_state = self.watches.check_once(top, branch)
                         if pr_state == "MERGED":
                             self.record_merge(top, item)
@@ -275,7 +306,7 @@ class RunnerDispatchMixin:
                 if item in published_routine:
                     status, claim, claim_recipient, claim_originating, err = runner_recovery.claim_routine(
                         top, item, branch, has_tree=tree is not None, active_claims=active_claims,
-                        log=_log_append)
+                        log=_seam("_log_append", _log_append))
                     if status == "wait":
                         remote_claim_wait = True
                         self.pending_repos.add(top)
@@ -337,7 +368,7 @@ class RunnerDispatchMixin:
                     )
                     claim = runner_claim.acquire(top, branch, candidate.head) if candidate else None
                 except (repo.Refused, subprocess.CalledProcessError, ValueError) as exc:
-                    _log_append(top, f"[runner] Teammate recovery claim failed for {item}: {exc}\n")
+                    _seam("_log_append", _log_append)(top, f"[runner] Teammate recovery claim failed for {item}: {exc}\n")
                     claim_failed = f"Forge could not claim {item} for recovery."
                     continue
                 if not candidate or not claim:
@@ -392,7 +423,7 @@ class RunnerDispatchMixin:
             batch, waiting = runner_batch.select(top, default, local, candidates, self.batches.get(top), held_batches, eligibility=eligibility, merge_ready=merge_ready, running_ready={item for root, item in self.running_ready if root == top})
         except (repo.Refused, subprocess.CalledProcessError, json.JSONDecodeError) as exc:
             # Keep any passing result and retry the entire selection before individual land.
-            _log_append(top, f"[runner] Could not check pull requests: {exc}\n")
+            _seam("_log_append", _log_append)(top, f"[runner] Could not check pull requests: {exc}\n")
             self.schedule_repo_retry(top, now, "Forge could not check pull requests on GitHub.")
             return None
         approved = ""
@@ -446,7 +477,7 @@ class RunnerDispatchMixin:
             except Exception as exc:
                 if isinstance(exc, OSError) and exc.errno == errno.ENOSPC:
                     raise
-                _log_append(top, f"[runner] idea notice failed: {exc}\n")
+                _seam("_log_append", _log_append)(top, f"[runner] idea notice failed: {exc}\n")
             try:
                 current, unstarted = work_queue.runner_current_parts(top)
             except Exception as exc:
@@ -456,7 +487,8 @@ class RunnerDispatchMixin:
             remote_scan = use_recovery and (wake or top not in self.recovered_repos or top in self.remote_scan_repos)
             scan = runner_recovery.scan_repo(
                 top, use_recovery=use_recovery, remote_scan=remote_scan, quiet=self.quiet, forge_dir=forge_dir,
-                attempts=self.attempts, retries=self.retries, now=now, retry_wait=_retry_wait, log=_log_append,
+                attempts=self.attempts, retries=self.retries, now=now,
+                retry_wait=_seam("_retry_wait", _retry_wait), log=_seam("_log_append", _log_append),
                 current=current, unstarted=unstarted)
             if remote_scan:
                 self.recovered_repos.add(top)
@@ -479,7 +511,7 @@ class RunnerDispatchMixin:
                                if stops.stopped(top, item) or (
                                    stops.parked(top, item, tree)
                                    and (top, item) not in self.polling
-                                   and not _ready_for_human(top, item, tree, state)))
+                                   and not _seam("_ready_for_human", _ready_for_human)(top, item, tree, state)))
             in_flight = {item for root, item in self.running if root == top}
             try:
                 eligibility = workqueue.start_eligibility(
@@ -525,11 +557,12 @@ class RunnerDispatchMixin:
                 except Exception as exc:
                     if isinstance(exc, OSError) and exc.errno == errno.ENOSPC:
                         raise
-                    _log_append(top, f"[runner] tidy_finished failed: {exc}\n")
+                    _seam("_log_append", _log_append)(top, f"[runner] tidy_finished failed: {exc}\n")
                 self.tidy_needed.discard(top)
                 local_items, refreshed_plans, pending_after = runner_recovery.refresh_after_tidy(
                     top, use_recovery=use_recovery, quiet=self.quiet, forge_dir=forge_dir,
-                    attempts=self.attempts, retries=self.retries, now=now, retry_wait=_retry_wait, log=_log_append)
+                    attempts=self.attempts, retries=self.retries, now=now,
+                    retry_wait=_seam("_retry_wait", _retry_wait), log=_seam("_log_append", _log_append))
                 local_items, incomplete_starts = workqueue.split_incomplete_starts(top, local_items)
                 local_names = {item for item, *_ in local_items}
                 pending_active = pending_after
@@ -558,9 +591,10 @@ class RunnerDispatchMixin:
                 if exc.cmd[:2] != ["git", "fetch"]:
                     raise
                 detail = f"{exc.stderr or ''}{exc.stdout or ''}"
-                if _DISK_FULL in detail:
-                    raise OSError(errno.ENOSPC, _DISK_FULL) from exc
-                _log_append(top, f"[runner] git fetch failed: {detail}\n")
+                disk_full = _seam("_DISK_FULL", _DISK_FULL)
+                if disk_full in detail:
+                    raise OSError(errno.ENOSPC, disk_full) from exc
+                _seam("_log_append", _log_append)(top, f"[runner] git fetch failed: {detail}\n")
                 self.schedule_repo_retry(top, now, "Forge could not fetch changes from the remote repository.")
                 return False
             selected = self._select_repo_batch(

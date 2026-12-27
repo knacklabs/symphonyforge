@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 import statistics
+import sys
 from typing import Any
 
 from forge.workflows import (
@@ -20,6 +21,18 @@ from forge.workflows import (
 
 Item = dict[str, Any]
 
+_ORIGINALS: dict[str, Any] = {}
+
+
+def _seam(name: str, local: Any) -> Any:
+    """Resolve a re-exported helper or constant from forge.workflows.board_cto when patched there."""
+    mod = sys.modules.get("forge.workflows.board_cto")
+    if mod is not None and name in mod.__dict__:
+        current = mod.__dict__[name]
+        if current is not _ORIGINALS.get(name):
+            return current
+    return local
+
 
 def _is_non_ai_review(event: Item) -> bool:
     """True for mechanical, explicitly skipped, or failed-to-finish review results."""
@@ -33,8 +46,9 @@ def _is_non_ai_review(event: Item) -> bool:
 
 def _single_review_outcome(events: list[Item], timings: list[Item]) -> str | None:
     """Resolve the finalized outcome of a single completed AI review round."""
-    results = [e for e in events if e.get("event") == "review result" and not _is_non_ai_review(e)]
-    dispositions = [e for e in events if e.get("event") == "review disposition" and not _is_non_ai_review(e)]
+    is_non_ai = _seam("_is_non_ai_review", _is_non_ai_review)
+    results = [e for e in events if e.get("event") == "review result" and not is_non_ai(e)]
+    dispositions = [e for e in events if e.get("event") == "review disposition" and not is_non_ai(e)]
     by_id: dict[str, str] = {}
     for event in dispositions:
         rid, outcome = event.get("review_id"), event.get("outcome")
@@ -118,13 +132,15 @@ def _has_non_failed_ai_review(entry: Item, events: list[Item]) -> bool:
     ]
     if not matching:
         return True
-    return any(not _is_non_ai_review(event) for event in matching)
+    is_non_ai = _seam("_is_non_ai_review", _is_non_ai_review)
+    return any(not is_non_ai(event) for event in matching)
 
 
 def _blocking_findings(events: list[Item], rounds: list[Item] = ()) -> tuple[int, int]:
     """Count confirmed blocking findings (`disposition == 'blocked'`) and unknown dispositions on blocked AI reviews."""
-    results = [e for e in events if e.get("event") == "review result" and not _is_non_ai_review(e)]
-    dispositions = [e for e in events if e.get("event") == "review disposition" and not _is_non_ai_review(e)]
+    is_non_ai = _seam("_is_non_ai_review", _is_non_ai_review)
+    results = [e for e in events if e.get("event") == "review result" and not is_non_ai(e)]
+    dispositions = [e for e in events if e.get("event") == "review disposition" and not is_non_ai(e)]
     by_id: dict[str, Item] = {}
     for event in dispositions:
         rid = event.get("review_id")
@@ -242,7 +258,7 @@ def _story_metrics(
         story_rel = repo.state_path(story_id)
         raw_story = states.get(story_rel) or best.get(story_rel) or {}
         story_state = {**raw_story, **(stories.get(story_id) or {})}
-        merged_at = _story_finished_at(parent, story_state, children)
+        merged_at = _seam("_story_finished_at", _story_finished_at)(parent, story_state, children)
         if merged_at is None or not (window_start <= merged_at < window_end):
             continue
         completed_count += 1
@@ -309,7 +325,7 @@ def _is_num(value: Any) -> bool:
 def _billable_tokens(mapping: Item) -> int:
     """Sum billable token fields without double-counting reasoning_tokens."""
     total = 0
-    for field in _BILLABLE_TOKEN_FIELDS:
+    for field in _seam("_BILLABLE_TOKEN_FIELDS", _BILLABLE_TOKEN_FIELDS):
         value = mapping.get(field)
         if type(value) is int and value >= 0:
             total += value
@@ -317,7 +333,7 @@ def _billable_tokens(mapping: Item) -> int:
 
 
 def _has_measured_billable_tokens(mapping: Item) -> bool:
-    return any(type(mapping.get(field)) is int and mapping[field] >= 0 for field in _BILLABLE_TOKEN_FIELDS)
+    return any(type(mapping.get(field)) is int and mapping[field] >= 0 for field in _seam("_BILLABLE_TOKEN_FIELDS", _BILLABLE_TOKEN_FIELDS))
 
 
 def _usage_groups(events: list[Item], published: Item) -> list[Item]:
@@ -347,18 +363,20 @@ def _usage_groups(events: list[Item], published: Item) -> list[Item]:
         if prior is None or (
             group["attempts"] >= prior["attempts"]
             and group["attempts"] - group["unknown_attempts"] >= prior["attempts"] - prior["unknown_attempts"]
-            and all((group["tokens"].get(f) or 0) >= (prior["tokens"].get(f) or 0) for f in _BILLABLE_TOKEN_FIELDS)
+            and all((group["tokens"].get(f) or 0) >= (prior["tokens"].get(f) or 0) for f in _seam("_BILLABLE_TOKEN_FIELDS", _BILLABLE_TOKEN_FIELDS))
         ):
             best[key(group)] = group
     return list(best.values())
 
 
 def _item_usage_summary(events: list[Item], published_usage: Item | None) -> Item:
-    groups = _usage_groups(events, published_usage or {})
+    groups = _seam("_usage_groups", _usage_groups)(events, published_usage or {})
     incomplete = bool((published_usage or {}).get("incomplete_history"))
-    tokens = sum(_billable_tokens(g.get("tokens") or {}) for g in groups if isinstance(g.get("tokens"), dict))
+    billable = _seam("_billable_tokens", _billable_tokens)
+    has_measured = _seam("_has_measured_billable_tokens", _has_measured_billable_tokens)
+    tokens = sum(billable(g.get("tokens") or {}) for g in groups if isinstance(g.get("tokens"), dict))
     measured = any(
-        _has_measured_billable_tokens(g.get("tokens") or {})
+        has_measured(g.get("tokens") or {})
         for g in groups
         if isinstance(g.get("tokens"), dict)
     )
@@ -419,8 +437,9 @@ def _story_read_usage(
                 any_incomplete = True
     merged_groups = item_usage.merge_groups(all_groups) if all_groups else []
     read_groups = [g for g in merged_groups if g.get("activity") == "read"]
+    billable = _seam("_billable_tokens", _billable_tokens)
     tokens = sum(
-        _billable_tokens(g.get("tokens") or {})
+        billable(g.get("tokens") or {})
         for g in read_groups
         if isinstance(g.get("tokens"), dict)
     )
@@ -497,12 +516,15 @@ def _build_ai_cost(
         act = group.get("activity")
         if act in ("build", "review", "read"):
             act_buckets.setdefault(act, []).append(group)
+    billable = _seam("_billable_tokens", _billable_tokens)
+    has_measured = _seam("_has_measured_billable_tokens", _has_measured_billable_tokens)
+    model_billing = _seam("_model_billing", _model_billing)
     by_activity: list[Item] = []
     for act in sorted(act_buckets):
         groups = act_buckets[act]
         est = usage_rates.estimate_cost(groups, has_legacy_unknown=False)
         equiv_est = usage_rates.estimate_cost(groups, has_legacy_unknown=False, include_non_api=True)
-        tok = sum(_billable_tokens(g.get("tokens") or {}) for g in groups if isinstance(g.get("tokens"), dict))
+        tok = sum(billable(g.get("tokens") or {}) for g in groups if isinstance(g.get("tokens"), dict))
         by_activity.append({
             "activity": act,
             "tokens": tok,
@@ -525,7 +547,7 @@ def _build_ai_cost(
     for model, groups in model_buckets.items():
         est = usage_rates.estimate_cost(groups, has_legacy_unknown=False)
         equiv_est = usage_rates.estimate_cost(groups, has_legacy_unknown=False, include_non_api=True)
-        tok = sum(_billable_tokens(g.get("tokens") or {}) for g in groups if isinstance(g.get("tokens"), dict))
+        tok = sum(billable(g.get("tokens") or {}) for g in groups if isinstance(g.get("tokens"), dict))
         model_rows.append({
             "model": model,
             "tokens": tok,
@@ -536,7 +558,7 @@ def _build_ai_cost(
             "attempts": est["attempts"],
             "reported_attempts": max(0, est["attempts"] - est["unknown_attempts"]),
             "unknown_attempts": est["unknown_attempts"],
-            "billing": _model_billing(groups),
+            "billing": model_billing(groups),
         })
     model_rows.sort(key=lambda entry: (-entry["tokens"], entry["model"].casefold()))
     by_model = model_rows[:6]
@@ -550,9 +572,9 @@ def _build_ai_cost(
             rnd = receipt.get("round")
             if type(rnd) is not int or rnd < 1:
                 continue
-            if not _has_measured_billable_tokens(receipt):
+            if not has_measured(receipt):
                 continue
-            tok = _billable_tokens(receipt)
+            tok = billable(receipt)
             item_has_tagged = True
             if rnd == 1:
                 first_pass_tokens += tok
@@ -601,3 +623,17 @@ def _build_ai_cost(
         "merge_token_coverage_pct": round(100.0 * round_tagged_tokens / merge_tokens, 1) if merge_tokens else None,
         "rework_tax_measured_items": rework_tax_measured_items,
     }
+
+
+_ORIGINALS.update({
+    name: globals()[name]
+    for name in (
+        "_BILLABLE_TOKEN_FIELDS",
+        "_billable_tokens",
+        "_has_measured_billable_tokens",
+        "_is_non_ai_review",
+        "_model_billing",
+        "_story_finished_at",
+        "_usage_groups",
+    )
+})
