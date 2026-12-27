@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T08:02:04.012438+00:00",
+  "base": "4d09d10401b9a486ad2d9e16e9d18377be3ac7a8",
+  "branch": "fix/decompose-land-land-one-and-land-queue-i",
+  "done_when": "land._land_one, land._queue, and every extracted helper in land.py and land_queue.py is at most 200 lines and all existing land tests pass unchanged.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T08:02:03.980067+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose land._land_one and land._queue into cohesive helpers"
+}
