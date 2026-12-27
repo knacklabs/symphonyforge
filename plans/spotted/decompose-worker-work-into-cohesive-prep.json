@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "key": "edge\tsrc/forge/workflows/worker.py\tPreserve worker questions when a follow-up turn raises",
+      "kind": "edge",
+      "path": "src/forge/workflows/worker.py",
+      "line": 744,
+      "text": "Preserve worker questions when a follow-up turn raises",
+      "from": "review",
+      "item": "decompose-worker-work-into-cohesive-prep",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "simplify\tsrc/forge/workflows/worker.py\tSimpler: Prepare the native start brief once",
+      "kind": "simplify",
+      "path": "src/forge/workflows/worker.py",
+      "line": 738,
+      "text": "Simpler: Prepare the native start brief once",
+      "from": "review",
+      "item": "decompose-worker-work-into-cohesive-prep",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
