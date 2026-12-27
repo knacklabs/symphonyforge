@@ -29,5 +29,5 @@
       "step": "review"
     }
   ],
-  "why": "In a repo whose git hooks folder is set elsewhere, such as Husky's .husky/_ in myclaw, forge sync installs its git hooks where git never runs them, so Forge's commit and push guards are off"
+  "why": "In a repo whose git hooks folder is set elsewhere, such as Husky's .husky/_ in the pilot client, forge sync installs its git hooks where git never runs them, so Forge's commit and push guards are off"
 }

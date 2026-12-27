@@ -377,7 +377,7 @@ def _run(item: str, top: Path, brief: str, models: list[str], budget: dict[str, 
             log.open("a", encoding="utf-8", buffering=1) as out, subprocess.Popen(
             command, cwd=top, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
-            env=machine.worker_env(), **GROUP) as worker_proc, \
+            env=machine.worker_env(family="claude"), **GROUP) as worker_proc, \
             machine.agent_process(worker_proc, log):
         out.write(f"--- forge work {item} at {repo.now()}\n")
         worker_proc._stdin_write(json.dumps(request))

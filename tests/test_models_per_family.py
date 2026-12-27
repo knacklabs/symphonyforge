@@ -51,15 +51,23 @@ def _merge_page(repo) -> None:
     repo.git("push", "-q", "origin", "main")
 
 
+def _writable_roots(repo, folder):
+    return [
+        str((repo.path / ".git").resolve()),
+        str(Path(repo.git("rev-parse", "--path-format=absolute", "--git-dir", cwd=folder)).resolve()),
+    ]
+
+
 def test_1_a_per_family_table_gives_each_family_its_own_entry(repo, monkeypatch, sdk_data, claude_session):
     folder, calls = _codex_repo(repo, monkeypatch, sdk_data)
     claude = install_claude(repo)
     build = f"[models.build.codex]\n{NOVA}\n[models.build.claude]\n{OPUS}"
 
     _work(repo, folder, "codex", build)
-    assert _sent(calls, "thread/start")[-1]["config"] == {**BUILDER_CONFIG, "features.multi_agent": True,
-                                                          "model": "gpt-6-nova",
-                                                          "model_reasoning_effort": "high"}
+    assert _sent(calls, "thread/start")[-1]["config"] == {
+        **BUILDER_CONFIG, "features.multi_agent": True,
+        "sandbox_workspace_write.writable_roots": _writable_roots(repo, folder),
+        "model": "gpt-6-nova", "model_reasoning_effort": "high"}
     _merge_page(repo)
     monkeypatch.setenv("CODEX_THREAD_ID", "thr-test-coordinator")
     monkeypatch.delenv("CLAUDECODE")
@@ -72,9 +80,10 @@ def test_2_a_single_entry_is_used_by_its_own_family(repo, monkeypatch, sdk_data,
     claude = install_claude(repo)
 
     _work(repo, folder, "codex", f"[models.build]\n{NOVA}")
-    assert _sent(calls, "thread/start")[-1]["config"] == {**BUILDER_CONFIG, "features.multi_agent": True,
-                                                          "model": "gpt-6-nova",
-                                                          "model_reasoning_effort": "high"}
+    assert _sent(calls, "thread/start")[-1]["config"] == {
+        **BUILDER_CONFIG, "features.multi_agent": True,
+        "sandbox_workspace_write.writable_roots": _writable_roots(repo, folder),
+        "model": "gpt-6-nova", "model_reasoning_effort": "high"}
     _merge_page(repo)
     monkeypatch.setenv("CODEX_THREAD_ID", "thr-test-coordinator")
     monkeypatch.delenv("CLAUDECODE")
@@ -94,7 +103,9 @@ def test_3_a_single_entry_asked_for_by_the_other_family_gives_the_default_model(
     assert [line["kind"] for line in _lines(repo.path / ".git" / "forge" / "threads" / "task"
                                             / "BOARD" / "PAGE.log")] == ["Build", "Build"]
     assert _sent(calls, "thread/start")[-1]["config"] == {
-        **BUILDER_CONFIG, "features.multi_agent": True, "model": "gpt-6.3-astra", "model_reasoning_effort": "medium"}
+        **BUILDER_CONFIG, "features.multi_agent": True,
+        "sandbox_workspace_write.writable_roots": _writable_roots(repo, folder),
+        "model": "gpt-6.3-astra", "model_reasoning_effort": "medium"}
     _merge_page(repo)
     monkeypatch.setenv("CODEX_THREAD_ID", "thr-test-coordinator")
     monkeypatch.delenv("CLAUDECODE")

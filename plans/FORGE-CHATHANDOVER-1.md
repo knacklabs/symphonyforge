@@ -56,6 +56,6 @@ New moving parts: none
 
 ## Notes
 
-- 25 Nov 2026: a Sippo ask; the owner wants it. The intake draft asked for a new command; this plan reuses `forge hook handoff` instead, because Forge keeps a fixed ceiling on commands and the step already does the work.
+- 25 Nov 2026: a client ask; the owner wants it. The intake draft asked for a new command; this plan reuses `forge hook handoff` instead, because Forge keeps a fixed ceiling on commands and the step already does the work.
 - 25 Nov 2026, owner: 20 to 30% is too little, because a chat starts at 7 to 10%; hand over when idle and over 50 to 60%. The coordinator recommended 300K tokens for all hosts; the owner chose more than half of each chat's window.
 - Window sizes and prices (third-party pages, Nov 2026): Claude Opus 5.5 and Sonnet 5.5 1M, cache read $0.20 and $0.10 per million; GPT-6.2 Sol 1.05M by API, 500K default in Codex, cache read $0.10, 2x price above 272K with an API key; Gemini 4 Neon 1M by API, 512K in Antigravity, cache read $0.15.

@@ -4,14 +4,14 @@ title: One main chat approves every Forge repo's stories
 status: confirmed
 saved: 2026-09-27T15:18:50+00:00
 confirmed_by: "vrknetha"
-confirmed_hash: 19e131df57992cf7cc791576df0601aafab6ebafa85dcc7bd57e0e4859b4b981
+confirmed_hash: f00cec166d393bcd4c290724add035a4890b1c2cff8ac0d38098ef7533264548
 ---
 
 # One main chat approves every Forge repo's stories
 
 ## Why
 
-The owner runs Forge in several repos (this one, myclaw, the trial client) and wants to drive all
+The owner runs Forge in several repos (this one and other client repos) and wants to drive all
 of them, every worktree included, from one main chat. Inside one repo that already works: the
 approval hook finds the waiting story in any of the repo's worktrees. But the hook only looks at
 the repo the chat started in, so a story in another repo can be approved only from a chat started
@@ -66,7 +66,7 @@ approval needs a session in the story's checkout, and no step in Forge needs it.
 ## Success measure
 
 - Metric: chats started only to approve a story in another repo.
-- Baseline: one per story in another repo (2026-09-27: myclaw's approvals needed their own chat).
+- Baseline: one per story in another repo (2026-09-27: approvals in another repo needed their own chat).
 - Target: none.
 - Check date: 2026-12-15
 

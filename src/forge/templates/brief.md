@@ -22,7 +22,7 @@ screens Build now, that your Done-when items name, with the components and field
 Build nothing for any other screen or field.
 <!-- end -->
 
-A worker never deploys. After a client repo's one-time deploy setup, Mainline deploys dev at
+A worker never deploys. When a repo uses Mainline Deploy, after its one-time deploy setup, Mainline deploys dev at
 each merge to the default branch and a preview for each pull request, and production changes
 only when a person presses Promote in Mainline. Never deploy or promote production.
 
@@ -52,7 +52,8 @@ In the Forge source repo, resolve guide conflicts in `src/forge/templates/skill.
 
 $delegation
 - Edit files only inside this checkout.
-- Workers run in `access = "auto"` mode by default (Claude `auto` mode, Codex `workspace-write` with `auto_review`, Antigravity without `--dangerously-skip-permissions`); `access = "full"` is an explicit repo or local opt-in in `forge.toml` / `forge.local.toml`.
+- Workers inherit an allowlisted env (no cloud, Slack or publish tokens); add extra safe names via `FORGE_WORKER_ENV_ALLOW`.
+- Workers default to `access = "auto"`; set `access = "full"` in `forge.toml` or `forge.local.toml` only when explicitly needed.
 - $file_ownership
 - $settings
 - Close refuses settings changes in `forge.toml` unless the fix's Done-when or a criterion
@@ -622,7 +623,7 @@ In an app that has libs/organisations, scope every query to the caller's organis
 with HistoryService.record, format dates, times, numbers and money only with the helpers
 in @app/shared-util, export a table only with sendCsv from @app/core-server, and let crashes reach
 the one error report.
-Add no error-tracking service; Mainline sends alerts from the error lines. In an app with `request-log.middleware.ts` or `set_log_level` in `app/core/logging.py`, the logger writes each API request's line and removes password, token, secret, key and authorization values from its context, so add no request logging or redaction there.
+When deployed on Mainline, Mainline sends alerts from the error lines, so add no separate error-tracking service there; otherwise follow the repo's own error-reporting setup. In an app with `request-log.middleware.ts` or `set_log_level` in `app/core/logging.py`, the logger writes each API request's line and removes password, token, secret, key and authorization values from its context, so add no request logging or redaction there.
 An app without libs/organisations keeps the code it has.
 An app made before this layout keeps its own folders and schema; follow the folders it has.
 

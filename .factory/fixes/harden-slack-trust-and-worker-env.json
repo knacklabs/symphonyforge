@@ -1,0 +1,487 @@
+{
+  "accounting_since": "2026-12-26T15:04:17.608681+00:00",
+  "allow_large": "Allow all 8 code files for Slack trust and family-scoped worker env",
+  "base": "5d82918f63599b3e5ee44e4d4462d5c03cfde7c6",
+  "branch": "fix/harden-slack-trust-and-worker-env",
+  "done_when": "Slack listener trusts only explicitly configured user_id, bots, and people (excluding discovered members and Slack guests from auto-trust), and worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 7,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "_build_routing_state() in src/forge/workflows/slack_transport.py",
+      "file": "src/forge/workflows/slack_transport.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 55,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Not done: Slack listener trusts only explicitly configured user_id, bots, and people",
+      "work": 3
+    },
+    {
+      "area": "src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 82,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Not done: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
+      "work": 2
+    },
+    {
+      "area": "_allowed_worker_var() in src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 117,
+      "outcome": "fixed in round 4",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Broad tool prefixes pass credentials embedded in package indexes and Git configuration",
+      "work": 2
+    },
+    {
+      "area": "_allowed_worker_var() in src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 111,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Extra allowlist entries override mandatory secret exclusions",
+      "work": 2
+    },
+    {
+      "area": "test_1_worker_receives_allowlisted_env_without_host_secrets() in tests/test_worker_env_allowlist.py",
+      "file": "tests/test_worker_env_allowlist.py",
+      "gain": 4,
+      "harm": 4,
+      "line": 71,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
+      "work": 3
+    },
+    {
+      "area": "restricted_user_ids() in src/forge/workflows/slack_post.py",
+      "file": "src/forge/workflows/slack_post.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 320,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 2,
+      "security": true,
+      "title": "Guest lookup failures leave legacy Slack guests authorized",
+      "work": 2
+    },
+    {
+      "area": "src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 71,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Owner accepted; also fixed authenticated proxies, Azure/Docker creds, and Claude auth/key scoping in b50aa4b44",
+      "round": 5,
+      "security": true,
+      "title": "Authenticated proxy URLs expose host credentials to every worker",
+      "work": 2
+    },
+    {
+      "area": "src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 95,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Owner accepted; also fixed authenticated proxies, Azure/Docker creds, and Claude auth/key scoping in b50aa4b44",
+      "round": 5,
+      "security": true,
+      "title": "The shared Claude prefix exposes client key passphrases to unrelated workers",
+      "work": 2
+    },
+    {
+      "area": "_allowed_worker_var() in src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 142,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Owner accepted; also fixed authenticated proxies, Azure/Docker creds, and Claude auth/key scoping in b50aa4b44",
+      "round": 5,
+      "security": true,
+      "title": "Worker allowlist extensions still admit Azure Storage and registry credentials",
+      "work": 2
+    },
+    {
+      "area": "src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 89,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 5,
+      "security": false,
+      "title": "Claude workers lose supported headless and gateway authentication",
+      "work": 2
+    },
+    {
+      "area": "excluded_guest_ids() in src/forge/workflows/slack_post.py",
+      "file": "src/forge/workflows/slack_post.py",
+      "gain": 3,
+      "harm": 2,
+      "line": 340,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Owner accepted; also fixed authenticated proxies, Azure/Docker creds, and Claude auth/key scoping in b50aa4b44",
+      "round": 5,
+      "security": false,
+      "title": "Follow-up: Skip Slack verification for unconfirmed legacy roster entries",
+      "work": 2
+    },
+    {
+      "area": "_allowed_worker_var() in src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 154,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Owner accepted; also fixed *_PROXY credentials, scheme-relative URLs, and Windows proxy key normalization in 5e31a6a21",
+      "round": 6,
+      "security": true,
+      "title": "Disputed keep Authenticated proxy URLs expose host credentials to every worker: pip and scheme-relative URLs bypass filtering",
+      "work": 2
+    },
+    {
+      "area": "_assert_common_secrets_stripped() in tests/test_worker_env_allowlist.py",
+      "file": "tests/test_worker_env_allowlist.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 102,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Owner accepted; also fixed *_PROXY credentials, scheme-relative URLs, and Windows proxy key normalization in 5e31a6a21",
+      "round": 6,
+      "security": false,
+      "title": "Follow-up: Make the proxy preservation assertion portable to Windows",
+      "work": 1
+    },
+    {
+      "area": "_allowed_worker_var() in src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 153,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 7,
+      "security": false,
+      "title": "Parsing NO_PROXY as a URL can prevent workers from starting",
+      "work": 2
+    },
+    {
+      "area": "_assert_common_secrets_stripped() in tests/test_worker_env_allowlist.py",
+      "file": "tests/test_worker_env_allowlist.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 106,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 7,
+      "security": false,
+      "title": "Follow-up: Avoid collapsing distinct HTTPS proxy variables in worker tests",
+      "work": 1
+    },
+    {
+      "area": "src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 99,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept as follow-ups to unblock v1.2.71",
+      "round": 8,
+      "security": true,
+      "title": "The shared CODEX_ prefix exposes Codex login credentials to unrelated workers",
+      "work": 2
+    },
+    {
+      "area": "_allowed_worker_var() in src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 157,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept as follow-ups to unblock v1.2.71",
+      "round": 8,
+      "security": true,
+      "title": "Disputed keep Extra allowlist entries override mandatory secret exclusions: Google Cloud keys still pass",
+      "work": 2
+    },
+    {
+      "area": "_allowed_worker_var() in src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 157,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept as follow-ups to unblock v1.2.71",
+      "round": 10,
+      "security": true,
+      "title": "Disputed keep Extra allowlist entries override mandatory secret exclusions: GitLab and Yarn publishing credentials still pass",
+      "work": 2
+    },
+    {
+      "area": "src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 95,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept as follow-ups to unblock v1.2.71",
+      "round": 10,
+      "security": true,
+      "title": "Provider filtering drops configured gateways while retaining authentication",
+      "work": 2
+    },
+    {
+      "area": "_build_routing_state() in src/forge/workflows/slack_transport.py",
+      "file": "src/forge/workflows/slack_transport.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 48,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 10,
+      "security": false,
+      "title": "Gate: the mechanical allowance covers two independent changes and new configuration interfaces",
+      "work": 2
+    },
+    {
+      "area": "test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_mentions() in tests/test_slack_discovery_multito_and_bot_mentions.py",
+      "file": "tests/test_slack_discovery_multito_and_bot_mentions.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 517,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 10,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    },
+    {
+      "area": "src/forge/templates/run-reference.md",
+      "file": "src/forge/templates/run-reference.md",
+      "gain": 2,
+      "harm": 2,
+      "line": 56,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept as follow-ups to unblock v1.2.71",
+      "round": 10,
+      "security": false,
+      "title": "Follow-up: Correct the Slack upgrade instructions for apps without users:read",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "5b3feb5851ad781b330f2c3d970a8ad3182cbfeedd33dd18441f403ea64b9482",
+    "changed": "a62ef43440a7f75dff3da44687b6d320d961619c32d5726f61207dc8efcc46b2",
+    "commit": "f8a15dbad3631e0974f2baf7c39176cf24fa8c45",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "0591fb91-09a3-473e-a46a-3751df951d8c",
+    "last_finding_number": 22,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "7062dc8a25f4a9b3568efb1c025a9ebd3e2c367ed7252873fc29f868422d4600",
+      "proof": "523aa718e7ee2f02530614db749a932a964c0100c9d184e2f53e960c4c89acac",
+      "requirements": "7be2c37c20a9222418769cee65cff0acef71bc437a028f92e908af498a23ae60",
+      "review_level": "P1",
+      "tests_workflows": "574fb6e7b8a8a68dca9a525218b8d20a1eaf3c40f9510a0cc2892368b4bc30de"
+    },
+    "status": "clean"
+  },
+  "round": 3,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-26T15:04:17.587829+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-26T15:05:31.208908+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-26T15:16:42.694727+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T15:20:04.683570+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-26T15:25:47.695468+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T15:25:47.730829+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-26T18:20:11.742828+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-26T18:37:35.646127+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T18:37:35.668066+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-26T18:40:44.540491+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-26T18:41:29.976665+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T18:50:41.441893+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T18:50:41.471691+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-26T19:18:58.050280+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 2,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-26T19:49:59.960727+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T19:49:59.996685+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-26T19:57:16.003593+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 2,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-26T20:02:29.009793+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T21:02:05.208790+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T21:02:05.244186+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-27T01:51:31.135728+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 2,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-27T02:37:59.253276+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T03:20:05.701917+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T03:24:11.884177+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T03:24:11.928045+00:00",
+      "round": 3,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-27T03:25:07.750238+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 3,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-27T04:10:05.038914+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-27T03:24:11.928045+00:00",
+    "by": "owner",
+    "choice": "accept",
+    "file": "src/forge/workflows/lane_state.py",
+    "reason": "Accept as follow-ups to unblock v1.2.71",
+    "wait_id": "a71ff43c-3645-49bd-a6a8-f5b4a68d0d98",
+    "worker_round": 3
+  },
+  "stuck": {
+    "close": "5b246e13-9aac-4310-87dd-8cb388c1a29e",
+    "head": "e7a538f6daa393b57f183cc71b712a1b98352e01",
+    "keys": {},
+    "round": 2
+  },
+  "touch_ids": [
+    "25ead5a4b8ef39cbc2bea5fc",
+    "3321476689d603a6d6284667",
+    "5f832f350b241a17478f1d69",
+    "6458438e174055e24d4f8a6a",
+    "7aca2cd40397512f6f461464",
+    "ab74e2d44770c66ce042a60e",
+    "e36c07f7855724c57d8a4364"
+  ],
+  "touch_tracking": true,
+  "touches": 7,
+  "why": "Require explicit Slack trust and allowlist worker env vars",
+  "worker": "antigravity"
+}

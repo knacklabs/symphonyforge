@@ -1,7 +1,7 @@
 """Post project updates, threaded replies and confirmed Git claim notices to Slack."""
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 import http.client
 import json
 import logging
@@ -265,7 +265,8 @@ def discover_channel_roster(
                 return {}, [], _scope_tip(channel, needed)
             continue
         user = resp.get("user")
-        if not isinstance(user, Mapping) or user.get("deleted"):
+        if (not isinstance(user, Mapping) or user.get("deleted")
+                or user.get("is_restricted") or user.get("is_ultra_restricted")):
             continue
         profile = user.get("profile") if isinstance(user.get("profile"), Mapping) else {}
         if user.get("is_bot"):
@@ -302,6 +303,55 @@ def discover_channel_roster(
             people[chosen] = uid
             used_lower.add(chosen.lower())
     return people, bots, None
+
+
+def restricted_user_ids(client: Any, user_ids: Iterable[str]) -> set[str]:
+    """Return any Slack guest or unverified UIDs among configured users (fail-closed when users.info exists)."""
+    from slack_sdk.errors import SlackApiError, SlackClientError
+
+    users_info_fn = getattr(client, "users_info", None)
+    if not callable(users_info_fn):
+        return set()
+    restricted: set[str] = set()
+    for uid in sorted({u for u in user_ids if isinstance(u, str) and _VALID_PERSON_ID.fullmatch(u)}):
+        try:
+            resp = users_info_fn(user=uid)
+        except (SlackApiError, SlackClientError, OSError, http.client.HTTPException, ValueError):
+            restricted.add(uid)
+            continue
+        if not hasattr(resp, "get") or not resp.get("ok", True):
+            restricted.add(uid)
+            continue
+        user = resp.get("user")
+        if (not isinstance(user, Mapping) or user.get("deleted")
+                or user.get("is_restricted") or user.get("is_ultra_restricted")):
+            restricted.add(uid)
+    return restricted
+
+
+def excluded_guest_ids(
+    client: Any,
+    cfg: Mapping[str, Any],
+    user_id: str,
+    logger: logging.Logger,
+) -> set[str]:
+    """Collect configured Slack guest or unverified UIDs across [people] tables and warn for each."""
+    uids: set[str] = set()
+    for uid in (cfg.get("people") or {}).values():
+        if isinstance(uid, str) and uid != user_id:
+            uids.add(uid)
+    for proj in (cfg.get("projects") or {}).values():
+        if isinstance(proj, Mapping) and isinstance(proj.get("people"), Mapping):
+            for uid in proj["people"].values():
+                if isinstance(uid, str) and uid != user_id:
+                    uids.add(uid)
+    found = restricted_user_ids(client, uids)
+    for gid in sorted(found):
+        logger.warning(
+            "Ignoring Slack user %s listed in [people] (guest or users.info verification failed).",
+            gid,
+        )
+    return found
 
 
 def _web_client(bot_token: str, *, timeout: int | None = None) -> Any:

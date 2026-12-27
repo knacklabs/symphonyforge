@@ -40,23 +40,26 @@ def _watched_stamps(
 def _build_routing_state(
     cfg: dict,
     auto_bot_user: str | None,
-    discovered_people: dict[str, dict[str, str]] | None = None,
+    excluded_guests: set[str] | None = None,
 ) -> dict:
     projects, channel_tokens, channel_main, session_checkouts = slack_format.channel_routing(cfg)
     user_id = cfg["user_id"]
+    guests = excluded_guests or set()
+    people_confirmed = cfg.get("people_confirmed") is True
     fallback_bots = dict(cfg["bots"])
-    fallback_people = dict(cfg.get("people") or {})
+    fallback_people = dict(cfg.get("people") or {}) if people_confirmed else {}
     project_auth: dict[str, dict] = {}
     channel_projects: dict[str, list[str]] = {}
     for project_path, project in cfg["projects"].items():
         ch = project["channel"]
         channel_projects.setdefault(ch, []).append(project_path)
         proj_bots = dict(project["bots"]) if isinstance(project.get("bots"), dict) else fallback_bots
-        explicit_people = dict(project["people"]) if isinstance(project.get("people"), dict) else fallback_people
-        proj_people = slack_post.merge_discovered_people(
-            explicit_people, (discovered_people or {}).get(ch),
-        )
-        proj_people_uids = set(proj_people.values())
+        if people_confirmed:
+            explicit_people = dict(project["people"]) if isinstance(project.get("people"), dict) else fallback_people
+        else:
+            repo_people = slack_format.repo_slack_config(Path(project_path)).get("people")
+            explicit_people = dict(repo_people) if isinstance(repo_people, dict) else {}
+        proj_people_uids = {uid for uid in explicit_people.values() if uid == user_id or uid not in guests}
         project_auth[project_path] = {
             "owners": proj_bots,
             "people_uids": proj_people_uids,
@@ -210,21 +213,19 @@ def listen(directory: Path, config: dict) -> None:
             )
         if isinstance(resolved, str) and resolved.startswith(("U", "W")):
             auto_bot_user = resolved
-    discovered_people: dict[str, dict[str, str]] = {}
     scope_tip_logged: set[str] = set()
 
-    def _discover_channels(channels) -> None:
-        for ch in channels:
-            if ch in discovered_people:
-                continue
-            people_map, _bots, tip = slack_post.discover_channel_roster(web_client, ch)
-            discovered_people[ch] = people_map
-            if tip and ch not in scope_tip_logged:
-                scope_tip_logged.add(ch)
-                logger.warning("%s", tip)
+    def _guest_exclusions(cfg: dict) -> set[str]:
+        if cfg.get("people_confirmed") is not True and any(
+            isinstance(uid, str) and uid != user for uid in (cfg.get("people") or {}).values()
+        ):
+            logger.warning(
+                "Ignoring unconfirmed slack.toml [people] entries; review [people], "
+                "remove unwanted or guest entries, and add people_confirmed = true to slack.toml."
+            )
+        return slack_post.excluded_guest_ids(web_client, cfg, user, logger)
 
-    _discover_channels(init_projects)
-    routing = [_build_routing_state(config, auto_bot_user, discovered_people)]
+    routing = [_build_routing_state(config, auto_bot_user, _guest_exclusions(config))]
     last_stamps = [_watched_stamps(directory, routing[0]["project_paths"])]
 
     def _maybe_reload_config() -> None:
@@ -253,8 +254,7 @@ def listen(directory: Path, config: dict) -> None:
                     "Slack token changed on disk; restart forge-slack listen to reconnect with new tokens. "
                     "Applying updated routing rules.",
                 )
-            _discover_channels(proj["channel"] for proj in reloaded["projects"].values())
-            new_rt = _build_routing_state(reloaded, auto_bot_user, discovered_people)
+            new_rt = _build_routing_state(reloaded, auto_bot_user, _guest_exclusions(reloaded))
             routing[0] = new_rt
             last_stamps[0] = _watched_stamps(directory, new_rt["project_paths"])
             local.update_routing(new_rt["projects"], new_rt["session_checkouts"])

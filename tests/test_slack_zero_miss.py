@@ -190,6 +190,7 @@ def _write_cfg(
         'team_id = "T1"',
         f"user_id = {json.dumps(user_id)}",
         f"bot_user_id = {json.dumps(bot_user_id)}",
+        "people_confirmed = true",
         "",
         "[bots]",
         'B1 = "U1"',
