@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "key": "bug\ttests/test_worker_approval_requests.py\tNot done: test_worker_approval_requests bypasses default access = auto\talign-tests-with-auto-access",
+      "kind": "bug",
+      "path": "tests/test_worker_approval_requests.py",
+      "line": 19,
+      "text": "Not done: test_worker_approval_requests bypasses default access = auto",
+      "from": "blocking",
+      "item": "align-tests-with-auto-access",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_worker_approval_requests.py\tNot done: test_worker_approval_requests bypasses default auto access\talign-tests-with-auto-access",
+      "kind": "bug",
+      "path": "tests/test_worker_approval_requests.py",
+      "line": 19,
+      "text": "Not done: test_worker_approval_requests bypasses default auto access",
+      "from": "blocking",
+      "item": "align-tests-with-auto-access",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\t.factory/fixes/align-tests-with-auto-access.json\tGate: proof list",
+      "kind": "edge",
+      "path": ".factory/fixes/align-tests-with-auto-access.json",
+      "line": 5,
+      "text": "Gate: proof list",
+      "from": "review",
+      "item": "align-tests-with-auto-access",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
