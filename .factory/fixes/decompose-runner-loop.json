@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T11:14:37.630486+00:00",
+  "base": "0193a820c058239b8a61cea988d8c15aa7ec279e",
+  "branch": "fix/decompose-runner-loop",
+  "done_when": "src/forge/workflows/runner.py::_loop and run_pass are decomposed into a RunnerLoop state object and focused helpers all at most 200 lines, both runner.py entries are removed from GRANDFATHERED_LONG_FUNCTIONS, and runner tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T11:14:37.565804+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose runner._loop and run_pass into cohesive state object and helpers under 200 lines"
+}
