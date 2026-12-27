@@ -5,7 +5,7 @@
   "done_when": "RunnerLoop is moved from src/forge/workflows/runner.py to a cohesive submodule and src/forge/workflows/board_cto.py is split into cohesive submodules so every touched module is at most 900 lines, existing public imports and monkeypatch seams remain intact, and runner, CTO board, and import-layer tests pass.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "known": [
     {
@@ -58,7 +58,7 @@
     "status": "blocked"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-27T16:15:00.026748+00:00",
@@ -86,12 +86,23 @@
       "at": "2026-12-27T16:58:06.329386+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-27T17:00:49.803608+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-27T16:58:06.329386+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "src/forge/workflows/runner_loop.py",
-    "wait_id": "4b262c67-69dc-425d-b163-2ef16cea6c0e"
+    "reason": "Preserve parent module lookups for runner.machine, runner.__version__, and board_cto.usage_rates in extracted submodules and verify monkeypatches through original imports.",
+    "wait_id": "4b262c67-69dc-425d-b163-2ef16cea6c0e",
+    "worker_round": 2
   },
   "stuck": {
     "close": "10a2d51d-dfb5-4d7d-8368-3b954ca53e03",
@@ -99,7 +110,11 @@
     "keys": {},
     "round": 1
   },
+  "touch_ids": [
+    "82f01a4df68ca3955bf4f509"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Split runner loop and board_cto modules below 900 lines",
   "worker": "antigravity"
 }
