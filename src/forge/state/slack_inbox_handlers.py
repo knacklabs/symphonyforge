@@ -1,6 +1,7 @@
 """Cohesive persistence, request-handling, and delivery helpers for LocalInbox."""
 from collections import deque
 import json
+from pathlib import Path
 import queue
 import select
 import socket
@@ -152,7 +153,7 @@ def load_bindings(
             inbox._codex[(channel, session)] = (canonical, checkout)
     if dropped_mismatch:
         try:
-            save_bindings_locked(inbox, inbox._codex)
+            inbox._save_bindings_locked(inbox._codex)
         except (OSError, ValueError):
             pass
 
@@ -160,11 +161,12 @@ def load_bindings(
 def save_bindings_locked(
     inbox,
     bindings: dict[tuple[str, str], tuple[str, str]],
+    write_private_text: Callable[[Path, str, str], None],
 ) -> None:
     data: dict[str, dict[str, dict[str, str]]] = {}
     for (channel, session), (thread, checkout) in bindings.items():
         data.setdefault(channel, {})[session] = {"thread": thread, "checkout": checkout}
-    slack_platform.write_private_text(inbox._bindings_path, ".bindings", json.dumps(data, indent=2) + "\n")
+    write_private_text(inbox._bindings_path, ".bindings", json.dumps(data, indent=2) + "\n")
 
 
 def load_pending(
@@ -207,10 +209,13 @@ def load_pending(
             if isinstance(dropped, int) and dropped > 0:
                 inbox._dropped[(channel, session)] = dropped
     if changed:
-        save_pending_locked(inbox)
+        inbox._save_pending_locked()
 
 
-def save_pending_locked(inbox) -> None:
+def save_pending_locked(
+    inbox,
+    write_private_text: Callable[[Path, str, str], None],
+) -> None:
     data: dict[str, dict[str, dict[str, object]]] = {}
     for channel, session in set(inbox._queues) | set(inbox._dropped):
         items = list(inbox._queues.get((channel, session), ()))
@@ -225,7 +230,7 @@ def save_pending_locked(inbox) -> None:
     if not data and not inbox._pending_path.exists():
         return
     try:
-        slack_platform.write_private_text(inbox._pending_path, ".pending", json.dumps(data, indent=2) + "\n")
+        write_private_text(inbox._pending_path, ".pending", json.dumps(data, indent=2) + "\n")
     except (OSError, ValueError):
         inbox._logger.warning("Could not save Slack pending wakes file.")
 
@@ -277,7 +282,7 @@ def write_channel(inbox, key: tuple[str, str], waiter: dict, write_timeout: floa
             inbox._notify_failed(current_item)
             current_item = None
     finally:
-        drain_failed_outbox(inbox, outbox)
+        inbox._drain_failed_outbox(outbox)
 
 
 def wait_disconnect(inbox, connection: socket.socket, waiter: dict) -> None:

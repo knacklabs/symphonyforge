@@ -21,20 +21,14 @@ from forge.state.slack_format import (
     config,
     repo_slack_config,
 )
-from forge.workflows import lane_state as machine, slack_service
+from forge.workflows import lane_state as machine, slack_process, slack_service
 from forge.workflows.slack_process import (
     STOP_TIMEOUT,
     _build_status,
     _format_status,
-    _inspect_listener_pid,
-    _is_forge_slack_exe,
-    _is_listener_cmdline,
     _log_size,
     _process_started_after,
-    _read_log_lines,
-    _read_shutdown_error,
-    _read_startup_error,
-    _stop_listener,
+    _is_forge_slack_exe,
     _windows_process_cmdline,
     _windows_split_cmdline,
 )
@@ -96,6 +90,41 @@ def _warn_dropped(session: str, dropped: int) -> None:
             f"{session} was re-arming; check the Slack channel.",
             file=sys.stderr, flush=True,
         )
+
+
+def _read_log_lines(log_path: Path, offset: int, data: dict) -> list[str]:
+    return slack_process._read_log_lines(log_path, offset, data, sanitize=_sanitize_log_text)
+
+
+def _read_startup_error(log_path: Path, offset: int, data: dict) -> str:
+    return slack_process._read_startup_error(log_path, offset, data, read_log_lines=_read_log_lines)
+
+
+def _read_shutdown_error(log_path: Path, offset: int, data: dict) -> str:
+    return slack_process._read_shutdown_error(log_path, offset, data, read_log_lines=_read_log_lines)
+
+
+def _is_listener_cmdline(tokens: list[str]) -> bool:
+    return slack_process._is_listener_cmdline(tokens, is_forge_slack_exe=_is_forge_slack_exe)
+
+
+def _inspect_listener_pid(pid: int) -> bool | None:
+    return slack_process._inspect_listener_pid(
+        pid,
+        windows_process_cmdline=_windows_process_cmdline,
+        windows_split_cmdline=_windows_split_cmdline,
+        is_listener_cmdline=_is_listener_cmdline,
+    )
+
+
+def _stop_listener(directory: Path, data: dict, *, manual: bool = True) -> int:
+    return slack_process._stop_listener(
+        directory, data, manual=manual,
+        inspect_listener_pid=_inspect_listener_pid,
+        log_size=_log_size,
+        read_shutdown_error=_read_shutdown_error,
+        stop_timeout=STOP_TIMEOUT,
+    )
 
 
 def _start_background_listener(directory: Path, data: dict, *, out_stream=None) -> int:

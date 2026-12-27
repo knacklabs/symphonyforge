@@ -27,7 +27,7 @@ def _log_size(log_path: Path) -> int:
         return 0
 
 
-def _read_log_lines(log_path: Path, offset: int, data: dict) -> list[str]:
+def _read_log_lines(log_path: Path, offset: int, data: dict, *, sanitize=_sanitize_log_text) -> list[str]:
     if slack_platform.lstat_if_exists(log_path) is None:
         return []
     try:
@@ -43,17 +43,17 @@ def _read_log_lines(log_path: Path, offset: int, data: dict) -> list[str]:
             continue
         if line.startswith("forge-slack: "):
             line = line[len("forge-slack: "):]
-        result.append(_sanitize_log_text(line, data))
+        result.append(sanitize(line, data))
     return result
 
 
-def _read_startup_error(log_path: Path, offset: int, data: dict) -> str:
-    lines = _read_log_lines(log_path, offset, data)
+def _read_startup_error(log_path: Path, offset: int, data: dict, *, read_log_lines=_read_log_lines) -> str:
+    lines = read_log_lines(log_path, offset, data)
     return lines[-1] if lines else ""
 
 
-def _read_shutdown_error(log_path: Path, offset: int, data: dict) -> str:
-    for line in reversed(_read_log_lines(log_path, offset, data)):
+def _read_shutdown_error(log_path: Path, offset: int, data: dict, *, read_log_lines=_read_log_lines) -> str:
+    for line in reversed(read_log_lines(log_path, offset, data)):
         if "Slack Socket Mode did not close cleanly" in line or "Slack Socket Mode close failed" in line:
             return line
     return ""
@@ -199,10 +199,10 @@ def _is_forge_slack_exe(token: str) -> bool:
     return base in ("forge-slack", "forge-slack.exe")
 
 
-def _is_listener_cmdline(tokens: list[str]) -> bool:
+def _is_listener_cmdline(tokens: list[str], *, is_forge_slack_exe=_is_forge_slack_exe) -> bool:
     if not tokens:
         return False
-    if _is_forge_slack_exe(tokens[0]):
+    if is_forge_slack_exe(tokens[0]):
         return tokens[1:] == ["listen"]
     idx = 1
     while idx < len(tokens):
@@ -218,7 +218,7 @@ def _is_listener_cmdline(tokens: list[str]) -> bool:
         if tok.startswith("-"):
             idx += 2 if tok in ("-W", "-X") else 1
             continue
-        return _is_forge_slack_exe(tok) and tokens[idx + 1:] == ["listen"]
+        return is_forge_slack_exe(tok) and tokens[idx + 1:] == ["listen"]
     return False
 
 
@@ -294,7 +294,13 @@ def _windows_process_cmdline(handle: int, pid: int) -> str | None:
     return result.stdout.strip() or None
 
 
-def _inspect_listener_pid(pid: int) -> bool | None:
+def _inspect_listener_pid(
+    pid: int,
+    *,
+    windows_process_cmdline=_windows_process_cmdline,
+    windows_split_cmdline=_windows_split_cmdline,
+    is_listener_cmdline=_is_listener_cmdline,
+) -> bool | None:
     if os.name == "nt":
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel32.OpenProcess.argtypes = (ctypes.wintypes.DWORD, ctypes.wintypes.BOOL, ctypes.wintypes.DWORD)
@@ -323,10 +329,10 @@ def _inspect_listener_pid(pid: int) -> bool | None:
                 return False
             if proc_sid.upper() != my_sid.upper():
                 return False
-            cmdline = _windows_process_cmdline(handle, pid)
+            cmdline = windows_process_cmdline(handle, pid)
             if not cmdline:
                 return False
-            return _is_listener_cmdline(_windows_split_cmdline(cmdline))
+            return is_listener_cmdline(windows_split_cmdline(cmdline))
         finally:
             kernel32.CloseHandle(handle)
     if Path("/proc").is_dir():
@@ -351,7 +357,7 @@ def _inspect_listener_pid(pid: int) -> bool | None:
             for part in raw_cmdline.split(b"\x00")
             if part
         ]
-        return _is_listener_cmdline(tokens)
+        return is_listener_cmdline(tokens)
     try:
         result = subprocess.run(
             ["ps", "-ww", "-o", "uid=,stat=,args=", "-p", str(pid)],
@@ -378,10 +384,19 @@ def _inspect_listener_pid(pid: int) -> bool | None:
         tokens = shlex.split(cmdline)
     except ValueError:
         tokens = cmdline.split()
-    return _is_listener_cmdline(tokens)
+    return is_listener_cmdline(tokens)
 
 
-def _stop_listener(directory: Path, data: dict, *, manual: bool = True) -> int:
+def _stop_listener(
+    directory: Path,
+    data: dict,
+    *,
+    manual: bool = True,
+    inspect_listener_pid=_inspect_listener_pid,
+    log_size=_log_size,
+    read_shutdown_error=_read_shutdown_error,
+    stop_timeout: float = STOP_TIMEOUT,
+) -> int:
     if manual:
         slack_service.record_manual_stop(directory)
     removal = slack_service.remove_service_result()
@@ -421,12 +436,12 @@ def _stop_listener(directory: Path, data: dict, *, manual: bool = True) -> int:
         raise ValueError(
             f"Refusing to stop PID {pid}: this inbox is owned by PID {live_pid}."
         )
-    if _inspect_listener_pid(pid) is not True:
+    if inspect_listener_pid(pid) is not True:
         raise ValueError(
             f"Refusing to stop PID {pid}: it does not belong to your forge-slack listen process."
         )
     log_path = slack_inbox.log_file(directory)
-    log_offset = _log_size(log_path)
+    log_offset = log_size(log_path)
     recorded = process_control.identity(pid)
     if recorded is None:
         slack_platform.unlink_retry(pid_path)
@@ -436,13 +451,13 @@ def _stop_listener(directory: Path, data: dict, *, manual: bool = True) -> int:
             slack_platform.unlink_retry(pid_path)
             return _finish("Slack listener is already stopped.")
         raise ValueError(f"Could not request shutdown for Slack listener (pid {pid}).")
-    deadline = time.monotonic() + STOP_TIMEOUT
+    deadline = time.monotonic() + stop_timeout
     while time.monotonic() < deadline:
         if (process_control._alive(recorded) is False
                 and slack_platform.lstat_if_exists(pid_path) is None
                 and slack_platform.lstat_if_exists(inbox_path) is None
                 and not slack_inbox.is_lock_held(inbox_path)):
-            close_detail = _read_shutdown_error(log_path, log_offset, data)
+            close_detail = read_shutdown_error(log_path, log_offset, data)
             if close_detail:
                 raise ValueError(
                     f"Stopped Slack listener (pid {pid}), but closing Slack Socket Mode failed "
@@ -450,4 +465,4 @@ def _stop_listener(directory: Path, data: dict, *, manual: bool = True) -> int:
                 )
             return _finish(f"Stopped Slack listener (pid {pid}).")
         time.sleep(0.05)
-    raise ValueError(f"Slack listener (pid {pid}) did not stop within {int(STOP_TIMEOUT)}s.")
+    raise ValueError(f"Slack listener (pid {pid}) did not stop within {int(stop_timeout)}s.")

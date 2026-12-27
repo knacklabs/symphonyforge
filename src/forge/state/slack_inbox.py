@@ -437,13 +437,13 @@ class LocalInbox:
         slack_inbox_handlers.load_bindings(self, allowed_sessions, validate_thread_uuid)
 
     def _save_bindings_locked(self, bindings: dict[tuple[str, str], tuple[str, str]]) -> None:
-        slack_inbox_handlers.save_bindings_locked(self, bindings)
+        slack_inbox_handlers.save_bindings_locked(self, bindings, write_private_text)
 
     def _load_pending(self, allowed_sessions: dict[str, list[str]]) -> None:
         slack_inbox_handlers.load_pending(self, allowed_sessions, REARM_QUEUE_LIMIT)
 
     def _save_pending_locked(self) -> None:
-        slack_inbox_handlers.save_pending_locked(self)
+        slack_inbox_handlers.save_pending_locked(self, write_private_text)
 
     def pending_receipts(self) -> list[dict]:
         with self._lock:
