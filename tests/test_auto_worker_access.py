@@ -10,8 +10,9 @@ Test-audit:
    - Codex auto mode configures `sandbox = "workspace-write"`, `approvalPolicy = "on-request"`,
      `approvalsReviewer = "auto_review"` on both thread and turn requests, and grants both the
      common `.git` dir and the linked worktree's per-worktree gitdir in `writable_roots`.
-   - Antigravity `auto` mode rejects escalated `delete`, `execute`, and out-of-checkout `edit`
-     permission requests while allowing in-checkout `edit` and `read`.
+   - Antigravity `auto` mode rejects escalated `delete`, out-of-checkout `execute`, and
+     out-of-checkout or locationless `edit` permission requests while allowing in-checkout
+     `edit`/`write`, `read`, and worktree `execute` commands.
    - Invalid `access` values in `forge.toml` or `forge.local.toml` are refused loudly.
 2. Reverting any of these guardrails (writing `danger-full-access` to `.codex/config.toml`,
    reading `access` from the worker's checkout, dropping `approvalsReviewer = "auto_review"`,
@@ -156,12 +157,26 @@ def test_3_antigravity_auto_permission_rejects_destructive_and_outside_requests(
         {"id": "read", "toolCall": {"toolCallId": "r1", "kind": "read"}},
         {"id": "edit_inside", "toolCall": {"toolCallId": "e1", "kind": "edit",
                                            "locations": [{"path": str(folder / "src/app.py")}]}},
+        {"id": "edit_raw_inside", "toolCall": {"toolCallId": "e5", "kind": "edit",
+                                               "rawInput": {"Path": str(folder / "src/raw.py")}}},
         {"id": "edit_outside", "toolCall": {"toolCallId": "e2", "kind": "edit",
                                             "locations": [{"path": str(outside)}]}},
         {"id": "edit_no_loc", "toolCall": {"toolCallId": "e3", "kind": "edit"}},
         {"id": "delete_inside", "toolCall": {"toolCallId": "d1", "kind": "delete",
                                              "locations": [{"path": str(folder / "src/app.py")}]}},
         {"id": "execute", "toolCall": {"toolCallId": "x1", "kind": "execute"}},
+        {"id": "execute_inside", "toolCall": {"toolCallId": "x3", "kind": "execute",
+                                              "rawInput": {"CommandLine": "git status"},
+                                              "locations": [{"path": str(folder / "src")}]}},
+        {"id": "execute_outside", "toolCall": {"toolCallId": "x2", "kind": "execute",
+                                               "locations": [{"path": str(outside)}]}},
+        {"id": "execute_outside_cwd", "toolCall": {"toolCallId": "x4", "kind": "execute",
+                                                   "rawInput": {"CommandLine": "ls", "Cwd": str(tmp_path)}}},
+        {"id": "execute_bypass", "toolCall": {"toolCallId": "x5", "kind": "execute",
+                                              "rawInput": {"CommandLine": "git status", "BypassSandbox": True}}},
+        {"id": "execute_cached_bypass",
+         "update": {"toolCallId": "x6", "kind": "execute", "rawInput": {"BypassSandbox": True}},
+         "toolCall": {"toolCallId": "x6"}},
         {"id": "cached_outside",
          "update": {"toolCallId": "e4", "kind": "edit", "locations": [{"path": str(outside)}]},
          "toolCall": {"toolCallId": "e4"}},
@@ -175,9 +190,15 @@ def test_3_antigravity_auto_permission_rejects_destructive_and_outside_requests(
     assert decisions == {
         "read": {"outcome": "selected", "optionId": "yes"},
         "edit_inside": {"outcome": "selected", "optionId": "yes"},
+        "edit_raw_inside": {"outcome": "selected", "optionId": "yes"},
         "edit_outside": {"outcome": "selected", "optionId": "no"},
         "edit_no_loc": {"outcome": "selected", "optionId": "no"},
         "delete_inside": {"outcome": "selected", "optionId": "no"},
-        "execute": {"outcome": "selected", "optionId": "no"},
+        "execute": {"outcome": "selected", "optionId": "yes"},
+        "execute_inside": {"outcome": "selected", "optionId": "yes"},
+        "execute_outside": {"outcome": "selected", "optionId": "no"},
+        "execute_outside_cwd": {"outcome": "selected", "optionId": "no"},
+        "execute_bypass": {"outcome": "selected", "optionId": "no"},
+        "execute_cached_bypass": {"outcome": "selected", "optionId": "no"},
         "cached_outside": {"outcome": "selected", "optionId": "no"},
     }

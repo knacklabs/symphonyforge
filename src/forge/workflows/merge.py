@@ -75,6 +75,9 @@ def _queue_pr(top: Path, item: str, pr: dict) -> dict | None:
 
 
 def _say_queued(item: str, pr: dict) -> None:
+    from forge.workflows import land_outcome
+
+    land_outcome.publish(item, "wait", "queue", pr.get("url") or "")
     print(f"{item} is queued on GitHub: {pr['url']}", flush=True)
 
 

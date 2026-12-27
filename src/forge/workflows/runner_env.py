@@ -160,8 +160,9 @@ def _spawn(top: Path, item: str, *, mode: str = "land",
     """Redirect the child's output to a file so it survives the runner."""
     env = _runner_env({"FORGE_RUNNER": "1", **(extra_env or {})})
     out_path = repo.forge_dir(top) / f"{mode}-{item.replace('/', '-')}-{os.getpid()}-{time.monotonic_ns()}.log"
-    if mode == "land":
+    if mode in ("land", "plan"):
         env[OUTCOME_REQUEST] = json.dumps([str(out_path.with_suffix(".result")), item])
+    if mode == "land":
         if pin:
             env[runner_log.PIN] = pin
             tree = None  # An older item checkout may not enforce the batch pin.

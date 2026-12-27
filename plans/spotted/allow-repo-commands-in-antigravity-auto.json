@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/adapters/antigravity.py\tPrevent auto mode from approving commands that request sandbox bypass\tallow-repo-commands-in-antigravity-auto",
+      "kind": "bug",
+      "path": "src/forge/adapters/antigravity.py",
+      "line": 88,
+      "text": "Prevent auto mode from approving commands that request sandbox bypass",
+      "from": "blocking",
+      "item": "allow-repo-commands-in-antigravity-auto",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_auto_worker_access.py\tTest: Antigravity auto workers can run commands inside the worktree\tallow-repo-commands-in-antigravity-auto",
+      "kind": "bug",
+      "path": "tests/test_auto_worker_access.py",
+      "line": 167,
+      "text": "Test: Antigravity auto workers can run commands inside the worktree",
+      "from": "blocking",
+      "item": "allow-repo-commands-in-antigravity-auto",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/adapters/antigravity.py\tUse the session's refused tools when reporting an unsuccessful ask",
+      "kind": "edge",
+      "path": "src/forge/adapters/antigravity.py",
+      "line": 412,
+      "text": "Use the session's refused tools when reporting an unsuccessful ask",
+      "from": "review",
+      "item": "allow-repo-commands-in-antigravity-auto",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/antigravity.py\tFollow-up: Correct the auto profile's description of outside-checkout access",
+      "kind": "edge",
+      "path": "src/forge/workflows/antigravity.py",
+      "line": 228,
+      "text": "Follow-up: Correct the auto profile's description of outside-checkout access",
+      "from": "review",
+      "item": "allow-repo-commands-in-antigravity-auto",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
