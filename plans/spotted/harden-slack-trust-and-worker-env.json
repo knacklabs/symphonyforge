@@ -52,8 +52,8 @@
       "text": "Disputed keep Extra allowlist entries override mandatory secret exclusions: GitLab and Yarn publishing credentials still pass",
       "from": "blocking",
       "item": "harden-slack-trust-and-worker-env",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\tsrc/forge/workflows/lane_state.py\tDisputed keep Extra allowlist entries override mandatory secret exclusions: Google Cloud keys still pass\tharden-slack-trust-and-worker-env",
@@ -96,8 +96,8 @@
       "text": "Provider filtering drops configured gateways while retaining authentication",
       "from": "blocking",
       "item": "harden-slack-trust-and-worker-env",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\tsrc/forge/workflows/lane_state.py\tThe shared CODEX_ prefix exposes Codex login credentials to unrelated workers\tharden-slack-trust-and-worker-env",
