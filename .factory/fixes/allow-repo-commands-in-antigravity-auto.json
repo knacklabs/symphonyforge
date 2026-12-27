@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T10:19:21.938513+00:00",
+  "base": "46fd0103a3cb5b4698c3787b04856974ad64a3d5",
+  "branch": "fix/allow-repo-commands-in-antigravity-auto",
+  "done_when": "Antigravity workers in access = auto can run commands inside the worktree while still rejecting delete prompts and edits outside the checkout, adapters/antigravity.py::turn and every extracted helper are at most 200 lines, and tests pass.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T10:19:21.918583+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Allow repo commands in Antigravity auto mode and decompose antigravity.turn"
+}
