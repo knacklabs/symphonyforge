@@ -124,12 +124,38 @@ def declaration_path(owner: str) -> Path:
     return root / f"{owner}.py"
 
 
+def _eval_declaration(node: ast.AST, path: Path) -> Any:
+    """Evaluate a static COMMANDS or GROUP_HELP AST node without executing arbitrary code."""
+    if isinstance(node, ast.Constant):
+        return node.value
+    if isinstance(node, ast.List):
+        return [_eval_declaration(item, path) for item in node.elts]
+    if isinstance(node, ast.Tuple):
+        return tuple(_eval_declaration(item, path) for item in node.elts)
+    if isinstance(node, ast.Dict):
+        out: dict[Any, Any] = {}
+        for key, value in zip(node.keys, node.values):
+            if key is None:
+                raise ValueError(f"Unsupported dict unpacking in {path}:{node.lineno}")
+            out[_eval_declaration(key, path)] = _eval_declaration(value, path)
+        return out
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub) and isinstance(node.operand, ast.Constant):
+        if isinstance(node.operand.value, (int, float)):
+            return -node.operand.value
+    if isinstance(node, ast.Name) and node.id == "int":
+        return int
+    if (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
+            and node.value.id == "argparse" and node.attr == "SUPPRESS"):
+        return argparse.SUPPRESS
+    raise ValueError(f"Unsupported declaration expression {type(node).__name__} in {path}:{getattr(node, 'lineno', '?')}")
+
+
 def load_declarations(owner: str, source: Path | None = None) -> dict[str, Any]:
-    """Evaluate COMMANDS and GROUP_HELP from source without importing the owner module."""
+    """Parse COMMANDS and GROUP_HELP statically from source without importing the owner module."""
     path = declaration_path(owner) if source is None else source
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     return {
-        target.id: eval(compile(ast.Expression(node.value), str(path), "eval"))
+        target.id: _eval_declaration(node.value, path)
         for node in tree.body if isinstance(node, ast.Assign) for target in node.targets
         if isinstance(target, ast.Name) and target.id in ("COMMANDS", "GROUP_HELP")}
 
