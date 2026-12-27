@@ -5,7 +5,7 @@
   "done_when": "Antigravity workers in access = auto can run commands inside the worktree while still rejecting delete prompts and edits outside the checkout, adapters/antigravity.py::turn and every extracted helper are at most 200 lines, and tests pass.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 1,
+  "human_touches": 2,
   "kind": "fix",
   "known": [
     {
@@ -163,15 +163,11 @@
     "round": null
   },
   "touch_ids": [
-    "748bb6dc9670f7b2bf624188"
+    "748bb6dc9670f7b2bf624188",
+    "74b4be56093c85fe69049dbe"
   ],
   "touch_tracking": true,
-  "touches": 1,
+  "touches": 2,
   "why": "Allow repo commands in Antigravity auto mode and decompose antigravity.turn",
-  "worker": "antigravity",
-  "worker_question": {
-    "at": "2026-12-27T10:34:46.987907+00:00",
-    "question": "Question: Uncommitted edits appeared concurrently in antigravity.py and test_auto_worker_access.py, blocking handback. How should I proceed?\n- Verify and commit these edits, then rerun tests and handback\n- Leave them for the coordinator to handle separately",
-    "wait_id": "a5d6e953-7ca9-43b5-baee-8de42cbece97"
-  }
+  "worker": "antigravity"
 }
