@@ -1,0 +1,81 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/slack.py\tNot done: Wait retries indefinitely when configuration prevents restart\tslack-listener-restart-and-wait-reconnect",
+      "kind": "bug",
+      "path": "src/forge/workflows/slack.py",
+      "line": 619,
+      "text": "Not done: Wait retries indefinitely when configuration prevents restart",
+      "from": "blocking",
+      "item": "slack-listener-restart-and-wait-reconnect",
+      "status": "done",
+      "closed_by": "decompose-slack-and-inbox"
+    },
+    {
+      "key": "edge\tsrc/forge/state/slack_inbox.py\tFollow-up: Refresh thread expiry when posting a new item ask",
+      "kind": "edge",
+      "path": "src/forge/state/slack_inbox.py",
+      "line": 317,
+      "text": "Follow-up: Refresh thread expiry when posting a new item ask",
+      "from": "review",
+      "item": "fix-resolve-mismatch-and-slack-reply",
+      "status": "done",
+      "closed_by": "decompose-slack-and-inbox"
+    },
+    {
+      "key": "edge\tsrc/forge/state/slack_inbox.py\tPermanent inbox read errors bypass the reconnect error filter",
+      "kind": "edge",
+      "path": "src/forge/state/slack_inbox.py",
+      "line": 1064,
+      "text": "Permanent inbox read errors bypass the reconnect error filter",
+      "from": "review",
+      "item": "slack-listener-restart-and-wait-reconnect",
+      "status": "done",
+      "closed_by": "decompose-slack-and-inbox"
+    },
+    {
+      "key": "edge\tsrc/forge/state/slack_inbox.py\tPrevent plain Slack replies from approving the wrong item in a shared thread",
+      "kind": "edge",
+      "path": "src/forge/state/slack_inbox.py",
+      "line": 316,
+      "text": "Prevent plain Slack replies from approving the wrong item in a shared thread",
+      "from": "review",
+      "item": "fix-resolve-mismatch-and-slack-reply",
+      "status": "done",
+      "closed_by": "decompose-slack-and-inbox"
+    },
+    {
+      "key": "edge\tsrc/forge/state/slack_inbox.py\tStandard: Joining lines or removing blank lines never counts as a reduction",
+      "kind": "edge",
+      "path": "src/forge/state/slack_inbox.py",
+      "line": 299,
+      "text": "Standard: Joining lines or removing blank lines never counts as a reduction",
+      "from": "review",
+      "item": "fix-resolve-mismatch-and-slack-reply",
+      "status": "done",
+      "closed_by": "decompose-slack-and-inbox"
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/slack.py\tFollow-up: recognize listeners launched through the canonical workflow module",
+      "kind": "edge",
+      "path": "src/forge/workflows/slack.py",
+      "line": 335,
+      "text": "Follow-up: recognize listeners launched through the canonical workflow module",
+      "from": "review",
+      "item": "FORGE-LAYERS-1/SLACK",
+      "status": "done",
+      "closed_by": "decompose-slack-and-inbox"
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/slack.py\tWindows startup timeout can leave a listener running without crash supervision",
+      "kind": "edge",
+      "path": "src/forge/workflows/slack.py",
+      "line": 331,
+      "text": "Windows startup timeout can leave a listener running without crash supervision",
+      "from": "review",
+      "item": "slack-listener-restart-and-wait-reconnect",
+      "status": "done",
+      "closed_by": "decompose-slack-and-inbox"
+    }
+  ]
+}
