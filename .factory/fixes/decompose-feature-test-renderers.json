@@ -7,13 +7,26 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-27T16:13:31.452123+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-27T16:16:22.931896+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "ed7afc407f2bb23ffa1678185621da794cdd6304",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Decompose feature test renderers and remove GRANDFATHERED_LONG_FUNCTIONS"
+  "why": "Decompose feature test renderers and remove GRANDFATHERED_LONG_FUNCTIONS",
+  "worker": "antigravity"
 }
