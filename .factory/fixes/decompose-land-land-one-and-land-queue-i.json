@@ -7,13 +7,26 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-27T08:02:03.980067+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-27T08:03:28.051713+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "1ea90ff02526868db725cdff234de0047fb29c3e",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Decompose land._land_one and land._queue into cohesive helpers"
+  "why": "Decompose land._land_one and land._queue into cohesive helpers",
+  "worker": "antigravity"
 }
