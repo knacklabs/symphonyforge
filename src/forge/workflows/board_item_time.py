@@ -214,7 +214,7 @@ def machine_board(top: Path, history: Item | None = None, trim: bool = True, cac
     `trim` leaves out work finished more than seven days ago; the page keeps it. With the live page's
     `cache`, only rows whose inputs changed are derived again, listed in `cache["rebuilt"]`."""
     from forge import workqueue
-    from forge.workflows import board_item_time_rows as rows, escapes, known_issues, nextstep, releases
+    from forge.workflows import board_item_time_rows as rows, escapes, known_issues, nextstep, releases, time_records
 
     snapshot = _when(repo.now())
     lanes = item_time.live_lanes(top)

@@ -265,8 +265,10 @@ def build_owner_cache_indexes(
     return buckets
 
 
-def _resolve_starter(top: Path, item: str, people_pr: Item, names: dict[Any, str]) -> Item:
-    recorded_people = time_records.view_body(people_pr.get("body") or "")
+def _resolve_starter(top: Path, item: str, people_pr: Item, names: dict[Any, str],
+                     recorded_people: Item | None = None) -> Item:
+    if recorded_people is None:
+        recorded_people = time_records.view_body(people_pr.get("body") or "")
     author = people_pr.get("author") or {}
     starter_name = None
     if author.get("login") and not author.get("name"):
@@ -582,8 +584,8 @@ def derive_row(
     idle_seconds = elapsed(idle_since)
     developer = board_facts.person(owner, names=names)
     people_pr = people_branches.get(branch) or pr or {}
-    starter = _resolve_starter(top, item, people_pr, names)
     recorded_people = time_records.view_body(people_pr.get("body") or "")
+    starter = _resolve_starter(top, item, people_pr, names, recorded_people)
     approver = board_facts.person(recorded_people, field="approved_by", names=names)
     if not approver["name"] and read_key:
         approver = board_facts.person(approval.author(top, read_key), names=names)
