@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T07:07:11.013207+00:00",
+  "base": "83013fe1e69a5fb7714276539edd31e48ce5b0ca",
+  "branch": "fix/decompose-slack-transport-listen-into-co",
+  "done_when": "slack_transport.listen and every extracted helper in slack_transport.py, slack_routing.py, and slack_catchup.py is at most 200 lines and all Slack listener tests pass unchanged",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T07:07:10.993209+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose slack_transport.listen into cohesive routing and catch-up helpers"
+}
