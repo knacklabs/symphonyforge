@@ -7,13 +7,26 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-27T07:11:45.018929+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-27T07:12:38.864519+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "097eea76e66f51c4a72ce0ebd2b1d5f69e509fa2",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Decompose slack_setup.run_setup into cohesive setup helpers"
+  "why": "Decompose slack_setup.run_setup into cohesive setup helpers",
+  "worker": "antigravity"
 }
