@@ -34,6 +34,17 @@
       "closed_by": null
     },
     {
+      "key": "edge\ttests/test_cli_static_declarations.py\tGate: proof list",
+      "kind": "edge",
+      "path": "tests/test_cli_static_declarations.py",
+      "line": 81,
+      "text": "Gate: proof list",
+      "from": "review",
+      "item": "replace-cli-eval-loader-and-add-arch-gua",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\ttests/test_rules.py\tGate: Raising the run_setup ceiling bypasses the function-length ratchet",
       "kind": "edge",
       "path": "tests/test_rules.py",

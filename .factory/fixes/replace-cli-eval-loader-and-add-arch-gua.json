@@ -60,23 +60,50 @@
       "security": false,
       "title": "Gate: Raising the run_setup ceiling bypasses the function-length ratchet",
       "work": 2
+    },
+    {
+      "area": "test_3_function_length_ratchet_enforces_200_line_ceiling() in tests/test_cli_static_declarations.py",
+      "file": "tests/test_cli_static_declarations.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 81,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 6,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "9dc35ddeb6f4a0e84f1c870fefbe4b9530f6b285ceae85d28074379be07ded8e",
+    "branch_diff": "400236cbc2c6aa3ea0f4727c8f2a973482c825b38d0d13b659b36e352686dc15",
     "changed": "c816854e70489cc517e51709d3f9813eeb779487818631de761f5e6f32db780e",
-    "commit": "0a2ebb09f809adae65027fccfa119fe15a42070b",
+    "commit": "5df1460479265ba6b273da354296fb8e36d75447",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {},
-    "findings": [],
-    "id": "34b187ff-6fc2-42d6-b2b5-1cddc3c8ff8a",
-    "last_finding_number": 4,
+    "finding_numbers": {
+      "1": 5
+    },
+    "findings": [
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Gate\nCase: normal use - Close validates the proof for the function-length ratchet.\nThe supplied proof list names only the CLI and configuration tests. It omits the new ratchet test at line 81 and the updated test_5_forge_stays_small, leaving the third Done-when requirement without mapped proof. Add the ratchet proof entry, including the closest existing test and the additional outcome covered, so close can verify its result.",
+        "file": "tests/test_cli_static_declarations.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 3,
+        "harm": 3,
+        "line": 81,
+        "priority": "P1",
+        "title": "Gate: proof list",
+        "work": 1
+      }
+    ],
+    "id": "9d161cba-3027-4ce0-aec9-cca3379e45f4",
+    "last_finding_number": 5,
     "review_inputs": {
-      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cited": "5036a7f89fb80c987b5e78464ed09884de4e8d7b21afe5da7f7589ba6237fbe7",
       "product": "5f21726dcf734a6c0b4cbfab1fab1a5b115bf419786bce9d284dd23bf49d83a8",
-      "proof": "b71c9fa7f4ca959f9e7c00edd67a0ee910fa436c9aa7ae9d14ccd3ed26a9982a",
+      "proof": "e65849e5b8fe47d31adc282d0196ec96892de15f1c1649775fc1775521c28810",
       "requirements": "797a262f4a96c43c67b33b954dbaf9ca8ec4861496c8a469229692da248b78c6",
       "review_level": "P1",
       "tests_workflows": "45e3e2cdf1972a3b9d7f6f03b7b1d9ce1971201a4db62a53355a0e1898b642ff"
@@ -128,6 +155,10 @@
     },
     {
       "at": "2026-12-27T08:22:36.540514+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T09:04:29.411344+00:00",
       "step": "review"
     }
   ],
