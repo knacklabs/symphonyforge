@@ -1,0 +1,103 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/state/slack_format.py\tNot done: Markdown link labels can produce malformed Slack links\timprove-slack-card-ux-and-formatting",
+      "kind": "bug",
+      "path": "src/forge/state/slack_format.py",
+      "line": 550,
+      "text": "Not done: Markdown link labels can produce malformed Slack links",
+      "from": "blocking",
+      "item": "improve-slack-card-ux-and-formatting",
+      "status": "done",
+      "closed_by": "split-slack-format-and-platform"
+    },
+    {
+      "key": "bug\tsrc/forge/state/slack_format.py\tNot done: [label](url) links with parentheses lose part of their destination\timprove-slack-card-ux-and-formatting",
+      "kind": "bug",
+      "path": "src/forge/state/slack_format.py",
+      "line": 430,
+      "text": "Not done: [label](url) links with parentheses lose part of their destination",
+      "from": "blocking",
+      "item": "improve-slack-card-ux-and-formatting",
+      "status": "done",
+      "closed_by": "split-slack-format-and-platform"
+    },
+    {
+      "key": "bug\tsrc/forge/state/slack_format.py\tNot done: body split cleanly within Slack's 3000-char section limit while preserving code and Slack tokens\timprove-slack-card-ux-and-formatting",
+      "kind": "bug",
+      "path": "src/forge/state/slack_format.py",
+      "line": 472,
+      "text": "Not done: body split cleanly within Slack's 3000-char section limit while preserving code and Slack tokens",
+      "from": "blocking",
+      "item": "improve-slack-card-ux-and-formatting",
+      "status": "done",
+      "closed_by": "split-slack-format-and-platform"
+    },
+    {
+      "key": "bug\tsrc/forge/state/slack_format.py\tNot done: fenced code blocks starting a bullet item lose their protection\timprove-slack-card-ux-and-formatting",
+      "kind": "bug",
+      "path": "src/forge/state/slack_format.py",
+      "line": 427,
+      "text": "Not done: fenced code blocks starting a bullet item lose their protection",
+      "from": "blocking",
+      "item": "improve-slack-card-ux-and-formatting",
+      "status": "done",
+      "closed_by": "split-slack-format-and-platform"
+    },
+    {
+      "key": "bug\tsrc/forge/state/slack_format.py\tNot done: footer deduplication hides item keys found only in link destinations\timprove-slack-card-ux-and-formatting",
+      "kind": "bug",
+      "path": "src/forge/state/slack_format.py",
+      "line": 359,
+      "text": "Not done: footer deduplication hides item keys found only in link destinations",
+      "from": "blocking",
+      "item": "improve-slack-card-ux-and-formatting",
+      "status": "done",
+      "closed_by": "split-slack-format-and-platform"
+    },
+    {
+      "key": "bug\tsrc/forge/state/slack_format.py\tNot done: headings containing bold phrases produce malformed Slack mrkdwn\timprove-slack-card-ux-and-formatting",
+      "kind": "bug",
+      "path": "src/forge/state/slack_format.py",
+      "line": 452,
+      "text": "Not done: headings containing bold phrases produce malformed Slack mrkdwn",
+      "from": "blocking",
+      "item": "improve-slack-card-ux-and-formatting",
+      "status": "done",
+      "closed_by": "split-slack-format-and-platform"
+    },
+    {
+      "key": "bug\tsrc/forge/state/slack_format.py\tNot done: preserve standard Markdown fenced blocks and code spans\timprove-slack-card-ux-and-formatting",
+      "kind": "bug",
+      "path": "src/forge/state/slack_format.py",
+      "line": 428,
+      "text": "Not done: preserve standard Markdown fenced blocks and code spans",
+      "from": "blocking",
+      "item": "improve-slack-card-ux-and-formatting",
+      "status": "done",
+      "closed_by": "split-slack-format-and-platform"
+    },
+    {
+      "key": "bug\tsrc/forge/state/slack_format.py\tNot done: section splitting breaks bold phrases across Slack blocks\timprove-slack-card-ux-and-formatting",
+      "kind": "bug",
+      "path": "src/forge/state/slack_format.py",
+      "line": 802,
+      "text": "Not done: section splitting breaks bold phrases across Slack blocks",
+      "from": "blocking",
+      "item": "improve-slack-card-ux-and-formatting",
+      "status": "done",
+      "closed_by": "split-slack-format-and-platform"
+    },
+    {
+      "key": "edge\tsrc/forge/state/slack_platform.py\tNot done: Keep existing import paths working through thin re-exports.",
+      "kind": "edge",
+      "path": "src/forge/state/slack_platform.py",
+      "line": 1186,
+      "text": "Not done: Keep existing import paths working through thin re-exports.",
+      "from": "review",
+      "item": "FORGE-LAYERS-1/STATE-EXTRA",
+      "status": "done",
+      "closed_by": "split-slack-format-and-platform"
+    }
+  ]
+}
