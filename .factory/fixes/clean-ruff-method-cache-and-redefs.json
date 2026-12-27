@@ -7,13 +7,26 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-27T16:45:12.502071+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-27T16:47:58.521162+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "a1d70aea5c56343e2f92b628f78299bcf221d511",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Clean ruff method-cache leak and duplicate redefinitions"
+  "why": "Clean ruff method-cache leak and duplicate redefinitions",
+  "worker": "antigravity"
 }
