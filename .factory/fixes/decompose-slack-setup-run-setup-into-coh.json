@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T07:11:45.039270+00:00",
+  "base": "83013fe1e69a5fb7714276539edd31e48ce5b0ca",
+  "branch": "fix/decompose-slack-setup-run-setup-into-coh",
+  "done_when": "slack_setup.run_setup is under 120 lines by delegating input resolution, config update, and summary formatting to cohesive helpers in slack_setup.py with all existing Slack setup tests passing.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T07:11:45.018929+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose slack_setup.run_setup into cohesive setup helpers"
+}
