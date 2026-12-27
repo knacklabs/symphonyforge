@@ -15,7 +15,7 @@ BUILT_IN = (
     "- Built in: each API request writes one log line with its method, route, status, time "
     "taken and request id, never the query string; LOG_LEVEL picks the lowest level written; "
     "password, token, secret, key and authorization values are removed from log details; "
-    "Mainline sends error alerts from the error lines, so the app has no error-tracking service."
+    "when deployed on Mainline, Mainline sends error alerts from the error lines so no separate error-tracking service is needed."
 )
 CONDITIONAL = (
     "In an app with libs/core/server/src/common/request-log.middleware.ts or set_log_level "
@@ -35,11 +35,11 @@ STANDARDS = (
     "Health checks and web pages write no line.",
     "- `LOG_LEVEL` (`debug`, `info`, `warn` or `error`; `info` when unset) picks the lowest "
     "level written.",
-    "- Mainline sends error alerts from the `error` lines, each with its `errorId`. "
-    "Add no error-tracking service to the app.",
+    "- When deployed on Mainline, Mainline sends error alerts from the `error` lines, each with its `errorId`, so add no separate error-tracking service there; on other hosts, follow the repo's own error-reporting setup.",
 )
 BRIEF = (
-    "Add no error-tracking service; Mainline sends alerts from the error lines. In an app "
+    "When deployed on Mainline, Mainline sends alerts from the error lines, so add no separate "
+    "error-tracking service there; otherwise follow the repo's own error-reporting setup. In an app "
     "with `request-log.middleware.ts` or `set_log_level` in `app/core/logging.py`, the logger "
     "writes each API request's line and removes password, token, secret, key and authorization "
     "values from its context, so add no request logging or redaction there."
@@ -58,7 +58,7 @@ CONVENTIONS = {
         "Add no other request logging, redaction or error-tracking code."
     ),
     "deploy.md": (
-        "Mainline sends error alerts from the app's `error` log lines. Each carries an "
+        "When deployed on Mainline, Mainline sends error alerts from the app's `error` log lines. Each carries an "
         "`errorId`, which the person sees on the error screen, so search the platform logs "
         "for it. In an app whose `.env.example` names `LOG_LEVEL`, set it in the platform's "
         "settings to change how much the app writes."

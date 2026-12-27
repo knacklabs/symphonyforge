@@ -51,7 +51,7 @@ path = [folder for folder in env["PATH"].split(os.pathsep)
         if not any(shutil.which(tool, path=folder) for tool in ("claude", "agy"))]
 env.update(HOME=home, XDG_CONFIG_HOME=home + "/.config", XDG_DATA_HOME=home + "/.local/share",
            CODEX_HOME=home + "/.codex", PATH=os.pathsep.join([home + "/.local/bin", *path]),
-           PYTHONPATH=home + "/.local/bin")
+           PYTHONPATH=home + "/.local/bin", FORGE_WORKER_ENV_ALLOW="STUB_*")
 env.pop("CODEX_BIN", None)
 env.pop("AGY_BIN", None)
 child = subprocess.Popen(["sh", "-c", command], cwd=home, env=env, stdin=subprocess.PIPE,

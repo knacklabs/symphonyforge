@@ -137,7 +137,7 @@ Only a genuine trade-off goes to the human, as a question with options.
 ## Round 4
 
 20. Advisory: Plan gap: The Oxlint task has unlisted conflicts with active tasks.
-    Raise: Plan gap. The plan says Oxlint waits only for TypeScript 7, but its scope also overlaps the active CI time task in `doctor.py` and two active assistant tasks in the TypeScript assistant template. Forge refuses to start it while multiple overlapping tasks remain unmerged. [Oxlint scope](/plans/FORGE-FASTCI-1.md:134), [CI time scope](/Users/ravikiranvemula/Workdir/symphony-forge-story-FORGE-CITIME-1/plans/FORGE-CITIME-1.md:122), [assistant scopes](/Users/ravikiranvemula/Workdir/symphony-forge-story-FORGE-ASSIST-1/plans/FORGE-ASSIST-1.md:205), [start rule](/src/forge/task.py:565).
+    Raise: Plan gap. The plan says Oxlint waits only for TypeScript 7, but its scope also overlaps the active CI time task in `doctor.py` and two active assistant tasks in the TypeScript assistant template. Forge refuses to start it while multiple overlapping tasks remain unmerged. [Oxlint scope](/plans/FORGE-FASTCI-1.md:134), [CI time scope](~/workspace/symphony-forge-story-FORGE-CITIME-1/plans/FORGE-CITIME-1.md:122), [assistant scopes](~/workspace/symphony-forge-story-FORGE-ASSIST-1/plans/FORGE-ASSIST-1.md:205), [start rule](/src/forge/task.py:565).
     Gain 3, Work 1, Harm 2
    Disposition: keep - below the bar (follow-up)
 

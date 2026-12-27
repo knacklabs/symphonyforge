@@ -170,7 +170,7 @@ default-stack conventions, which apply only to a repo on the default stack.
 - At any depth, context fields whose names hold `password`, `token`, `secret`, `key` or `authorization` get `[removed]` values. Log only needed ids.
 - Each API request writes one `info` line, `API request`: context has `method`, matched `route` pattern, `status`, `durationMs`; the line has the request's `correlationId`. Never include query strings, real paths, headers or bodies. Health checks and web pages write no line.
 - `LOG_LEVEL` (`debug`, `info`, `warn` or `error`; `info` when unset) picks the lowest level written.
-- Mainline sends error alerts from the `error` lines, each with its `errorId`. Add no error-tracking service to the app.
+- When deployed on Mainline, Mainline sends error alerts from the `error` lines, each with its `errorId`, so add no separate error-tracking service there; on other hosts, follow the repo's own error-reporting setup.
 - Levels: `debug` for detail, `info` for normal business events, `warn` for unexpected events without failure, `error` for failure, `fatal` when the app cannot continue.
 - `APP_ENV` holds the environment's name in lower case: `development` on a developer's machine, `test` in the test stack, and `demo`, `qa`, `uat`, `staging` or `production` where a project has them. A project has only the ones it uses. The starters treat every name other than `development` and `test` as deployed. Logs go to the console locally and to the host's log service elsewhere.
 

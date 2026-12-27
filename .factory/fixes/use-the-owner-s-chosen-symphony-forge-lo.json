@@ -67,6 +67,6 @@
     "keys": {},
     "round": null
   },
-  "why": "Use the owner's chosen Symphony Forge logo, Ember to Steel (owner, 30 Nov 2026): copy the four finished SVGs from /Users/ravikiranvemula/Workdir/forge-handoff-files/logo-final/ (ember-mark-light.svg, ember-mark-dark.svg, ember-wordmark-light.svg, ember-wordmark-dark.svg) unchanged into docs/assets/logo/ as mark-light.svg, mark-dark.svg, wordmark-light.svg, wordmark-dark.svg; in docs/assets/hero-light.svg and hero-dark.svg replace the old Forge Bar mark with the matching Ember to Steel mark at the same place and size (keep everything else in the banner); change no README text.",
+  "why": "Use the owner's chosen Symphony Forge logo, Ember to Steel (owner, 30 Nov 2026): copy the four finished SVGs from ~/workspace/forge-handoff-files/logo-final/ (ember-mark-light.svg, ember-mark-dark.svg, ember-wordmark-light.svg, ember-wordmark-dark.svg) unchanged into docs/assets/logo/ as mark-light.svg, mark-dark.svg, wordmark-light.svg, wordmark-dark.svg; in docs/assets/hero-light.svg and hero-dark.svg replace the old Forge Bar mark with the matching Ember to Steel mark at the same place and size (keep everything else in the banner); change no README text.",
   "worker": "codex"
 }

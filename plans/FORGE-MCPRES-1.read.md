@@ -64,7 +64,7 @@ Only a genuine trade-off goes to the human, as a question with options.
 5. Advisory: The field-guide rule includes the tool’s response-format option as a feature field.
    Raise: Functional.
    Case: normal use - an agent reads the projects field guide before creating a project.
-   [Lines 135–140](/plans/FORGE-MCPRES-1.md:135) derive fields and choice lists from the create tool’s input schema, excluding only `idempotency_key`. The prerequisite [tool contract](/Users/ravikiranvemula/Workdir/symphony-forge-story-FORGE-MCP-1/plans/FORGE-MCP-1.md:241) also adds `response_format`. Following both rules advertises `response_format` as a project field and creates an allowed-value resource for it.
+   [Lines 135–140](/plans/FORGE-MCPRES-1.md:135) derive fields and choice lists from the create tool’s input schema, excluding only `idempotency_key`. The prerequisite [tool contract](~/workspace/symphony-forge-story-FORGE-MCP-1/plans/FORGE-MCP-1.md:241) also adds `response_format`. Following both rules advertises `response_format` as a project field and creates an allowed-value resource for it.
    Gain 3, Work 1, Harm 2
    Disposition: keep - below the bar (follow-up)
 

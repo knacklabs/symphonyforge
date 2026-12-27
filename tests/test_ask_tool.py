@@ -761,10 +761,10 @@ def test_2_hooks_and_slack_record_only_verified_owner_answers(land, tmp_path, mo
     with tempfile.TemporaryDirectory(prefix="at-", dir=tmp_dir) as temporary:
         slack_root = Path(temporary)
         s_home, s_checkout, s_cfg, s_fake = _setup_workspace(slack_root)
-        # Add teammate U3 under [people] in slack.toml so U3 is an authorized human but not the local owner U1.
+        # Add teammate U3 under confirmed [people] in slack.toml so U3 is an authorized human but not the local owner U1.
         toml_path = s_cfg / "forge" / "slack.toml"
         toml_path.write_text(
-            toml_path.read_text(encoding="utf-8") + '\n[people]\nteammate = "U3"\n',
+            'people_confirmed = true\n' + toml_path.read_text(encoding="utf-8") + '\n[people]\nteammate = "U3"\n',
             encoding="utf-8",
         )
         os.chmod(toml_path, 0o600)

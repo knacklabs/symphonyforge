@@ -1,15 +1,13 @@
-Buy a Claude plan that includes Claude Code for the person.
-Invite the person to the company GitHub organization with permission to create private repositories.
-Fill in the company and developer details in the text below.
-
 # Start with Claude
 
-Give the person this text to paste into Claude Code:
+Prerequisites: a Claude plan that includes Claude Code, and a GitHub account or organization with permission to create repositories.
+
+Fill in your GitHub organization (or username) and optional teammate contact details in the prompt below, then paste it into Claude Code:
 
 > Follow https://github.com/knacklabs/symphonyforge/blob/main/docs/start.md.
-> My company GitHub is https://github.com/COMPANY.
-> My developer is NAME, GitHub LOGIN, contact CONTACT.
-> Help me set up this computer, then ask for my idea or client notes.
+> My GitHub org or account is https://github.com/OWNER.
+> My developer contact (optional) is NAME, GitHub LOGIN, contact CONTACT.
+> Help me set up this computer, then ask for my idea or product notes.
 > Use plain words and do the technical steps for me.
 
 ## Instructions for Claude

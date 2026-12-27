@@ -284,7 +284,7 @@ def test_2_setup_and_send_discover_channel_members_bots_and_multi_to():
         channel_members = {
             "C1": [
                 ["U1", "U2", "UBOT1", "USLACKBOT"],
-                ["U3", "U4", "U5", "U_DEL", "UBOT2"],
+                ["U3", "U4", "U5", "U_DEL", "UGUEST1", "U_SCG", "UBOT2"],
             ],
         }
         users_info = {
@@ -294,6 +294,14 @@ def test_2_setup_and_send_discover_channel_members_bots_and_multi_to():
             "U4": {"id": "U4", "is_bot": False, "name": "sam.s", "profile": {"real_name": "Sam Smith"}},
             "U5": {"id": "U5", "is_bot": False, "name": "sam.j", "profile": {"real_name": "Sam Jones"}},
             "U_DEL": {"id": "U_DEL", "is_bot": False, "deleted": True, "name": "gone"},
+            "UGUEST1": {
+                "id": "UGUEST1", "is_bot": False, "is_restricted": True,
+                "name": "guest.ext", "profile": {"display_name": "GuestExt"},
+            },
+            "U_SCG": {
+                "id": "U_SCG", "is_bot": False, "is_ultra_restricted": True,
+                "name": "single.guest", "profile": {"display_name": "SingleGuest"},
+            },
             "UBOT1": {"id": "UBOT1", "is_bot": True, "name": "ravi-bot", "profile": {"bot_id": "B1"}},
             "UBOT2": {
                 "id": "UBOT2",
@@ -320,14 +328,21 @@ def test_2_setup_and_send_discover_channel_members_bots_and_multi_to():
                 capture_output=True, text=True, timeout=15,
             )
 
-        # 1. Setup auto-discovers channel humans into [people] under explicit --name override,
-        #    and prints discovered B0... bot ID without auto-authorizing it in [bots].
+        # 1. Setup prints discovered non-guest channel members and B0... bots as suggestions
+        #    without auto-authorizing strangers, guests, or other bots in slack.toml.
         setup_ok = run_slack(
             "setup", "--non-interactive",
             "--user-id", "U1", "--channel", "C1", "--name", "rk",
             extra={"FORGE_SLACK_APP_TOKEN": "xapp-1", "FORGE_SLACK_BOT_TOKEN": bot_full},
         )
         assert setup_ok.returncode == 0, setup_ok.stderr
+        assert "Discovered channel members (not auto-authorized" in setup_ok.stdout
+        assert 'sakshi = "U2"' in setup_ok.stdout
+        assert 'Alex = "U3"' in setup_ok.stdout
+        assert '"sam.s" = "U4"' in setup_ok.stdout
+        assert '"sam.j" = "U5"' in setup_ok.stdout
+        assert "UGUEST1" not in setup_ok.stdout
+        assert "U_SCG" not in setup_ok.stdout
         assert "B0SAKSHI" in setup_ok.stdout
         assert "not auto-authorized" in setup_ok.stdout
         assert "Sakshi Forge" in setup_ok.stdout
@@ -335,13 +350,7 @@ def test_2_setup_and_send_discover_channel_members_bots_and_multi_to():
         saved = tomllib.loads((xdg / "forge/slack.toml").read_text(encoding="utf-8"))
         assert saved["bots"] == {"B1": "U1"}
         assert "B0SAKSHI" not in saved["bots"]
-        assert saved["people"]["rk"] == "U1"
-        assert "Ravi" not in saved["people"]  # explicit override for U1 wins
-        assert saved["people"]["sakshi"] == "U2"
-        assert saved["people"]["Alex"] == "U3"
-        assert saved["people"]["sam.s"] == "U4"
-        assert saved["people"]["sam.j"] == "U5"
-        assert "gone" not in saved["people"]
+        assert saved["people"] == {"rk": "U1"}  # only the owner's explicit entry is auto-written
 
         # 2. Runtime send auto-discovers channel humans merged under explicit overrides,
         #    and supports both repeated --to and comma-separated --to recipients.
@@ -370,6 +379,10 @@ def test_2_setup_and_send_discover_channel_members_bots_and_multi_to():
         # Comma-separated --to with session token: "sakshi, sam.s ui:"
         comma = run_slack("send", "--to", "sakshi, sam.s ui:", "Check both builds")
         assert comma.returncode == 0, comma.stderr
+
+        # Restricted Slack guests are never resolved by auto-discovery.
+        bad_guest = run_slack("send", "--to", "GuestExt", "Should not resolve guest")
+        assert bad_guest.returncode == 1
 
         # forge-all combined with another recipient is refused loudly.
         bad_mix = run_slack("send", "--to", "forge-all", "--to", "sakshi", "No mix")
@@ -421,12 +434,14 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
             'bot_token = "xoxb-full"\n'
             'team_id = "T1"\n'
             'user_id = "U1"\n'
-            'bot_user_id = "UBOT1"\n\n'
+            'bot_user_id = "UBOT1"\n'
+            'people_confirmed = true\n\n'
             '[bots]\n'
             'B1 = "U1"\n'
             'B2 = "U2"\n\n'
             '[people]\n'
-            'alex = "U999"\n\n'
+            'alex = "U999"\n'
+            'legacy_guest = "UGUEST1"\n\n'
             f'[projects.{json.dumps(str(checkout))}]\n'
             'channel = "C1"\n'
             'sessions = ["main", "ui"]\n',
@@ -455,12 +470,17 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
         peer_posts_log = root / "peer-posts.jsonl"
 
         ready = root / "ready.flag"
-        channel_members = {"C1": [["U1", "U2", "U3", "U4", "UBOT1", "UBOT2"]]}
+        channel_members = {"C1": [["U1", "U2", "U3", "U4", "UGUEST1", "UBOT1", "UBOT2"]]}
         users_info = {
             "U1": {"id": "U1", "is_bot": False, "name": "ravi", "profile": {"display_name": "Ravi"}},
             "U2": {"id": "U2", "is_bot": False, "name": "sakshi", "profile": {"display_name": "Sakshi"}},
             "U3": {"id": "U3", "is_bot": False, "name": "alex", "profile": {"display_name": "Alex"}},
             "U4": {"id": "U4", "is_bot": False, "name": "maya", "profile": {"display_name": "Maya"}},
+            "U999": {"id": "U999", "is_bot": False, "name": "alex.override", "profile": {"display_name": "AlexOverride"}},
+            "UGUEST1": {
+                "id": "UGUEST1", "is_bot": False, "is_restricted": True,
+                "name": "guest", "profile": {"display_name": "Guest"},
+            },
             "UBOT1": {"id": "UBOT1", "is_bot": True, "name": "ravi-bot", "profile": {"bot_id": "B1"}},
             "UBOT2": {"id": "UBOT2", "is_bot": True, "name": "sakshi-bot", "profile": {"bot_id": "B2"}},
         }
@@ -494,23 +514,22 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
         try:
             _wait_until(ready.exists)
 
-            # 1. Listener merges discovered members under explicit [people] overrides:
-            #    - non-conflicting discovered human U4 (Maya) wakes main;
-            #    - displaced discovered human U3 (Alex, overridden by explicit alex = "U999") is ignored;
+            # 1. Listener trusts ONLY explicitly listed humans (user_id, [bots] owners, [people]):
+            #    - unlisted channel member U4 (Maya) is ignored;
+            #    - restricted Slack guest UGUEST1 is ignored;
+            #    - displaced channel member U3 (Alex, overridden by explicit alex = "U999") is ignored;
             #    - explicit override human U999 wakes main.
             w = arm_wait("main")
-            human_text = "<@U1> Hey from auto-discovered channel member"
-            _send_event(listener, "ev-human-disc", {
+            _send_event(listener, "ev-human-unlisted", {
                 "type": "message", "channel": "C1", "user": "U4",
-                "text": human_text, "ts": "1700004001.000100",
+                "text": "<@U1> Unlisted channel member must not wake",
+                "ts": "1700004001.000100",
             })
-            out, err = w.communicate(timeout=5)
-            assert w.returncode == 0, err
-            rec = json.loads(out)
-            assert rec["event_id"] == "ev-human-disc"
-            assert rec["text"] == human_text
-
-            w = arm_wait("main")
+            _send_event(listener, "ev-human-guest", {
+                "type": "message", "channel": "C1", "user": "UGUEST1",
+                "text": "<@U1> Restricted Slack guest must not wake",
+                "ts": "1700004001.000125",
+            })
             _send_event(listener, "ev-human-displaced", {
                 "type": "message", "channel": "C1", "user": "U3",
                 "text": "<@U1> Displaced discovered Alex should not wake",
@@ -713,7 +732,8 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
             'bot_token = "xoxb-old"\n'
             'team_id = "T1"\n'
             'user_id = "U1"\n'
-            'bot_user_id = "UBOT1"\n\n'
+            'bot_user_id = "UBOT1"\n'
+            'people_confirmed = true\n\n'
             '[bots]\n'
             'B1 = "U1"\n\n'
             '[people]\n'
@@ -729,6 +749,9 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
             "FORGE_TEST_READY": str(ready_old),
             "FORGE_TEST_MEMBERS_SCOPE": json.dumps({
                 "xoxb-old": {"error": "missing_scope", "needed": "channels:read"},
+            }),
+            "FORGE_TEST_USERS_INFO": json.dumps({
+                "U3": {"id": "U3", "is_bot": False, "name": "alex", "profile": {"display_name": "Alex"}},
             }),
         })
         old_listener = subprocess.Popen(
@@ -758,8 +781,151 @@ def test_3_listen_discovers_humans_and_wakes_on_inline_and_multi_recipient_bot_m
                 old_waiter.terminate()
                 old_waiter.wait(timeout=5)
             _, old_stderr = _stop_proc(old_listener)
-        assert "channels:read" in old_stderr
-        assert "users:read" in old_stderr
+        assert "missing_scope" not in old_stderr
+
+        # 7b. When users.info fails (e.g. missing users:read or rate limit), configured [people]
+        #     entries fail closed so unverified or guest users cannot wake the listener, while
+        #     the owner (user_id) still wakes normally.
+        ready_fail = root / "ready-fail.flag"
+        env_fail = _base_env(home, cfg_old, fake_dir, {
+            "FORGE_TEST_READY": str(ready_fail),
+            "FORGE_TEST_USERS_SCOPE": json.dumps({
+                "xoxb-old": {"error": "missing_scope", "needed": "users:read"},
+            }),
+        })
+        fail_listener = subprocess.Popen(
+            [sys.executable, "-m", "forge.slack", "listen"],
+            cwd=checkout, env=env_fail,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        fail_waiter: subprocess.Popen | None = None
+        try:
+            _wait_until(ready_fail.exists)
+            fail_waiter = subprocess.Popen(
+                [sys.executable, "-m", "forge.slack", "wait", "main"],
+                cwd=checkout, env=env_fail,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            assert _read_line(fail_waiter.stderr) == "Waiting for Slack messages on session main."
+            _send_event(fail_listener, "ev-fail-unverified", {
+                "type": "message", "channel": "C1", "user": "U3",
+                "text": "<@U1> Unverified people entry must fail closed",
+                "ts": "1700004002.000200",
+            })
+            owner_text = "<@U1> Owner still wakes when users.info fails"
+            _send_event(fail_listener, "ev-fail-owner", {
+                "type": "message", "channel": "C1", "user": "U1",
+                "text": owner_text, "ts": "1700004002.000250",
+            })
+            out_f, err_f = fail_waiter.communicate(timeout=5)
+            assert fail_waiter.returncode == 0, err_f
+            rec_f = json.loads(out_f)
+            assert rec_f["event_id"] == "ev-fail-owner"
+            assert rec_f["text"] == owner_text
+        finally:
+            if fail_waiter is not None and fail_waiter.poll() is None:
+                fail_waiter.terminate()
+                fail_waiter.wait(timeout=5)
+            _, fail_stderr = _stop_proc(fail_listener)
+        assert "U3" in fail_stderr and "verification failed" in fail_stderr
+
+        # 8. Legacy slack.toml written by previous setup (no people_confirmed = true):
+        #    re-running setup keeps entries unconfirmed and warns; listen ignores legacy
+        #    non-guest and guest entries while still trusting repo [slack.people].
+        legacy_checkout = _init_git_repo(root / "repo-legacy")
+        (legacy_checkout / "forge.toml").write_text(
+            '[slack.people]\nrepo_mate = "U5"\n',
+            encoding="utf-8",
+        )
+        cfg_legacy = root / "cfg-legacy"
+        forge_legacy = cfg_legacy / "forge"
+        forge_legacy.mkdir(mode=0o700, parents=True)
+        legacy_file = forge_legacy / "slack.toml"
+        legacy_file.write_text(
+            'app_token = "xapp-legacy"\n'
+            'bot_token = "xoxb-full"\n'
+            'team_id = "T1"\n'
+            'user_id = "U1"\n'
+            'bot_user_id = "UBOT1"\n\n'
+            '[bots]\n'
+            'B1 = "U1"\n\n'
+            '[people]\n'
+            'ravi = "U1"\n'
+            'legacy_maya = "U4"\n'
+            'legacy_guest = "UGUEST1"\n\n'
+            f'[projects.{json.dumps(str(legacy_checkout))}]\n'
+            'channel = "C1"\n'
+            'sessions = ["main"]\n',
+            encoding="utf-8",
+        )
+        legacy_file.chmod(0o600)
+        legacy_users = {
+            **users_info,
+            "U5": {"id": "U5", "is_bot": False, "name": "repo.mate", "profile": {"display_name": "RepoMate"}},
+        }
+        legacy_members = {"C1": [["U1", "U4", "U5", "UGUEST1", "UBOT1"]]}
+        env_legacy = _base_env(home, cfg_legacy, fake_dir, {
+            "FORGE_TEST_CHANNEL_MEMBERS": json.dumps(legacy_members),
+            "FORGE_TEST_USERS_INFO": json.dumps(legacy_users),
+        })
+        setup_legacy = subprocess.run(
+            [
+                sys.executable, "-m", "forge.slack", "setup", "--non-interactive",
+                "--user-id", "U1", "--channel", "C1", "--name", "ravi",
+            ],
+            cwd=legacy_checkout,
+            env={**env_legacy, "FORGE_SLACK_APP_TOKEN": "xapp-legacy", "FORGE_SLACK_BOT_TOKEN": "xoxb-full"},
+            capture_output=True, text=True, timeout=15,
+        )
+        assert setup_legacy.returncode == 0, setup_legacy.stderr
+        assert "people_confirmed = true" in setup_legacy.stdout
+        upgraded_toml = tomllib.loads(legacy_file.read_text(encoding="utf-8"))
+        assert upgraded_toml.get("people_confirmed") is not True
+        assert upgraded_toml["people"]["legacy_maya"] == "U4"
+
+        ready_legacy = root / "ready-legacy.flag"
+        env_legacy_listen = {**env_legacy, "FORGE_TEST_READY": str(ready_legacy)}
+        legacy_listener = subprocess.Popen(
+            [sys.executable, "-m", "forge.slack", "listen"],
+            cwd=legacy_checkout, env=env_legacy_listen,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        legacy_waiter: subprocess.Popen | None = None
+        try:
+            _wait_until(ready_legacy.exists)
+            legacy_waiter = subprocess.Popen(
+                [sys.executable, "-m", "forge.slack", "wait", "main"],
+                cwd=legacy_checkout, env=env_legacy_listen,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            assert _read_line(legacy_waiter.stderr) == "Waiting for Slack messages on session main."
+            _send_event(legacy_listener, "ev-legacy-maya", {
+                "type": "message", "channel": "C1", "user": "U4",
+                "text": "<@U1> Unconfirmed legacy member must not wake",
+                "ts": "1700004003.000100",
+            })
+            _send_event(legacy_listener, "ev-legacy-guest", {
+                "type": "message", "channel": "C1", "user": "UGUEST1",
+                "text": "<@U1> Unconfirmed legacy guest must not wake",
+                "ts": "1700004003.000150",
+            })
+            repo_text = "<@U1> Repo-committed slack.people still wakes"
+            _send_event(legacy_listener, "ev-legacy-repo", {
+                "type": "message", "channel": "C1", "user": "U5",
+                "text": repo_text, "ts": "1700004003.000200",
+            })
+            out_l, err_l = legacy_waiter.communicate(timeout=5)
+            assert legacy_waiter.returncode == 0, err_l
+            rec_l = json.loads(out_l)
+            assert rec_l["event_id"] == "ev-legacy-repo"
+            assert rec_l["text"] == repo_text
+        finally:
+            if legacy_waiter is not None and legacy_waiter.poll() is None:
+                legacy_waiter.terminate()
+                legacy_waiter.wait(timeout=5)
+            _, legacy_stderr = _stop_proc(legacy_listener)
+        assert "people_confirmed = true" in legacy_stderr
+        assert "Ignoring Slack user UGUEST1 listed in [people]" in legacy_stderr
 
 
 def test_4_synced_guides_warn_against_plain_names_for_new_and_upgraded_repos(repo, gh, tmp_path):

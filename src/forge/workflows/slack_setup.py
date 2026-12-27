@@ -630,12 +630,11 @@ def run_setup(
         explicit_uids = {
             uid for uid in (*people.values(), *repo_people.values()) if isinstance(uid, str)
         }
-        for disc_name, disc_uid in discovered_people.items():
-            if disc_name.lower() in explicit_lower or disc_uid in explicit_uids:
-                continue
-            people[disc_name] = disc_uid
-            explicit_lower.add(disc_name.lower())
-            explicit_uids.add(disc_uid)
+        unlisted_people = [
+            (disc_name, disc_uid)
+            for disc_name, disc_uid in discovered_people.items()
+            if disc_name.lower() not in explicit_lower and disc_uid not in explicit_uids
+        ]
         if people:
             candidate["people"] = people
 
@@ -701,6 +700,21 @@ def run_setup(
         output.extend([
             "  [slack.people]",
             f"  {_toml_key(share_name)} = {_toml_value(resolved_user_id)}",
+        ])
+    if unlisted_people:
+        output.append("")
+        output.append(
+            "Discovered channel members (not auto-authorized; add approved entries to [people] or [slack.people]):"
+        )
+        for disc_name, disc_uid in unlisted_people:
+            output.append(f"  {_toml_key(disc_name)} = {_toml_value(disc_uid)}")
+    if candidate.get("people_confirmed") is not True and any(
+        isinstance(uid, str) and uid != resolved_user_id for uid in people.values()
+    ):
+        output.extend([
+            "",
+            "Legacy [people] entries in slack.toml are ignored by forge-slack listen until confirmed: "
+            "review [people], remove unwanted or guest entries, and add people_confirmed = true.",
         ])
     other_bots = [item for item in discovered_bots if item["bot_id"] != bot_id]
     if other_bots:

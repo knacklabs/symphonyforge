@@ -24,7 +24,7 @@ BUILDING
   Part 1 of 5 · Round 2 · 4 min · running checks
 
 TESTS
-● Show late orders  in sippo
+● Show late orders in sample-app
   Round 2 · 212 of 640 tests · 3 min
 
 REVIEW

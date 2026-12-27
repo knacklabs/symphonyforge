@@ -17,7 +17,7 @@ Each person creates their own Slack app once and runs one local listener on thei
    A Forge-wide news channel has no session subscription.
    **Upgrading an existing Slack app:** open **OAuth & Permissions → Scopes → Bot Token Scopes**, add `channels:read` (or `groups:read` for private channels), `users:read`, `reactions:write`, and `files:read`, and **reinstall the app to the workspace** so channel roster auto-discovery, quiet reaction feedback, and UTF-8 file attachment downloads work. Older apps without those scopes degrade cleanly with a one-line scope tip and keep delivering messages (with explicit `[people]` entries and no saved HTML login pages).
 3. Generate an app-level Socket Mode token (`xapp-`, scope `connections:write`) and copy the bot OAuth token (`xoxb-`).
-4. Run guided setup from the project checkout so Forge verifies `auth.test` and channel access, auto-discovers channel human members (`[people]` name -> `U...`) via `conversations.members` and `users.info` merged under explicit overrides, prints any discovered channel bot `B0...` IDs for explicit `[bots]`/`[slack.bots]` approval (never auto-authorizing other bots), auto-reads repo `[slack]` defaults (`channel`, `alias`) from `forge.toml` when omitted, refuses workspace mismatches or broken merges without overwriting an existing `slack.toml`, writes `~/.config/forge/slack.toml` (or `$XDG_CONFIG_HOME/forge/slack.toml`) atomically with mode `0600` on macOS/Linux — or `%APPDATA%\forge\slack.toml` with owner-only NTFS permissions on Windows, refusing symlinks, junctions, or overly broad ACLs — and prints a token-free teammate snippet (including `[slack.bots]` and `[slack.people]` for `forge.toml`):
+4. Run guided setup from the project checkout so Forge verifies `auth.test` and channel access, prints any discovered non-guest channel members (`[people]` name -> `U...`) and channel bot `B0...` IDs for explicit `[people]`/`[slack.people]` and `[bots]`/`[slack.bots]` approval (never auto-authorizing other humans, guests, or bots), auto-reads repo `[slack]` defaults (`channel`, `alias`) from `forge.toml` when omitted, refuses workspace mismatches or broken merges without overwriting an existing `slack.toml`, writes `~/.config/forge/slack.toml` (or `$XDG_CONFIG_HOME/forge/slack.toml`) atomically with mode `0600` on macOS/Linux — or `%APPDATA%\forge\slack.toml` with owner-only NTFS permissions on Windows, refusing symlinks, junctions, or overly broad ACLs — and prints a token-free teammate snippet (including `[slack.bots]` and `[slack.people]` for `forge.toml`):
    - **Coordinator automation (default):** collect tokens safely (for example via `request_secret` in T3 Code, protected environment variables `FORGE_SLACK_APP_TOKEN` and `FORGE_SLACK_BOT_TOKEN`, or `--tokens-stdin` JSON `{"app_token": ..., "bot_token": ...}`) and run:
      `forge-slack setup --non-interactive --user-id U... --channel C... --name <name> [--session main] [--alias <alias>] [--machine <label>] [--secondary]`
    - **Direct interactive terminal:** `forge-slack setup` prompts for tokens with hidden input (`getpass`), plus `user_id`, `channel`, optional `session` names, `name`, `alias`, `machine`, and `--secondary` (`main = false`).
@@ -28,8 +28,9 @@ Each person creates their own Slack app once and runs one local listener on thei
    bot_token = "xoxb-..."
    team_id = "T..."
    user_id = "U..."
+   people_confirmed = true       # required before forge-slack listen trusts slack.toml [people] entries other than user_id
    # bot_user_id = "U..."        # optional override; omit to auto-resolve via auth.test at startup
-   machine = "ravi-mbp"          # optional; defaults to short local hostname
+   machine = "dev-laptop"        # optional; defaults to short local hostname
    coordinator_name = "Atlas"    # optional default display name in Slack signatures
 
    [bots]
@@ -37,14 +38,14 @@ Each person creates their own Slack app once and runs one local listener on thei
    B_SECOND = "U_SECOND"
 
    [people]
-   ravi = "U_FIRST"              # optional friendly name-to-user-ID map for --to and readable signatures
-   sakshi = "U_SECOND"
+   alice = "U_FIRST"             # optional friendly name-to-user-ID map for --to and readable signatures
+   bob = "U_SECOND"
 
    [projects."/absolute/path/to/main/checkout"]
    channel = "C..."
    sessions = ["main", "ui"]
-   # alias = "ukti"              # optional on single-project channels; required and distinct on shared channels
-   # name = "Ukti"               # optional app display name in Slack card footers (overrides forge.toml [slack] name)
+   # alias = "acme"              # optional on single-project channels; required and distinct on shared channels
+   # name = "Acme"               # optional app display name in Slack card footers (overrides forge.toml [slack] name)
    # deliver = "addressed"       # optional: "addressed" (default) or "all" (ordinary unaddressed traffic to primary session with via "channel_all")
    main = true                   # optional (default true); set main = false on secondary machines or secondary shared-channel projects
 
@@ -52,22 +53,22 @@ Each person creates their own Slack app once and runs one local listener on thei
    ui = "Pixel"                  # optional per-session custom coordinator name
    ```
 
-   Put the main session first in `sessions` and list optional named sessions after it. Use the resolved main checkout path as the project key so linked worktrees share the same project channel (on Windows, path matching handles drive-letter casing and linked worktrees consistently, and TOML keys escape backslashes). `[people]` maps single-word names (without `:` or whitespace) to Slack user IDs (`U...` or `W...`) so `--to sakshi`, `--to @sakshi`, or `--to "sakshi ui:"` resolves without raw IDs and Block Kit signatures display your readable name instead of raw `U...` (the wire-protocol `From <USER_ID> <session>` line stays unchanged). Runtime `forge-slack send` and `forge-slack listen` also auto-discover channel human members via `conversations.members` and `users.info` merged under explicit `[people]` and `[slack.people]` overrides (degrading cleanly on `missing_scope` with a one-line scope tip). Card footer signatures lead with the project's `name` (from `[projects."<path>"]` in `slack.toml` or `[slack]` in `forge.toml`), else its `alias`, else `SymphonyForge`, deduplicate overlapping app/coordinator/person/session names, omit auto-detected noisy hostnames unless `machine` is configured in `slack.toml`, and omit `--item` when the key already appears in the card body. Custom `coordinator_name` and `[projects."<path>".names]` labels appear only in that compact signature; Slack `@Person <session>:` routing keys stay unchanged.
+   Put the main session first in `sessions` and list optional named sessions after it. Use the resolved main checkout path as the project key so linked worktrees share the same project channel (on Windows, path matching handles drive-letter casing and linked worktrees consistently, and TOML keys escape backslashes). `[people]` maps single-word names (without `:` or whitespace) to Slack user IDs (`U...` or `W...`) so `--to bob`, `--to @bob`, or `--to "bob ui:"` resolves without raw IDs and Block Kit signatures display your readable name instead of raw `U...` (the wire-protocol `From <USER_ID> <session>` line stays unchanged). Runtime `forge-slack send` also resolves non-guest channel human display names via `conversations.members` and `users.info` merged under explicit `[people]` and `[slack.people]` overrides (degrading cleanly on `missing_scope` with a one-line scope tip); `forge-slack listen` trusts only `user_id`, explicit `[bots]` owners, explicitly committed `forge.toml` `[slack.people]`, and `slack.toml` `[people]` entries once `people_confirmed = true` is set (unconfirmed legacy `[people]` entries from older setups and Slack guests remain ignored). Card footer signatures lead with the project's `name` (from `[projects."<path>"]` in `slack.toml` or `[slack]` in `forge.toml`), else its `alias`, else `SymphonyForge`, deduplicate overlapping app/coordinator/person/session names, omit auto-detected noisy hostnames unless `machine` is configured in `slack.toml`, and omit `--item` when the key already appears in the card body. Custom `coordinator_name` and `[projects."<path>".names]` labels appear only in that compact signature; Slack `@Person <session>:` routing keys stay unchanged.
    - **Shared-channel multi-project routing:** related repositories can share one Slack `channel` ID when (1) every project on that channel sets a distinct non-empty single-word `alias` (without `:` or whitespace), (2) every routing token across the channel — all project `alias` values and all `sessions` names on that channel, except a project's own `alias` matching its own first session name — resolves to exactly one `(project, session)`, and (3) at most one project on that channel has `main = true` (set `main = false` / `--secondary` on secondary projects). Single-project channels need no `alias` and keep working unchanged. Adding a second repository to an existing channel with `forge-slack setup` validates distinct `--alias`, distinct `--session`, and `--secondary`, leaving the existing `slack.toml` untouched on any collision.
    - **Shared repo `[slack]` defaults in `forge.toml`:** teams can commit an optional non-secret `[slack]` section in `forge.toml` with `name` (optional non-empty single-line app display name shown in Slack card footers, falling back to `alias`, then `SymphonyForge`), `channel`, `alias`, `deliver` (optional `"addressed"` default or `"all"`), `[slack.bots]`, and `[slack.people]` so teammates share the app name, channel defaults, and the bot/people roster once instead of copying lines into every laptop's `slack.toml`:
 
      ```toml
      [slack]
-     name = "Ukti"
+     name = "Acme"
      channel = "C..."
-     alias = "ukti"
+     alias = "acme"
 
      [slack.bots]
      B_FIRST = "U_FIRST"
 
      [slack.people]
-     ravi = "U_FIRST"
-     sakshi = "U_SECOND"
+     alice = "U_FIRST"
+     bob = "U_SECOND"
      ```
 
      Forge refuses `app_token` or `bot_token` anywhere in `forge.toml` loudly (secrets stay in private `0600` `~/.config/forge/slack.toml`), refuses any `deliver` value other than `"addressed"` or `"all"`, and refuses an empty, non-string, or multi-line `[slack]` `name`. At runtime, `forge-slack` merges each configured project's repo `[slack]` defaults and project-scoped roster with private `slack.toml`, with private `slack.toml` overrides (including project `name` and `deliver`) taking precedence where set. When `forge-slack setup` auto-reads `channel` or `alias` from `forge.toml` without an explicit flag override, it omits those keys from private `slack.toml` so future repo edits inherit live.
@@ -98,7 +99,7 @@ In a project channel, each listener accepts `<@USER_ID>` and its own app's `<@BO
 
 ### Sending updates, intent kinds, reactions and claim notices
 
-- **Always tag with `<@USER_ID>` or `--to <name>` when expecting a reply:** never write plain names (such as "Alice" or "Ravi") without tagging when you expect a person or another coordinator to reply — plain names do not trigger Slack notifications or wake remote listeners. Always use `--to <name>` (or `<@USER_ID>` inline) so Slack delivers a real mention tag.
+- **Always tag with `<@USER_ID>` or `--to <name>` when expecting a reply:** never write plain names (such as "Alice" or "Bob") without tagging when you expect a person or another coordinator to reply — plain names do not trigger Slack notifications or wake remote listeners. Always use `--to <name>` (or `<@USER_ID>` inline) so Slack delivers a real mention tag.
 - **Send an addressed update or broadcast:** run `forge-slack send --to "<@USER_ID>" --kind <kind> "<text>"`, `forge-slack send --to "<@USER_ID> <session>:" --kind <kind> "<text>"`, `forge-slack send --to <name> --kind <kind> "<text>"` (or `--to @<name>` / `--to "<name> <session>:"` using explicit or auto-discovered `[people]`), or `forge-slack send --to forge-all --kind <kind> "<text>"` from the project checkout or any linked worktree. Address multiple recipients by repeating `--to` (`--to alice --to bob`) or passing a comma-separated list (`--to "alice,bob"`), which resolves each name to `<@USER_ID>` tags. Pass `--session <name>` when sending from a non-main session (defaults to the first session in `sessions`), optional `--item <KEY>` to show the active story or part in the signature, and optional `--host <label>` or `--name <label>` overrides. `forge-slack send` refuses unknown `[people]` names loudly and reports success only when Slack accepts the post.
 - **Enriched item cards (`--item`):** passing `--item <KEY>` or `--item <KEY/TASK>` reads Forge's local records (`.git/forge/events.jsonl` and cached `prs-cache.json`, with no live network calls) to attach a clickable pull request link when available, and on `--kind shipped` for a story part (`KEY/TASK`) appends `Unblocks:` listing only verified newly unblocked parts whose prerequisites (including `KEY/TASK` itself) are all merged on the default branch in order (never listing still-blocked, already-merged, or unverified parts). `forge-slack send` converts standard Markdown (`**bold**`, headings, `[label](url)` links, and `-` / `*` bullet lists) to valid Slack mrkdwn while preserving inline code, fenced blocks, and Slack `<@U...>`/`<!...>`/`<url|label>` tokens, splits long sections cleanly within Slack's 3,000-character limit, and renders PR links and `Unblocks:` in a separate metadata context block above the footer signature without duplicating PR links or part keys already in the message body. New repos receive this formatting and guide at setup/adoption; existing repos receive it on upgrade and `forge sync`.
 - **Intent kinds (`--kind`):** choose from `fyi` (default for `forge-slack send`, including addressed `--to` messages), `ask` (pass explicit `--kind ask` or start the message with `[ask]`), `handoff`, `blocked`, `decision`, `claimed`, or `shipped`. Incoming receipts expose the verified `kind` parsed from `[<kind>]` (defaulting to `ask` for untagged human messages).

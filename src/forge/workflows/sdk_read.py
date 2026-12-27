@@ -54,7 +54,7 @@ def _sdk_read(top: Path, target: str, models: list[str], prompt: str, fresh_prom
                                   cwd=top, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=errors, text=True, encoding="utf-8",
                                   errors="replace",
-                                  env=machine.worker_env(), **codex.GROUP) as reader, \
+                                  env=machine.worker_env(family="claude"), **codex.GROUP) as reader, \
                     machine.agent_process(reader, log):
                 # communicate's writer handles a provider closing stdin, including Windows EINVAL.
                 reader._stdin_write(json.dumps(request))

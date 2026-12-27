@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 import signal
 
 import pytest
@@ -37,15 +38,24 @@ def _help(repo, workers: str, models: dict | None = None):
     return folder
 
 
+def _writable_roots(repo, folder):
+    return [
+        str((repo.path / ".git").resolve()),
+        str(Path(repo.git("rev-parse", "--path-format=absolute", "--git-dir", cwd=folder)).resolve()),
+    ]
+
+
 def test_1_workers_codex_builds_user_facing_and_plain_tasks_on_codex(repo, monkeypatch, sdk_data, claude_session):
-    _, codex_log = _codex_repo(repo, monkeypatch, sdk_data, client=True)
+    folder, codex_log = _codex_repo(repo, monkeypatch, sdk_data, client=True)
     claude_log = install_claude(repo)
     page = repo.forge("work", "BOARD/PAGE")
     assert page.returncode == 0, page.stdout + page.stderr
     assert calls(claude_log) == []
     # User-facing work on Codex uses the design model's codex entry (its default here).
     assert _sent(codex_log, "thread/start")[-1]["config"] == {
-        **BUILDER_CONFIG, "features.multi_agent": True, "model": "gpt-6.3-astra", "model_reasoning_effort": "medium",
+        **BUILDER_CONFIG, "features.multi_agent": True,
+        "sandbox_workspace_write.writable_roots": _writable_roots(repo, folder),
+        "model": "gpt-6.3-astra", "model_reasoning_effort": "medium",
         "agents.default_subagent_model": "gpt-6-luna",
         "agents.default_subagent_reasoning_effort": "max"}
     assert ("Building BOARD/PAGE with Codex (gpt-6.3-astra, medium) because workers = codex, "
@@ -224,7 +234,9 @@ def test_7_the_launch_line_names_the_default_models_a_worker_runs_with(repo, mon
     again = repo.forge("work", "BOARD/HELP")
     assert again.returncode == 0, again.stdout + again.stderr
     assert _sent(codex_log, "thread/start")[-1]["config"] == {
-        **BUILDER_CONFIG, "features.multi_agent": True, "model": "gpt-6.3-astra", "model_reasoning_effort": "medium"}
+        **BUILDER_CONFIG, "features.multi_agent": True,
+        "sandbox_workspace_write.writable_roots": _writable_roots(repo, help_folder),
+        "model": "gpt-6.3-astra", "model_reasoning_effort": "medium"}
     assert ("Building BOARD/HELP with Codex (gpt-6.3-astra, medium) because workers = codex"
             in again.stdout)
 
