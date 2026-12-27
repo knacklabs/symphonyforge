@@ -1,0 +1,127 @@
+{
+  "accounting_since": "2026-12-26T20:49:53.028879+00:00",
+  "base": "c5d1f5ccf8e1ccd20f13865b580762a65938c7df",
+  "branch": "fix/align-tests-with-auto-access",
+  "done_when": "test_models_per_family, test_which_worker_builds, test_design_route, test_worker_approval_requests, test_fix_sync_output_skips_fix_limit, and test_hook_generated_check_speed all pass under default access = auto",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 1,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "test_1_worker_requests_use_forges_accepting_reviewer() in tests/test_worker_approval_requests.py",
+      "file": "tests/test_worker_approval_requests.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 19,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: test_worker_approval_requests bypasses default access = auto",
+      "work": 2
+    },
+    {
+      "area": ".factory/fixes/align-tests-with-auto-access.json",
+      "file": ".factory/fixes/align-tests-with-auto-access.json",
+      "gain": 4,
+      "harm": 2,
+      "line": 5,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    },
+    {
+      "area": "test_1_worker_requests_use_forges_accepting_reviewer() in tests/test_worker_approval_requests.py",
+      "file": "tests/test_worker_approval_requests.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 19,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: test_worker_approval_requests bypasses default auto access",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "7490f17b31afdb5b55871ff52ef4a2bcfca48a4ea889f314cd0c1cc5337385ae",
+    "changed": "21c69b5a4540cd4277f8a28f41c4e5779aa38e6a2a6b49718dce75cf3a0fd3a5",
+    "commit": "ca4c19b1a5dd56447afde7fb5c4916b3f6d0f32e",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "1dc887bd-8675-429f-a16c-3c5baf47c8a6",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "proof": "8319b77f17e4bececea521fb4c1e892d2580c4d5b43b2d2c17eefaa790169db1",
+      "requirements": "972594901fe73f380be702a3680a642ca2ce18daa8d3312de9f97fbcf78de28d",
+      "review_level": "P1",
+      "tests_workflows": "4f360aa0aef3691d38cf52d60c76f6a1395bf2da597423947daf7c1401d59a3a"
+    },
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-26T20:49:53.004116+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-26T20:54:18.327854+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-26T20:58:11.260300+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T20:58:11.284997+00:00",
+      "round": 1,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-27T01:43:28.056692+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 1,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-27T01:44:01.998695+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-26T20:58:11.284997+00:00",
+    "by": "owner",
+    "choice": "more",
+    "file": "tests/test_worker_approval_requests.py",
+    "reason": "One more round",
+    "wait_id": "6d21b8af-e5c6-43c2-93ea-b0ee6d0af8f1",
+    "worker_round": 1
+  },
+  "stuck": {
+    "close": null,
+    "head": "0e745c5016ecdf15584bed306cb13a762606173a",
+    "keys": {},
+    "round": null
+  },
+  "touch_ids": [
+    "e31f6e6d3893ab372ee1e271"
+  ],
+  "touch_tracking": true,
+  "touches": 1,
+  "why": "Align remaining legacy Codex and sync tests with default auto access",
+  "worker": "antigravity"
+}

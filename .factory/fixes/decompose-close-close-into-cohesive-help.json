@@ -1,0 +1,58 @@
+{
+  "accounting_since": "2026-12-26T21:06:49.636798+00:00",
+  "base": "c5d1f5ccf8e1ccd20f13865b580762a65938c7df",
+  "branch": "fix/decompose-close-close-into-cohesive-help",
+  "done_when": "close._close and every extracted helper in close.py / close_steps.py is at most 200 lines and all close behavior tests pass unchanged",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "8e93c3101560a981493d28d8e52ff12ca2edc6657cf10d50f265b37a19eb04ad",
+    "changed": "7824115f27eabf036e41f85104031899c0f5989db2a8530712d274dd85cedea0",
+    "commit": "66994cf20782b065579e5f7a49085d89b5217ce8",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "7fdaba5f-3ac3-40e9-bd7a-a6ae101f0456",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "5b10acf4ea76398eeafdcd4095c19473516d5dd661bbe911d5489981160703d4",
+      "proof": "63246d133b2b327998b0c4f82785dc102db2e03367d3d8cb909b460d112df031",
+      "requirements": "b0ddfa42ce509a4b386a8f1b9b9bc90f5e9f60c4eb5c09ab5c4ec42dc82ac407",
+      "review_level": "P1",
+      "tests_workflows": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-26T21:06:49.602140+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-26T21:11:08.393742+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-26T21:30:57.688941+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": null,
+    "head": "a07993c344d192e5b50692c9fb2b02bd07ba4f06",
+    "keys": {},
+    "round": null
+  },
+  "touch_tracking": true,
+  "why": "Decompose close._close into cohesive helper functions under 200 lines",
+  "worker": "antigravity"
+}

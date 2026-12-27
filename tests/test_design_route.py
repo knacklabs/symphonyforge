@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 import shutil
 
 from test_codex_worker import BUILDER_CONFIG, _codex_repo, _sent, sdk_data
@@ -140,7 +141,13 @@ def test_4_missing_or_cleanly_failed_claude_falls_back_to_sol(repo, monkeypatch,
                for line in clean.stdout.splitlines()), clean.stdout
     [claude_call] = calls(claude_log)
     [first] = _sent(codex_log, "thread/start")
-    assert first["config"] == {**BUILDER_CONFIG, "features.multi_agent": True, "model": "gpt-6-nova",
+    roots = [
+        str((repo.path / ".git").resolve()),
+        str(Path(repo.git("rev-parse", "--path-format=absolute", "--git-dir", cwd=folder)).resolve()),
+    ]
+    assert first["config"] == {**BUILDER_CONFIG, "features.multi_agent": True,
+                               "sandbox_workspace_write.writable_roots": roots,
+                               "model": "gpt-6-nova",
                                "model_reasoning_effort": "xhigh",
                                "agents.default_subagent_model": "gpt-6-luna",
                                "agents.default_subagent_reasoning_effort": "max"}
@@ -166,7 +173,9 @@ def test_4_missing_or_cleanly_failed_claude_falls_back_to_sol(repo, monkeypatch,
     assert missing.returncode == 0, missing.stdout + missing.stderr
     assert "fell back to Codex" in missing.stdout and "exit code 3" in missing.stdout
     assert _sent(codex_log, "thread/start")[-1]["config"] == {
-        **BUILDER_CONFIG, "features.multi_agent": True, "model": "gpt-6.3-astra", "model_reasoning_effort": "medium"}
+        **BUILDER_CONFIG, "features.multi_agent": True,
+        "sandbox_workspace_write.writable_roots": roots,
+        "model": "gpt-6.3-astra", "model_reasoning_effort": "medium"}
     install_claude(repo)
     assert len(calls(claude_log)) == 2
     # The round started on Claude after a round that ended on Codex, so its fallback starts a new
