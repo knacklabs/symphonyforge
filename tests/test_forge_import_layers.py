@@ -477,6 +477,7 @@ def _root_shim_violations(pkg: Path, display_root: Path) -> list[str]:
 
 @pytest.mark.platform
 def test_16_layered_modules_avoid_root_compatibility_shims(tmp_path):
+    """Layered modules must import canonical layer paths rather than root forwarding shims."""
     synthetic = _write_pkg(tmp_path, {
         "__init__.py": "",
         "cli.py": "",
