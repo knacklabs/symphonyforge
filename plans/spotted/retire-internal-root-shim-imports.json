@@ -12,6 +12,17 @@
       "closed_by": "retire-internal-root-shim-imports"
     },
     {
+      "key": "bug\ttests/test_forge_import_layers.py\tTest: The zero-root-shim check misses literal dynamic imports\tretire-internal-root-shim-imports",
+      "kind": "bug",
+      "path": "tests/test_forge_import_layers.py",
+      "line": 471,
+      "text": "Test: The zero-root-shim check misses literal dynamic imports",
+      "from": "blocking",
+      "item": "retire-internal-root-shim-imports",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\ttests/test_forge_import_layers.py\tTest: The zero-root-shim check skips relative imports\tretire-internal-root-shim-imports",
       "kind": "bug",
       "path": "tests/test_forge_import_layers.py",

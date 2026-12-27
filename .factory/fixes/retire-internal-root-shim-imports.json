@@ -21,31 +21,57 @@
       "security": false,
       "title": "Test: The zero-root-shim check skips relative imports",
       "work": 2
+    },
+    {
+      "area": "_root_shim_violations() in tests/test_forge_import_layers.py",
+      "file": "tests/test_forge_import_layers.py",
+      "gain": 4,
+      "harm": 2,
+      "line": 471,
+      "outcome": "open",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Test: The zero-root-shim check misses literal dynamic imports",
+      "work": 2
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "30e99f9aa7baa598d19007eaec71c9c331ce865b07921054ed812e5aa8ee7806",
-    "changed": "0e7952c432b66b64fee6c82f276de8394dd29d363a2112496de0c66641a4449d",
-    "commit": "1d1085214c2233e933ddf35325bf3674b179e675",
+    "branch_diff": "7290143c226bac65dbf97c5eb1ae283a91274f54cbad13b649dfe1051f1ceebd",
+    "changed": "aa765c9926e9e2ca10df96b73ce5a1beecfd7b9b0b92874cc89382036663c744",
+    "commit": "3caaa66932226405adabbf8848a48cd026be047a",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {},
-    "findings": [],
-    "id": "35ec8109-3e6c-4e6a-890a-d187eaf32a6c",
-    "last_finding_number": 1,
+    "finding_numbers": {
+      "1": 2
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 2\nRaise: Test\nCase: normal use - A workflow lazily loads a provider with `importlib.import_module('forge.antigravity')`. This resolves through the compatibility shim, but the new scanner examines only `ast.ImportFrom` and `ast.Import` nodes. The named test therefore passes with a prohibited import edge. Extend the check and its synthetic fixture to cover literal dynamic imports through `importlib.import_module` and `__import__`.",
+        "file": "tests/test_forge_import_layers.py",
+        "gain": 4,
+        "harm": 2,
+        "line": 471,
+        "priority": "P1",
+        "title": "Test: The zero-root-shim check misses literal dynamic imports",
+        "work": 2
+      }
+    ],
+    "id": "ca941502-0b53-47b6-bdff-a6eaf26c22d3",
+    "last_finding_number": 2,
     "review_inputs": {
-      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cited": "206ffad39095b4402835cfb88d11d5b1143bd9170f354c501d37cf1cb21be0a4",
       "product": "8533e72e1ac4a7152c90d4a159fa54b34c8d0c7e623bb10aa673157c2ace2e94",
       "proof": "fe8f51ba0a3046c912b9004f95f5f3cbe31ed8fcbc7633cc29e4b2f42cd84650",
       "requirements": "59f40988953b9a62462a3792264d84cd010f88cccbd35945199ef2c94b4b4c99",
       "review_level": "P1",
-      "tests_workflows": "0ed5a3f9ef31d4aed9e703307a04029122b76be5bb4e89ca048d6fa1e8337046"
+      "tests_workflows": "cbc8788db588a4281ea0f2af868d2548e05c6f323f2a6e19b3f444d67903bd78"
     },
-    "status": "clean"
+    "status": "blocked"
   },
   "round": 2,
-  "status": "waiting for checks",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-27T12:20:08.812290+00:00",
@@ -68,8 +94,22 @@
     {
       "at": "2026-12-27T12:43:58.997713+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-27T12:52:56.281824+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T12:52:56.307337+00:00",
+      "round": 2,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-27T12:52:56.307337+00:00",
+    "file": "tests/test_forge_import_layers.py",
+    "wait_id": "08e414b0-8847-47e5-aa53-2c83d43b6871"
+  },
   "stuck": {
     "close": "fe5b8ec1-437d-4131-bfe6-2306eda03256",
     "head": "be234770e7cada38673bea86a804c7d1c340f2c9",
