@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T07:18:44.092555+00:00",
+  "base": "83013fe1e69a5fb7714276539edd31e48ce5b0ca",
+  "branch": "fix/decompose-prcheck-ships-ships-into-cohes",
+  "done_when": "prcheck_ships.ships and every extracted helper in prcheck_ships.py is at most 200 lines and all existing workflow shipping tests pass unchanged.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T07:18:44.073518+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose prcheck_ships.ships into cohesive workflow builder helpers"
+}
