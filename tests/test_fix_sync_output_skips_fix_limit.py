@@ -26,7 +26,7 @@ def hand_edit(folder: Path) -> None:
     """A deny rule added by hand to the synced settings, plus five ordinary code files."""
     settings = folder / ".claude/settings.json"
     data = json.loads(settings.read_text(encoding="utf-8"))
-    data["permissions"].setdefault("deny", []).append("Read(secrets/**)")
+    data.setdefault("permissions", {}).setdefault("deny", []).append("Read(secrets/**)")
     settings.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     for n in range(5):
         (folder / f"src/f{n}.py").parent.mkdir(exist_ok=True)
