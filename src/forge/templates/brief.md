@@ -52,7 +52,8 @@ In the Forge source repo, resolve guide conflicts in `src/forge/templates/skill.
 
 $delegation
 - Edit files only inside this checkout.
-- Workers run in `access = "auto"` mode by default (Claude `auto` mode, Codex `workspace-write` with `auto_review`, Antigravity without `--dangerously-skip-permissions`); `access = "full"` is an explicit repo or local opt-in in `forge.toml` / `forge.local.toml`.
+- Workers inherit an allowlisted env (no cloud, Slack or publish tokens); add extra safe names via `FORGE_WORKER_ENV_ALLOW`.
+- Workers default to `access = "auto"`; set `access = "full"` in `forge.toml` or `forge.local.toml` only when explicitly needed.
 - $file_ownership
 - $settings
 - Close refuses settings changes in `forge.toml` unless the fix's Done-when or a criterion

@@ -2134,7 +2134,8 @@ def test_4_active_thread_follow_replies():
                 f'bot_token = "xoxb-{user_id}"\n'
                 'team_id = "T1"\n'
                 f'user_id = "{user_id}"\n'
-                f'bot_user_id = "{bot_user_id}"\n\n'
+                f'bot_user_id = "{bot_user_id}"\n'
+                'people_confirmed = true\n\n'
                 "[bots]\n"
                 'B1 = "U1"\n'
                 'B2 = "U2"\n\n'

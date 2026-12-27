@@ -1,0 +1,279 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tAuthenticated proxy URLs expose host credentials to every worker\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 71,
+      "text": "Authenticated proxy URLs expose host credentials to every worker",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tBroad tool prefixes pass credentials embedded in package indexes and Git configuration\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 117,
+      "text": "Broad tool prefixes pass credentials embedded in package indexes and Git configuration",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tDisputed keep Authenticated proxy URLs expose host credentials to every worker: pip and scheme-relative URLs bypass filtering\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 154,
+      "text": "Disputed keep Authenticated proxy URLs expose host credentials to every worker: pip and scheme-relative URLs bypass filtering",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tDisputed keep Extra allowlist entries override mandatory secret exclusions: GitLab and Yarn credentials still pass\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 157,
+      "text": "Disputed keep Extra allowlist entries override mandatory secret exclusions: GitLab and Yarn credentials still pass",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tDisputed keep Extra allowlist entries override mandatory secret exclusions: GitLab and Yarn publishing credentials still pass\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 157,
+      "text": "Disputed keep Extra allowlist entries override mandatory secret exclusions: GitLab and Yarn publishing credentials still pass",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tDisputed keep Extra allowlist entries override mandatory secret exclusions: Google Cloud keys still pass\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 157,
+      "text": "Disputed keep Extra allowlist entries override mandatory secret exclusions: Google Cloud keys still pass",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tExtra allowlist entries override mandatory secret exclusions\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 111,
+      "text": "Extra allowlist entries override mandatory secret exclusions",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tNot done: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 82,
+      "text": "Not done: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tProvider filtering drops configured gateways while retaining authentication\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 95,
+      "text": "Provider filtering drops configured gateways while retaining authentication",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tThe shared CODEX_ prefix exposes Codex login credentials to unrelated workers\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 99,
+      "text": "The shared CODEX_ prefix exposes Codex login credentials to unrelated workers",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tThe shared Claude prefix exposes client key passphrases to unrelated workers\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 95,
+      "text": "The shared Claude prefix exposes client key passphrases to unrelated workers",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tWorker allowlist extensions still admit Azure Storage and registry credentials\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 142,
+      "text": "Worker allowlist extensions still admit Azure Storage and registry credentials",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/slack_post.py\tGuest lookup failures leave legacy Slack guests authorized\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/slack_post.py",
+      "line": 320,
+      "text": "Guest lookup failures leave legacy Slack guests authorized",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/slack_transport.py\tNot done: Slack listener trusts only explicitly configured user_id, bots, and people\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/slack_transport.py",
+      "line": 55,
+      "text": "Not done: Slack listener trusts only explicitly configured user_id, bots, and people",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_worker_env_allowlist.py\tTest: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "tests/test_worker_env_allowlist.py",
+      "line": 71,
+      "text": "Test: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/templates/run-reference.md\tFollow-up: Correct the Slack upgrade instructions for apps without users:read",
+      "kind": "edge",
+      "path": "src/forge/templates/run-reference.md",
+      "line": 56,
+      "text": "Follow-up: Correct the Slack upgrade instructions for apps without users:read",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/lane_state.py\tClaude workers lose supported headless and gateway authentication",
+      "kind": "edge",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 89,
+      "text": "Claude workers lose supported headless and gateway authentication",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/lane_state.py\tFollow-up: Preserve Claude's numeric token limits in the worker environment",
+      "kind": "edge",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 102,
+      "text": "Follow-up: Preserve Claude's numeric token limits in the worker environment",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/lane_state.py\tParsing NO_PROXY as a URL can prevent workers from starting",
+      "kind": "edge",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 153,
+      "text": "Parsing NO_PROXY as a URL can prevent workers from starting",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/slack_post.py\tFollow-up: Skip Slack verification for unconfirmed legacy roster entries",
+      "kind": "edge",
+      "path": "src/forge/workflows/slack_post.py",
+      "line": 340,
+      "text": "Follow-up: Skip Slack verification for unconfirmed legacy roster entries",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/slack_setup.py\tFollow-up: Explain the confirmation requirement in fresh Slack setup output",
+      "kind": "edge",
+      "path": "src/forge/workflows/slack_setup.py",
+      "line": 707,
+      "text": "Follow-up: Explain the confirmation requirement in fresh Slack setup output",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/slack_transport.py\tGate: the mechanical allowance covers two independent changes and new configuration interfaces",
+      "kind": "edge",
+      "path": "src/forge/workflows/slack_transport.py",
+      "line": 48,
+      "text": "Gate: the mechanical allowance covers two independent changes and new configuration interfaces",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_slack_discovery_multito_and_bot_mentions.py\tGate: proof list",
+      "kind": "edge",
+      "path": "tests/test_slack_discovery_multito_and_bot_mentions.py",
+      "line": 517,
+      "text": "Gate: proof list",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_worker_env_allowlist.py\tFollow-up: Avoid collapsing distinct HTTPS proxy variables in worker tests",
+      "kind": "edge",
+      "path": "tests/test_worker_env_allowlist.py",
+      "line": 106,
+      "text": "Follow-up: Avoid collapsing distinct HTTPS proxy variables in worker tests",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_worker_env_allowlist.py\tFollow-up: Make the proxy preservation assertion portable to Windows",
+      "kind": "edge",
+      "path": "tests/test_worker_env_allowlist.py",
+      "line": 102,
+      "text": "Follow-up: Make the proxy preservation assertion portable to Windows",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

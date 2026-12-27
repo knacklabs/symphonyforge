@@ -143,7 +143,7 @@ FakeSocketModeClient.read_events = _tracked_read_events
         monkeypatch.setenv("FORGE_TEST_PROCESSED", str(processed_log))
         toml_path = s_cfg / "forge" / "slack.toml"
         toml_path.write_text(
-            toml_path.read_text(encoding="utf-8").replace(
+            'people_confirmed = true\n' + toml_path.read_text(encoding="utf-8").replace(
                 json.dumps(str(_unused_checkout.resolve())),
                 json.dumps(str(env.repo.path.resolve())),
             ) + '\n[people]\nteammate = "U3"\n',
