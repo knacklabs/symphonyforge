@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T11:24:20.087663+00:00",
+  "base": "db71dfbbcb1b8ccaf2cdcde167f1ccad08b73798",
+  "branch": "fix/decompose-review-run-and-retry",
+  "done_when": "src/forge/workflows/review.py::run, src/forge/workflows/review_retry.py::run, and every extracted helper are at most 200 lines, both entries are removed from GRANDFATHERED_LONG_FUNCTIONS, and review tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T11:24:20.045081+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose review.run and review_retry.run into cohesive helpers under 200 lines"
+}
