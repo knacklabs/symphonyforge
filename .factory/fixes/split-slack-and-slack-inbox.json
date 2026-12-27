@@ -7,13 +7,26 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-27T17:09:31.168649+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-27T17:11:52.566362+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "063121de9be26612de620fbe175af3915f7f700f",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Split slack and slack_inbox modules below 900 lines"
+  "why": "Split slack and slack_inbox modules below 900 lines",
+  "worker": "antigravity"
 }
