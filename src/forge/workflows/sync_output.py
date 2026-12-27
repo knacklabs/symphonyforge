@@ -58,10 +58,7 @@ MERGE_GUIDE_NOTICE = ('For GitHub merge protection settings, follow the "GitHub 
 
 TEMPLATES = resources.TEMPLATES
 SOURCE = resources.SOURCE
-BEGIN, END = "<!-- forge:begin -->", "<!-- forge:end -->"
 # Generated workflow paths shared with prcheck and selection.
-# A Forge host hook command: v1's, or the copied-in Forge's ("$(git rev-parse ...)/forge" hook x).
-FORGE_COMMAND = re.compile(r'forge"? hook ')
 
 
 LAUNCHER = resources.LAUNCHER

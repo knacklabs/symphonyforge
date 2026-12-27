@@ -37,8 +37,9 @@ def _example_spans(text: str) -> list[tuple[int, int]]:
     for key in EXAMPLE_KEY.finditer(text):
         end, depth = key.end(), 0
         if text[end:end + 1] in ("[", "{", "("):
-            for end in range(end, len(text)):
-                depth += (text[end] in "[{(") - (text[end] in "]})")
+            for pos in range(end, len(text)):
+                depth += (text[pos] in "[{(") - (text[pos] in "]})")
+                end = pos
                 if depth == 0:
                     break
         else:
