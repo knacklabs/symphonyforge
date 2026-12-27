@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T07:54:14.773211+00:00",
+  "base": "d09cafef6f18db651d861c737acdf53370338279",
+  "branch": "fix/decompose-board-cto-summary-into-cohesiv",
+  "done_when": "board_cto.summary and every extracted helper in board_cto.py is at most 200 lines and all existing CTO board tests pass unchanged.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T07:54:14.754829+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose board_cto.summary into cohesive merge-analysis helpers"
+}
