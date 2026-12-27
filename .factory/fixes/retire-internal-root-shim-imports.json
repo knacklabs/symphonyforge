@@ -28,5 +28,10 @@
   },
   "touch_tracking": true,
   "why": "Replace internal root-shim imports with canonical layer imports",
-  "worker": "antigravity"
+  "worker": "antigravity",
+  "worker_question": {
+    "at": "2026-12-27T12:22:51.045928+00:00",
+    "question": "Question:\nAllow this fix to change these 66 code files under `src/forge/workflows/` listed above?\nThe coordinator can record the choice with `forge fix allow-large \"<reason>\"`.\n- Allow all 66 files via allow-large\n- Convert to a story instead\n\nQuestion: Allow this fix to change the 66 code files listed above? The coordinator can record the choice with forge fix allow-large \"<reason>\".\n- Allow all 66 files via allow-large\n- Convert to a story instead",
+    "wait_id": "6415cc04-505a-47ae-8993-c5d81b7b4888"
+  }
 }
