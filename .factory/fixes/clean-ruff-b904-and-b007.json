@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T17:50:13.410227+00:00",
+  "base": "80dd5e84e5457c1b97a27c88caa95a09ed9cb975",
+  "branch": "fix/clean-ruff-b904-and-b007",
+  "done_when": "Fix ruff B904 in src/forge/workflows/intake.py and B007 in src/forge/state/event_log.py, src/forge/workflows/file_queue.py, src/forge/workflows/fullrun.py, and src/forge/workflows/runner_claim.py; uvx ruff check --select B904,B007 reports zero issues across src/forge/state, src/forge/git, src/forge/adapters, and src/forge/workflows, and tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T17:50:13.370734+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Fix ruff B904 exception chaining and B007 unused loop variables"
+}
