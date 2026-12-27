@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T16:45:12.571285+00:00",
+  "base": "a4c889966adfb0a3ff790a1eaf0168111692f7f4",
+  "branch": "fix/clean-ruff-method-cache-and-redefs",
+  "done_when": "Fix ruff B019 in src/forge/state/__init__.py, B020 in src/forge/workflows/feature_remove.py, and F811 duplicate imports/definitions in src/forge/workflows/native.py, src/forge/workflows/sync.py, and src/forge/workflows/sync_output.py; uvx ruff check reports zero B019/B020/F811 on those five files and tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T16:45:12.502071+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Clean ruff method-cache leak and duplicate redefinitions"
+}
