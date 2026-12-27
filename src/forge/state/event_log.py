@@ -82,7 +82,8 @@ def compact(folder: Path, preserve: set[str], output_ids: set[str]) -> None:
         required = set()
         size = 0
         count = 0
-        for count, (offset, _, row) in enumerate(_lines(folder), 1):
+        for offset, _, row in _lines(folder):
+            count += 1
             kind = row.get("event")
             length = 0 if kind == "progress" and row.get("id") in live_ids else len(_encoded(row))
             span = (offset, length)
