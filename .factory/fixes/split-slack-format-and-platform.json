@@ -29,8 +29,8 @@
     },
     "status": "clean"
   },
-  "round": 1,
-  "status": "waiting for checks",
+  "round": 2,
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-27T16:14:09.156657+00:00",
@@ -44,13 +44,18 @@
     {
       "at": "2026-12-27T16:32:02.429980+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-27T16:35:22.010831+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "36e63f0041f5cf5cec8baf5aaefc412430b006fa",
+    "close": "e2dc8a82-5f48-4852-a531-cf8f9f92075f",
+    "head": "17ef090f8e9a6d7551c1a2cfc5aeb7273ea05c2a",
     "keys": {},
-    "round": null
+    "round": 1
   },
   "touch_tracking": true,
   "why": "Split slack_format and slack_platform modules below 900 lines",
