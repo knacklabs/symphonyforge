@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T17:09:31.206288+00:00",
+  "base": "1b2ff3d54b96ac8aa22367f6ac550d120316c9bd",
+  "branch": "fix/split-slack-and-slack-inbox",
+  "done_when": "src/forge/workflows/slack.py and src/forge/state/slack_inbox.py are split into cohesive submodules so every touched module is at most 900 lines, existing public imports and monkeypatch seams remain intact, and Slack and import-layer tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T17:09:31.168649+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Split slack and slack_inbox modules below 900 lines"
+}
