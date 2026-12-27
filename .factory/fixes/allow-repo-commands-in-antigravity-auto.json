@@ -5,7 +5,7 @@
   "done_when": "Antigravity workers in access = auto can run commands inside the worktree while still rejecting delete prompts and edits outside the checkout, adapters/antigravity.py::turn and every extracted helper are at most 200 lines, and tests pass.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "round": 1,
   "status": "working",
@@ -26,12 +26,11 @@
     "keys": {},
     "round": null
   },
+  "touch_ids": [
+    "748bb6dc9670f7b2bf624188"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Allow repo commands in Antigravity auto mode and decompose antigravity.turn",
-  "worker": "antigravity",
-  "worker_question": {
-    "at": "2026-12-27T10:21:02.208761+00:00",
-    "question": "Question: Shell commands are blocked in this Antigravity auto session, so I cannot commit or run tests. How should this fix be run?\n- Retry this fix with full access in Antigravity so commands can run\n- Switch this fix to a Codex or Claude worker to build and verify it\n- Stop for now and fix permissions before resuming",
-    "wait_id": "6b003521-9b69-4846-84e1-a02954b902db"
-  }
+  "worker": "antigravity"
 }
