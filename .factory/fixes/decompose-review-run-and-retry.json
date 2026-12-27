@@ -9,7 +9,7 @@
   "kind": "fix",
   "known": [],
   "land": {
-    "conflict": "1824d7fc8ecb6472ed6c24a107263e72ab355e0e",
+    "conflict": "642f5ae88a1c6181abac7d3d4e554e7e3e7c61fd",
     "rounds": 0,
     "stop": null
   },
@@ -34,8 +34,8 @@
     },
     "status": "clean"
   },
-  "round": 3,
-  "status": "waiting for checks",
+  "round": 4,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-27T11:24:20.045081+00:00",
@@ -63,13 +63,18 @@
     {
       "at": "2026-12-27T12:06:05.046436+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-27T12:09:44.518411+00:00",
+      "round": 4,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": "ff9555b7-c0e2-4b67-8954-7abe7f62632d",
-    "head": "ff70aec138a079e03464cc4ac338ae945028f179",
+    "close": "cea2cc2b-7ad3-4632-a164-ae375c330e21",
+    "head": "71863c12729bf28095b9f7bd70cf4e2841feb847",
     "keys": {},
-    "round": 2
+    "round": 3
   },
   "touch_tracking": true,
   "why": "Decompose review.run and review_retry.run into cohesive helpers under 200 lines",
