@@ -25,8 +25,10 @@ from forge.workflows.close_remote import (
     reconcile, replay_backup_ref, replay_baseline, replay_lease, save_replay, squash_replay,
     using_worktree,
 )
-from forge.pr_block import bounded_body as _bounded_body
-from forge import __version__, app_baseline, ask_tool, autoreview, codex, db_boundaries, dependency_time, design, githooks, init, migration_warnings, owner_choices, pr_block, proof as done_when_proof, read_notes, review, review_cause, review_skip, score, spotted, task, time_records
+from forge.workflows.pr_block import bounded_body as _bounded_body
+from forge import __version__
+from forge.state import score
+from forge.workflows import app_baseline, ask_tool, autoreview, codex, db_boundaries, dependency_time, design, githooks, init, migration_warnings, owner_choices, pr_block, proof as done_when_proof, read_notes, review, review_cause, review_skip, spotted, task, time_records
 from forge.workflows import repo_runtime as repo
 from forge.workflows import sync_output as sync
 from forge.workflows import plan_records as story
@@ -93,7 +95,7 @@ def ready_items(top: Path, current: str) -> set[str]:
 
 
 def _close(args: argparse.Namespace, top: Path, finish: Callable[..., None]) -> int:
-    from forge import backfill
+    from forge.workflows import backfill
     from forge.workflows import close_steps, records, review_retry, routing
     ENABLE = merge_checks.ENABLE
 
@@ -578,7 +580,7 @@ def _publish(top: Path, item: str, state: dict[str, Any], branch: str, default: 
     rebuilding = not time_records.from_body(published)
     rebuilt = None
     if rebuilding:
-        from forge import backfill
+        from forge.workflows import backfill
         head = repo.git("rev-parse", "HEAD", cwd=top)
         def reconstruct():
             try:

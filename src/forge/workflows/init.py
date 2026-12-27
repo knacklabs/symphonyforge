@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Any, NoReturn
 from urllib.parse import quote
 
-from forge import __version__, owner_touches, pr_database
+from forge import __version__
+from forge.workflows import owner_touches, pr_database
 from forge.workflows import repo_runtime as repo
 from forge.adapters import antigravity
 from forge.workflows import githooks, pins, plan_records, quicktest
@@ -452,7 +453,7 @@ def init(args: argparse.Namespace) -> None:
           "skeleton, and the adapters for Claude Code and Codex.")
     print(f"Pushed {branch} to origin and installed the git hooks that check each commit and push.")
     protect(top, branch, cfg["checks"])
-    from forge import host_access
+    from forge.workflows import host_access
     print(host_access.report(top, cfg), end="\n\n")
     print(sync.MERGE_GUIDE_NOTICE)
     print("Tell the person the seven steps in the Forge guide's journey, then ask for the client notes or the idea.")
@@ -732,7 +733,7 @@ def _commit_adoption(top: Path, args: argparse.Namespace, ref: str, default: str
     print(f"After that pull request merges, forge close {ADOPT_ITEM} turns on branch protection "
           f"for {default}, keeping its existing rules.")
     print(sync.MERGE_GUIDE_NOTICE)
-    from forge import host_access
+    from forge.workflows import host_access
     installed = repo.config(path)
     quicktest.combined_note(path, installed)
     print(host_access.report(path, installed), end="\n\n")

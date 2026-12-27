@@ -21,7 +21,7 @@ from collections.abc import Collection, Iterable
 from pathlib import Path
 from typing import Any
 
-from forge import design_skills, roles
+from forge.workflows import design_skills, roles
 from forge.workflows import repo_runtime as repo
 from forge.workflows import commands, companion, plain_english, resources, sync_helpers
 from forge.workflows.selection import REVIEW_WORKFLOW_PATH, WORKFLOW_PATH

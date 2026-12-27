@@ -8,7 +8,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from forge import run_usage
+from forge.workflows import run_usage
 from forge.workflows import repo_runtime as repo
 from forge.adapters import autoreview as transport
 from forge.adapters.autoreview import (

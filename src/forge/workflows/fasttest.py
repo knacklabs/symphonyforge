@@ -8,7 +8,7 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from forge import docskip
+from forge.state import docskip
 from forge.workflows import repo_runtime as repo
 from forge.workflows import fullrun, proof, quicktest
 from forge.workflows import lane_state as machine

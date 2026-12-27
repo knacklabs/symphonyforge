@@ -80,7 +80,7 @@ def _advance(top: Path, branch: str, old: str, cut: str, default_tip: str) -> No
 
 
 def _proof(top: Path, cut: str, tag: str | None = None) -> None:
-    from forge import fullrun
+    from forge.workflows import fullrun
 
     if reason := fullrun.green(top, exact=cut):
         raise repo.Refused(reason, fullrun.next_step(top, reason))
@@ -146,7 +146,7 @@ def check_push(top: Path, branch: str, updates: dict[str, tuple[str, str]],
 
 def run(args: argparse.Namespace) -> None:
     _person()
-    from forge import fullrun
+    from forge.workflows import fullrun
     from forge.workflows import releases
 
     tag = args.tag

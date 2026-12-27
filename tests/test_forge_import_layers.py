@@ -1,4 +1,5 @@
 """Command-level tests for the Forge import layer and cycle check."""
+import ast
 import os
 import subprocess
 import sys
@@ -432,3 +433,181 @@ def test_15_dynamic_hooks_and_shadowing_precision(tmp_path):
     assert "_command_cache" not in result.stdout
     assert "reexports.VALUE" not in result.stdout
     assert "workflows.resources" not in result.stdout
+
+
+def _call_arg(node: ast.Call, index: int, name: str) -> ast.AST | None:
+    if len(node.args) > index:
+        return node.args[index]
+    for kw in node.keywords:
+        if kw.arg == name:
+            return kw.value
+    return None
+
+
+def _resolve_relative(pkg_parts: list[str], level: int, tail: str) -> str | None:
+    drop = level - 1
+    if drop > len(pkg_parts):
+        return None
+    base_parts = pkg_parts[:-drop] if drop else pkg_parts
+    return ".".join([*base_parts, *([tail] if tail else [])])
+
+
+def _root_shim_violations(pkg: Path, display_root: Path) -> list[str]:
+    root_shims = {
+        path.stem
+        for path in pkg.glob("*.py")
+        if path.name not in {"__init__.py", "__main__.py", "cli.py"}
+    }
+    violations: list[str] = []
+    for layer in ("state", "git", "adapters", "workflows"):
+        for path in sorted((pkg / layer).rglob("*.py")):
+            rel = path.relative_to(display_root).as_posix()
+            rel_parts = list(path.relative_to(pkg).with_suffix("").parts)
+            if rel_parts[-1] == "__init__":
+                rel_parts.pop()
+                pkg_parts = ["forge", *rel_parts]
+            else:
+                pkg_parts = ["forge", *rel_parts[:-1]]
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+            importlib_aliases: set[str] = set()
+            import_module_aliases: set[str] = set()
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        if alias.name == "importlib":
+                            importlib_aliases.add(alias.asname or "importlib")
+                        elif alias.name.startswith("importlib.") and not alias.asname:
+                            importlib_aliases.add("importlib")
+                        if alias.name.startswith("forge.") and alias.name.split(".")[1] in root_shims:
+                            violations.append(f"{rel}:{node.lineno} import {alias.name}")
+                elif isinstance(node, ast.ImportFrom):
+                    if node.level == 0 and node.module == "importlib":
+                        for alias in node.names:
+                            if alias.name == "import_module":
+                                import_module_aliases.add(alias.asname or "import_module")
+                    if node.level == 0:
+                        module = node.module or ""
+                    else:
+                        module = _resolve_relative(pkg_parts, node.level, node.module or "") or ""
+                    if module == "forge":
+                        for alias in node.names:
+                            if alias.name in root_shims:
+                                violations.append(f"{rel}:{node.lineno} from forge import {alias.name}")
+                    elif module.startswith("forge.") and module.split(".")[1] in root_shims:
+                        violations.append(f"{rel}:{node.lineno} from {module} import ...")
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                is_import_module = (
+                    (isinstance(func, ast.Attribute) and func.attr == "import_module"
+                     and isinstance(func.value, ast.Name) and func.value.id in importlib_aliases)
+                    or (isinstance(func, ast.Name) and func.id in import_module_aliases)
+                )
+                is_builtin_import = isinstance(func, ast.Name) and func.id == "__import__"
+                if not (is_import_module or is_builtin_import):
+                    continue
+                name_arg = _call_arg(node, 0, "name")
+                if not (isinstance(name_arg, ast.Constant) and isinstance(name_arg.value, str)):
+                    continue
+                raw_target = name_arg.value
+                if is_builtin_import:
+                    level_arg = _call_arg(node, 4, "level")
+                    if level_arg is None:
+                        target = raw_target
+                    elif isinstance(level_arg, ast.Constant) and type(level_arg.value) is int and level_arg.value >= 0:
+                        target = (
+                            _resolve_relative(pkg_parts, level_arg.value, raw_target) or ""
+                            if level_arg.value > 0
+                            else raw_target
+                        )
+                    else:
+                        continue
+                    if target == "forge":
+                        fromlist_arg = _call_arg(node, 3, "fromlist")
+                        if isinstance(fromlist_arg, (ast.Tuple, ast.List)):
+                            for elt in fromlist_arg.elts:
+                                if isinstance(elt, ast.Constant) and isinstance(elt.value, str) and elt.value in root_shims:
+                                    violations.append(f"{rel}:{node.lineno} __import__('forge', fromlist=({elt.value!r},))")
+                    elif target.startswith("forge.") and target.split(".")[1] in root_shims:
+                        violations.append(f"{rel}:{node.lineno} __import__({target!r})")
+                    continue
+                if raw_target.startswith("."):
+                    level = len(raw_target) - len(raw_target.lstrip("."))
+                    tail = raw_target[level:]
+                    pkg_arg = _call_arg(node, 1, "package")
+                    if isinstance(pkg_arg, ast.Name) and pkg_arg.id == "__package__":
+                        base_pkg = pkg_parts
+                    elif isinstance(pkg_arg, ast.Constant) and isinstance(pkg_arg.value, str):
+                        base_pkg = [part for part in pkg_arg.value.split(".") if part]
+                    else:
+                        continue
+                    target = _resolve_relative(base_pkg, level, tail) or ""
+                else:
+                    target = raw_target
+                if target.startswith("forge.") and target.split(".")[1] in root_shims:
+                    violations.append(f"{rel}:{node.lineno} import_module({target!r})")
+    return violations
+
+
+@pytest.mark.platform
+def test_16_layered_modules_avoid_root_compatibility_shims(tmp_path):
+    """Layered modules must import canonical layer paths rather than root forwarding shims."""
+    synthetic = _write_pkg(tmp_path, {
+        "__init__.py": "",
+        "cli.py": "",
+        "score.py": "def open_findings():\n    return []\n",
+        "state/__init__.py": "",
+        "state/core.py": "VALUE = 1\n",
+        "git/__init__.py": "",
+        "adapters/__init__.py": "",
+        "workflows/__init__.py": "from .. import score\nfrom . import helper\n",
+        "workflows/helper.py": "VALUE = 2\n",
+        "workflows/bad.py": (
+            "import importlib\n"
+            "import importlib as il\n"
+            "from importlib import import_module as im\n"
+            "from .. import score\n"
+            "from ..score import open_findings\n"
+            "from .. import score as s\n"
+            "from . import helper\n"
+            "from ..state import core\n"
+            "from .. import cli\n"
+            "importlib.import_module('forge.score')\n"
+            "il.import_module('..score', package=__package__)\n"
+            "im(name='forge.score')\n"
+            "importlib.import_module('forge.workflows.helper')\n"
+            "importlib.import_module('forge.cli')\n"
+            "__import__('forge.score')\n"
+            "__import__('forge', fromlist=('score',))\n"
+            "__import__('score', level=2)\n"
+            "__import__('forge.workflows.helper')\n"
+            "__import__('forge.cli')\n"
+        ),
+        "workflows/sub/__init__.py": "",
+        "workflows/sub/mod.py": (
+            "from ...score import open_findings\n"
+            "from .. import helper\n"
+        ),
+        "workflows/util_mod.py": (
+            "import importlib.util\n"
+            "importlib.import_module('forge.score')\n"
+        ),
+    })
+    assert _root_shim_violations(synthetic, tmp_path) == [
+        "src/forge/workflows/__init__.py:1 from forge import score",
+        "src/forge/workflows/bad.py:4 from forge import score",
+        "src/forge/workflows/bad.py:5 from forge.score import ...",
+        "src/forge/workflows/bad.py:6 from forge import score",
+        "src/forge/workflows/bad.py:10 import_module('forge.score')",
+        "src/forge/workflows/bad.py:11 import_module('forge.score')",
+        "src/forge/workflows/bad.py:12 import_module('forge.score')",
+        "src/forge/workflows/bad.py:15 __import__('forge.score')",
+        "src/forge/workflows/bad.py:16 __import__('forge', fromlist=('score',))",
+        "src/forge/workflows/bad.py:17 __import__('forge.score')",
+        "src/forge/workflows/sub/mod.py:1 from forge.score import ...",
+        "src/forge/workflows/util_mod.py:2 import_module('forge.score')",
+    ]
+
+    violations = _root_shim_violations(ROOT / "src" / "forge", ROOT)
+    assert not violations, "Layered modules must import canonical layer paths, not root shims:\n" + "\n".join(violations[:20])

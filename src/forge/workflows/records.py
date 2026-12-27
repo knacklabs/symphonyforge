@@ -273,7 +273,7 @@ def decision_accept(args: argparse.Namespace) -> None:
     status = fields.get("status") or "proposed"
     prototype_tree = None
     if Path(rel).stem.endswith("-prototype-design"):
-        from forge import design
+        from forge.workflows import design
 
         prototype_tree = design.prototype_tree(top)
     signed = Path(rel).stem.endswith("client-signoff")
@@ -296,7 +296,7 @@ def decision_accept(args: argparse.Namespace) -> None:
         repo.refuse(REFUSALS["unfilled"], rel=rel, sections=", ".join(unfilled), slug=args.slug,
                     by=by)
     if signed:
-        from forge import fullrun, review
+        from forge.workflows import fullrun, review
         from forge.workflows import sync_output as sync
 
         gaps = []
@@ -411,7 +411,7 @@ tested_product = _proof.tested_product
 
 
 def _app_files(top: Path, names: list[str], ref: str | None = None) -> list[str]:
-    from forge import init
+    from forge.workflows import init
     from forge.workflows import sync_output as sync
 
     scaffold = init._scaffold(top, "yes")
@@ -432,7 +432,8 @@ def _app_files(top: Path, names: list[str], ref: str | None = None) -> list[str]
 
 def _signoff_known(top: Path, result: dict[str, Any], round_number: int) -> None:
     """Settle lesser product findings before any stop, question or repair uses them."""
-    from forge import review, score
+    from forge.state import score
+    from forge.workflows import review
 
     result["blocking_level"] = "P0"
     opened = score.open_findings(result)
@@ -454,7 +455,8 @@ def _signoff_known(top: Path, result: dict[str, Any], round_number: int) -> None
 def _signoff_review(top: Path, args: argparse.Namespace, answers: str, evidence: str,
                     *, unchanged: bool = False, sample_data: bool = False) -> str:
     """Keep sign-off rounds in the record across squash merges and reuse owner choices."""
-    from forge import ask_tool, review, score, task
+    from forge.state import score
+    from forge.workflows import ask_tool, review, task
 
     rel = ".factory/client-signoff.json"
     document = json.loads(_text(top / rel) or "{}")
@@ -550,7 +552,7 @@ def _signoff_review(top: Path, args: argparse.Namespace, answers: str, evidence:
     only = None
     design_unread = False
     if sample_data:
-        from forge import design
+        from forge.workflows import design
 
         names = [name for name in repo.git("ls-tree", "-r", "--name-only", "-z", "HEAD", cwd=top).split("\0") if name]
         patterns = repo.config(top)["interfaces"]

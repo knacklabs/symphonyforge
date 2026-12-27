@@ -7,7 +7,7 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
-from forge import roles
+from forge.workflows import roles
 from forge.workflows import repo_runtime as repo
 from forge.workflows import resources
 

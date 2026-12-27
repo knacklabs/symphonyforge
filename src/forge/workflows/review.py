@@ -129,7 +129,7 @@ CI_REPAIR_PATH = re.compile(
 def ci_repair_review(top: Path, item: str, state: dict[str, Any], base: str,
                      head: str, published: str) -> bool | None:
     """Reuse on True, review the full change on False, use the normal policy on None."""
-    from forge import time_records
+    from forge.workflows import time_records
 
     result = state.get("review") or {}
     if (result.get("status") != "clean" or result.get("mechanical") or blocking(result)
@@ -395,7 +395,7 @@ def _sweep() -> None:
 
 def round_number(top: Path, item: str, state: dict[str, Any]) -> int | None:
     """Review attempts advance even when another review runs without a worker turn."""
-    from forge import time_records
+    from forge.workflows import time_records
 
     steps = state.get("steps")
     finished = sum(step.get("step") == "review" for step in steps or [])

@@ -16,7 +16,8 @@ from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable
 
-from forge import __version__, checks, review
+from forge import __version__
+from forge.workflows import checks, review
 from forge.workflows import repo_runtime as repo
 from forge.workflows import agent_tools, antigravity, codex, design_skills, init, owner_choices, quicktest, run_records, task
 from forge.workflows import lane_state as machine
@@ -267,7 +268,7 @@ def _story_done(top: Path, name: str) -> bool:
 def tidy_finished(top: Path, *, inspect_lock: bool = False, restore_lock: bool = False, report=None,
                   requested: Iterable[str] = (), all_prs: bool = True) -> int:
     """Remove finished worktrees whose committed changes are already saved."""
-    from forge import recovery, time_records, worktree_recovery
+    from forge.workflows import recovery, time_records, worktree_recovery
     from forge.workflows import task_records as land
     from forge.workflows import board_reads as board
     from forge.workflows import event_log
@@ -976,7 +977,7 @@ def _maintain(top: Path, folder: Path, only: str | None = None, *, share_history
 
 def retain_local(top: Path, *, share_history: bool = False) -> None:
     """Run before a command reads shared history, including in an idle checkout."""
-    from forge import runner_log
+    from forge.workflows import runner_log
 
     folder = repo._common_path(top) / "forge"
     if folder.is_dir():

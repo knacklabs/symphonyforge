@@ -420,7 +420,7 @@ def story_eligibility(
     def viewer_login() -> str | None:
         return task.github_login(top, warn=warn_login)
 
-    from forge import file_queue
+    from forge.workflows import file_queue
 
     found: dict[str, PartEligibility] = {}
     queue_items = repo.command_fact(("file_queue items", main), top, lambda: file_queue.collect_items(top, main))

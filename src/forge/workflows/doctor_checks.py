@@ -10,7 +10,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from forge import __version__, checks, review
+from forge import __version__
+from forge.workflows import checks, review
 from forge.workflows import (
     agent_tools,
     antigravity,
@@ -131,7 +132,7 @@ def check_host_hooks_and_ci(
         add("forge.toml names no checks, so close has nothing to wait for.",
             "ask your agent to set checks in forge.toml")
     if shutil.which("gh"):
-        from forge import citime
+        from forge.workflows import citime
         if warning := citime.warning(top):
             print(f"- Warning: {warning}")
         prs = prs_fn(top, repo.current_branch(top), "--json", "headRefOid,state,number,headRefName")

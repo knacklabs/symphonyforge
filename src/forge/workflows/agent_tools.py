@@ -9,7 +9,7 @@ import subprocess
 from typing import Any, Literal
 import uuid
 
-from forge import run_usage
+from forge.workflows import run_usage
 from forge.workflows import repo_runtime as repo
 from forge.adapters import claude_sdk
 from forge.adapters.process_control import GROUP
@@ -101,7 +101,7 @@ class AgentTool:
         if options.pop("review", False):
             if self.route != "cli":
                 raise ValueError(f"{self.family}'s {self.route} route does not support reviews.")
-            from forge import autoreview
+            from forge.workflows import autoreview
 
             return autoreview.findings(*autoreview.capture(
                 options["argv"], options["tree"], options["out"], options["selected"],

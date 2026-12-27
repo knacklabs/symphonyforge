@@ -14,7 +14,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from forge import runner_log
+from forge.workflows import runner_log
 from forge.workflows import repo_runtime as repo
 from forge.workflows import agent_tools, stop_records, story
 from forge.workflows import task_records as task
@@ -127,7 +127,7 @@ def recovery(top: Path, item: str) -> dict[str, Any]:
 
 def _record(top: Path, item: str, branch: str, tree: Path, kind: str, now: float | None,
             *, reason: str = "", next_step: str = "", recipient_login: str | None = None) -> dict[str, Any]:
-    from forge import board_facts, time_records
+    from forge.workflows import board_facts, time_records
 
     key, _, part = item.partition("/")
     plan = story._plan(top, key) if part or story.KEY.fullmatch(item) else ""
@@ -157,7 +157,7 @@ def retry(top: Path, item: str, branch: str, tree: Path, due: float, count: int)
 
 def maintain(top: Path, now: float, *, wake: bool) -> float | None:
     """Classify old parks in place and publish changed records through the repo retry."""
-    from forge import runner_questions
+    from forge.workflows import runner_questions
     from forge.workflows import owner_choices as _owner_choices, stop_records as runner_recovery
 
     path = _path(top)
@@ -321,7 +321,7 @@ def offline_report(top: Path) -> int:
 def full_report(top: Path, lines: list[str], prs: list[dict] | None = None,
                 history: dict[str, Any] | None = None) -> list[str]:
     """Include runner stops that the regular item report does not already show."""
-    from forge import runner_questions
+    from forge.workflows import runner_questions
 
     report = "\n".join(lines)
     data = _read(_path(top))
@@ -502,7 +502,7 @@ from forge.workflows.work_queue import _remote_wait_stop as _remote_wait_stop
 
 def _watched_remote_stops(top: Path, existing: list[tuple[str, str, str]]) -> tuple[bool, list[tuple[str, str, str]]]:
     """Surface open PR stops cached by the shared GitHub watcher without calling gh."""
-    from forge import github_watch
+    from forge.workflows import github_watch
     from forge.workflows import work_queue
 
     watched = github_watch.cached_open_pulls(top)
@@ -552,7 +552,7 @@ def _watched_remote_stops(top: Path, existing: list[tuple[str, str, str]]) -> tu
 
 
 def _confirmed_merged_remote_items(top: Path, items: dict[str, Any]) -> set[str]:
-    from forge import github_watch
+    from forge.workflows import github_watch
 
     merged: set[str] = set()
     for item, entry in items.items():
@@ -588,7 +588,7 @@ def _wait_snapshot(top: Path) -> tuple[bool, bool, tuple[str, ...], list[tuple[s
 
 def wait_for_stop(top: Path) -> int:
     """Wait for a change in local runner records, refs and the shared open PR watcher."""
-    from forge import github_watch
+    from forge.workflows import github_watch
     from forge.adapters.runner_events import EventWaiter
 
     common = repo._common_path(top)
@@ -777,7 +777,7 @@ def ended(top: Path, item: str, code: int, lines: list[str], *, exhausted: bool 
         _write(path, data)
     with contextlib.suppress(OSError):
         runner_log.retain(path.parent)
-    from forge import runner_questions
+    from forge.workflows import runner_questions
 
     if not runner_questions.source(top, item, tree, chat, sig):
         if not recipient_login or (task.github_login(top, warn=False) or "").casefold() == recipient_login.lstrip("@").casefold():

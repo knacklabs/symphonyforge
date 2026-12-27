@@ -385,7 +385,7 @@ def _still_waiting(top: Path, item: str, landed: str) -> bool:
 
 
 def _stop_log(path: Path, data: dict[str, Any]) -> dict[str, str]:
-    from forge import runner_log
+    from forge.workflows import runner_log
 
     with contextlib.suppress(OSError):
         return runner_log.messages(path.parent, data)

@@ -9,7 +9,7 @@ from contextlib import ExitStack
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from forge import agent_tools, antigravity, approval, box_rounds, codex, design, nextstep, roles, routing, story, worker
+from forge.workflows import agent_tools, antigravity, approval, box_rounds, codex, design, nextstep, roles, routing, story, worker
 from forge.workflows import repo_runtime as repo
 from forge.workflows import runner_env as runner
 
@@ -115,7 +115,7 @@ def _step(top: Path, key: str, folder: Path, lock: BinaryIO) -> int:
     own_turn = last_subject in (f"Write the plan for {key}", f"Answer the plan for {key}")
     previous_text = story.show(folder, previous, plan) if previous else ""
     if not own_turn and previous_text and _owner_replied(previous_text, text):
-        from forge import owner_touches
+        from forge.workflows import owner_touches
 
         saved = repo.read_state(key, folder) or {}
         owner_touches.capture(folder, key, saved, f"plan-answer:{last}")

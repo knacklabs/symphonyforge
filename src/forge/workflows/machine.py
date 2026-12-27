@@ -127,11 +127,11 @@ def _title(path: Path, item: str | None, state: dict[str, Any], read: bool = Fal
     title = state.get("why") if match["fix"] else state.get("title")
     named = target and not match["key"]
     if named or match["task"] or (not title and read):
-        from forge import task
+        from forge.workflows import task
 
         doc = path / "plans" / f"{match['key']}.md" if match["key"] else path / "docs" / "specs" / f"{item}.md"
         if not match["key"]:
-            from forge import records
+            from forge.workflows import records
 
             with contextlib.suppress(repo.Refused):
                 doc = records.read_path(path, item)
@@ -179,7 +179,7 @@ def needs_you(building: set[tuple[str, str]]) -> list[dict[str, str]]:
     """Items on this laptop that wait for a person: a worker's open question, a stop that waits
     for the owner's choice, or a cold read stopped at its round limit. An item with a build round
     that runs or waits is left out. Only files on this laptop are read."""
-    from forge import task
+    from forge.workflows import task
     from forge.workflows import plan_records, read_notes
 
     found: dict[tuple[str, str], dict[str, str]] = {}
@@ -294,7 +294,7 @@ def lanes(args: Any) -> int:
 
 def stop(args: Any) -> int:
     """A person cancels waiting entries or ends verified process trees before freeing places."""
-    from forge import owner_touches
+    from forge.workflows import owner_touches
     from forge.workflows import native_offer as native
     from forge.workflows import runner_env as runner
     from forge.workflows import board_reads as board

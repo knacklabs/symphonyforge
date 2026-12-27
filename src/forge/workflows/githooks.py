@@ -177,7 +177,7 @@ def pre_commit(args: argparse.Namespace) -> None:
                     "-z", "--", *repo.TEST_PATHS, cwd=top)
         paths.check_returncode()
         if paths.stdout:
-            from forge import testlint
+            from forge.workflows import testlint
 
             testlint.check(top, paths.stdout.split("\0"))
 

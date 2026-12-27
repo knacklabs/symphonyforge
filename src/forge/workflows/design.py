@@ -285,7 +285,7 @@ def prototype_tree(top: Path) -> str:
 def design_context(top: Path, text: str, user_facing: bool, *, review_base: str = "",
                    inline_design: bool = True, changed: set[str] | None = None) -> tuple[str, str]:
     """The same design and short skill guidance on both hosts; only an owned canvas sets a gate."""
-    from forge import autoreview
+    from forge.workflows import autoreview
     from forge.state.item_records import sections
     from forge.workflows import resources, roles
 

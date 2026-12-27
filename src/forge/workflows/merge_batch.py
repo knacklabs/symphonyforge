@@ -6,7 +6,7 @@ import time
 import uuid
 from pathlib import Path
 
-from forge import prcheck
+from forge.workflows import prcheck
 from forge.workflows import repo_runtime as repo
 from forge.workflows import checks
 

@@ -1,0 +1,156 @@
+{
+  "accounting_since": "2026-12-27T12:20:08.852069+00:00",
+  "allow_large": "Mechanical 1:1 rewrite of 320 internal root-shim import edges across 66 layered modules to canonical layer paths with owner approval",
+  "base": "a4e7c599141c25f5db62da9395a5f3878a89fad7",
+  "branch": "fix/retire-internal-root-shim-imports",
+  "done_when": "Layered modules under src/forge/{state,git,adapters,workflows} import canonical layer modules directly with zero root-shim import edges, enforced by tests/test_forge_import_layers.py, and all import/rule checks pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 3,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "test_16_layered_modules_avoid_root_compatibility_shims() in tests/test_forge_import_layers.py",
+      "file": "tests/test_forge_import_layers.py",
+      "gain": 4,
+      "harm": 2,
+      "line": 451,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: The zero-root-shim check skips relative imports",
+      "work": 2
+    },
+    {
+      "area": "_root_shim_violations() in tests/test_forge_import_layers.py",
+      "file": "tests/test_forge_import_layers.py",
+      "gain": 4,
+      "harm": 2,
+      "line": 471,
+      "outcome": "fixed in round 5",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Test: The zero-root-shim check misses literal dynamic imports",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "16d81665443a36bde6792328dac33529904d6b70e6dd941bda670e505d85aae8",
+    "changed": "bdfae1c8a13b1a657007cd167e26f12595bcc8243366b66f154d59b8c349fdb2",
+    "commit": "608dca67625f08a45a29f6579969b1b95f3e5825",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "8713a13d-8df8-4c7f-a583-4d5d31f5ac07",
+    "last_finding_number": 2,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "8533e72e1ac4a7152c90d4a159fa54b34c8d0c7e623bb10aa673157c2ace2e94",
+      "proof": "77e452906be6a31261dce1716af2265ebb142d505a6bdd0e4cc17e223f04cfac",
+      "requirements": "59f40988953b9a62462a3792264d84cd010f88cccbd35945199ef2c94b4b4c99",
+      "review_level": "P1",
+      "tests_workflows": "318e3749da7f61597b1db6ea5c473f22501969b72001304c10d3cd163be37f85"
+    },
+    "status": "clean"
+  },
+  "round": 3,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-27T12:20:08.812290+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-27T12:21:42.620233+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T12:41:06.794884+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T12:41:31.577495+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T12:43:58.997713+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T12:52:56.281824+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T12:52:56.307337+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-27T13:04:51.660688+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-27T13:06:29.369689+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T13:11:25.064659+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T13:11:25.111308+00:00",
+      "round": 3,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-27T13:13:23.163649+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 3,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-27T13:21:34.201041+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-27T13:11:25.111308+00:00",
+    "by": "owner",
+    "choice": "more",
+    "file": "tests/test_forge_import_layers.py",
+    "reason": "Recognize unaliased importlib submodule imports in _root_shim_violations and cover them in the synthetic fixture.",
+    "wait_id": "aa03ca57-ecd1-4e91-bbe1-2b3ff9ece504",
+    "worker_round": 3
+  },
+  "stuck": {
+    "close": "8d68eef7-a74b-427f-8751-ac9bff6bb23a",
+    "head": "c973f74778a577478e5382f13f56755e5f001d43",
+    "keys": {},
+    "round": 2
+  },
+  "touch_ids": [
+    "077b04595fc32ab6b5dd65e5",
+    "2250470d732e7ae022cd3e21",
+    "e05fe0cfb03009239ccbf68b"
+  ],
+  "touch_tracking": true,
+  "touches": 3,
+  "why": "Replace internal root-shim imports with canonical layer imports",
+  "worker": "antigravity",
+  "worker_question": {
+    "at": "2026-12-27T12:22:51.045928+00:00",
+    "question": "Question:\nAllow this fix to change these 66 code files under `src/forge/workflows/` listed above?\nThe coordinator can record the choice with `forge fix allow-large \"<reason>\"`.\n- Allow all 66 files via allow-large\n- Convert to a story instead\n\nQuestion: Allow this fix to change the 66 code files listed above? The coordinator can record the choice with forge fix allow-large \"<reason>\".\n- Allow all 66 files via allow-large\n- Convert to a story instead",
+    "wait_id": "6415cc04-505a-47ae-8993-c5d81b7b4888"
+  }
+}

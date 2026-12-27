@@ -9,7 +9,8 @@ import tomllib
 from contextlib import chdir, nullcontext
 from pathlib import Path
 from urllib.parse import quote
-from forge import board_facts, codex, dependency_time, docskip, fasttest, init, pr_database, prcheck, quicktest, review_cause, review_skip, task, time_records
+from forge.state import docskip
+from forge.workflows import board_facts, codex, dependency_time, fasttest, init, pr_database, prcheck, quicktest, review_cause, review_skip, task, time_records
 from forge.workflows import repo_runtime as repo
 from forge.git import github
 from forge.workflows import plan_records as story
@@ -492,7 +493,7 @@ def merge(args: argparse.Namespace, *, refreshed: bool = False) -> int:
     top, item = repo.root(), args.item
     if item == "enable":
         return _enable(top)
-    from forge import box_rounds
+    from forge.workflows import box_rounds
     box_rounds.require_recovered(top, item)
     if repo.merge_setting(top) != "agent":
         repo.refuse(REFUSALS["owner_merges" if item == ENABLE else "disabled"], item=item)
@@ -587,7 +588,7 @@ def merge(args: argparse.Namespace, *, refreshed: bool = False) -> int:
 
 def _tidy_worktree(top: Path, item: str, branch: str, worktree: Path, head: str,
                    path: Path, receipt: dict) -> None:
-    from forge import worktree_recovery
+    from forge.workflows import worktree_recovery
 
     if not worktree.exists():
         print(f"Merged {item}. Its worktree was already removed.")

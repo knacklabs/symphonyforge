@@ -25,7 +25,7 @@ def _on_branch(top: Path, commit: str, head: str) -> bool:
 def can_start(item: str, waiting: list[str], scope: list[str], started: dict[str, list[str]],
               main: str, top: Path, *, for_timing: bool = False) -> tuple[str | None, repo.Refused | None]:
     """The shared waiting-part admission rule, returning its base or refusal."""
-    from forge import file_queue
+    from forge.workflows import file_queue
 
     key = item.split("/", 1)[0]
     waiting = [dep for dep in waiting if not task._merged(main, dep, top)]

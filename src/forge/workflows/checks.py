@@ -19,10 +19,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from forge import github_watch
+from forge.workflows import github_watch
 from forge.workflows import repo_runtime as repo
 from forge.git import github
-from forge.process_control import identity
+from forge.adapters.process_control import identity
 from forge.workflows import ci_pools, citime, merge_checks, pr_lookup
 from forge.workflows.merge_checks import (
     _action_job, _ask, _job_runtime_seconds, cancelled_at_limit, evidence_pending,
@@ -582,7 +582,7 @@ def _no_start(top: Path, item: str, sha: str, branch: str) -> None:
 def _tests_workflow(top: Path, item: str, sha: str, branch: str,
                     number: int, watch: github_watch.Subscription) -> dict[str, Any]:
     """An empty result keeps the tests wait pending until the workflow appears."""
-    from forge import prcheck
+    from forge.workflows import prcheck
 
     workflows = watch.rest(".workflow_runs", "repos/{owner}/{repo}/actions/runs", "--method", "GET",
                            "--raw-field", "per_page=100", "--raw-field", f"head_sha={sha}")
@@ -621,7 +621,7 @@ def _review_workflow(top: Path, item: str, run_id: str) -> dict[str, Any]:
 
 def _retry_failed_review(top: Path, item: str, names: list[str],
                          seen: list[tuple[str, str]], statuses: list[dict[str, Any]]) -> str | None:
-    from forge import prcheck
+    from forge.workflows import prcheck
 
     failed = [i for i, (name, state) in enumerate(seen)
               if state in (RED, SKIPPED) and any(

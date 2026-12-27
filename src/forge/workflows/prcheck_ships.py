@@ -836,7 +836,7 @@ def ships(top: Path, cfg: dict[str, Any]) -> dict[str, str]:
                     + "\n        if: steps.parent-tests.outputs.reuse != 'true'\n"
                     if ci_tests else "")
     if source and ci_tests:
-        from forge.function_map import ARTIFACT, MAP_PATH_ENV, MAP_TAG_ENV
+        from forge.state import ARTIFACT, MAP_PATH_ENV, MAP_TAG_ENV
 
         test_install += f"""\
       - name: Download release function map

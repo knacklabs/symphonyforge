@@ -587,14 +587,14 @@ def serve(top: Path) -> int:
 
 
 def board(args: Any) -> int:
-    from forge import known_issues
+    from forge.workflows import known_issues
 
     top = repo.root()
     with repo.command_cache(snapshot=True):
         repo.forge_dir(top)
         repo.default_branch(top)
         def local_history():
-            from forge import backfill, time_records
+            from forge.workflows import backfill, time_records
             _event_history(top)
             for pr in backfill.people(top):
                 time_records.view_body(pr.get("body") or "")

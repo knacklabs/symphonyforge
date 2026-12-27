@@ -15,7 +15,8 @@ from pathlib import Path
 from string import Template
 from typing import Any
 
-from forge import claude_sdk, fasttest, fullrun, merge_timings, run_usage
+from forge.adapters import claude_sdk
+from forge.workflows import fasttest, fullrun, merge_timings, run_usage
 from forge.workflows import repo_runtime as repo
 from forge.adapters import review_process
 from forge.workflows import agent_tools, antigravity, ask_tool, box_rounds, codex, design, owner_choices, read_notes, roles, round_notes, routing, run_records, stop_records, story, task
@@ -120,7 +121,7 @@ def work(args: argparse.Namespace) -> None:
 
 
 def refuse_blocked_merge(top: Path, item: str, command: str, stderr: str) -> None:
-    from forge import land_repair
+    from forge.workflows import land_repair
     if error := land_repair.blocked_merge_refusal(top, item, command, stderr):
         raise error
 
@@ -144,7 +145,7 @@ def prepare(item: str, tool: str | None = None, *,
             if recovered and (question := questions(recovered.output, recovered.nudged)):
                 identity = repo.record_event(top, item, "worker question", question=question)
                 box_rounds.record(top, item, question=question, question_id=identity)
-            from forge import land_repair
+            from forge.workflows import land_repair
             first, incoming = land_repair.prepare_merge(
                 top, item, default, command, allow_blocked_merge=allow_blocked_merge)
         pending[item] = match, top, (first, incoming), recovered
@@ -176,7 +177,7 @@ def _next_commit_nudge(
         repo.require_finished_merge(top, item)
     elif not getattr(args, "conflict_base", None) and completed and _dirty_after_restore(top, item, state):
         if getattr(args, "repair_note", "") and not repo.merge_open(top):
-            from forge import land_repair
+            from forge.workflows import land_repair
             if not land_repair.check_uncommitted(top, item, state):
                 return ""
         print(NUDGING, flush=True)
@@ -194,12 +195,12 @@ def _record_answered_waits(
     auto_answer_id: str | None,
     pr: dict[str, Any] | None,
 ) -> dict[str, Any] | None:
-    from forge import time_records
+    from forge.workflows import time_records
 
     answered = note is not None and answer_id
     cleared_branch = False
     if answered:
-        from forge import owner_touches
+        from forge.workflows import owner_touches
 
         if not auto_answer_id:
             owner_touches.capture(top, item, state, f"worker-answer:{item}:{answered}")
@@ -554,7 +555,7 @@ def _resolve_wait_and_target(
     merge_first: str,
 ) -> tuple[dict[str, Any] | None, str | None, bool, str | None, str, dict[str, Any] | None, str] | None:
     """Resolve open worker questions, dispatch wait, and target worker family; returns None to exit early."""
-    from forge import file_queue, time_records
+    from forge.workflows import file_queue, time_records
     from forge.workflows import board_reads as nextstep
 
     # GitHub is read only when this round answers or ends a wait on a person, never just to queue.
@@ -624,7 +625,7 @@ def _work(args: argparse.Namespace) -> bool:
         return False
     pr, answer_id, design, tool, family, remote, role = resolved
     on_codex, on_agy = family == "codex", family == "antigravity"
-    from forge import review
+    from forge.workflows import review
     claude_frontend = design and tool == "claude"
     started_before = bool(codex.record(top, item).get("start") or state.get("status", "started") != "started")
     native_kind = "Build" if claude_frontend or match["task"] or state.get("fix_kind") == "backend" else "Lite"
@@ -871,7 +872,7 @@ def _changes(top: Path, start: str) -> tuple[str, set[str]]:
 
 def _fix_round(top: Path, item: str, state: dict[str, Any]) -> tuple[list[dict[str, Any]], list[tuple[str, str]]]:
     """A published screen change can fail CI before its first review."""
-    from forge import review, time_records
+    from forge.workflows import review, time_records
 
     tests = [("Tests on the close run", state["tests"])] if state.get("tests") else []
     result = state.get("review") or {}
