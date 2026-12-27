@@ -1,0 +1,92 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/board_facts.py\tFollow-up: Remove the remaining dependency from shared board facts back to the next-step view\tFORGE-LAYERS-1/STATUS-BOARD",
+      "kind": "bug",
+      "path": "src/forge/workflows/board_facts.py",
+      "line": 923,
+      "text": "Follow-up: Remove the remaining dependency from shared board facts back to the next-step view",
+      "from": "blocking",
+      "item": "FORGE-LAYERS-1/STATUS-BOARD",
+      "status": "done",
+      "closed_by": "split-board-facts-and-worker"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/worker.py\tNot done: existing public imports and monkeypatch seams remain intact\tsplit-board-facts-and-worker",
+      "kind": "bug",
+      "path": "src/forge/workflows/worker.py",
+      "line": 50,
+      "text": "Not done: existing public imports and monkeypatch seams remain intact",
+      "from": "blocking",
+      "item": "split-board-facts-and-worker",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_facts.py\tFollow-up: Remove the remaining dependency from shared board facts back to the next-step view",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_facts.py",
+      "line": 923,
+      "text": "Follow-up: Remove the remaining dependency from shared board facts back to the next-step view",
+      "from": "review",
+      "item": "FORGE-LAYERS-1/STATUS-BOARD",
+      "status": "done",
+      "closed_by": "split-board-facts-and-worker"
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_facts.py\tFollow-up: Reuse a complete leaving-week PR without requiring a prior branch lookup",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_facts.py",
+      "line": 487,
+      "text": "Follow-up: Reuse a complete leaving-week PR without requiring a prior branch lookup",
+      "from": "review",
+      "item": "review-finding-left-open-by-forge-board",
+      "status": "done",
+      "closed_by": "split-board-facts-and-worker"
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_facts.py\tFollow-up: Stop refreshing unused bulk older-PR listings on existing machines",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_facts.py",
+      "line": 433,
+      "text": "Follow-up: Stop refreshing unused bulk older-PR listings on existing machines",
+      "from": "review",
+      "item": "review-finding-left-open-by-forge-board",
+      "status": "done",
+      "closed_by": "split-board-facts-and-worker"
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_facts.py\tThe lazy import from forge import work_queue goes through a __getattr__ shim, so the import checker does not trace work_queue back into stops.",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_facts.py",
+      "line": 881,
+      "text": "The lazy import from forge import work_queue goes through a __getattr__ shim, so the import checker does not trace work_queue back into stops.",
+      "from": "worker",
+      "item": "FORGE-LAYERS-1/CYCLE-ZERO",
+      "status": "done",
+      "closed_by": "split-board-facts-and-worker"
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/worker.py\tPreserve worker questions when a follow-up turn raises",
+      "kind": "edge",
+      "path": "src/forge/workflows/worker.py",
+      "line": 744,
+      "text": "Preserve worker questions when a follow-up turn raises",
+      "from": "review",
+      "item": "decompose-worker-work-into-cohesive-prep",
+      "status": "done",
+      "closed_by": "split-board-facts-and-worker"
+    },
+    {
+      "key": "simplify\tsrc/forge/workflows/worker.py\tSimpler: Prepare the native start brief once",
+      "kind": "simplify",
+      "path": "src/forge/workflows/worker.py",
+      "line": 738,
+      "text": "Simpler: Prepare the native start brief once",
+      "from": "review",
+      "item": "decompose-worker-work-into-cohesive-prep",
+      "status": "done",
+      "closed_by": "split-board-facts-and-worker"
+    }
+  ]
+}
