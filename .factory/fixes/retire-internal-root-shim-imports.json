@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T12:20:08.852069+00:00",
+  "base": "a4e7c599141c25f5db62da9395a5f3878a89fad7",
+  "branch": "fix/retire-internal-root-shim-imports",
+  "done_when": "Layered modules under src/forge/{state,git,adapters,workflows} import canonical layer modules directly with zero root-shim import edges, enforced by tests/test_forge_import_layers.py, and all import/rule checks pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T12:20:08.812290+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Replace internal root-shim imports with canonical layer imports"
+}
