@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T16:15:00.068123+00:00",
+  "base": "874bbdd64f47520a9ccda0772c479759e311a511",
+  "branch": "fix/split-runner-loop-and-board-cto",
+  "done_when": "RunnerLoop is moved from src/forge/workflows/runner.py to a cohesive submodule and src/forge/workflows/board_cto.py is split into cohesive submodules so every touched module is at most 900 lines, existing public imports and monkeypatch seams remain intact, and runner, CTO board, and import-layer tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T16:15:00.026748+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Split runner loop and board_cto modules below 900 lines"
+}
