@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T07:15:45.736881+00:00",
+  "base": "83013fe1e69a5fb7714276539edd31e48ce5b0ca",
+  "branch": "fix/decompose-worker-work-into-cohesive-prep",
+  "done_when": "worker._work and every extracted helper in worker.py is at most 200 lines and all existing worker tests pass unchanged.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T07:15:45.711554+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose worker._work into cohesive preparation, session, and fallback helpers"
+}
