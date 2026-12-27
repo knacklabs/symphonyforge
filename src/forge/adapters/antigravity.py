@@ -65,8 +65,20 @@ def _inside_checkout(locations: Any, cwd: Path | None) -> bool:
     return True
 
 
+def _requests_sandbox_bypass(raw_input: dict[str, Any]) -> bool:
+    for key, value in raw_input.items():
+        if key.lower().replace("_", "") in ("bypasssandbox", "sandboxbypass"):
+            if isinstance(value, str):
+                if value.strip().lower() not in ("", "0", "false", "no", "off"):
+                    return True
+            elif value:
+                return True
+    return False
+
+
 def _permission(params: dict, mode: str, questions: list[str], tool_kinds: dict[str, str], *,
-                cwd: Path | None = None, tool_locations: dict[str, list[dict]] | None = None) -> dict:
+                cwd: Path | None = None, tool_locations: dict[str, list[dict]] | None = None,
+                tool_raw_inputs: dict[str, dict[str, Any]] | None = None) -> dict:
     tool = params["toolCall"]
     options = params["options"]
     tool_id = tool.get("toolCallId", "")
@@ -78,14 +90,25 @@ def _permission(params: dict, mode: str, questions: list[str], tool_kinds: dict[
     if mode == "full":
         allow = True
     elif mode == "auto":
+        merged_raw: dict[str, Any] = {}
+        if tool_raw_inputs and isinstance(cached := tool_raw_inputs.get(tool_id), dict):
+            merged_raw.update(cached)
+        if isinstance(current_raw := tool.get("rawInput"), dict):
+            merged_raw.update(current_raw)
         locations = tool.get("locations") or (tool_locations or {}).get(tool_id)
-        if not locations and isinstance(raw := tool.get("rawInput"), dict):
-            path = raw.get("Path") or raw.get("path") or raw.get("TargetFile")
-            if isinstance(path, str) and path.strip():
-                locations = [{"path": path}]
+        if not locations:
+            path_keys = ("Cwd", "cwd", "WorkingDirectory", "workingDirectory") if kind == "execute" else (
+                "Path", "path", "TargetFile", "targetFile",
+            )
+            for key in path_keys:
+                value = merged_raw.get(key)
+                if isinstance(value, str) and value.strip():
+                    locations = [{"path": value}]
+                    break
         allow = (
             kind in ("read", "search", "think")
-            or (kind == "execute" and (not locations or _inside_checkout(locations, cwd)))
+            or (kind == "execute" and not _requests_sandbox_bypass(merged_raw)
+                and (not locations or _inside_checkout(locations, cwd)))
             or (kind in ("edit", "write") and _inside_checkout(locations, cwd))
         )
     else:
@@ -133,6 +156,7 @@ class _AcpSession:
         self.tool_names: dict[str, str] = {}
         self.tool_kinds: dict[str, str] = {}
         self.tool_locations: dict[str, list[dict]] = {}
+        self.tool_raw_inputs: dict[str, dict[str, Any]] = {}
         self.usage: dict[str, int | None] = {
             "inputTokens": None, "cachedReadTokens": None, "cachedWriteTokens": None,
             "outputTokens": None, "thoughtTokens": None,
@@ -149,7 +173,8 @@ class _AcpSession:
         data = message.get("params", {})
         if name == "session/request_permission":
             outcome = _permission(data, self.mode, self.questions, self.tool_kinds,
-                                  cwd=self.cwd, tool_locations=self.tool_locations)
+                                  cwd=self.cwd, tool_locations=self.tool_locations,
+                                  tool_raw_inputs=self.tool_raw_inputs)
             tool = data["toolCall"]
             tool_id = tool.get("toolCallId")
             id_only = (self.mode == "read" and tool_id and not tool.get("kind")
@@ -184,6 +209,8 @@ class _AcpSession:
                 self.tool_kinds[tool_id] = tool_kind
             if tool_id and isinstance(update.get("locations"), list):
                 self.tool_locations[tool_id] = update["locations"]
+            if tool_id and isinstance(raw_in := update.get("rawInput"), dict):
+                self.tool_raw_inputs.setdefault(tool_id, {}).update(raw_in)
         if self.mode == "read" and event in ("tool_call", "tool_call_update"):
             tool_id = update.get("toolCallId")
             if event == "tool_call":
