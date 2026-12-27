@@ -1,0 +1,96 @@
+{
+  "accounting_since": "2026-12-26T21:11:48.909529+00:00",
+  "base": "c5d1f5ccf8e1ccd20f13865b580762a65938c7df",
+  "branch": "fix/decompose-board-item-time-machine-board",
+  "done_when": "machine_board and every extracted helper in board_item_time.py and board_item_time_rows.py is at most 200 lines and all board tests pass unchanged",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "machine_board() in src/forge/workflows/board_item_time.py",
+      "file": "src/forge/workflows/board_item_time.py",
+      "gain": 5,
+      "harm": 3,
+      "line": 217,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Restore the time_records import used to finalize the board",
+      "work": 1
+    },
+    {
+      "area": "_resolve_starter() in src/forge/workflows/board_item_time_rows.py",
+      "file": "src/forge/workflows/board_item_time_rows.py",
+      "gain": 2,
+      "harm": 1,
+      "line": 269,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Simpler: Read the pull request body once per full board row",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "6a9022964fcbd2c21a6482f421489e53f5448d5ae279d91730abef27b59cd143",
+    "changed": "908ad3522d3e307264add643e8e7ba3a04b1a6fe5b4de763755a2306441fca30",
+    "commit": "7d121f0b35e2a3b001412a5b83c6ae881bba1c77",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "8cca19cb-07d4-4940-8d64-dd665b18d06a",
+    "last_finding_number": 2,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "0f4bd3e7065e7f0f9f2d29ac9d383d9b9db0a8515e837156ba4819b4216b23b5",
+      "proof": "f0c59599ed7e02fcc85fcc55588224912e3f94b3262badfcdcc61d4484a41903",
+      "requirements": "247efe77b83e43070e21778a9a578d46428851eef3c6125f8babbb48145e2946",
+      "review_level": "P1",
+      "tests_workflows": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-26T21:11:48.869100+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-26T21:12:38.652123+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-26T21:35:25.647470+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T21:35:37.333373+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T02:06:32.149743+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "97e4682c-d2b9-4717-9b89-1cca35acea33",
+    "head": "45e1f7f7421909c5e75b072c004a1f5126177942",
+    "keys": {
+      "the open P0 restore the time_records import used to finalize the board in src/forge/workflows/board_item_time.py": 1
+    },
+    "round": 1
+  },
+  "touch_tracking": true,
+  "why": "Decompose board_item_time.machine_board into cohesive helper functions under 200 lines",
+  "worker": "antigravity"
+}
