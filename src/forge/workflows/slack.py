@@ -25,8 +25,7 @@ from forge.state.slack_format import (
     config,
     repo_slack_config,
 )
-from forge.workflows import lane_state as machine
-from forge.workflows import slack_service
+from forge.workflows import lane_state as machine, slack_service
 
 MANIFEST = Path(__file__).resolve().parent.parent / "templates" / "slack-app-manifest.json"
 BACKGROUND_START_TIMEOUT = 15.0
@@ -874,13 +873,10 @@ def channel_session(path: Path, channel: str, session: str, *, checkout: str | N
             receiver.join(timeout=2)
 
 
-def main(argv=None) -> int:
-    slack_platform.configure_stdio()
-    raw_args = list(sys.argv[1:] if argv is None else argv)
-    is_setup = any(arg == "setup" for arg in raw_args)
+def _build_parser(sanitize_errors: bool) -> _SafeArgumentParser:
     parser = _SafeArgumentParser(
         prog="forge-slack", formatter_class=argparse.RawDescriptionHelpFormatter,
-        sanitize_errors=is_setup,
+        sanitize_errors=sanitize_errors,
         epilog="""Setup on each laptop:
   1. Run `forge-slack manifest` and create a Slack app from that manifest.
      Public channels use `message.channels` with `channels:history`, `channels:read`,
@@ -1004,6 +1000,14 @@ def main(argv=None) -> int:
     send_parser.add_argument("--item", help="Optional active story or task key for the signature")
     send_parser.add_argument("--host", help="Optional host label override (auto-detected when omitted)")
     send_parser.add_argument("--name", help="Optional custom coordinator name override")
+    return parser
+
+
+def main(argv=None) -> int:
+    slack_platform.configure_stdio()
+    raw_args = list(sys.argv[1:] if argv is None else argv)
+    is_setup = any(arg == "setup" for arg in raw_args)
+    parser = _build_parser(sanitize_errors=is_setup)
     if _contains_cli_token(raw_args):
         print(
             "forge-slack: Do not pass Slack tokens as command-line arguments. "

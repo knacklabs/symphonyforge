@@ -1,0 +1,62 @@
+{
+  "accounting_since": "2026-12-27T11:23:56.406562+00:00",
+  "base": "db71dfbbcb1b8ccaf2cdcde167f1ccad08b73798",
+  "branch": "fix/decompose-slack-and-inbox",
+  "done_when": "src/forge/workflows/slack.py::main, src/forge/state/slack_inbox.py::LocalInbox._handle, and every extracted helper are at most 200 lines, both entries are removed from GRANDFATHERED_LONG_FUNCTIONS, and Slack tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "7ab6e213e8b264af0dee59518c7f4b00dc2c132b278102c45099cfa93df8da1b",
+    "changed": "345bea81c23e7da98dfeecfe9d450b0eb01f7bab0bc6415e319621ef3213f70c",
+    "commit": "5686e2bec2baaa22c524a387cf02f47eceaa0811",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "af33b6d1-4ba2-4c39-847a-4779c40f4a7f",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "89469e655893f8715eab344c86d0ac63b3fd94c63c3950b9909bcfb82b5604ff",
+      "proof": "893242e5af93cd07f3a2714d47028053db53636221840e0877b43085709480e6",
+      "requirements": "9b379d87ae8d5457026cce1fe5a2dff92e7159f73840a62ab39d8785121cb6f4",
+      "review_level": "P1",
+      "tests_workflows": "84aae53810cfc135a2a91fc20649241e622d980b0bca97668d2f04dd50d1a424"
+    },
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-27T11:23:56.375579+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-27T11:29:06.990820+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T11:39:39.560924+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T11:58:47.387402+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": null,
+    "head": "949e32684a21256d4d5b71c6d556fef06f7dff53",
+    "keys": {},
+    "round": null
+  },
+  "touch_tracking": true,
+  "why": "Decompose slack.main and LocalInbox._handle into cohesive helpers under 200 lines",
+  "worker": "antigravity"
+}
