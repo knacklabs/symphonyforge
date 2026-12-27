@@ -73,7 +73,7 @@ def test_4_one_test_per_rule():
 
 
 MAX_FUNCTION_LINES = 200
-# Grandfathered functions over 200 lines; ceilings may only shrink as functions are decomposed.
+# Zero grandfathered exemptions remain; every function under src/forge/ must stay <= MAX_FUNCTION_LINES.
 GRANDFATHERED_LONG_FUNCTIONS: dict[tuple[str, str], int] = {}
 
 
