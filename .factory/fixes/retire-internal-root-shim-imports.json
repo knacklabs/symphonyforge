@@ -6,7 +6,7 @@
   "done_when": "Layered modules under src/forge/{state,git,adapters,workflows} import canonical layer modules directly with zero root-shim import edges, enforced by tests/test_forge_import_layers.py, and all import/rule checks pass.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 1,
+  "human_touches": 2,
   "kind": "fix",
   "known": [
     {
@@ -71,7 +71,7 @@
     "status": "blocked"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-27T12:20:08.812290+00:00",
@@ -103,12 +103,23 @@
       "at": "2026-12-27T12:52:56.307337+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-27T13:04:51.660688+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-27T12:52:56.307337+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "tests/test_forge_import_layers.py",
-    "wait_id": "08e414b0-8847-47e5-aa53-2c83d43b6871"
+    "reason": "Detect literal importlib.import_module root-shim calls in _root_shim_violations and cover them in the synthetic regression fixture.",
+    "wait_id": "08e414b0-8847-47e5-aa53-2c83d43b6871",
+    "worker_round": 2
   },
   "stuck": {
     "close": "fe5b8ec1-437d-4131-bfe6-2306eda03256",
@@ -117,10 +128,11 @@
     "round": 1
   },
   "touch_ids": [
+    "2250470d732e7ae022cd3e21",
     "e05fe0cfb03009239ccbf68b"
   ],
   "touch_tracking": true,
-  "touches": 1,
+  "touches": 2,
   "why": "Replace internal root-shim imports with canonical layer imports",
   "worker": "antigravity",
   "worker_question": {
