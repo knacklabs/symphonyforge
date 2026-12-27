@@ -502,6 +502,226 @@ def late() -> None:
     end()
 
 
+def _handle_control_request(codex: Any, client: Any, request: dict[str, Any]) -> int | None:
+    if request.get("archive"):
+        codex.thread_archive(request["thread"])
+        emit(archived=True)
+        return 0
+    if request.get("attach"):
+        try:
+            client._request_raw("thread/attachment/add", {
+                "threadId": request["thread"], "attachmentType": "pull_request",
+                "identityKey": json.dumps(request["identity"]),
+                "payload": request["payload"]})
+            emit(attached=True)
+        except Exception as error:
+            emit(attachment_failed=str(error))
+        return 0
+    if request.get("read"):  # after a crash: how the turns Forge never saw end, ended
+        try:
+            thread = client.thread_read(request["thread"], include_turns=True).thread
+            turns = thread.turns
+            begun = thread.git_info.sha if thread.git_info else None
+        except InvalidRequestError as error:
+            # Only Codex saying it has no such conversation means it reports no status. Its
+            # other failures, such as history it can't load, name the id too but prove
+            # nothing, so they end this with no read line and Forge refuses.
+            if error.message != f"thread not loaded: {request['thread']}":
+                raise
+            turns = []
+            begun = None
+        emit(read=[[turn.id, turn.status.value] for turn in turns], start=begun)
+        return 0
+    return None
+
+
+def _build_thread_settings(
+    client: Any,
+    request: dict[str, Any],
+    sandbox: Any,
+) -> tuple[Any, dict[str, Any], dict[str, Any], Any] | None:
+    # Workspace-write uses Codex's built-in auto_review guardian; full-access uses
+    # Forge's accepting handler at the protocol boundary; read-only denies all.
+    approval_mode = (ApprovalMode.auto_review if sandbox is Sandbox.workspace_write
+                     else ApprovalMode.deny_all)
+    settings: dict[str, Any] = {"approval_mode": approval_mode, "sandbox": sandbox,
+                                "cwd": request["cwd"], "config": request["config"] or None}
+    if request.get("kind") in ("Build", "Fix", "Lite"):
+        # Count the full context even when the user's Codex settings exclude the prefix.
+        settings["config"] = {**(settings["config"] or {}),
+                              "model_auto_compact_token_limit": 120_000,
+                              "model_auto_compact_token_limit_scope": "total"}
+    # Codex skips a project hook it doesn't trust, and any change to one un-trusts it. Forge
+    # trusts its own hooks for this thread by their current hash (decision 0102) and starts
+    # nothing while any other project hook waits for the user's review.
+    state = {}
+    for entry in client._request_raw("hooks/list", {"cwds": [request["cwd"]]})["data"]:
+        for hook in entry["hooks"]:
+            if hook["source"] != "project" or hook["trustStatus"] in ("trusted", "managed"):
+                continue
+            # The whole definition, every field but where and how Codex found it, so a field
+            # Forge doesn't know (or a changed timeout) makes the hook not Forge's.
+            if {key: value for key, value in hook.items()
+                    if key not in PLACE} not in request["hooks"]:
+                emit(refused="hook", hook=f'{hook["eventName"]} hook "{hook.get("command")}"',
+                     path=hook["sourcePath"])
+                return None
+            state[hook["key"]] = {"trusted_hash": hook["currentHash"]}
+    if state:  # nested: a hook's key holds dots, which a dotted override would split
+        settings["config"] = {**(settings["config"] or {}), "hooks": {"state": state}}
+    resume_config = dict(settings["config"] or {})
+    configured_effort = resume_config.pop("model_reasoning_effort", None)
+    turn_effort = ReasoningEffort(configured_effort) if configured_effort is not None else None
+    resume_settings = {**settings, "config": resume_config or None}
+    return approval_mode, settings, resume_settings, turn_effort
+
+
+def _resume_thread(codex: Any, request: dict[str, Any], resume_settings: dict[str, Any]) -> Any:
+    if not request.get("thread"):
+        return None
+    try:
+        return codex.thread_resume(request["thread"], **resume_settings)
+    except JsonRpcError as error:
+        reason = error.message
+        if "already has an active writer" in reason:
+            time.sleep(2)
+            try:
+                return codex.thread_resume(request["thread"], **resume_settings)
+            except JsonRpcError as retry_error:
+                reason = retry_error.message
+        if "already has an active writer" in reason:
+            emit(fresh="another program holds the earlier conversation")
+        elif reason == (f"session {request['thread']} is archived. Run "
+                        f"`codex unarchive {request['thread']}` to unarchive it first."):
+            emit(fresh="the earlier Codex conversation was archived")
+        else:
+            if reason not in (f"no rollout found for {request['thread']}",
+                              f"no rollout found for thread id {request['thread']}",
+                              f"thread not found: {request['thread']}",
+                              f"thread not loaded: {request['thread']}"):
+                raise
+            emit(fresh=f"Codex couldn't resume its conversation: {reason}")
+        return None
+
+
+def _attach_chat_project(client: Any, thread_id: str, root_str: str) -> None:
+    try:
+        matches = set()
+        cursor = None
+        root = Path(root_str).resolve()
+        while True:
+            page = client._request_raw("project/list", {"cursor": cursor} if cursor else {})
+            for project in page["data"]:
+                if (not isinstance(project, dict) or not isinstance(project.get("id"), str)
+                        or not project["id"] or not isinstance(project.get("roots"), list)):
+                    continue
+                for path in project["roots"]:
+                    path = path.get("path") if isinstance(path, dict) else path
+                    if isinstance(path, str) and path and Path(path).resolve() == root:
+                        matches.add(project["id"])
+                        break
+            cursor = page.get("nextCursor")
+            if not cursor:
+                break
+        if len(matches) == 1:
+            project_id = next(iter(matches))
+            client._request_raw("thread/metadata/update", {
+                "threadId": thread_id, "projectId": project_id})
+            emit(project=project_id)
+        else:
+            emit(project_skipped="no matching project" if not matches else
+                 "several matching projects")
+    except Exception as error:
+        emit(project_skipped=f"Codex could not update the chat project: {error}. "
+             "Check Codex and try again")
+
+
+def _run_turn_loop(
+    client: Any,
+    thread: Any,
+    request: dict[str, Any],
+    *,
+    prompt: str,
+    approval_mode: Any,
+    sandbox: Any,
+    turn_effort: Any,
+    resumed: Any,
+    ephemeral: bool,
+    helper_state: HelperState,
+    baseline_verified: bool,
+    turn_ctx: dict[str, Any],
+) -> int:
+    global ACTIVE_TURN
+    for attempt in range(RETRIES + 1):
+        turn_ctx["outer_attempt"] = attempt
+        if attempt > 0 and thread.id in client.usage_replayed:
+            baseline_verified = True
+        helper_state.begin_turn()
+        turn = thread.turn(prompt, approval_mode=approval_mode, sandbox=sandbox,
+                           effort=turn_effort)
+        with ACTIVE_LOCK:
+            ACTIVE_TURN = turn
+        selection = turn_ctx["selection"]
+        tier = turn_ctx["tier"]
+        if turn_effort is not None and selection["effort"] != turn_effort.value:
+            selection["effort"] = turn_effort.value
+            emit(selection=selection)
+        emit(turn=turn.id, requested_tier=tier, tier=client.received_tier,
+             model=selection["model"], fast_wanted=selection["fast_wanted"])
+        items, busy, completed = [], False, False
+        try:
+            for event in turn.stream():
+                payload = event.payload
+                # warnings=False: the SDK's own models warn about their own union and enum fields.
+                params = (payload.params if isinstance(payload, UnknownNotification) else
+                          payload.model_dump(mode="json", by_alias=True, exclude_none=True,
+                                             warnings=False))
+                if event.method == "thread/tokenUsage/updated":
+                    if baseline_verified:
+                        with client.usage_lock:
+                            before = client.usage_before_turn[(thread.id, turn.id)]
+                            total = dict(client.usage_by_thread.get(thread.id, {}))
+                        if any(type(count) is int and count < before.get(key, 0)
+                               for key, count in total.items()):
+                            baseline_verified = False
+                        else:
+                            emit(usage={key: count - before.get(key, 0)
+                                        for key, count in total.items()
+                                        if type(count) is int})
+                    continue
+                if event.method in ("item/started", "item/completed"):
+                    helper_state.on_item(params.get("item") or {}, resumed=resumed is not None)
+                emit(event=event.method, params=params)
+                if isinstance(payload, ItemCompletedNotification):
+                    items.append(payload.item)
+                elif isinstance(payload, TurnCompletedNotification):
+                    completed = True
+                    with ACTIVE_LOCK:
+                        ACTIVE_TURN = None
+                    error = payload.turn.error
+                    busy = payload.turn.status.value == "failed" and overloaded(
+                        params["turn"].get("error") or {})
+                    emit(speed={**selection, "turn": turn.id, "requested_tier": tier,
+                                "tier": client.received_tier})
+                    # The same final text as the SDK's TurnResult.final_response.
+                    emit(status=payload.turn.status.value, error=error and error.message,
+                         text=_final_assistant_response_from_items(items))
+        finally:
+            helper_state.end_turn(completed=completed)
+        if not completed:
+            return 1
+        if attempt == 0 and not ephemeral:
+            # Drain turn events before another request so live progress cannot wait on it.
+            _attach_chat_project(client, thread.id, request["root"])
+        if not busy or attempt == RETRIES:
+            break
+        wait = RETRY_WAIT * 2 ** attempt
+        emit(retry=wait, attempt=attempt + 2, of=RETRIES + 1)
+        RECORDED.acquire()  # the next turn is on record as pending before it starts
+        time.sleep(wait)
+    return 0
+
+
 def main() -> int:
     global ACTIVE_TURN
     emit(driver=os.getpid())  # Forge records this process, as it now runs, before it sends a request
@@ -521,68 +741,12 @@ def main() -> int:
             emit(refused="handler")
             return 3
         client._approval_handler = accept if sandbox is Sandbox.full_access else decline
-        if request.get("archive"):
-            codex.thread_archive(request["thread"])
-            emit(archived=True)
-            return 0
-        if request.get("attach"):
-            try:
-                client._request_raw("thread/attachment/add", {
-                    "threadId": request["thread"], "attachmentType": "pull_request",
-                    "identityKey": json.dumps(request["identity"]),
-                    "payload": request["payload"]})
-                emit(attached=True)
-            except Exception as error:
-                emit(attachment_failed=str(error))
-            return 0
-        if request.get("read"):  # after a crash: how the turns Forge never saw end, ended
-            try:
-                thread = client.thread_read(request["thread"], include_turns=True).thread
-                turns = thread.turns
-                begun = thread.git_info.sha if thread.git_info else None
-            except InvalidRequestError as error:
-                # Only Codex saying it has no such conversation means it reports no status. Its
-                # other failures, such as history it can't load, name the id too but prove
-                # nothing, so they end this with no read line and Forge refuses.
-                if error.message != f"thread not loaded: {request['thread']}":
-                    raise
-                turns = []
-                begun = None
-            emit(read=[[turn.id, turn.status.value] for turn in turns], start=begun)
-            return 0
-        # Workspace-write uses Codex's built-in auto_review guardian; full-access uses
-        # Forge's accepting handler at the protocol boundary; read-only denies all.
-        approval_mode = (ApprovalMode.auto_review if sandbox is Sandbox.workspace_write
-                         else ApprovalMode.deny_all)
-        settings = {"approval_mode": approval_mode, "sandbox": sandbox,
-                    "cwd": request["cwd"], "config": request["config"] or None}
-        if request.get("kind") in ("Build", "Fix", "Lite"):
-            # Count the full context even when the user's Codex settings exclude the prefix.
-            settings["config"] = {**(settings["config"] or {}),
-                                  "model_auto_compact_token_limit": 120_000,
-                                  "model_auto_compact_token_limit_scope": "total"}
-        # Codex skips a project hook it doesn't trust, and any change to one un-trusts it. Forge
-        # trusts its own hooks for this thread by their current hash (decision 0102) and starts
-        # nothing while any other project hook waits for the user's review.
-        state = {}
-        for entry in client._request_raw("hooks/list", {"cwds": [request["cwd"]]})["data"]:
-            for hook in entry["hooks"]:
-                if hook["source"] != "project" or hook["trustStatus"] in ("trusted", "managed"):
-                    continue
-                # The whole definition, every field but where and how Codex found it, so a field
-                # Forge doesn't know (or a changed timeout) makes the hook not Forge's.
-                if {key: value for key, value in hook.items()
-                        if key not in PLACE} not in request["hooks"]:
-                    emit(refused="hook", hook=f'{hook["eventName"]} hook "{hook.get("command")}"',
-                         path=hook["sourcePath"])
-                    return 3
-                state[hook["key"]] = {"trusted_hash": hook["currentHash"]}
-        if state:  # nested: a hook's key holds dots, which a dotted override would split
-            settings["config"] = {**(settings["config"] or {}), "hooks": {"state": state}}
-        resume_config = dict(settings["config"] or {})
-        configured_effort = resume_config.pop("model_reasoning_effort", None)
-        turn_effort = ReasoningEffort(configured_effort) if configured_effort is not None else None
-        resume_settings = {**settings, "config": resume_config or None}
+        if (control_code := _handle_control_request(codex, client, request)) is not None:
+            return control_code
+        built = _build_thread_settings(client, request, sandbox)
+        if built is None:
+            return 3
+        approval_mode, settings, resume_settings, turn_effort = built
         # The SDK's high-level Thread discards these settings; null effort follows the model.
         request_raw = client._request_raw
         account = None
@@ -591,25 +755,26 @@ def main() -> int:
         except Exception:
             account = None
         emit(billing=classify_billing(account=account, auth_mode=client.auth_mode))
-        tier = "default"  # The protocol's standard-speed override also clears inherited Fast.
-        selection = {}
-        resumed_had_turns = False
-        outer_attempt = 0
+        turn_ctx: dict[str, Any] = {
+            "tier": "default",  # The protocol's standard-speed override also clears inherited Fast.
+            "selection": {},
+            "resumed_had_turns": False,
+            "outer_attempt": 0,
+        }
 
         def selected_request(method, params=None):
-            nonlocal tier, selection, resumed_had_turns
             if sandbox is Sandbox.full_access and method in ("thread/start", "thread/resume", "turn/start"):
                 params = {**params, "approvalPolicy": "on-request", "approvalsReviewer": "user"}
             if method == "turn/start":
                 client.speed_thread = params["threadId"]
                 # Persist the tier too, so Codex reports its effective settings back.
-                if client.received_tier != tier:
+                if client.received_tier != turn_ctx["tier"]:
                     client.received_tier = None
-                params = {**params, "serviceTier": tier, "serviceTierForTurn": tier}
+                params = {**params, "serviceTier": turn_ctx["tier"], "serviceTierForTurn": turn_ctx["tier"]}
             for attempt in range(RETRIES + 1):
                 if method == "turn/start":
-                    emit(attempt_start=True, is_retry=(outer_attempt > 0 or attempt > 0),
-                         model=selection.get("model"))
+                    emit(attempt_start=True, is_retry=(turn_ctx["outer_attempt"] > 0 or attempt > 0),
+                         model=turn_ctx["selection"].get("model"))
                 try:
                     response = request_raw(method, params)
                     break
@@ -627,7 +792,7 @@ def main() -> int:
                     time.sleep(wait)
             if method in ("thread/start", "thread/resume"):
                 if method == "thread/resume":
-                    resumed_had_turns = bool((response.get("thread") or {}).get("turns"))
+                    turn_ctx["resumed_had_turns"] = bool((response.get("thread") or {}).get("turns"))
                 effort, cursor = response.get("reasoningEffort"), None
                 while effort is None or request.get("fast"):
                     page = request_raw("model/list", {"includeHidden": True, "cursor": cursor})
@@ -636,46 +801,25 @@ def main() -> int:
                     if model is not None:
                         effort = effort or model["defaultReasoningEffort"]
                         if request.get("fast"):
-                            tier = next((entry["id"] for entry in model.get("serviceTiers") or []
-                                         if entry.get("name") == "Fast" or entry["id"] == "priority"),
-                                        "default")
+                            turn_ctx["tier"] = next(
+                                (entry["id"] for entry in model.get("serviceTiers") or []
+                                 if entry.get("name") == "Fast" or entry["id"] == "priority"),
+                                "default",
+                            )
                         break
                     cursor = page.get("nextCursor")
                     if not cursor:
                         break
-                selection = {"model": response["model"], "effort": effort, "tier": tier,
-                             "fast_wanted": bool(request.get("fast"))}
+                turn_ctx["selection"] = {"model": response["model"], "effort": effort,
+                                         "tier": turn_ctx["tier"], "fast_wanted": bool(request.get("fast"))}
                 # An unchanged tier may produce no settings notification on the next turn.
-                if "serviceTier" in response and (response["serviceTier"] or "default") == tier:
+                if "serviceTier" in response and (response["serviceTier"] or "default") == turn_ctx["tier"]:
                     client.received_tier = response["serviceTier"] or "default"
-                emit(selection=selection)
+                emit(selection=turn_ctx["selection"])
             return response
+
         client._request_raw = selected_request
-        resumed = None
-        if request.get("thread"):
-            try:
-                resumed = codex.thread_resume(request["thread"], **resume_settings)
-            except JsonRpcError as error:
-                reason = error.message
-                if "already has an active writer" in reason:
-                    time.sleep(2)
-                    try:
-                        resumed = codex.thread_resume(request["thread"], **resume_settings)
-                    except JsonRpcError as retry_error:
-                        reason = retry_error.message
-                if resumed is None:
-                    if "already has an active writer" in reason:
-                        emit(fresh="another program holds the earlier conversation")
-                    elif reason == (f"session {request['thread']} is archived. Run "
-                                  f"`codex unarchive {request['thread']}` to unarchive it first."):
-                        emit(fresh="the earlier Codex conversation was archived")
-                    else:
-                        if reason not in (f"no rollout found for {request['thread']}",
-                                          f"no rollout found for thread id {request['thread']}",
-                                          f"thread not found: {request['thread']}",
-                                          f"thread not loaded: {request['thread']}"):
-                            raise
-                        emit(fresh=f"Codex couldn't resume its conversation: {reason}")
+        resumed = _resume_thread(codex, request, resume_settings)
         if request.get("same_thread") and resumed is None:
             return 1
         ephemeral = request.get("ephemeral", False)
@@ -687,7 +831,7 @@ def main() -> int:
         prompt = (request["prompt"] if resumed is not None else
                   request.get("fresh_prompt", request["prompt"]))
         baseline_verified = (
-            resumed is None or thread.id in client.usage_replayed or not resumed_had_turns
+            resumed is None or thread.id in client.usage_replayed or not turn_ctx["resumed_had_turns"]
         )
         helper_state = HelperState(
             thread.id,
@@ -697,100 +841,11 @@ def main() -> int:
         )
         client.on_thread_usage = helper_state.on_usage
         client.on_thread_started = helper_state.on_thread_started
-        for attempt in range(RETRIES + 1):
-            outer_attempt = attempt
-            if attempt > 0 and thread.id in client.usage_replayed:
-                baseline_verified = True
-            helper_state.begin_turn()
-            turn = thread.turn(prompt, approval_mode=approval_mode, sandbox=sandbox,
-                               effort=turn_effort)
-            with ACTIVE_LOCK:
-                ACTIVE_TURN = turn
-            if turn_effort is not None and selection["effort"] != turn_effort.value:
-                selection["effort"] = turn_effort.value
-                emit(selection=selection)
-            emit(turn=turn.id, requested_tier=tier, tier=client.received_tier,
-                 model=selection["model"], fast_wanted=selection["fast_wanted"])
-            items, busy, completed = [], False, False
-            try:
-                for event in turn.stream():
-                    payload = event.payload
-                    # warnings=False: the SDK's own models warn about their own union and enum fields.
-                    params = (payload.params if isinstance(payload, UnknownNotification) else
-                              payload.model_dump(mode="json", by_alias=True, exclude_none=True,
-                                                 warnings=False))
-                    if event.method == "thread/tokenUsage/updated":
-                        if baseline_verified:
-                            with client.usage_lock:
-                                before = client.usage_before_turn[(thread.id, turn.id)]
-                                total = dict(client.usage_by_thread.get(thread.id, {}))
-                            if any(type(count) is int and count < before.get(key, 0)
-                                   for key, count in total.items()):
-                                baseline_verified = False
-                            else:
-                                emit(usage={key: count - before.get(key, 0)
-                                            for key, count in total.items()
-                                            if type(count) is int})
-                        continue
-                    if event.method in ("item/started", "item/completed"):
-                        helper_state.on_item(params.get("item") or {}, resumed=resumed is not None)
-                    emit(event=event.method, params=params)
-                    if isinstance(payload, ItemCompletedNotification):
-                        items.append(payload.item)
-                    elif isinstance(payload, TurnCompletedNotification):
-                        completed = True
-                        with ACTIVE_LOCK:
-                            ACTIVE_TURN = None
-                        error = payload.turn.error
-                        busy = payload.turn.status.value == "failed" and overloaded(
-                            params["turn"].get("error") or {})
-                        emit(speed={**selection, "turn": turn.id, "requested_tier": tier,
-                                    "tier": client.received_tier})
-                        # The same final text as the SDK's TurnResult.final_response.
-                        emit(status=payload.turn.status.value, error=error and error.message,
-                             text=_final_assistant_response_from_items(items))
-            finally:
-                helper_state.end_turn(completed=completed)
-            if not completed:
-                return 1
-            if attempt == 0 and not ephemeral:
-                # Drain turn events before another request so live progress cannot wait on it.
-                try:
-                    matches = set()
-                    cursor = None
-                    root = Path(request["root"]).resolve()
-                    while True:
-                        page = client._request_raw("project/list", {"cursor": cursor} if cursor else {})
-                        for project in page["data"]:
-                            if (not isinstance(project, dict) or not isinstance(project.get("id"), str)
-                                    or not project["id"] or not isinstance(project.get("roots"), list)):
-                                continue
-                            for path in project["roots"]:
-                                path = path.get("path") if isinstance(path, dict) else path
-                                if isinstance(path, str) and path and Path(path).resolve() == root:
-                                    matches.add(project["id"])
-                                    break
-                        cursor = page.get("nextCursor")
-                        if not cursor:
-                            break
-                    if len(matches) == 1:
-                        project_id = next(iter(matches))
-                        client._request_raw("thread/metadata/update", {
-                            "threadId": thread.id, "projectId": project_id})
-                        emit(project=project_id)
-                    else:
-                        emit(project_skipped="no matching project" if not matches else
-                             "several matching projects")
-                except Exception as error:
-                    emit(project_skipped=f"Codex could not update the chat project: {error}. "
-                         "Check Codex and try again")
-            if not busy or attempt == RETRIES:
-                break
-            wait = RETRY_WAIT * 2 ** attempt
-            emit(retry=wait, attempt=attempt + 2, of=RETRIES + 1)
-            RECORDED.acquire()  # the next turn is on record as pending before it starts
-            time.sleep(wait)
-        return 0
+        return _run_turn_loop(
+            client, thread, request, prompt=prompt, approval_mode=approval_mode,
+            sandbox=sandbox, turn_effort=turn_effort, resumed=resumed, ephemeral=ephemeral,
+            helper_state=helper_state, baseline_verified=baseline_verified, turn_ctx=turn_ctx,
+        )
     finally:
         with ACTIVE_LOCK:
             ACTIVE_TURN = None
