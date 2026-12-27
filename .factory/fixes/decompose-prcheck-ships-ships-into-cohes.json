@@ -7,13 +7,26 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-27T07:18:44.073518+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-27T07:19:40.542896+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "db777ff1f02ecacc204248a4a7c8544b9457d7c0",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Decompose prcheck_ships.ships into cohesive workflow builder helpers"
+  "why": "Decompose prcheck_ships.ships into cohesive workflow builder helpers",
+  "worker": "antigravity"
 }
