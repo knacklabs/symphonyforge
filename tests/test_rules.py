@@ -79,28 +79,18 @@ GRANDFATHERED_LONG_FUNCTIONS: dict[tuple[str, str], int] = {
     ("src/forge/adapters/codex.py", "turn"): 318,
     ("src/forge/adapters/codex_turn.py", "main"): 293,
     ("src/forge/state/slack_inbox.py", "LocalInbox._handle"): 248,
-    ("src/forge/workflows/board_cto.py", "summary"): 281,
-    ("src/forge/workflows/doctor.py", "doctor"): 298,
     ("src/forge/workflows/escapes.py", "collect"): 228,
     ("src/forge/workflows/feature_python.py", "_service_source"): 210,
     ("src/forge/workflows/feature_python_tests.py", "render_python_tests"): 798,
     ("src/forge/workflows/feature_tests.py", "render_api_tests"): 463,
     ("src/forge/workflows/feature_tests.py", "render_mcp_cases"): 500,
-    ("src/forge/workflows/land.py", "_land_one"): 290,
-    ("src/forge/workflows/land.py", "_queue"): 230,
     ("src/forge/workflows/merge.py", "merge"): 355,
-    ("src/forge/workflows/prcheck_ships.py", "ships"): 392,
     ("src/forge/workflows/review.py", "run"): 241,
     ("src/forge/workflows/review_retry.py", "run"): 215,
     ("src/forge/workflows/runner.py", "_loop"): 904,
     ("src/forge/workflows/runner.py", "_loop.run_pass"): 679,
     ("src/forge/workflows/slack.py", "main"): 249,
-    ("src/forge/workflows/slack_setup.py", "run_setup"): 374,
-    ("src/forge/workflows/slack_transport.py", "listen"): 1060,
-    ("src/forge/workflows/slack_transport.py", "listen._route_message"): 496,
     ("src/forge/workflows/story.py", "_read"): 236,
-    ("src/forge/workflows/time_records.py", "item"): 318,
-    ("src/forge/workflows/worker.py", "_work"): 447,
 }
 
 
@@ -143,30 +133,8 @@ def _check_function_lengths(root: Path, ceilings: dict[tuple[str, str], int]) ->
     assert not can_tighten, f"lower ceiling in GRANDFATHERED_LONG_FUNCTIONS: {can_tighten}"
 
 
-def test_5_forge_stays_small(repo, tmp_path):
+def test_5_forge_stays_small(repo):
     # Decision 0106 removes the total ceiling; module, function and command limits still apply.
-    sample = tmp_path / "src" / "forge" / "sample.py"
-    sample.parent.mkdir(parents=True)
-    # Independent 200-line (allowed) and 201-line (rejected) boundaries.
-    sample.write_text("def at_limit():\n" + "\n".join("    x = 1" for _ in range(199)) + "\n", encoding="utf-8")
-    _check_function_lengths(tmp_path, {})
-    sample.write_text("def over_limit():\n" + "\n".join("    x = 1" for _ in range(200)) + "\n", encoding="utf-8")
-    with pytest.raises(AssertionError, match="functions over length ceiling"):
-        _check_function_lengths(tmp_path, {})
-    _check_function_lengths(tmp_path, {("src/forge/sample.py", "over_limit"): 201})
-    # Partial reduction above 200 lines must tighten the grandfathered ceiling permanently.
-    with pytest.raises(AssertionError, match="lower ceiling"):
-        _check_function_lengths(tmp_path, {("src/forge/sample.py", "over_limit"): 205})
-    # Growth past a grandfathered ceiling must fail.
-    sample.write_text("def over_limit():\n" + "\n".join("    x = 1" for _ in range(201)) + "\n", encoding="utf-8")
-    with pytest.raises(AssertionError, match="functions over length ceiling"):
-        _check_function_lengths(tmp_path, {("src/forge/sample.py", "over_limit"): 201})
-    with pytest.raises(AssertionError, match="remove shrunk functions"):
-        _check_function_lengths(tmp_path, {
-            ("src/forge/sample.py", "over_limit"): 202,
-            ("src/forge/sample.py", "gone"): 250,
-        })
-
     files = (ROOT / "src" / "forge").rglob("*.py")
     lines = {p.relative_to(ROOT).as_posix(): p.read_bytes().count(b"\n") for p in files}
     too_long = {path: n for path, n in lines.items() if n > 1200}

@@ -4,6 +4,8 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
+import pytest
+import test_rules
 from test_split_commands import _copy_forge
 
 STORY = "replace-cli-eval-loader-and-add-arch-gua"
@@ -74,3 +76,31 @@ def test_2_pyproject_configures_ruff_and_pyright():
     assert pyright["pythonVersion"] == "3.11"
     assert "src/forge" in pyright["include"]
     assert "src/forge/templates" in pyright["exclude"]
+
+
+def test_3_function_length_ratchet_enforces_200_line_ceiling(tmp_path):
+    """Function-length guard allows 200 lines, rejects 201, and enforces tightening/removal."""
+    assert test_rules.MAX_FUNCTION_LINES == 200
+    sample = tmp_path / "src" / "forge" / "sample.py"
+    sample.parent.mkdir(parents=True)
+    sample.write_text("def at_limit():\n" + "\n".join("    x = 1" for _ in range(199)) + "\n", encoding="utf-8")
+    test_rules._check_function_lengths(tmp_path, {})
+
+    sample.write_text("def over_limit():\n" + "\n".join("    x = 1" for _ in range(200)) + "\n", encoding="utf-8")
+    with pytest.raises(AssertionError, match="functions over length ceiling"):
+        test_rules._check_function_lengths(tmp_path, {})
+    test_rules._check_function_lengths(tmp_path, {("src/forge/sample.py", "over_limit"): 201})
+
+    with pytest.raises(AssertionError, match="lower ceiling"):
+        test_rules._check_function_lengths(tmp_path, {("src/forge/sample.py", "over_limit"): 205})
+
+    sample.write_text("def over_limit():\n" + "\n".join("    x = 1" for _ in range(201)) + "\n", encoding="utf-8")
+    with pytest.raises(AssertionError, match="functions over length ceiling"):
+        test_rules._check_function_lengths(tmp_path, {("src/forge/sample.py", "over_limit"): 201})
+
+    with pytest.raises(AssertionError, match="remove shrunk functions"):
+        test_rules._check_function_lengths(tmp_path, {
+            ("src/forge/sample.py", "over_limit"): 202,
+            ("src/forge/sample.py", "gone"): 250,
+        })
+    test_rules._check_function_lengths(ROOT, test_rules.GRANDFATHERED_LONG_FUNCTIONS)
