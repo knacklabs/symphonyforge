@@ -45,6 +45,17 @@
       "closed_by": null
     },
     {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tDisputed keep Extra allowlist entries override mandatory secret exclusions: GitLab and Yarn publishing credentials still pass\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 157,
+      "text": "Disputed keep Extra allowlist entries override mandatory secret exclusions: GitLab and Yarn publishing credentials still pass",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tsrc/forge/workflows/lane_state.py\tDisputed keep Extra allowlist entries override mandatory secret exclusions: Google Cloud keys still pass\tharden-slack-trust-and-worker-env",
       "kind": "bug",
       "path": "src/forge/workflows/lane_state.py",
@@ -72,6 +83,17 @@
       "path": "src/forge/workflows/lane_state.py",
       "line": 82,
       "text": "Not done: worker_env passes only allowlisted safe env vars so cloud and publish tokens are never inherited by workers",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tProvider filtering drops configured gateways while retaining authentication\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 95,
+      "text": "Provider filtering drops configured gateways while retaining authentication",
       "from": "blocking",
       "item": "harden-slack-trust-and-worker-env",
       "status": "open",
@@ -144,6 +166,17 @@
       "closed_by": null
     },
     {
+      "key": "edge\tsrc/forge/templates/run-reference.md\tFollow-up: Correct the Slack upgrade instructions for apps without users:read",
+      "kind": "edge",
+      "path": "src/forge/templates/run-reference.md",
+      "line": 56,
+      "text": "Follow-up: Correct the Slack upgrade instructions for apps without users:read",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tsrc/forge/workflows/lane_state.py\tClaude workers lose supported headless and gateway authentication",
       "kind": "edge",
       "path": "src/forge/workflows/lane_state.py",
@@ -193,6 +226,28 @@
       "path": "src/forge/workflows/slack_setup.py",
       "line": 707,
       "text": "Follow-up: Explain the confirmation requirement in fresh Slack setup output",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/slack_transport.py\tGate: the mechanical allowance covers two independent changes and new configuration interfaces",
+      "kind": "edge",
+      "path": "src/forge/workflows/slack_transport.py",
+      "line": 48,
+      "text": "Gate: the mechanical allowance covers two independent changes and new configuration interfaces",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_slack_discovery_multito_and_bot_mentions.py\tGate: proof list",
+      "kind": "edge",
+      "path": "tests/test_slack_discovery_multito_and_bot_mentions.py",
+      "line": 517,
+      "text": "Gate: proof list",
       "from": "review",
       "item": "harden-slack-trust-and-worker-env",
       "status": "open",
