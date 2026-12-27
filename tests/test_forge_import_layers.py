@@ -476,6 +476,8 @@ def _root_shim_violations(pkg: Path, display_root: Path) -> list[str]:
                     for alias in node.names:
                         if alias.name == "importlib":
                             importlib_aliases.add(alias.asname or "importlib")
+                        elif alias.name.startswith("importlib.") and not alias.asname:
+                            importlib_aliases.add("importlib")
                         if alias.name.startswith("forge.") and alias.name.split(".")[1] in root_shims:
                             violations.append(f"{rel}:{node.lineno} import {alias.name}")
                 elif isinstance(node, ast.ImportFrom):
@@ -587,6 +589,10 @@ def test_16_layered_modules_avoid_root_compatibility_shims(tmp_path):
             "from ...score import open_findings\n"
             "from .. import helper\n"
         ),
+        "workflows/util_mod.py": (
+            "import importlib.util\n"
+            "importlib.import_module('forge.score')\n"
+        ),
     })
     assert _root_shim_violations(synthetic, tmp_path) == [
         "src/forge/workflows/__init__.py:1 from forge import score",
@@ -600,6 +606,7 @@ def test_16_layered_modules_avoid_root_compatibility_shims(tmp_path):
         "src/forge/workflows/bad.py:16 __import__('forge', fromlist=('score',))",
         "src/forge/workflows/bad.py:17 __import__('forge.score')",
         "src/forge/workflows/sub/mod.py:1 from forge.score import ...",
+        "src/forge/workflows/util_mod.py:2 import_module('forge.score')",
     ]
 
     violations = _root_shim_violations(ROOT / "src" / "forge", ROOT)
