@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T16:58:01.048737+00:00",
+  "base": "365f67a3b8bb9fd92ab5854c16375f5ac3e9ae8f",
+  "branch": "fix/clean-ruff-redefs-and-shadowed-imports",
+  "done_when": "Fix ruff F811 and F402 in nextstep.py, F811 in owner_choices.py, plan_records.py, and review.py, and F841 in gaps.py; uvx ruff check reports zero F811/F402/F841 on those five files and tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T16:58:01.005287+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Clean remaining ruff F811, F402 and F841 across five workflow files"
+}
