@@ -1,0 +1,99 @@
+{
+  "accounting_since": "2026-12-27T07:15:45.736881+00:00",
+  "base": "83013fe1e69a5fb7714276539edd31e48ce5b0ca",
+  "branch": "fix/decompose-worker-work-into-cohesive-prep",
+  "done_when": "worker._work and every extracted helper in worker.py is at most 200 lines and all existing worker tests pass unchanged.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "_work() in src/forge/workflows/worker.py",
+      "file": "src/forge/workflows/worker.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 744,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Preserve worker questions when a follow-up turn raises",
+      "work": 2
+    },
+    {
+      "area": "_work() in src/forge/workflows/worker.py",
+      "file": "src/forge/workflows/worker.py",
+      "gain": 2,
+      "harm": 1,
+      "line": 738,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Simpler: Prepare the native start brief once",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "87a4ee2938c63f06e7bc0d661a578f86dd3e2d5d431368df7f7ae3dd6887f88e",
+    "changed": "56e3a6378f1eb0c712102f7c844af81f52a02215b052f0fb2b85afd38c1b036f",
+    "commit": "431d14cca72e01f57bc66c86ea9ff9ef0b42d313",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "37460720-3b2c-4908-8fab-ce3134e29ec9",
+    "last_finding_number": 2,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "9f1ce2fc1520e01b53dbbb596e4d3ce7e8534b2b99e09fd64138b568fe1e30e5",
+      "proof": "d7a723405a67446b739b72c2ecdeafeed8fd2fbeaeab7c641b702104fea708f2",
+      "requirements": "659dd6fdab9c8ac2063ee838946dc31939a3b411d13b43d4bd23a0c7b952dd98",
+      "review_level": "P1",
+      "tests_workflows": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "status": "clean"
+  },
+  "round": 3,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-27T07:15:45.711554+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-27T07:16:46.166926+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T07:17:43.716614+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T07:22:49.210908+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T07:26:33.369601+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T07:29:46.370564+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "0833017b-37a8-42a9-b256-5a95bcfcc7bb",
+    "head": "b3295e58a0c6852851dc825519f1591fb72ff88a",
+    "keys": {},
+    "round": 2
+  },
+  "touch_tracking": true,
+  "why": "Decompose worker._work into cohesive preparation, session, and fallback helpers",
+  "worker": "antigravity"
+}
