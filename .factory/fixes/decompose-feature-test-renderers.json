@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T16:13:31.477591+00:00",
+  "base": "874bbdd64f47520a9ccda0772c479759e311a511",
+  "branch": "fix/decompose-feature-test-renderers",
+  "done_when": "feature_python.py::_service_source, feature_python_tests.py::render_python_tests, feature_tests.py::render_api_tests, feature_tests.py::render_mcp_cases, and all extracted helpers are at most 200 lines; GRANDFATHERED_LONG_FUNCTIONS is removed (empty) in tests/test_rules.py; all feature tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T16:13:31.452123+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose feature test renderers and remove GRANDFATHERED_LONG_FUNCTIONS"
+}
