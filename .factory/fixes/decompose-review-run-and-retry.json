@@ -1,0 +1,86 @@
+{
+  "accounting_since": "2026-12-27T11:24:20.087663+00:00",
+  "base": "db71dfbbcb1b8ccaf2cdcde167f1ccad08b73798",
+  "branch": "fix/decompose-review-run-and-retry",
+  "done_when": "src/forge/workflows/review.py::run, src/forge/workflows/review_retry.py::run, and every extracted helper are at most 200 lines, both entries are removed from GRANDFATHERED_LONG_FUNCTIONS, and review tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "land": {
+    "conflict": "642f5ae88a1c6181abac7d3d4e554e7e3e7c61fd",
+    "rounds": 0,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "a5a1a25f1e594cd2aa135bcd153d38017958eb0b9c8534d5038be5e16d612bac",
+    "changed": "4e1cd7af4e054d7d4be76d7c644548dd70ede9095e0fcc599f7912d56c8215e5",
+    "commit": "dbaa8824250a8bb763105a290e8cf1fca44e2baa",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "aa8e44ba-c4bd-4d76-84aa-7f63ee4eda68",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "3dcf53110839221e2b4dccd83da70958894e07f38a7044b709da85e4794ca3aa",
+      "proof": "0c05e180cbb35463c29f490f8fc089b62e64893b370a0fd55061f138d96dc25d",
+      "requirements": "90cffa7022bd1619a2e031a45fd30a21fc72f9733afeccbafce86704cf7bbceb",
+      "review_level": "P1",
+      "tests_workflows": "63ec1e0aa2aceee808a84a22cc02a573a4c1e57b927e16c55f1b5ffdecd228d2"
+    },
+    "status": "clean"
+  },
+  "round": 4,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-27T11:24:20.045081+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-27T11:29:08.713340+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T11:45:41.633920+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T11:47:27.924203+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T12:04:10.941060+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T12:06:05.046436+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T12:09:44.518411+00:00",
+      "round": 4,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T12:11:17.487946+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "cea2cc2b-7ad3-4632-a164-ae375c330e21",
+    "head": "71863c12729bf28095b9f7bd70cf4e2841feb847",
+    "keys": {},
+    "round": 3
+  },
+  "touch_tracking": true,
+  "why": "Decompose review.run and review_retry.run into cohesive helpers under 200 lines",
+  "worker": "antigravity"
+}

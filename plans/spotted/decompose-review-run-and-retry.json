@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/review.py\tDefer local Autoreview validation until a local review is needed\tFORGE-LAYERS-1/REVIEW",
+      "kind": "bug",
+      "path": "src/forge/workflows/review.py",
+      "line": 985,
+      "text": "Defer local Autoreview validation until a local review is needed",
+      "from": "blocking",
+      "item": "FORGE-LAYERS-1/REVIEW",
+      "status": "done",
+      "closed_by": "decompose-review-run-and-retry"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/review_retry.py\tTest: verify the review_retry Opus 5.6 fallback\tupdate-claude-5-6-sdks-and-400k-handoff",
+      "kind": "bug",
+      "path": "src/forge/workflows/review_retry.py",
+      "line": 239,
+      "text": "Test: verify the review_retry Opus 5.6 fallback",
+      "from": "blocking",
+      "item": "update-claude-5-6-sdks-and-400k-handoff",
+      "status": "done",
+      "closed_by": "decompose-review-run-and-retry"
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/review.py\tNot done: Keep existing import paths working through thin re-exports.",
+      "kind": "edge",
+      "path": "src/forge/workflows/review.py",
+      "line": 466,
+      "text": "Not done: Keep existing import paths working through thin re-exports.",
+      "from": "review",
+      "item": "FORGE-LAYERS-1/CYCLE-PLAN-SYNC",
+      "status": "done",
+      "closed_by": "decompose-review-run-and-retry"
+    },
+    {
+      "key": "simplify\tsrc/forge/workflows/review_retry.py\tRemove dead Opus 5.6 fallback shadowed by settings.CLAUDE_REVIEW_DEFAULT.",
+      "kind": "simplify",
+      "path": "src/forge/workflows/review_retry.py",
+      "line": 238,
+      "text": "Remove dead Opus 5.6 fallback shadowed by settings.CLAUDE_REVIEW_DEFAULT.",
+      "from": "worker",
+      "item": "update-claude-5-6-sdks-and-400k-handoff",
+      "status": "done",
+      "closed_by": "decompose-review-run-and-retry"
+    }
+  ]
+}

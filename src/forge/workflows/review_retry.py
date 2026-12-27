@@ -13,7 +13,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from forge import run_usage
+from forge.workflows import run_usage
 from forge.workflows import repo_runtime as repo
 from forge.adapters import autoreview as transport, review_process
 from forge.adapters.autoreview import SPENT, STANDARDS as STANDARDS, _launcher as _launcher
@@ -259,13 +259,113 @@ def placement(top: Path, cfg: dict, built_by: str | None, item: str, signoff: bo
     return family, remote
 
 
+def _add_usage(spent: dict[str, Any], usage: dict[str, Any]) -> None:
+    if isinstance(usage.get("chat"), str):
+        spent.setdefault("chat", usage["chat"])
+    for key in autoreview.TOKENS:
+        if type(usage.get(key)) is int:
+            spent[key] = spent.get(key, 0) + usage[key]
+
+
+def _run_remote_attempt(
+    top: Path, tree: Path, item: str, remote: dict[str, Any], source: str, base: str,
+    review_base: str, model: dict[str, str], paths: tuple[str, ...], log: Path,
+    run_id: str, selected: dict[str, str], spent: dict[str, Any], out: Path, signoff: bool,
+) -> tuple[list[dict], str] | None:
+    from forge.workflows import box_rounds
+
+    result = box_rounds.review_attempt(top, tree, item, remote, source, base,
+                                       review_base, model, paths, log, run_id)
+    if result is None:
+        return None
+    if isinstance(result.get("refused"), str):
+        raise repo.Refused(result["refused"], "")
+    code, last, raw = (result.get(key) for key in ("code", "last", "raw"))
+    if (type(code) is not int or not isinstance(last, str)
+            or (raw is not None and not isinstance(raw, str))
+            or not isinstance(result.get("selected"), dict)
+            or not isinstance(result.get("spent"), dict)):
+        raise repo.Refused("Forge received an invalid Linux review result.", f"forge close {item}")
+    selected.update({key: value for key, value in result["selected"].items()
+                     if key in ("model", "effort") and isinstance(value, str)})
+    _add_usage(spent, result["spent"])
+    out.unlink(missing_ok=True)
+    if raw is not None:
+        out.write_text(raw, encoding="utf-8")
+    return autoreview.findings(code, last, raw, signoff)
+
+
+def _local_attempt_env(
+    top: Path, workspace: Path, item: str, engine: str, env: dict[str, str] | None,
+    run_id: str, round_number: int | None, role: str,
+) -> dict[str, str] | None:
+    if engine != "antigravity" and (workspace / SPENT).is_dir():
+        # Pass owning run metadata via file because Autoreview strips unknown env vars.
+        write_record(
+            workspace / SPENT / "context.json",
+            forge_dir=str(repo.forge_dir(top)),
+            item=item,
+            run_id=run_id,
+            round=round_number if type(round_number) is int else (
+                (repo.read_state(item, top) or {}).get("round", 0)),
+            role=role,
+            starter=run_usage.starter(top),
+            src_root=str(Path(autoreview.__file__).resolve().parents[2]),
+        )
+    if env and "FORGE_REVIEW_CONTEXT" in env:
+        return {**env, "FORGE_REVIEW_CONTEXT": json.dumps({
+            **json.loads(env["FORGE_REVIEW_CONTEXT"]),
+            "run_id": run_id,
+            "round": round_number,
+            "role": role,
+        })}
+    return env
+
+
+def _quota_fallback(
+    top: Path, cfg: dict[str, Any], engine: str, built_by: str | None,
+    item: str, backup: str | None, reason: str,
+) -> str:
+    if not re.search(r"usage[ _]limit|resource[ _]exhausted|"
+                     r"quota\b.*\b(?:exhaust\w*|exceed\w*|depleted)|"
+                     r"exceed\w*\b.*\bquota", reason, re.I):
+        return ""
+    other = ""
+    if backup:
+        other = _named_backup(top, cfg, built_by, item, engine, backup)
+    elif not cfg.get("reviews") or engine == "antigravity":
+        excluded = {engine, built_by} | roles.earlier_builders(item)
+        other = _signed_in_family(top, cfg, built_by, item, excluded)
+    if other:
+        print(f"{roles.FAMILY_NAMES[engine]} reached a quota or usage limit. "
+              f"Switching to {roles.FAMILY_NAMES[other]}.", file=sys.stderr)
+    return other
+
+
+def _refuse_unfinished(
+    top: Path, item: str, engine: str, saved: Path, run_id: str,
+    reason: str, backup: str | None, switched: bool, signoff: bool,
+) -> None:
+    if saved.is_file():
+        print(f"Raw Autoreview output: {saved}", file=sys.stderr)
+    if backup and switched:
+        log = repo.forge_dir(top) / f"review-{run_id}.log"
+        print(f"Backup review output: {log}", file=sys.stderr)
+        repo.refuse(("Backup reviewer {name} did not finish: {reason}.",
+                     "check the backup review output above, then forge close {item}"),
+                    name=roles.FAMILY_NAMES[engine], reason=reason, item=item)
+    if not signoff:
+        repo.refuse(("Autoreview did not finish a review twice in a row: {reason}.",
+                     "check Autoreview's output above, then forge close {item}"), reason=reason, item=item)
+
+
 def run(tmp: Path, tree: Path, out: Path, saved: Path, review_base: str,
         top: Path, item: str, cfg: dict, engine: str, built_by: str | None,
         selected: dict[str, str], light: bool, prototype: bool, signoff: bool, *,
         remote: dict | None, source: str, base: str,
         paths: tuple[str, ...], round_number: int | None = None,
         helper: Callable[[], Path]) -> tuple[list[dict], str, str]:
-    from forge.workflows import agent_tools, antigravity, box_rounds, merge_checks
+    from forge.workflows import agent_tools, antigravity, merge_checks
 
     backup = None if signoff else cfg.get("review_backup")
     switched, workspace = False, tmp
@@ -290,75 +390,33 @@ def run(tmp: Path, tree: Path, out: Path, saved: Path, review_base: str,
                 ran.update(dict.fromkeys(autoreview.TOKENS))
                 log = repo.forge_dir(top) / f"review-{ran['run_id']}.log"
                 role = "retry" if (attempt > 1 or connection_retries > 0 or switched) else "primary"
-                spent = {}
+                spent: dict[str, Any] = {}
                 out.unlink(missing_ok=True)
-
-                def add_usage(usage):
-                    if isinstance(usage.get("chat"), str):
-                        spent.setdefault("chat", usage["chat"])
-                    for key in autoreview.TOKENS:
-                        if type(usage.get(key)) is int:
-                            spent[key] = spent.get(key, 0) + usage[key]
-
-                def capture():
-                    nonlocal remote, argv, env
-                    if remote is not None:
-                        result = box_rounds.review_attempt(top, tree, item, remote, source, base,
-                                                           review_base, model, paths, log, ran["run_id"])
-                        if result is not None:
-                            if isinstance(result.get("refused"), str):
-                                raise repo.Refused(result["refused"], "")
-                            code, last, raw = (result.get(key) for key in ("code", "last", "raw"))
-                            if (type(code) is not int or not isinstance(last, str)
-                                    or (raw is not None and not isinstance(raw, str))
-                                    or not isinstance(result.get("selected"), dict)
-                                    or not isinstance(result.get("spent"), dict)):
-                                raise repo.Refused("Forge received an invalid Linux review result.", f"forge close {item}")
-                            selected.update({key: value for key, value in result["selected"].items()
-                                             if key in ("model", "effort") and isinstance(value, str)})
-                            add_usage(result["spent"])
-                            out.unlink(missing_ok=True)
-                            if raw is not None:
-                                out.write_text(raw, encoding="utf-8")
-                            return autoreview.findings(code, last, raw, signoff)
-                        remote = None
-                    if argv is None:
-                        local_lane.close()
-                        local_lane.enter_context(machine.agent_slot(top, "review", item))
-                        argv, env = command(helper(), workspace, tree, out, review_base,
-                                            top, item, engine, model, signoff)
-                    if engine != "antigravity" and (workspace / SPENT).is_dir():
-                        # Pass owning run metadata via file because Autoreview strips unknown env vars.
-                        write_record(
-                            workspace / SPENT / "context.json",
-                            forge_dir=str(repo.forge_dir(top)),
-                            item=item,
-                            run_id=ran["run_id"],
-                            round=round_number if type(round_number) is int else (
-                                (repo.read_state(item, top) or {}).get("round", 0)),
-                            role=role,
-                            starter=run_usage.starter(top),
-                            src_root=str(Path(autoreview.__file__).resolve().parents[2]),
-                        )
-                    attempt_env = (
-                        {**env, "FORGE_REVIEW_CONTEXT": json.dumps({
-                            **json.loads(env["FORGE_REVIEW_CONTEXT"]),
-                            "run_id": ran["run_id"],
-                            "round": round_number,
-                            "role": role,
-                        })}
-                        if env and "FORGE_REVIEW_CONTEXT" in env else env
-                    )
-                    return agent_tools.tool(engine, cli=True).read_only(
-                        top, item, "", review=True, argv=argv, tree=tree, out=out,
-                        selected=selected, run_id=ran["run_id"], env=attempt_env, signoff=signoff)
-
                 git_config = (antigravity.clean_git(workspace, checkout=tree)
                               if switched and engine == "antigravity" else contextlib.nullcontext())
                 try:
                     with git_config:
                         try:
-                            findings, reason = capture()
+                            remote_result = (
+                                _run_remote_attempt(
+                                    top, tree, item, remote, source, base, review_base, model,
+                                    paths, log, ran["run_id"], selected, spent, out, signoff)
+                                if remote is not None else None
+                            )
+                            if remote_result is not None:
+                                findings, reason = remote_result
+                            else:
+                                remote = None
+                                if argv is None:
+                                    local_lane.close()
+                                    local_lane.enter_context(machine.agent_slot(top, "review", item))
+                                    argv, env = command(helper(), workspace, tree, out, review_base,
+                                                        top, item, engine, model, signoff)
+                                attempt_env = _local_attempt_env(
+                                    top, workspace, item, engine, env, ran["run_id"], round_number, role)
+                                findings, reason = agent_tools.tool(engine, cli=True).read_only(
+                                    top, item, "", review=True, argv=argv, tree=tree, out=out,
+                                    selected=selected, run_id=ran["run_id"], env=attempt_env, signoff=signoff)
                         except repo.Refused as error:
                             if not switched:
                                 raise
@@ -374,7 +432,7 @@ def run(tmp: Path, tree: Path, out: Path, saved: Path, review_base: str,
                 finally:
                     (workspace / SPENT / "context.json").unlink(missing_ok=True)
                     usage, attempts = autoreview.collect(workspace / SPENT)
-                    add_usage(usage)
+                    _add_usage(spent, usage)
                     autoreview.record_attempts(
                         top, item, attempts, run_id=ran["run_id"],
                         round_number=round_number, role=role,
@@ -389,20 +447,12 @@ def run(tmp: Path, tree: Path, out: Path, saved: Path, review_base: str,
                          else "Codex could not read the review folder's trust setting")
                 repo.refuse(("{cause}.", "use a compatible Codex binary, then forge close {item}"),
                             cause=cause, item=item)
-            other = ""
-            if (not signoff and not switched and not unreadable and "invalid body" not in reason
-                    and not reason.startswith(antigravity.REVIEW_TOOL_REFUSED)
-                    and re.search(r"usage[ _]limit|resource[ _]exhausted|"
-                                  r"quota\b.*\b(?:exhaust\w*|exceed\w*|depleted)|"
-                                  r"exceed\w*\b.*\bquota", reason, re.I)):
-                if backup:
-                    other = _named_backup(top, cfg, built_by, item, engine, backup)
-                elif not cfg.get("reviews") or engine == "antigravity":
-                    excluded = {engine, built_by} | roles.earlier_builders(item)
-                    other = _signed_in_family(top, cfg, built_by, item, excluded)
-                if other:
-                    print(f"{roles.FAMILY_NAMES[engine]} reached a quota or usage limit. "
-                          f"Switching to {roles.FAMILY_NAMES[other]}.", file=sys.stderr)
+            other = (
+                _quota_fallback(top, cfg, engine, built_by, item, backup, reason)
+                if (not signoff and not switched and not unreadable and "invalid body" not in reason
+                    and not reason.startswith(antigravity.REVIEW_TOOL_REFUSED))
+                else ""
+            )
             interruption = "" if other else autoreview.interruption(reason, log)
             if (not other and not interruption and not switched and not unreadable
                     and not (engine == "antigravity" and reason.startswith(antigravity.REVIEW_TOOL_REFUSED))
@@ -462,15 +512,5 @@ def run(tmp: Path, tree: Path, out: Path, saved: Path, review_base: str,
             model = _model(cfg, engine, light, prototype)
             argv, env = None, None
     if reason:
-        if saved.is_file():
-            print(f"Raw Autoreview output: {saved}", file=sys.stderr)
-        if backup and switched:
-            log = repo.forge_dir(top) / f"review-{ran['run_id']}.log"
-            print(f"Backup review output: {log}", file=sys.stderr)
-            repo.refuse(("Backup reviewer {name} did not finish: {reason}.",
-                         "check the backup review output above, then forge close {item}"),
-                        name=roles.FAMILY_NAMES[engine], reason=reason, item=item)
-        if not signoff:
-            repo.refuse(("Autoreview did not finish a review twice in a row: {reason}.",
-                         "check Autoreview's output above, then forge close {item}"), reason=reason, item=item)
+        _refuse_unfinished(top, item, engine, saved, ran["run_id"], reason, backup, switched, signoff)
     return findings, reason, engine
