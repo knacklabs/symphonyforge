@@ -14,7 +14,7 @@
       "gain": 3,
       "harm": 3,
       "line": 26,
-      "outcome": "open",
+      "outcome": "fixed in round 4",
       "reason": "",
       "round": 1,
       "security": false,
@@ -37,52 +37,27 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "b09f5302e2adfd07ea204e529821556a2f75eced2589971f09a65b439e293ba0",
-    "changed": "ec0ea3e9546072d8c40fdb1dd60fbe5c5f87317c892dbb9b3bf94d274e6fcb79",
-    "commit": "366105b2440747d1e5e0b796265e6d3ccbabb87e",
+    "branch_diff": "158b4a153c0221908cb50bbc932d53fae380c030cb1d643240bb85a9df66da43",
+    "changed": "ab6e80db222b116a606b3747b23e442948daa9b965701036ed328c099a0ec650",
+    "commit": "746144014fdcd623420f810f56e5b25eddc23ddb",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1,
-      "2": 2
-    },
-    "findings": [
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - A developer changes how the queue notice is printed while preserving its displayed text and typed outcome.\nThe repair still matches individual production print calls. Line 68 requires the item and URL in the same call. Printing the item with end=\"\" and then printing the URL produces identical stdout, but bypasses the rewrite and makes the test fail at lines 88 or 125. Likewise, line 61 counts a plan invocation only when it prints SHOP. Select the child processes by their arguments, vary their stdout independently of individual print calls, and record plan starts independently of their output.",
-        "file": "tests/test_typed_runner_outcomes.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 68,
-        "priority": "P1",
-        "title": "Test: runner.py reads typed land_outcome results for planrun owner stops and queued PR URLs instead of matching printed English sentences",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Gate\nCase: normal use - The background runner takes longer than expected to complete a pass on a busy CI worker.\nLine 115 uses a fixed 1.5-second sleep to establish that no retry occurred. The test standard explicitly requires tests to \u201cnever sleep\u201d. Elapsed time does not establish that the runner completed another pass. Wait for an observable runner transition and check the pending retry state at that boundary.",
-        "file": "tests/test_typed_runner_outcomes.py",
-        "follow_up": "Follow-up: new finding below P0 in a repair review",
-        "gain": 3,
-        "harm": 3,
-        "line": 115,
-        "priority": "P1",
-        "title": "Standard: Tests must never sleep",
-        "work": 2
-      }
-    ],
-    "id": "4ebae863-6556-41f2-b87a-e8ea28a86ccf",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "b38635c6-4dad-434d-8354-1a7fca6c74eb",
     "last_finding_number": 2,
     "review_inputs": {
-      "cited": "e2780039e1091959a58ddb82968beba751e78361e2188fe18bf6aa28229e07c6",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "product": "94ccfe08eb12de841c881e21be2c4509c98405ba4b546b2b0ea5f9ba39fd65b1",
       "proof": "4235cdb67e5004c5faeff70ce4e327d5aada3da81e91ad1eb1ab3722eb59b4a0",
       "requirements": "d5032186a9e7546b44ca59b291150748d10496295c4955da07f4feca2ddc4c76",
       "review_level": "P1",
-      "tests_workflows": "8baaed8e671774f326a60d33c8b373334f08d92717bfa0ae4862bfdb5295d968"
+      "tests_workflows": "a441b98c1b85f209c2dedc22d06fc90de42cba57edaa81d62e0150d6b6df45c4"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 5,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-26T21:04:38.365282+00:00",
@@ -148,6 +123,10 @@
       "at": "2026-12-27T10:50:41.425542+00:00",
       "round": 5,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-27T10:51:29.595322+00:00",
+      "step": "review"
     }
   ],
   "stop": {
