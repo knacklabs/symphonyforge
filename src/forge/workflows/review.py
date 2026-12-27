@@ -412,6 +412,162 @@ def round_number(top: Path, item: str, state: dict[str, Any]) -> int | None:
     return max([finished, *recorded]) + 1
 
 
+def _prepare_signoff_tree(
+    top: Path, tree: Path, head: str, product: list[str], previous: dict[str, Any],
+    prompt: str, images: set[str] | None, only: set[str] | None,
+) -> tuple[str, str]:
+    from forge.workflows import design
+
+    if only is not None:
+        review_base = repo.git("commit-tree", EMPTY_TREE, "-m", "Empty product review base",
+                               cwd=tree)
+        excluded = set(repo.git("ls-files", "-z", cwd=tree).split("\0")) - {"", *product}
+        if excluded:
+            command = ("git", "--literal-pathspecs", "rm", "-r", "-f", "-q",
+                       "--ignore-unmatch", "--pathspec-from-file=-", "--pathspec-file-nul")
+            removed = repo.run(*command, cwd=tree,
+                               input="\0".join(sorted(excluded)) + "\0")
+            if removed.returncode:
+                raise subprocess.CalledProcessError(removed.returncode, command,
+                                                    removed.stdout, removed.stderr)
+    elif previous.get("commit"):
+        repo.git("fetch", "-q", str(top), previous["commit"], cwd=tree)
+        repo.git("read-tree", previous["commit"], cwd=tree)
+        review_base = previous["commit"]
+        changed = set(repo.git("diff", "--name-only", "-z", previous["commit"], head, cwd=tree).split("\0"))
+        recheck = ({f["file"].replace("\\", "/") for f in score.open_findings(previous)} & set(product)) - changed
+        if recheck:
+            repo.git("rm", "-f", "-q", "--cached", "--", *sorted(recheck), cwd=tree)
+            prompt += ("\n\nFiles with open earlier findings appear as additions so they remain review targets. "
+                       "They already exist in the product. Re-check their earlier findings: " + ", ".join(sorted(recheck)))
+            review_base = repo.git("commit-tree", repo.git("write-tree", cwd=tree),
+                                   "-p", previous["commit"], "-m", "Open sign-off findings", cwd=tree)
+        if images is not None:
+            omitted = [name for name in repo.git("ls-files", "-z", cwd=tree).split("\0")
+                       if Path(name).suffix.lower() in design.IMAGES and name not in images]
+            if omitted:
+                repo.git("rm", "-f", "-q", "--cached", "--", *omitted, cwd=tree)
+                review_base = repo.git("commit-tree", repo.git("write-tree", cwd=tree),
+                                       "-p", review_base, "-m", "Previous sign-off without omitted images", cwd=tree)
+        repo.git("read-tree", head, cwd=tree)
+        # Keep bookkeeping identical to the base so it is not reviewed.
+        repo.git("reset", "-q", previous["commit"], "--", ".factory", "plans", "docs/decisions", cwd=tree)
+    else:
+        review_base = repo.git("commit-tree", EMPTY_TREE, "-m", "Empty product review base", cwd=tree)
+        repo.git("rm", "-r", "-q", "--cached", "--ignore-unmatch", "--",
+                 ".factory", "plans", "docs/decisions", cwd=tree)
+    if images is not None:
+        omitted = [name for name in product if Path(name).suffix.lower() in design.IMAGES
+                   and name not in images]
+        if omitted:
+            repo.git("rm", "-q", "--cached", "--", *omitted, cwd=tree)
+    snapshot = repo.git("commit-tree", repo.git("write-tree", cwd=tree), "-p", review_base,
+                        "-m", "Product snapshot for sign-off", cwd=tree)
+    repo.git("checkout", "-q", "-f", "--detach", snapshot, cwd=tree)
+    return review_base, prompt
+
+
+def _prepare_branch_tree(
+    top: Path, tree: Path, base: str, previous: dict[str, Any],
+    item: str, state: dict[str, Any],
+) -> tuple[str, str]:
+    # A replay can leave the recorded review commit outside every advertised ref.
+    repo.git("fetch", "-q", str(top),
+             f"+refs/remotes/{base}:refs/remotes/{base}",
+             *([previous["commit"]] if previous.get("commit") else []), cwd=tree)
+    conflict_base = merge_review.base(top, item, state, base, previous)
+    review_base = conflict_base or previous.get("commit") or repo.git("rev-parse", base, cwd=tree)
+    if conflict_base:
+        repo.git("fetch", "-q", str(top), conflict_base, cwd=tree)
+        snapshot = repo.git("commit-tree", repo.git("rev-parse", "HEAD^{tree}", cwd=tree),
+                            "-p", conflict_base, "-m", "Conflict repairs to review", cwd=tree)
+        repo.git("checkout", "-q", "--detach", snapshot, cwd=tree)
+    elif previous.get("commit"):
+        merged_base = repo.git("merge-base", base, "HEAD", cwd=tree)
+        if repo.git("merge-base", base, review_base, cwd=tree) != merged_base:
+            review_base = merged_base
+    return review_base, conflict_base
+
+
+def _apply_settlements(
+    top: Path, item: str, state: dict[str, Any], base: str, head: str,
+    previous: dict[str, Any], findings: list[dict[str, Any]],
+    signoff_prompt: str, light: bool,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    result = {"findings": findings, "blocking_level": "P0" if light else "P1"}
+    if not signoff_prompt or item == "client-signoff":
+        history_priority = score.severity if signoff_prompt else score.priority
+        history = state["signoff_history"] if signoff_prompt else _history(top, item, base, previous, state=state, bind=bound_review)
+        settled = {score.identity(*key): reason for key, reason in
+                   _settled(history, include_reworded=False).items()}
+        # A settlement never covers a finding more serious than the settled ones (by scored priority).
+        ceiling = {}
+        for old in history:
+            gone = {d["finding"] for d in old.get("dismissals", [])}
+            for n, e in enumerate(old.get("findings", []), 1):
+                if n in gone or e.get("follow_up") or not score.holds(e):
+                    ceiling[key] = min(ceiling.get(key := score.identity(e["file"], e["title"]), "P9"), history_priority(e))
+        if item == "client-signoff":
+            # The owner accepts the limitation in this version of the file,
+            # independent of the next reviewer's wording. Edits reopen it.
+            accepted = {}
+            for old in history:
+                for dismissal in old.get("dismissals", []):
+                    if not dismissal.get("accepted"):
+                        continue
+                    finding = old["findings"][dismissal["finding"] - 1]
+                    path = finding["file"].replace("\\", "/")
+                    commit = dismissal.get("accepted_commit", old["commit"])
+                    if not repo.git("diff", "--name-only", commit, head, "--", path, cwd=top):
+                        accepted[path] = "accepted by the owner: " + dismissal["because"]
+            # Exact-title settlements must obey the same file lifetime and
+            # must never turn a newly reported P0 into an accepted finding.
+            settled = {key: reason for key, reason in settled.items()
+                       if not reason.startswith("accepted by the owner:")}
+            for finding in findings:
+                if finding["priority"] != "P0" and (accepted_reason := accepted.get(finding["file"].replace("\\", "/"))):
+                    settled[score.identity(finding["file"], finding["title"])] = accepted_reason
+                elif finding["priority"] == "P0":
+                    settled.pop(score.identity(finding["file"], finding["title"]), None)
+        findings = [finding for finding in findings if history_priority(finding) == "P0" or not settled.get(
+            score.identity(finding["file"], finding["title"]), "").startswith("fixed:")]
+        if not signoff_prompt:
+            autoreview.repair_findings(findings, previous, history)
+            owned = noise.approved(top, item, task_info=((t := task(top, item))[0], t[2])) if "/" in item else set()
+            findings = noise.drop(top, item, findings, previous, owned=owned)
+            splits = {score.identity(f["file"], f["title"]): f for old in history
+                      for f in old.get("findings", []) if score.split(f)}
+            for finding in findings:
+                split = splits.get(score.identity(finding["file"], finding["title"]))
+                if split and score.priority(finding) >= score.priority({**split, "follow_up": ""}):
+                    finding["follow_up"] = split["follow_up"]
+        result.update(findings=findings, dismissals=[
+            {"finding": number, "because": settlement.removeprefix("dismissed because "), "carried": True}
+            for number, finding in enumerate(findings, 1)
+            if (settlement := settled.get(key := score.identity(finding["file"], finding["title"]), ""))
+            and (history_priority(finding) != "P0" or settlement.startswith("dismissed because "))
+            and (history_priority(finding) == "P0" or history_priority(finding) >= ceiling.get(key, ""))
+            and not (settlement.startswith("dismissed because ") and _cited_changed(
+                top, history, key, head, finding if history_priority(finding) == "P0" else None))])
+        if not signoff_prompt:
+            earlier_reworded = {
+                score.identity(f["file"], f["title"])
+                for old in history for d in old.get("dismissals", []) if d.get("reworded")
+                for f in (old["findings"][d["finding"] - 1],)
+            }
+            for number, finding in enumerate(findings, 1):
+                key = score.identity(finding["file"], finding["title"])
+                because = None if key in settled else _reworded_dismissal(top, history, head, finding)
+                if because:
+                    result["dismissals"].append(
+                        {"finding": number, "because": because, "carried": True, "reworded": True})
+                # A carried title belongs to an earlier finding even when its evidence changes.
+                if (because or key in earlier_reworded) and finding.get("follow_up") == autoreview.REPAIR_FOLLOWUP:
+                    finding.pop("follow_up")
+            bound_review(top, item, state, result)
+    return result, findings
+
+
 def run(top: Path, item: str, state: dict[str, Any], cfg: dict[str, Any],
         base: str, selected: dict[str, str], previous: dict[str, Any],
         signoff_prompt: str = "", light: bool = False, tested: str = "",
@@ -461,69 +617,12 @@ def run(top: Path, item: str, state: dict[str, Any], cfg: dict[str, Any],
         if hooks is not None:
             repo.git("config", "--local", "core.hooksPath", str(hooks), cwd=tree)
             repo.git("config", "--local", "core.fsmonitor", "false", cwd=tree)
+        conflict_base = ""
         if signoff_prompt:
-            if only is not None:
-                review_base = repo.git("commit-tree", EMPTY_TREE, "-m", "Empty product review base",
-                                       cwd=tree)
-                excluded = set(repo.git("ls-files", "-z", cwd=tree).split("\0")) - {"", *product}
-                if excluded:
-                    command = ("git", "--literal-pathspecs", "rm", "-r", "-f", "-q",
-                               "--ignore-unmatch", "--pathspec-from-file=-", "--pathspec-file-nul")
-                    removed = repo.run(*command, cwd=tree,
-                                       input="\0".join(sorted(excluded)) + "\0")
-                    if removed.returncode:
-                        raise subprocess.CalledProcessError(removed.returncode, command,
-                                                            removed.stdout, removed.stderr)
-            elif previous.get("commit"):
-                repo.git("fetch", "-q", str(top), previous["commit"], cwd=tree)
-                repo.git("read-tree", previous["commit"], cwd=tree)
-                review_base = previous["commit"]
-                changed = set(repo.git("diff", "--name-only", "-z", previous["commit"], head, cwd=tree).split("\0"))
-                recheck = ({f["file"].replace("\\", "/") for f in score.open_findings(previous)} & set(product)) - changed
-                if recheck:
-                    repo.git("rm", "-f", "-q", "--cached", "--", *sorted(recheck), cwd=tree)
-                    prompt += ("\n\nFiles with open earlier findings appear as additions so they remain review targets. "
-                               "They already exist in the product. Re-check their earlier findings: " + ", ".join(sorted(recheck)))
-                    review_base = repo.git("commit-tree", repo.git("write-tree", cwd=tree),
-                                           "-p", previous["commit"], "-m", "Open sign-off findings", cwd=tree)
-                if images is not None:
-                    omitted = [name for name in repo.git("ls-files", "-z", cwd=tree).split("\0")
-                               if Path(name).suffix.lower() in design.IMAGES and name not in images]
-                    if omitted:
-                        repo.git("rm", "-f", "-q", "--cached", "--", *omitted, cwd=tree)
-                        review_base = repo.git("commit-tree", repo.git("write-tree", cwd=tree),
-                                               "-p", review_base, "-m", "Previous sign-off without omitted images", cwd=tree)
-                repo.git("read-tree", head, cwd=tree)
-                # Keep bookkeeping identical to the base so it is not reviewed.
-                repo.git("reset", "-q", previous["commit"], "--", ".factory", "plans", "docs/decisions", cwd=tree)
-            else:
-                review_base = repo.git("commit-tree", EMPTY_TREE, "-m", "Empty product review base", cwd=tree)
-                repo.git("rm", "-r", "-q", "--cached", "--ignore-unmatch", "--",
-                         ".factory", "plans", "docs/decisions", cwd=tree)
-            if images is not None:
-                omitted = [name for name in product if Path(name).suffix.lower() in design.IMAGES
-                           and name not in images]
-                if omitted:
-                    repo.git("rm", "-q", "--cached", "--", *omitted, cwd=tree)
-            snapshot = repo.git("commit-tree", repo.git("write-tree", cwd=tree), "-p", review_base,
-                                "-m", "Product snapshot for sign-off", cwd=tree)
-            repo.git("checkout", "-q", "-f", "--detach", snapshot, cwd=tree)
+            review_base, prompt = _prepare_signoff_tree(
+                top, tree, head, product, previous, prompt, images, only)
         else:
-            # A replay can leave the recorded review commit outside every advertised ref.
-            repo.git("fetch", "-q", str(top),
-                     f"+refs/remotes/{base}:refs/remotes/{base}",
-                     *([previous["commit"]] if previous.get("commit") else []), cwd=tree)
-            conflict_base = merge_review.base(top, item, state, base, previous)
-            review_base = conflict_base or previous.get("commit") or repo.git("rev-parse", base, cwd=tree)
-            if conflict_base:
-                repo.git("fetch", "-q", str(top), conflict_base, cwd=tree)
-                snapshot = repo.git("commit-tree", repo.git("rev-parse", "HEAD^{tree}", cwd=tree),
-                                    "-p", conflict_base, "-m", "Conflict repairs to review", cwd=tree)
-                repo.git("checkout", "-q", "--detach", snapshot, cwd=tree)
-            elif previous.get("commit"):
-                merged_base = repo.git("merge-base", base, "HEAD", cwd=tree)
-                if repo.git("merge-base", base, review_base, cwd=tree) != merged_base:
-                    review_base = merged_base
+            review_base, conflict_base = _prepare_branch_tree(top, tree, base, previous, item, state)
         # Original commit IDs reuse the source checkout's immutable merge-base result.
         review_start = (repo.git("merge-base", review_base, "HEAD", cwd=tree) if signoff_prompt
                         else conflict_base or repo.git("merge-base", review_base, head, cwd=top))
@@ -557,77 +656,8 @@ def run(top: Path, item: str, state: dict[str, Any], cfg: dict[str, Any],
             round_number=round_number(top, item, state), helper=helper)
         if not signoff_prompt:
             autoreview.migration_floor(findings, top, f"origin/{repo.default_branch(top)}", head)
-        result = {"findings": findings, "blocking_level": "P0" if light else "P1"}
-        if not signoff_prompt or item == "client-signoff":
-            history_priority = score.severity if signoff_prompt else score.priority
-            history = state["signoff_history"] if signoff_prompt else _history(top, item, base, previous, state=state, bind=bound_review)
-            settled = {score.identity(*key): reason for key, reason in
-                       _settled(history, include_reworded=False).items()}
-            # A settlement never covers a finding more serious than the settled ones (by scored priority).
-            ceiling = {}
-            for old in history:
-                gone = {d["finding"] for d in old.get("dismissals", [])}
-                for n, e in enumerate(old.get("findings", []), 1):
-                    if n in gone or e.get("follow_up") or not score.holds(e):
-                        ceiling[key] = min(ceiling.get(key := score.identity(e["file"], e["title"]), "P9"), history_priority(e))
-            if item == "client-signoff":
-                # The owner accepts the limitation in this version of the file,
-                # independent of the next reviewer's wording. Edits reopen it.
-                accepted = {}
-                for old in history:
-                    for dismissal in old.get("dismissals", []):
-                        if not dismissal.get("accepted"):
-                            continue
-                        finding = old["findings"][dismissal["finding"] - 1]
-                        path = finding["file"].replace("\\", "/")
-                        commit = dismissal.get("accepted_commit", old["commit"])
-                        if not repo.git("diff", "--name-only", commit, head, "--", path, cwd=top):
-                            accepted[path] = "accepted by the owner: " + dismissal["because"]
-                # Exact-title settlements must obey the same file lifetime and
-                # must never turn a newly reported P0 into an accepted finding.
-                settled = {key: reason for key, reason in settled.items()
-                           if not reason.startswith("accepted by the owner:")}
-                for finding in findings:
-                    if finding["priority"] != "P0" and (accepted_reason := accepted.get(finding["file"].replace("\\", "/"))):
-                        settled[score.identity(finding["file"], finding["title"])] = accepted_reason
-                    elif finding["priority"] == "P0":
-                        settled.pop(score.identity(finding["file"], finding["title"]), None)
-            findings = [finding for finding in findings if history_priority(finding) == "P0" or not settled.get(
-                score.identity(finding["file"], finding["title"]), "").startswith("fixed:")]
-            if not signoff_prompt:
-                autoreview.repair_findings(findings, previous, history)
-                owned = noise.approved(top, item, task_info=((t := task(top, item))[0], t[2])) if "/" in item else set()
-                findings = noise.drop(top, item, findings, previous, owned=owned)
-                splits = {score.identity(f["file"], f["title"]): f for old in history
-                          for f in old.get("findings", []) if score.split(f)}
-                for finding in findings:
-                    split = splits.get(score.identity(finding["file"], finding["title"]))
-                    if split and score.priority(finding) >= score.priority({**split, "follow_up": ""}):
-                        finding["follow_up"] = split["follow_up"]
-            result.update(findings=findings, dismissals=[
-                {"finding": number, "because": settlement.removeprefix("dismissed because "), "carried": True}
-                for number, finding in enumerate(findings, 1)
-                if (settlement := settled.get(key := score.identity(finding["file"], finding["title"]), ""))
-                and (history_priority(finding) != "P0" or settlement.startswith("dismissed because "))
-                and (history_priority(finding) == "P0" or history_priority(finding) >= ceiling.get(key, ""))
-                and not (settlement.startswith("dismissed because ") and _cited_changed(
-                    top, history, key, head, finding if history_priority(finding) == "P0" else None))])
-            if not signoff_prompt:
-                earlier_reworded = {
-                    score.identity(f["file"], f["title"])
-                    for old in history for d in old.get("dismissals", []) if d.get("reworded")
-                    for f in (old["findings"][d["finding"] - 1],)
-                }
-                for number, finding in enumerate(findings, 1):
-                    key = score.identity(finding["file"], finding["title"])
-                    because = None if key in settled else _reworded_dismissal(top, history, head, finding)
-                    if because:
-                        result["dismissals"].append(
-                            {"finding": number, "because": because, "carried": True, "reworded": True})
-                    # A carried title belongs to an earlier finding even when its evidence changes.
-                    if (because or key in earlier_reworded) and finding.get("follow_up") == autoreview.REPAIR_FOLLOWUP:
-                        finding.pop("follow_up")
-                bound_review(top, item, state, result)
+        result, findings = _apply_settlements(
+            top, item, state, base, head, previous, findings, signoff_prompt, light)
         serious = blocking(result)
         if signoff_prompt or reason:
             identity = repo.record_event(top, item, "review result", commit=head, review_round=round_number(top, item, state),
