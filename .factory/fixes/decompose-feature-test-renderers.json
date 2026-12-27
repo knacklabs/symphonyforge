@@ -1,0 +1,71 @@
+{
+  "accounting_since": "2026-12-27T16:13:31.477591+00:00",
+  "base": "874bbdd64f47520a9ccda0772c479759e311a511",
+  "branch": "fix/decompose-feature-test-renderers",
+  "done_when": "feature_python.py::_service_source, feature_python_tests.py::render_python_tests, feature_tests.py::render_api_tests, feature_tests.py::render_mcp_cases, and all extracted helpers are at most 200 lines; GRANDFATHERED_LONG_FUNCTIONS is removed (empty) in tests/test_rules.py; all feature tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "c4245d787263ad8fdfdf5296504994203a1fa0d55ca05e6f710c69e1768c1fda",
+    "changed": "fc397b043fb80b8510df2ebf38a288efe15eecf38dc76897b3b30ae2453dda97",
+    "commit": "4965067988022336ed0d9fd0f4230cb06bb34cb4",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "c1f40f08-c8a6-4c93-859e-63723c023b7d",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "7e7ee384271b61e218cd52d53b98faa0474aaea8bc494ee2d6a1d6158307656a",
+      "proof": "a01efd9ad5e205599fcaa9bf105d36de2d8ff417982525f9342d26678bb6a140",
+      "requirements": "cee62e6d4f688d4058aee1bad2f13ddef0a16e30b9bc9fc6d761f810a759524d",
+      "review_level": "P1",
+      "tests_workflows": "f71cbfc1512df9b4762e2306c1e58a0b4d70b09cf54e9e16031a7271305a39af"
+    },
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-27T16:13:31.452123+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-27T16:16:22.931896+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T16:31:58.005376+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T16:35:33.121061+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T16:38:15.655183+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T16:47:37.067709+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "6e5690ae-b7d3-45d9-9ae5-8c8bd6960954",
+    "head": "e328186e01d0c13a6c07fbc0671915639a6136c2",
+    "keys": {},
+    "round": 1
+  },
+  "touch_tracking": true,
+  "why": "Decompose feature test renderers and remove GRANDFATHERED_LONG_FUNCTIONS",
+  "worker": "antigravity"
+}

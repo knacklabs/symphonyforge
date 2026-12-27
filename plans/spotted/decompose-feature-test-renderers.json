@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "key": "bug\ttests/test_rules.py\tNot done: test_5_forge_stays_small enforces a 200-line function-length ratchet\treplace-cli-eval-loader-and-add-arch-gua",
+      "kind": "bug",
+      "path": "tests/test_rules.py",
+      "line": 139,
+      "text": "Not done: test_5_forge_stays_small enforces a 200-line function-length ratchet",
+      "from": "blocking",
+      "item": "replace-cli-eval-loader-and-add-arch-gua",
+      "status": "done",
+      "closed_by": "decompose-feature-test-renderers"
+    },
+    {
+      "key": "bug\ttests/test_rules.py\tTest: test_5_forge_stays_small enforces a 200-line function-length ratchet\treplace-cli-eval-loader-and-add-arch-gua",
+      "kind": "bug",
+      "path": "tests/test_rules.py",
+      "line": 147,
+      "text": "Test: test_5_forge_stays_small enforces a 200-line function-length ratchet",
+      "from": "blocking",
+      "item": "replace-cli-eval-loader-and-add-arch-gua",
+      "status": "done",
+      "closed_by": "decompose-feature-test-renderers"
+    },
+    {
+      "key": "edge\ttests/test_rules.py\tGate: Raising the run_setup ceiling bypasses the function-length ratchet",
+      "kind": "edge",
+      "path": "tests/test_rules.py",
+      "line": 98,
+      "text": "Gate: Raising the run_setup ceiling bypasses the function-length ratchet",
+      "from": "review",
+      "item": "replace-cli-eval-loader-and-add-arch-gua",
+      "status": "done",
+      "closed_by": "decompose-feature-test-renderers"
+    }
+  ]
+}
