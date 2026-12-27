@@ -57,7 +57,7 @@
     },
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -72,13 +72,18 @@
     {
       "at": "2026-12-27T16:48:08.439066+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-27T16:48:27.708244+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "498daf7daba1b8930697a682a45c49a30cd62f10",
+    "close": "10a2d51d-dfb5-4d7d-8368-3b954ca53e03",
+    "head": "db867f00f4292faa54bce4feed0b861b18e1dc39",
     "keys": {},
-    "round": null
+    "round": 1
   },
   "touch_tracking": true,
   "why": "Split runner loop and board_cto modules below 900 lines",
