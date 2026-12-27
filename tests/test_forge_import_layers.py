@@ -435,6 +435,23 @@ def test_15_dynamic_hooks_and_shadowing_precision(tmp_path):
     assert "workflows.resources" not in result.stdout
 
 
+def _call_arg(node: ast.Call, index: int, name: str) -> ast.AST | None:
+    if len(node.args) > index:
+        return node.args[index]
+    for kw in node.keywords:
+        if kw.arg == name:
+            return kw.value
+    return None
+
+
+def _resolve_relative(pkg_parts: list[str], level: int, tail: str) -> str | None:
+    drop = level - 1
+    if drop > len(pkg_parts):
+        return None
+    base_parts = pkg_parts[:-drop] if drop else pkg_parts
+    return ".".join([*base_parts, *([tail] if tail else [])])
+
+
 def _root_shim_violations(pkg: Path, display_root: Path) -> list[str]:
     root_shims = {
         path.stem
@@ -452,26 +469,60 @@ def _root_shim_violations(pkg: Path, display_root: Path) -> list[str]:
             else:
                 pkg_parts = ["forge", *rel_parts[:-1]]
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+            importlib_aliases: set[str] = set()
+            import_module_aliases: set[str] = set()
             for node in ast.walk(tree):
-                if isinstance(node, ast.ImportFrom):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        if alias.name == "importlib":
+                            importlib_aliases.add(alias.asname or "importlib")
+                        if alias.name.startswith("forge.") and alias.name.split(".")[1] in root_shims:
+                            violations.append(f"{rel}:{node.lineno} import {alias.name}")
+                elif isinstance(node, ast.ImportFrom):
+                    if node.level == 0 and node.module == "importlib":
+                        for alias in node.names:
+                            if alias.name == "import_module":
+                                import_module_aliases.add(alias.asname or "import_module")
                     if node.level == 0:
                         module = node.module or ""
                     else:
-                        drop = node.level - 1
-                        if drop > len(pkg_parts):
-                            continue
-                        base_parts = pkg_parts[:-drop] if drop else pkg_parts
-                        module = ".".join([*base_parts, *([node.module] if node.module else [])])
+                        module = _resolve_relative(pkg_parts, node.level, node.module or "") or ""
                     if module == "forge":
                         for alias in node.names:
                             if alias.name in root_shims:
                                 violations.append(f"{rel}:{node.lineno} from forge import {alias.name}")
                     elif module.startswith("forge.") and module.split(".")[1] in root_shims:
                         violations.append(f"{rel}:{node.lineno} from {module} import ...")
-                elif isinstance(node, ast.Import):
-                    for alias in node.names:
-                        if alias.name.startswith("forge.") and alias.name.split(".")[1] in root_shims:
-                            violations.append(f"{rel}:{node.lineno} import {alias.name}")
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                is_dynamic = (
+                    (isinstance(func, ast.Attribute) and func.attr == "import_module"
+                     and isinstance(func.value, ast.Name) and func.value.id in importlib_aliases)
+                    or (isinstance(func, ast.Name) and func.id in import_module_aliases)
+                )
+                if not is_dynamic:
+                    continue
+                name_arg = _call_arg(node, 0, "name")
+                if not (isinstance(name_arg, ast.Constant) and isinstance(name_arg.value, str)):
+                    continue
+                raw_target = name_arg.value
+                if raw_target.startswith("."):
+                    level = len(raw_target) - len(raw_target.lstrip("."))
+                    tail = raw_target[level:]
+                    pkg_arg = _call_arg(node, 1, "package")
+                    if isinstance(pkg_arg, ast.Name) and pkg_arg.id == "__package__":
+                        base_pkg = pkg_parts
+                    elif isinstance(pkg_arg, ast.Constant) and isinstance(pkg_arg.value, str):
+                        base_pkg = [part for part in pkg_arg.value.split(".") if part]
+                    else:
+                        continue
+                    target = _resolve_relative(base_pkg, level, tail) or ""
+                else:
+                    target = raw_target
+                if target.startswith("forge.") and target.split(".")[1] in root_shims:
+                    violations.append(f"{rel}:{node.lineno} import_module({target!r})")
     return violations
 
 
@@ -489,12 +540,20 @@ def test_16_layered_modules_avoid_root_compatibility_shims(tmp_path):
         "workflows/__init__.py": "from .. import score\nfrom . import helper\n",
         "workflows/helper.py": "VALUE = 2\n",
         "workflows/bad.py": (
+            "import importlib\n"
+            "import importlib as il\n"
+            "from importlib import import_module as im\n"
             "from .. import score\n"
             "from ..score import open_findings\n"
             "from .. import score as s\n"
             "from . import helper\n"
             "from ..state import core\n"
             "from .. import cli\n"
+            "importlib.import_module('forge.score')\n"
+            "il.import_module('..score', package=__package__)\n"
+            "im(name='forge.score')\n"
+            "importlib.import_module('forge.workflows.helper')\n"
+            "importlib.import_module('forge.cli')\n"
         ),
         "workflows/sub/__init__.py": "",
         "workflows/sub/mod.py": (
@@ -504,9 +563,12 @@ def test_16_layered_modules_avoid_root_compatibility_shims(tmp_path):
     })
     assert _root_shim_violations(synthetic, tmp_path) == [
         "src/forge/workflows/__init__.py:1 from forge import score",
-        "src/forge/workflows/bad.py:1 from forge import score",
-        "src/forge/workflows/bad.py:2 from forge.score import ...",
-        "src/forge/workflows/bad.py:3 from forge import score",
+        "src/forge/workflows/bad.py:4 from forge import score",
+        "src/forge/workflows/bad.py:5 from forge.score import ...",
+        "src/forge/workflows/bad.py:6 from forge import score",
+        "src/forge/workflows/bad.py:10 import_module('forge.score')",
+        "src/forge/workflows/bad.py:11 import_module('forge.score')",
+        "src/forge/workflows/bad.py:12 import_module('forge.score')",
         "src/forge/workflows/sub/mod.py:1 from forge.score import ...",
     ]
 
