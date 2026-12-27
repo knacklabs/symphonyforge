@@ -64,33 +64,19 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "9b6d2f523d1c1a6bd528c69ca75f685206a3d27975928c796ec143eb674c2bc7",
+    "branch_diff": "748f86a3fa2c42a5dc403c1bf9dff213db60a4076633f147a818aeb8e286eba7",
     "changed": "4ad40b5c9b918330094c4afcc88cca5d8f9e978d3698b8e41cfb379ece5ab854",
-    "commit": "ae4d6560328032e303f76112c0f71364a43dd28f",
+    "commit": "55605f5ab9f51570e7d30d2e18328929b156db89",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 4
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Gate\nCase: normal use - A developer extends an already oversized function.\nThe grandfathered ceiling for run_setup increases from 360 to 374 lines. This permits 14 lines of growth that the previous ceiling rejected, weakening the ratchet this fix promises to enforce. Preserve the 360-line ceiling and reduce the function if it exceeds that limit.",
-        "file": "tests/test_rules.py",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 4,
-        "harm": 3,
-        "line": 98,
-        "priority": "P1",
-        "title": "Gate: Raising the run_setup ceiling bypasses the function-length ratchet",
-        "work": 2
-      }
-    ],
-    "id": "a134a5c4-7f98-483c-a97f-0b9fcac40359",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "27dd10aa-1a51-41bc-b1a1-9d76c081ab5e",
     "last_finding_number": 4,
     "review_inputs": {
-      "cited": "db177090d704c545adcfa8a947e641f03bc9fc3c03e1beb9a3c86b125ea5810c",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "product": "5f21726dcf734a6c0b4cbfab1fab1a5b115bf419786bce9d284dd23bf49d83a8",
-      "proof": "d9f77c6922c8af599748385f34e51d8c2b01df79149dce21393c80ea2a53ae66",
+      "proof": "ce3323867cfcc8b4c3b06f009c2bd9cb7e76afe17bff72c6ff8f7d41a7f939e1",
       "requirements": "797a262f4a96c43c67b33b954dbaf9ca8ec4861496c8a469229692da248b78c6",
       "review_level": "P1",
       "tests_workflows": "07ec2f17decbd006e9b2e96a8336f06822efa8cb8079fa54e7e4141eab6cb69c"
@@ -129,6 +115,10 @@
     },
     {
       "at": "2026-12-27T05:06:46.847883+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T06:49:42.468193+00:00",
       "step": "review"
     }
   ],
