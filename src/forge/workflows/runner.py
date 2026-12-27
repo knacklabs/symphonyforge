@@ -443,11 +443,9 @@ def _loop(wake_path: Path, info_path: Path, runner_info: dict[str, Any]) -> int:
                         stops.lift(top, item, keep_stop=True)
                     else:
                         if code != 3:
-                            stops.ended(
-                                top, item, code, lines,
-                                message=outcome.message if outcome is not None else "",
-                                next_step=outcome.detail if outcome is not None else "",
-                            )
+                            stops.ended(top, item, code, lines,
+                                        message=outcome.message if outcome is not None else "",
+                                        next_step=outcome.detail if outcome is not None else "")
                         quiet.add(key)
                 else:
                     schedule_item_retry(key, code, lines, now)
