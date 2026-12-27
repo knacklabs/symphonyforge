@@ -862,60 +862,14 @@ def _build_ai_cost(
     }
 
 
-def summary(
+def _analyze_selected_merges(
     top: Path,
-    view: Item,
-    *,
-    last: int = 30,
-    history: Item | None = None,
-    row_authors: dict[str, tuple[str | None, str | None]] | None = None,
+    selected_meta: list[tuple[Item, str, Item, str]],
+    selected_data: dict[str, Item],
+    pr_records: dict[str, Item],
+    events_by_item: dict[str, list[Item]],
+    timings_by_item: dict[str, list[Item]],
 ) -> Item:
-    """Build the CTO executive summary and deterministic quality retrospective."""
-    inventory = board_facts.prs(top, people=True)
-    pace = _throughput(view, inventory)
-    cached_prs = _cached_prs(top, inventory)
-    ordered = _merged_rows(view)
-    selected = ordered[:last]
-
-    if history is None:
-        history = board_reads._machine_history(top)
-    stories = history.get("stories") or {}
-    states = history.get("states") or {}
-    best = history.get("best") or {}
-    events_by_item = board_reads._event_history(top)[1]
-    timings_by_item: dict[str, list[Item]] = {}
-    for timing in time_records.read(top, "timings"):
-        item_key = timing.get("item")
-        if isinstance(item_key, str):
-            timings_by_item.setdefault(item_key, []).append(timing)
-
-    selected_meta: list[tuple[Item, str, Item, str]] = []
-    for row in selected:
-        key = str(row["id"])
-        rel = repo.state_path(key)
-        state = dict(states.get(rel) or best.get(rel) or {})
-        state["status"] = "merged"
-        branch = str(
-            state.get("branch")
-            or (f"fix/{key}" if row.get("kind") == "fix" else f"task/{key.replace('/', '-')}")
-        )
-        selected_meta.append((row, key, state, branch))
-
-    pr_records = _pr_records(top, cached_prs, {branch for _, _, _, branch in selected_meta})
-    selected_data: dict[str, Item] = {}
-    for row, key, state, branch in selected_meta:
-        pr = pr_records.get(branch) or {}
-        body = pr.get("body") if isinstance(pr.get("body"), str) else ""
-        selected_data[key] = time_records.combined(
-            top,
-            key,
-            state,
-            body,
-            events=events_by_item.get(key, []),
-            timings=timings_by_item.get(key, []),
-            ended_at=pr.get("mergedAt") or row.get("merged_at"),
-        )
-
     cycle_values: list[float] = []
     active_values: list[float] = []
     wait_values: list[float] = []
@@ -1060,14 +1014,100 @@ def summary(
         })
 
     rework_candidates.sort(key=lambda item: (item[0], item[1], item[2]))
-    rework_items = [item[3] for item in rework_candidates[:5]]
+    return {
+        "cycle_values": cycle_values,
+        "active_values": active_values,
+        "wait_values": wait_values,
+        "unknown_values": unknown_values,
+        "flow_working_sum": flow_working_sum,
+        "flow_total_sum": flow_total_sum,
+        "measured_flow_items": measured_flow_items,
+        "partial_flow_items": partial_flow_items,
+        "touch_counts": touch_counts,
+        "unknown_human_touches": unknown_human_touches,
+        "reviewed_items": reviewed_items,
+        "first_pass_clean": first_pass_clean,
+        "unknown_review_outcome": unknown_review_outcome,
+        "total_extra_rounds": total_extra_rounds,
+        "total_ci_failures": total_ci_failures,
+        "ci_failed_items": ci_failed_items,
+        "blocking_findings_caught": blocking_findings_caught,
+        "unknown_blocking_dispositions": unknown_blocking_dispositions,
+        "partial_history": partial_history,
+        "categories": categories,
+        "rework_items": [item[3] for item in rework_candidates[:5]],
+        "item_usages": item_usages,
+        "rework_receipts_by_item": rework_receipts_by_item,
+        "people_items": people_items,
+    }
 
+
+def summary(
+    top: Path,
+    view: Item,
+    *,
+    last: int = 30,
+    history: Item | None = None,
+    row_authors: dict[str, tuple[str | None, str | None]] | None = None,
+) -> Item:
+    """Build the CTO executive summary and deterministic quality retrospective."""
+    inventory = board_facts.prs(top, people=True)
+    pace = _throughput(view, inventory)
+    cached_prs = _cached_prs(top, inventory)
+    ordered = _merged_rows(view)
+    selected = ordered[:last]
+
+    if history is None:
+        history = board_reads._machine_history(top)
+    stories = history.get("stories") or {}
+    states = history.get("states") or {}
+    best = history.get("best") or {}
+    events_by_item = board_reads._event_history(top)[1]
+    timings_by_item: dict[str, list[Item]] = {}
+    for timing in time_records.read(top, "timings"):
+        item_key = timing.get("item")
+        if isinstance(item_key, str):
+            timings_by_item.setdefault(item_key, []).append(timing)
+
+    selected_meta: list[tuple[Item, str, Item, str]] = []
+    for row in selected:
+        key = str(row["id"])
+        rel = repo.state_path(key)
+        state = dict(states.get(rel) or best.get(rel) or {})
+        state["status"] = "merged"
+        branch = str(
+            state.get("branch")
+            or (f"fix/{key}" if row.get("kind") == "fix" else f"task/{key.replace('/', '-')}")
+        )
+        selected_meta.append((row, key, state, branch))
+
+    pr_records = _pr_records(top, cached_prs, {branch for _, _, _, branch in selected_meta})
+    selected_data: dict[str, Item] = {}
+    for row, key, state, branch in selected_meta:
+        pr = pr_records.get(branch) or {}
+        body = pr.get("body") if isinstance(pr.get("body"), str) else ""
+        selected_data[key] = time_records.combined(
+            top,
+            key,
+            state,
+            body,
+            events=events_by_item.get(key, []),
+            timings=timings_by_item.get(key, []),
+            ended_at=pr.get("mergedAt") or row.get("merged_at"),
+        )
+
+    analyzed = _analyze_selected_merges(
+        top, selected_meta, selected_data, pr_records, events_by_item, timings_by_item,
+    )
     completed_stories_6w, median_story_touches, stories_with_touches = _story_metrics(
         top, view, pace["window_bounds"], stories, states, best, events_by_item, timings_by_item, cached_prs, selected_data,
     )
+    touch_counts = analyzed["touch_counts"]
     tracked_touch_items = len(touch_counts)
+    measured_flow_items = analyzed["measured_flow_items"]
+    flow_total_sum = analyzed["flow_total_sum"]
     flow_efficiency_pct = (
-        round(100.0 * flow_working_sum / flow_total_sum, 1)
+        round(100.0 * analyzed["flow_working_sum"] / flow_total_sum, 1)
         if measured_flow_items > 0 and flow_total_sum > 0
         else None
     )
@@ -1075,22 +1115,23 @@ def summary(
         top, selected, stories, history, events_by_item,
     )
     ai_cost = _build_ai_cost(
-        item_usages,
-        rework_receipts_by_item,
+        analyzed["item_usages"],
+        analyzed["rework_receipts_by_item"],
         story_read_groups,
         story_reads_incomplete,
         story_reads_tokens,
         len(selected),
     )
-
     people = board_cto_people.build_people(
         view,
-        people_items,
+        analyzed["people_items"],
         trends_incomplete=pace["trends_incomplete"],
         weeks_counted=pace["weeks_counted"],
         shipped_total=pace["shipped_total"],
         row_authors=row_authors,
     )
+    reviewed_items = analyzed["reviewed_items"]
+    first_pass_clean = analyzed["first_pass_clean"]
 
     return {
         "trends_incomplete": pace["trends_incomplete"],
@@ -1103,16 +1144,16 @@ def summary(
         "merges_per_active_dev_week": pace["merges_per_active_dev_week"],
         "merge_mix": pace["merge_mix"],
         "completed_stories_6w": completed_stories_6w,
-        "median_cycle_seconds": round(statistics.median(cycle_values), 1) if cycle_values else None,
-        "median_active_seconds": round(statistics.median(active_values), 1) if active_values else None,
-        "median_wait_seconds": round(statistics.median(wait_values), 1) if wait_values else None,
-        "median_unknown_seconds": round(statistics.median(unknown_values), 1) if unknown_values else None,
+        "median_cycle_seconds": round(statistics.median(analyzed["cycle_values"]), 1) if analyzed["cycle_values"] else None,
+        "median_active_seconds": round(statistics.median(analyzed["active_values"]), 1) if analyzed["active_values"] else None,
+        "median_wait_seconds": round(statistics.median(analyzed["wait_values"]), 1) if analyzed["wait_values"] else None,
+        "median_unknown_seconds": round(statistics.median(analyzed["unknown_values"]), 1) if analyzed["unknown_values"] else None,
         "flow_efficiency_pct": flow_efficiency_pct,
         "measured_flow_items": measured_flow_items,
-        "partial_flow_items": partial_flow_items,
+        "partial_flow_items": analyzed["partial_flow_items"],
         "median_human_touches": round(statistics.median(touch_counts), 1) if touch_counts else None,
         "total_human_touches": sum(touch_counts),
-        "unknown_human_touches": unknown_human_touches,
+        "unknown_human_touches": analyzed["unknown_human_touches"],
         "tracked_touch_items": tracked_touch_items,
         "zero_touch_pct": (
             round(100.0 * sum(1 for c in touch_counts if c == 0) / tracked_touch_items, 1)
@@ -1130,16 +1171,16 @@ def summary(
         "reviewed_items": reviewed_items,
         "first_pass_clean": first_pass_clean,
         "first_pass_clean_rate": round(100.0 * first_pass_clean / reviewed_items, 1) if reviewed_items > 0 else None,
-        "unknown_review_outcome": unknown_review_outcome,
-        "total_extra_rounds": total_extra_rounds,
-        "total_ci_failures": total_ci_failures,
-        "ci_failed_items": ci_failed_items,
-        "blocking_findings_caught": blocking_findings_caught,
-        "unknown_blocking_dispositions": unknown_blocking_dispositions,
-        "blocking_findings_incomplete": unknown_blocking_dispositions > 0 or partial_history,
-        "partial_history": partial_history,
-        "categories": categories,
-        "rework_items": rework_items,
+        "unknown_review_outcome": analyzed["unknown_review_outcome"],
+        "total_extra_rounds": analyzed["total_extra_rounds"],
+        "total_ci_failures": analyzed["total_ci_failures"],
+        "ci_failed_items": analyzed["ci_failed_items"],
+        "blocking_findings_caught": analyzed["blocking_findings_caught"],
+        "unknown_blocking_dispositions": analyzed["unknown_blocking_dispositions"],
+        "blocking_findings_incomplete": analyzed["unknown_blocking_dispositions"] > 0 or analyzed["partial_history"],
+        "partial_history": analyzed["partial_history"],
+        "categories": analyzed["categories"],
+        "rework_items": analyzed["rework_items"],
         "ai_cost": ai_cost,
         "people": people,
     }

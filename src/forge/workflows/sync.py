@@ -106,7 +106,7 @@ COMMANDS = [{
 }, {
     "words": "hook merge-roadmap", "run": "merge_hook", "changes_state": False,
     "help": "Merge the roadmap or spotted list for git",
-    "args": [((name,), {}) for name in ("base", "ours", "theirs")], "position": 285,
+    "args": [(("base",), {}), (("ours",), {}), (("theirs",), {})], "position": 285,
     "listing": "| `forge hook merge-roadmap` | Git's merge rule for the roadmap and spotted list |",
 }]
 

@@ -1,0 +1,174 @@
+{
+  "accounting_since": "2026-12-26T21:03:26.085374+00:00",
+  "allow_large": "Owner approved architectural cleanup plan including static CLI declaration loader in src/forge/cli.py",
+  "base": "c5d1f5ccf8e1ccd20f13865b580762a65938c7df",
+  "branch": "fix/replace-cli-eval-loader-and-add-arch-gua",
+  "done_when": "cli.py loads COMMANDS and GROUP_HELP via a safe AST evaluator without eval(), pyproject.toml configures ruff and pyright, and test_5_forge_stays_small enforces a 200-line function-length ratchet",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "_check_function_lengths() in tests/test_rules.py",
+      "file": "tests/test_rules.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 139,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: test_5_forge_stays_small enforces a 200-line function-length ratchet",
+      "work": 2
+    },
+    {
+      "area": "test_1_cli_declaration_loader_refuses_code_execution() in tests/test_cli_static_declarations.py",
+      "file": "tests/test_cli_static_declarations.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 18,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: cli.py loads COMMANDS and GROUP_HELP via a safe AST evaluator without eval()",
+      "work": 2
+    },
+    {
+      "area": "test_5_forge_stays_small() in tests/test_rules.py",
+      "file": "tests/test_rules.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 147,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: test_5_forge_stays_small enforces a 200-line function-length ratchet",
+      "work": 2
+    },
+    {
+      "area": "tests/test_rules.py",
+      "file": "tests/test_rules.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 98,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 3,
+      "security": false,
+      "title": "Gate: Raising the run_setup ceiling bypasses the function-length ratchet",
+      "work": 2
+    },
+    {
+      "area": "test_3_function_length_ratchet_enforces_200_line_ceiling() in tests/test_cli_static_declarations.py",
+      "file": "tests/test_cli_static_declarations.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 81,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 6,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "400236cbc2c6aa3ea0f4727c8f2a973482c825b38d0d13b659b36e352686dc15",
+    "changed": "c816854e70489cc517e51709d3f9813eeb779487818631de761f5e6f32db780e",
+    "commit": "5df1460479265ba6b273da354296fb8e36d75447",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 5
+    },
+    "findings": [
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Gate\nCase: normal use - Close validates the proof for the function-length ratchet.\nThe supplied proof list names only the CLI and configuration tests. It omits the new ratchet test at line 81 and the updated test_5_forge_stays_small, leaving the third Done-when requirement without mapped proof. Add the ratchet proof entry, including the closest existing test and the additional outcome covered, so close can verify its result.",
+        "file": "tests/test_cli_static_declarations.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 3,
+        "harm": 3,
+        "line": 81,
+        "priority": "P1",
+        "title": "Gate: proof list",
+        "work": 1
+      }
+    ],
+    "id": "9d161cba-3027-4ce0-aec9-cca3379e45f4",
+    "last_finding_number": 5,
+    "review_inputs": {
+      "cited": "5036a7f89fb80c987b5e78464ed09884de4e8d7b21afe5da7f7589ba6237fbe7",
+      "product": "5f21726dcf734a6c0b4cbfab1fab1a5b115bf419786bce9d284dd23bf49d83a8",
+      "proof": "e65849e5b8fe47d31adc282d0196ec96892de15f1c1649775fc1775521c28810",
+      "requirements": "797a262f4a96c43c67b33b954dbaf9ca8ec4861496c8a469229692da248b78c6",
+      "review_level": "P1",
+      "tests_workflows": "45e3e2cdf1972a3b9d7f6f03b7b1d9ce1971201a4db62a53355a0e1898b642ff"
+    },
+    "status": "clean"
+  },
+  "round": 4,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-26T21:03:26.065152+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-26T21:04:27.521460+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-26T21:12:07.594666+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T21:12:23.610482+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-26T21:33:45.160803+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T22:14:18.641874+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T05:06:46.847883+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T06:49:42.468193+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T07:30:03.520397+00:00",
+      "round": 4,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T08:22:36.540514+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T09:04:29.411344+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "a7ef1da0-deca-43f9-b8da-70460f46ea01",
+    "head": "4208b866498c820dd25d49fe3d5a94323df3fc70",
+    "keys": {},
+    "round": 3
+  },
+  "touch_tracking": true,
+  "why": "Replace cli eval loader and add arch guardrails",
+  "worker": "antigravity"
+}
