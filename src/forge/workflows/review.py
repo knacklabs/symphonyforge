@@ -45,7 +45,6 @@ from forge.workflows.review_history import (
 from forge.git.item_records import branch_item
 from forge.state.item_records import sections
 
-from forge.workflows import review_records
 # The helper Forge runs: the upstream commit its installer stamps in the skill's .upstream-sha.
 AUTOREVIEW_PIN = "cde3fcb2cbc032eeed269f975979f09ed023d8fe"
 # Its standard installs: the Codex skills folder, then the Claude one.

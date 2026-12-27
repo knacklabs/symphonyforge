@@ -1,0 +1,58 @@
+{
+  "accounting_since": "2026-12-27T16:58:01.048737+00:00",
+  "base": "365f67a3b8bb9fd92ab5854c16375f5ac3e9ae8f",
+  "branch": "fix/clean-ruff-redefs-and-shadowed-imports",
+  "done_when": "Fix ruff F811 and F402 in nextstep.py, F811 in owner_choices.py, plan_records.py, and review.py, and F841 in gaps.py; uvx ruff check reports zero F811/F402/F841 on those five files and tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "b380ee34129047ddd10c22661d146e5449f6b97738734665fdeaaf9ae1ecfea1",
+    "changed": "9e2317ce062a745abfe85cc54d44b1e825f5a622e20165bb1be38c10c24707ac",
+    "commit": "1ce5d38cac8da94e20fef5da9896c8d6b6d5fd3d",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "807fb58d-4c16-47c5-88c4-b4e201924335",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "044538b13772d28f86c1d617f3a2ff70ba4d7906845f6dd10adf557256f76687",
+      "proof": "aa79e52ab58720aaf5223db1200c962ee1bed725e50a719e6cef8ef2d41225a9",
+      "requirements": "5745848da9d57305a0d4ba155a061485233659c16bb7fcf69c6aa6777e2d70d9",
+      "review_level": "P1",
+      "tests_workflows": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-27T16:58:01.005287+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-27T17:00:07.985042+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T17:05:22.330537+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": null,
+    "head": "b6f4f7112272fe2797eed1fa46fc40b4ce8b9213",
+    "keys": {},
+    "round": null
+  },
+  "touch_tracking": true,
+  "why": "Clean remaining ruff F811, F402 and F841 across five workflow files",
+  "worker": "antigravity"
+}

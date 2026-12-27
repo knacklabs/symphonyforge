@@ -687,8 +687,6 @@ SIGNOFF_CHOICE = ('forge decision accept client-signoff --by "<name>" '
 
 
 def github_login(top: Path, *, warn: bool = True) -> str | None:
-    import sys
-
     def read() -> str | None:
         result = run("gh", "api", "user", "--jq", ".login", cwd=top)
         if not result.returncode and result.stdout.strip():
