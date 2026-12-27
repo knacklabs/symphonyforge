@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import re
-import time
 
 from test_close import env  # noqa: F401 -- pytest fixture
 from test_land import _agent, land  # noqa: F401 -- pytest fixture
@@ -42,34 +41,32 @@ def test_1_runner_uses_typed_outcomes_when_printed_banners_change(land, tmp_path
     assert match, closed.stdout
     queued_pr_number = match.group(1)
 
-    # Vary printed stdout at the subprocess boundary via sitecustomize.py without depending on
-    # production source text in planrun.py or merge.py.
+    # Select child processes by orig_argv at the subprocess boundary, redirect fd 1 independently
+    # of individual print() calls, and log plan starts on process startup.
     plan_runs_log = tmp_path / "plan-runs.log"
     sitecustom = repo.bin / "sitecustomize.py"
     existing_site = sitecustom.read_text(encoding="utf-8") if sitecustom.is_file() else ""
     sitecustom.write_text(
         existing_site
-        + "\nimport builtins as _forge_test_builtins, sys as _forge_test_sys\n"
+        + "\nimport atexit as _forge_test_atexit, os as _forge_test_os, sys as _forge_test_sys\n"
         + f"_PLAN_RUNS_LOG = {str(plan_runs_log)!r}\n"
-        + "_ORIG_PRINT = _forge_test_builtins.print\n"
-        + "_LOGGED_PLAN = False\n"
-        + "def _rewriting_print(*args, **kwargs):\n"
-        + "    global _LOGGED_PLAN\n"
-        + "    sep = kwargs.get('sep', ' ')\n"
-        + "    text = (' ' if sep is None else sep).join(str(a) for a in args)\n"
-        + "    argv = _forge_test_sys.argv\n"
-        + "    if 'SHOP' in argv and 'SHOP' in text:\n"
-        + "        if not _LOGGED_PLAN:\n"
-        + "            _LOGGED_PLAN = True\n"
-        + "            with open(_PLAN_RUNS_LOG, 'a', encoding='utf-8') as _f:\n"
-        + "                _f.write('plan-start\\n')\n"
-        + "        text = 'Custom plan pause output for SHOP'\n"
-        + "        args = (text,)\n"
-        + "    elif 'queued-item' in argv and 'queued-item' in text and 'http' in text:\n"
-        + "        text = 'Custom queue output for queued-item'\n"
-        + "        args = (text,)\n"
-        + "    return _ORIG_PRINT(*args, **kwargs)\n"
-        + "_forge_test_builtins.print = _rewriting_print\n",
+        + "_ORIG_ARGV = tuple(getattr(_forge_test_sys, 'orig_argv', ()))\n"
+        + "def _replace_stdout_stream(_msg):\n"
+        + "    _orig_fd = _forge_test_os.dup(1)\n"
+        + "    _null_fd = _forge_test_os.open(_forge_test_os.devnull, _forge_test_os.O_WRONLY)\n"
+        + "    _forge_test_os.dup2(_null_fd, 1)\n"
+        + "    _forge_test_os.close(_null_fd)\n"
+        + "    def _emit():\n"
+        + "        _forge_test_sys.stdout.flush()\n"
+        + "        _forge_test_os.write(_orig_fd, _msg.encode('utf-8'))\n"
+        + "        _forge_test_os.close(_orig_fd)\n"
+        + "    _forge_test_atexit.register(_emit)\n"
+        + "if 'SHOP' in _ORIG_ARGV and any('planrun' in a for a in _ORIG_ARGV):\n"
+        + "    with open(_PLAN_RUNS_LOG, 'a', encoding='utf-8') as _f:\n"
+        + "        _f.write('plan-start\\n')\n"
+        + "    _replace_stdout_stream('Custom plan pause output for SHOP\\n')\n"
+        + "elif 'queued-item' in _ORIG_ARGV and 'land' in _ORIG_ARGV:\n"
+        + "    _replace_stdout_stream('Custom queue output for queued-item\\n')\n",
         encoding="utf-8",
     )
 
@@ -78,6 +75,19 @@ def test_1_runner_uses_typed_outcomes_when_printed_banners_change(land, tmp_path
     monkeypatch.setenv("FORGE_NETWORK_RETRY_WAIT", "0.05")
     monkeypatch.delenv("FORGE_NO_RUNNER", raising=False)
     assert repo.forge("lanes").returncode == 0
+
+    def _queued_pr_polls_after_enqueue() -> int:
+        calls = land.gh_calls()
+        enqueue_idx = next(
+            (i for i, call in enumerate(calls) if any("enqueuePullRequest" in part for part in call)),
+            None,
+        )
+        if enqueue_idx is None:
+            return 0
+        return sum(
+            1 for call in calls[enqueue_idx + 1:]
+            if call[:3] == ["pr", "view", queued_pr_number]
+        )
 
     # Wait for the runner to record SHOP's approval stop and enqueue queued-item.
     runner_state = repo.path / ".git" / "forge" / "runner.json"
@@ -91,28 +101,15 @@ def test_1_runner_uses_typed_outcomes_when_printed_banners_change(land, tmp_path
         detail=lambda: _runner_log(land),
     )
 
-    def _polled_queued_pr_after_enqueue() -> bool:
-        calls = land.gh_calls()
-        enqueue_idx = next(
-            (i for i, call in enumerate(calls) if any("enqueuePullRequest" in part for part in call)),
-            None,
-        )
-        if enqueue_idx is None:
-            return False
-        return any(
-            call[:3] == ["pr", "view", queued_pr_number]
-            for call in calls[enqueue_idx + 1:]
-        )
-
-    # Verify the runner polls the specific queued PR by number strictly after enqueue.
+    # Wait for at least two observable post-stop queued-PR polls (subsequent runner passes)
+    # to confirm both queued-PR polling and that SHOP's approval stop scheduled no retry.
+    polls_at_stop = _queued_pr_polls_after_enqueue()
     _wait_for(
-        _polled_queued_pr_after_enqueue,
+        lambda: _queued_pr_polls_after_enqueue() >= max(2, polls_at_stop + 2),
         timeout=30,
-        detail=lambda: f"queued_pr={queued_pr_number} calls={land.gh_calls()[-15:]}",
+        detail=lambda: f"queued_pr={queued_pr_number} polls={_queued_pr_polls_after_enqueue()} calls={land.gh_calls()[-15:]}",
     )
 
-    # Wait past several runner retry/pass ticks to confirm the approval stop scheduled no retry.
-    time.sleep(1.5)
     saved = json.loads(runner_state.read_text(encoding="utf-8"))
     _, stop_text = saved["stop_messages"]["SHOP"]
     assert "The plan is ready for your approval." in stop_text, stop_text
@@ -122,4 +119,5 @@ def test_1_runner_uses_typed_outcomes_when_printed_banners_change(land, tmp_path
     log = _runner_log(land)
     assert "Custom plan pause output for SHOP" in log, log
     assert "The plan for SHOP needs you." not in log
+    assert "queued-item is queued on GitHub:" not in log
     assert "queued-item is queued on GitHub:" not in log
