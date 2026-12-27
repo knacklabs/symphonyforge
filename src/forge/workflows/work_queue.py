@@ -165,8 +165,8 @@ def read_ref_snapshot(top: Path, landed: str, refs: dict[str, str], tips: dict[s
                           capture_output=True, check=True, env={**os.environ, "FORGE_WORKER": "1"})
     fields = iter(done.stdout.decode("utf-8", errors="replace").split("\0"))
     tree = base_tree
-    for field in fields:
-        for line in field.splitlines():
+    for chunk in fields:
+        for line in chunk.splitlines():
             if line.startswith(":"):
                 rel = next(fields)
                 if rel not in omitted and (STATE.fullmatch(rel) or rel == "forge.toml"

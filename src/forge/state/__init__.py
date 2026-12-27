@@ -68,8 +68,9 @@ class Recorder:
             out.write(json.dumps([self.meta["run"], self.meta["commit"], self.meta["group"],
                                   kind, value]) + "\n")
 
+    @staticmethod
     @cache
-    def identify(self, filename):
+    def identify(filename):
         filename = filename.replace("\\", "/")
         if "/forge/" not in filename or not filename.endswith(".py"):
             return None

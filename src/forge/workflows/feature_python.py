@@ -345,11 +345,10 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.execute({drop_schema_literal})
-""".format(plural=plural, revision=revision, down_revision=down_revision,
-           revision_literal=_literal(revision),
+""".format(plural=plural, revision_literal=_literal(revision),
            down_revision_literal=_literal(down_revision),
            drop_schema_literal=_literal(f'DROP SCHEMA "{schema}" CASCADE'),
-           upgrade_sql="\n".join("        " + line for line in migration), schema=schema)
+           upgrade_sql="\n".join("        " + line for line in migration))
     return revision + ".py", source
 
 
