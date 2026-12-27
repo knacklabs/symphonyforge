@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T07:22:32.527928+00:00",
+  "base": "bc2fdbb065a542bd037c75359b7f3d459645842b",
+  "branch": "fix/decompose-time-records-item-into-cohesiv",
+  "done_when": "time_records.item and every extracted helper in time_records.py is at most 200 lines and all existing time record tests pass unchanged.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T07:22:32.509004+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose time_records.item into cohesive span, attempt, and round-summary helpers"
+}
