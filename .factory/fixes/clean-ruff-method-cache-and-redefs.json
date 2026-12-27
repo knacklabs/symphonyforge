@@ -7,8 +7,57 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
+  "known": [
+    {
+      "area": "test_1_recorder_identify_is_staticmethod_and_maps_forge_files() in tests/test_no_method_cache_or_redefinitions.py",
+      "file": "tests/test_no_method_cache_or_redefinitions.py",
+      "gain": 3,
+      "harm": 2,
+      "line": 41,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: regression tests enforce implementation details instead of the requested Ruff rules",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "32ea7e728cbd4b91f992731467af1ea2f23579655c21d5fe9e40f65645218cf4",
+    "changed": "09428ed715b491bd1d82f45676fb210630001bef570f6e7e429d0be3fdd4994a",
+    "commit": "b9d5719e9666bc10cc0cf05e59cf85fe651027b7",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1
+    },
+    "findings": [
+      {
+        "body": "Gain 3, Work 2, Harm 2\nRaise: Gate\nCase: normal use - refactoring the affected helpers while preserving their behavior and keeping Ruff clean.\nThe first test requires a specific staticmethod implementation at line 41. The second locates a private function by name and inspects its AST at lines 49\u201355. The third uses a custom binding scanner at lines 16\u201334 that rejects legitimate reassignment and misses function redefinitions. These checks violate the test-audit requirement that behavior-preserving refactors remain valid. Use the specified Ruff check as the regression boundary for B019, B020 and F811, and retain behavioral assertions that protect path mapping, span handling and exported names.",
+        "file": "tests/test_no_method_cache_or_redefinitions.py",
+        "gain": 3,
+        "harm": 2,
+        "line": 41,
+        "priority": "P1",
+        "title": "Gate: regression tests enforce implementation details instead of the requested Ruff rules",
+        "work": 2
+      }
+    ],
+    "id": "d9406476-10c9-450b-b182-5face61d867b",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "751d559bdf573ccd848a68053b2865e5bedbf1e2f2e8b03016ee350e58be1a27",
+      "product": "ae7bccf5fd91ae01772d105605de89a3cae86f31401e947fae1f9a00de6302e1",
+      "proof": "460b1f61d773f6b0977675d8ba86f90d1bf2e022a0f1a28fcff50dc446f81b71",
+      "requirements": "90650448696eb3556b7d57ef8500de33750093275a4cf10bf6b4127f8e397add",
+      "review_level": "P1",
+      "tests_workflows": "4153a2fecdc335104e57af513327b8e5626651c8affa48577b85b3f616855880"
+    },
+    "status": "clean"
+  },
   "round": 1,
-  "status": "working",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-27T16:45:12.502071+00:00",
@@ -18,6 +67,10 @@
       "at": "2026-12-27T16:47:58.521162+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-27T16:58:50.112369+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
