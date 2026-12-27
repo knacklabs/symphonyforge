@@ -497,17 +497,39 @@ def _root_shim_violations(pkg: Path, display_root: Path) -> list[str]:
                 if not isinstance(node, ast.Call):
                     continue
                 func = node.func
-                is_dynamic = (
+                is_import_module = (
                     (isinstance(func, ast.Attribute) and func.attr == "import_module"
                      and isinstance(func.value, ast.Name) and func.value.id in importlib_aliases)
                     or (isinstance(func, ast.Name) and func.id in import_module_aliases)
                 )
-                if not is_dynamic:
+                is_builtin_import = isinstance(func, ast.Name) and func.id == "__import__"
+                if not (is_import_module or is_builtin_import):
                     continue
                 name_arg = _call_arg(node, 0, "name")
                 if not (isinstance(name_arg, ast.Constant) and isinstance(name_arg.value, str)):
                     continue
                 raw_target = name_arg.value
+                if is_builtin_import:
+                    level_arg = _call_arg(node, 4, "level")
+                    if level_arg is None:
+                        target = raw_target
+                    elif isinstance(level_arg, ast.Constant) and type(level_arg.value) is int and level_arg.value >= 0:
+                        target = (
+                            _resolve_relative(pkg_parts, level_arg.value, raw_target) or ""
+                            if level_arg.value > 0
+                            else raw_target
+                        )
+                    else:
+                        continue
+                    if target == "forge":
+                        fromlist_arg = _call_arg(node, 3, "fromlist")
+                        if isinstance(fromlist_arg, (ast.Tuple, ast.List)):
+                            for elt in fromlist_arg.elts:
+                                if isinstance(elt, ast.Constant) and isinstance(elt.value, str) and elt.value in root_shims:
+                                    violations.append(f"{rel}:{node.lineno} __import__('forge', fromlist=({elt.value!r},))")
+                    elif target.startswith("forge.") and target.split(".")[1] in root_shims:
+                        violations.append(f"{rel}:{node.lineno} __import__({target!r})")
+                    continue
                 if raw_target.startswith("."):
                     level = len(raw_target) - len(raw_target.lstrip("."))
                     tail = raw_target[level:]
@@ -554,6 +576,11 @@ def test_16_layered_modules_avoid_root_compatibility_shims(tmp_path):
             "im(name='forge.score')\n"
             "importlib.import_module('forge.workflows.helper')\n"
             "importlib.import_module('forge.cli')\n"
+            "__import__('forge.score')\n"
+            "__import__('forge', fromlist=('score',))\n"
+            "__import__('score', level=2)\n"
+            "__import__('forge.workflows.helper')\n"
+            "__import__('forge.cli')\n"
         ),
         "workflows/sub/__init__.py": "",
         "workflows/sub/mod.py": (
@@ -569,6 +596,9 @@ def test_16_layered_modules_avoid_root_compatibility_shims(tmp_path):
         "src/forge/workflows/bad.py:10 import_module('forge.score')",
         "src/forge/workflows/bad.py:11 import_module('forge.score')",
         "src/forge/workflows/bad.py:12 import_module('forge.score')",
+        "src/forge/workflows/bad.py:15 __import__('forge.score')",
+        "src/forge/workflows/bad.py:16 __import__('forge', fromlist=('score',))",
+        "src/forge/workflows/bad.py:17 __import__('forge.score')",
         "src/forge/workflows/sub/mod.py:1 from forge.score import ...",
     ]
 
