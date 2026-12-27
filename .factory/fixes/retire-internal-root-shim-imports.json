@@ -6,7 +6,7 @@
   "done_when": "Layered modules under src/forge/{state,git,adapters,workflows} import canonical layer modules directly with zero root-shim import edges, enforced by tests/test_forge_import_layers.py, and all import/rule checks pass.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 2,
+  "human_touches": 3,
   "kind": "fix",
   "known": [
     {
@@ -71,7 +71,7 @@
     "status": "blocked"
   },
   "round": 3,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-27T12:20:08.812290+00:00",
@@ -124,12 +124,23 @@
       "at": "2026-12-27T13:11:25.111308+00:00",
       "round": 3,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-27T13:13:23.163649+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 3,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-27T13:11:25.111308+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "tests/test_forge_import_layers.py",
-    "wait_id": "aa03ca57-ecd1-4e91-bbe1-2b3ff9ece504"
+    "reason": "Recognize unaliased importlib submodule imports in _root_shim_violations and cover them in the synthetic fixture.",
+    "wait_id": "aa03ca57-ecd1-4e91-bbe1-2b3ff9ece504",
+    "worker_round": 3
   },
   "stuck": {
     "close": "8d68eef7-a74b-427f-8751-ac9bff6bb23a",
@@ -138,11 +149,12 @@
     "round": 2
   },
   "touch_ids": [
+    "077b04595fc32ab6b5dd65e5",
     "2250470d732e7ae022cd3e21",
     "e05fe0cfb03009239ccbf68b"
   ],
   "touch_tracking": true,
-  "touches": 2,
+  "touches": 3,
   "why": "Replace internal root-shim imports with canonical layer imports",
   "worker": "antigravity",
   "worker_question": {
