@@ -75,7 +75,6 @@ def test_4_one_test_per_rule():
 MAX_FUNCTION_LINES = 200
 # Grandfathered functions over 200 lines; ceilings may only shrink as functions are decomposed.
 GRANDFATHERED_LONG_FUNCTIONS: dict[tuple[str, str], int] = {
-    ("src/forge/adapters/antigravity.py", "turn"): 273,
     ("src/forge/adapters/codex.py", "turn"): 318,
     ("src/forge/adapters/codex_turn.py", "main"): 293,
     ("src/forge/state/slack_inbox.py", "LocalInbox._handle"): 248,
