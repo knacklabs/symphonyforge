@@ -1,14 +1,15 @@
 {
   "accounting_since": "2026-12-27T12:20:08.852069+00:00",
+  "allow_large": "Mechanical 1:1 rewrite of 320 internal root-shim import edges across 66 layered modules to canonical layer paths with owner approval",
   "base": "a4e7c599141c25f5db62da9395a5f3878a89fad7",
   "branch": "fix/retire-internal-root-shim-imports",
   "done_when": "Layered modules under src/forge/{state,git,adapters,workflows} import canonical layer modules directly with zero root-shim import edges, enforced by tests/test_forge_import_layers.py, and all import/rule checks pass.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "round": 1,
-  "status": "working",
+  "status": "started",
   "steps": [
     {
       "at": "2026-12-27T12:20:08.812290+00:00",
@@ -26,7 +27,11 @@
     "keys": {},
     "round": null
   },
+  "touch_ids": [
+    "e05fe0cfb03009239ccbf68b"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Replace internal root-shim imports with canonical layer imports",
   "worker": "antigravity",
   "worker_question": {
