@@ -7,13 +7,26 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-27T07:07:10.993209+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-27T07:08:02.214865+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "2720b110194906da5371b009244be88dcd5b5c7e",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Decompose slack_transport.listen into cohesive routing and catch-up helpers"
+  "why": "Decompose slack_transport.listen into cohesive routing and catch-up helpers",
+  "worker": "antigravity"
 }
