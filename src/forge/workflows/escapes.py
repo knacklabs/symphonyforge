@@ -256,70 +256,21 @@ def _landed_oid(top: Path, landed: str, history: dict[str, Any] | None) -> str:
     return done.stdout.strip().lower() if done.returncode == 0 else ""
 
 
-def collect(top: Path, history: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Collect confirmed escape metrics across the default branch's full first-parent history."""
-    landed = (history.get("landed") if isinstance(history, dict) else None) or transport.landed_ref(top)
-    landed_oid = _landed_oid(top, landed, history)
-    if not landed_oid:
-        return {
-            "merged_changes": 0,
-            "counts": {"reverts": 0, "fix_forwards": 0, "release_failures": 0,
-                       "total_confirmed": 0, "unattributed": 0},
-            "per_1000": {"reverts": None, "fix_forwards": None,
-                         "release_failures": None, "total_confirmed": None},
-            "entries": [],
-        }
+def _empty_escapes() -> dict[str, Any]:
+    return {
+        "merged_changes": 0,
+        "counts": {"reverts": 0, "fix_forwards": 0, "release_failures": 0,
+                   "total_confirmed": 0, "unattributed": 0},
+        "per_1000": {"reverts": None, "fix_forwards": None,
+                     "release_failures": None, "total_confirmed": None},
+        "entries": [],
+    }
 
-    common = repo._common_path(top)
-    with _ESCAPES_CACHE_LOCK:
-        cached = _ESCAPES_CACHE.get(common)
-        if cached is not None and cached[0] == landed_oid:
-            return copy.deepcopy(cached[1])
 
-    fp_done = repo.run("git", "log", "--first-parent", "--format=%H%x00%s", landed_oid, cwd=top)
-    first_parents: list[str] = []
-    subjects: dict[str, str] = {}
-    if fp_done.returncode == 0 and fp_done.stdout:
-        for line in fp_done.stdout.splitlines():
-            sha, sep, subject = line.partition("\x00")
-            if sep and sha:
-                key = sha.lower()
-                first_parents.append(key)
-                subjects[key] = subject
-    merged_changes = max(0, len(first_parents) - 1)
-    if not first_parents:
-        return {
-            "merged_changes": 0,
-            "counts": {"reverts": 0, "fix_forwards": 0, "release_failures": 0,
-                       "total_confirmed": 0, "unattributed": 0},
-            "per_1000": {"reverts": None, "fix_forwards": None,
-                         "release_failures": None, "total_confirmed": None},
-            "entries": [],
-        }
-
-    fp_rank = {sha: idx for idx, sha in enumerate(first_parents)}
-    verified_cache: dict[str, str | None] = {}
-
-    def verify_ancestor(raw_sha: Any) -> str | None:
-        if not isinstance(raw_sha, str):
-            return None
-        key = raw_sha.strip().lower()
-        if not _HEX_SHA.fullmatch(key):
-            return None
-        if key in fp_rank:
-            return key
-        if key in verified_cache:
-            return verified_cache[key]
-        resolved = repo.run("git", "rev-parse", "-q", "--verify", f"{key}^{{commit}}", cwd=top)
-        if resolved.returncode != 0:
-            verified_cache[key] = None
-            return None
-        full = resolved.stdout.strip().lower()
-        ok = full in fp_rank or _is_ancestor(top, full, landed_oid)
-        verified_cache[key] = full if ok else None
-        return verified_cache[key]
-
-    # Source 1: all landed .factory/fixes/*.json records across full default-branch history.
+def _load_fix_additions(
+    top: Path, landed_oid: str, history: dict[str, Any] | None,
+) -> tuple[list[tuple[str, str, str, str]], dict[str, str], dict[str, Any], dict[str, str]]:
+    """Load all landed .factory/fixes/*.json additions across full default-branch history."""
     log_done = repo.run(
         "git", "log", "--first-parent", "-m", "--diff-filter=A", "--no-renames",
         "--format=%x00%H %cI%x00", "--name-only", landed_oid, "--", ".factory/fixes",
@@ -347,13 +298,30 @@ def collect(top: Path, history: dict[str, Any] | None = None) -> dict[str, Any]:
         if not (rel in landed_states and newest_for_rel.get(rel) == commit)
     ]
     blobs = repo.blob_texts(top, specs) if specs else {}
+    return additions, newest_for_rel, landed_states, blobs
 
+
+def _collect_fix_entries(
+    additions: list[tuple[str, str, str, str]],
+    landed_states: dict[str, Any],
+    newest_for_rel: dict[str, str],
+    blobs: dict[str, str],
+    subjects: dict[str, str],
+    fp_rank: dict[str, int],
+    fp_len: int,
+    verify_ancestor: Any,
+) -> tuple[
+    list[tuple[datetime | None, int, dict[str, Any]]],
+    set[str],
+    set[tuple[str, str]],
+    dict[str, list[str]],
+    list[tuple[str, dict[str, Any]]],
+]:
     entries: list[tuple[datetime | None, int, dict[str, Any]]] = []
     attributed_commits: set[str] = set()
     attributed_pairs: set[tuple[str, str]] = set()
     fixes_by_commit: dict[str, list[str]] = {}
     unlinked_fixes: list[tuple[str, dict[str, Any]]] = []
-    missing_origin_prs: list[dict[str, Any]] = []
 
     for commit, date, rel, slug in additions:
         if rel in landed_states and newest_for_rel.get(rel) == commit:
@@ -375,7 +343,7 @@ def collect(top: Path, history: dict[str, Any] | None = None) -> dict[str, Any]:
                 fix_pr = _pr_from_state(state)
                 if fix_pr is None and commit in subjects:
                     fix_pr = _pr_from_text(subjects[commit])
-                entries.append((dt, -fp_rank.get(commit, len(first_parents)), {
+                entries.append((dt, -fp_rank.get(commit, fp_len), {
                     "kind": reg["kind"],
                     "origin_commit": origin_commit,
                     "origin_item": reg.get("item") if isinstance(reg.get("item"), str) else None,
@@ -389,13 +357,28 @@ def collect(top: Path, history: dict[str, Any] | None = None) -> dict[str, Any]:
                 attributed_pairs.add((commit, origin_commit))
         else:
             unlinked_fixes.append((commit, state))
+    return entries, attributed_commits, attributed_pairs, fixes_by_commit, unlinked_fixes
 
-    # Source 2: landed first-parent Git revert commits (subject starts with `Revert "`).
+
+def _collect_revert_entries(
+    top: Path,
+    landed_oid: str,
+    subjects: dict[str, str],
+    fp_rank: dict[str, int],
+    fp_len: int,
+    verify_ancestor: Any,
+    fixes_by_commit: dict[str, list[str]],
+    attributed_commits: set[str],
+    attributed_pairs: set[tuple[str, str]],
+) -> tuple[list[tuple[datetime | None, int, dict[str, Any]]], set[str], list[dict[str, Any]]]:
+    """Collect landed first-parent Git revert commits (subject starts with `Revert "`)."""
     rev_done = repo.run(
         "git", "log", "--first-parent", "--fixed-strings", '--grep=Revert "',
         "--format=%x1e%H%x00%cI%x00%s%x00%b", landed_oid, cwd=top,
     )
+    entries: list[tuple[datetime | None, int, dict[str, Any]]] = []
     unverified_reverts: set[str] = set()
+    missing_origin_prs: list[dict[str, Any]] = []
     if rev_done.returncode == 0 and rev_done.stdout:
         for chunk in rev_done.stdout.split("\x1e"):
             if not chunk.strip():
@@ -436,9 +419,70 @@ def collect(top: Path, history: dict[str, Any] | None = None) -> dict[str, Any]:
                 }
                 if origin_commit not in subjects:
                     missing_origin_prs.append(entry)
-                entries.append((dt, -fp_rank.get(commit, len(first_parents)), entry))
+                entries.append((dt, -fp_rank.get(commit, fp_len), entry))
                 attributed_commits.add(commit)
                 attributed_pairs.add((commit, origin_commit))
+    return entries, unverified_reverts, missing_origin_prs
+
+
+def collect(top: Path, history: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Collect confirmed escape metrics across the default branch's full first-parent history."""
+    landed = (history.get("landed") if isinstance(history, dict) else None) or transport.landed_ref(top)
+    landed_oid = _landed_oid(top, landed, history)
+    if not landed_oid:
+        return _empty_escapes()
+
+    common = repo._common_path(top)
+    with _ESCAPES_CACHE_LOCK:
+        cached = _ESCAPES_CACHE.get(common)
+        if cached is not None and cached[0] == landed_oid:
+            return copy.deepcopy(cached[1])
+
+    fp_done = repo.run("git", "log", "--first-parent", "--format=%H%x00%s", landed_oid, cwd=top)
+    first_parents: list[str] = []
+    subjects: dict[str, str] = {}
+    if fp_done.returncode == 0 and fp_done.stdout:
+        for line in fp_done.stdout.splitlines():
+            sha, sep, subject = line.partition("\x00")
+            if sep and sha:
+                key = sha.lower()
+                first_parents.append(key)
+                subjects[key] = subject
+    merged_changes = max(0, len(first_parents) - 1)
+    if not first_parents:
+        return _empty_escapes()
+
+    fp_rank = {sha: idx for idx, sha in enumerate(first_parents)}
+    verified_cache: dict[str, str | None] = {}
+
+    def verify_ancestor(raw_sha: Any) -> str | None:
+        if not isinstance(raw_sha, str):
+            return None
+        key = raw_sha.strip().lower()
+        if not _HEX_SHA.fullmatch(key):
+            return None
+        if key in fp_rank:
+            return key
+        if key in verified_cache:
+            return verified_cache[key]
+        resolved = repo.run("git", "rev-parse", "-q", "--verify", f"{key}^{{commit}}", cwd=top)
+        if resolved.returncode != 0:
+            verified_cache[key] = None
+            return None
+        full = resolved.stdout.strip().lower()
+        ok = full in fp_rank or _is_ancestor(top, full, landed_oid)
+        verified_cache[key] = full if ok else None
+        return verified_cache[key]
+
+    additions, newest_for_rel, landed_states, blobs = _load_fix_additions(top, landed_oid, history)
+    entries, attributed_commits, attributed_pairs, fixes_by_commit, unlinked_fixes = _collect_fix_entries(
+        additions, landed_states, newest_for_rel, blobs, subjects, fp_rank, len(first_parents), verify_ancestor,
+    )
+    revert_entries, unverified_reverts, missing_origin_prs = _collect_revert_entries(
+        top, landed_oid, subjects, fp_rank, len(first_parents), verify_ancestor,
+        fixes_by_commit, attributed_commits, attributed_pairs,
+    )
+    entries.extend(revert_entries)
 
     # Batch-resolve subjects for any non-first-parent revert origins in a single Git call.
     if missing_origin_prs:

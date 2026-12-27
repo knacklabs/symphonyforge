@@ -76,7 +76,6 @@ MAX_FUNCTION_LINES = 200
 # Grandfathered functions over 200 lines; ceilings may only shrink as functions are decomposed.
 GRANDFATHERED_LONG_FUNCTIONS: dict[tuple[str, str], int] = {
     ("src/forge/state/slack_inbox.py", "LocalInbox._handle"): 248,
-    ("src/forge/workflows/escapes.py", "collect"): 228,
     ("src/forge/workflows/feature_python.py", "_service_source"): 210,
     ("src/forge/workflows/feature_python_tests.py", "render_python_tests"): 798,
     ("src/forge/workflows/feature_tests.py", "render_api_tests"): 463,
@@ -87,7 +86,6 @@ GRANDFATHERED_LONG_FUNCTIONS: dict[tuple[str, str], int] = {
     ("src/forge/workflows/runner.py", "_loop"): 903,
     ("src/forge/workflows/runner.py", "_loop.run_pass"): 678,
     ("src/forge/workflows/slack.py", "main"): 249,
-    ("src/forge/workflows/story.py", "_read"): 236,
 }
 
 

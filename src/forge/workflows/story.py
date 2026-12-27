@@ -239,15 +239,175 @@ def _save_first_plan(top: Path, key: str, path: Path, text: str) -> None:
                     exc=exc)
 
 
+def _resolve_read_choice(
+    top: Path, target: str, doc: Path, notes: Path, rel: str,
+    record: dict[str, str], findings: str, is_story: bool, isolated: bool,
+    choice: str | None, reason: str | None, limit: int,
+) -> int:
+    from forge import antigravity, read_notes as review
+    from forge.workflows import ask_tool
+
+    if not choice or not reason or not reason.strip() or not read_notes.legacy_stop(record, findings, limit):
+        repo.refuse(REFUSALS["bad_choice"], target=target)
+    title = review.plain(m[1]) if (m := re.search(r"^# (.+)$", _text(doc), re.M)) else target
+    resolve_token = ask_tool.verify_resolve(
+        top, target, choice, kind="read", stop_at=record.get("read_at"),
+        title=title, rel=rel, identity=ask_tool.read_identity(rel, record),
+    )
+    if is_story:
+        plan_scope.say(_text(doc), top)
+    folder = design.check(top, _text(doc)) if choice == "accept" and is_story else None
+    reason = " ".join(reason.split())
+    record.update(loop_choice=choice, loop_reason=reason)
+    if choice == "accept":
+        # Keep the notes and the owner's evidence; acceptance covers the current document.
+        for block in read_notes.open_notes(findings).values():
+            settled = DISPOSITION.sub("", block, count=1).rstrip()
+            findings = findings.replace(block, settled + f"\n   Disposition: keep - {reason}", 1)
+        if problem := read_notes.invalid(findings, _text(doc)):
+            repo.refuse(REFUSALS["bad_must_prove"], number=problem[0], notes=_rel(top, notes), reason=problem[1])
+        record["read_hash"] = _store(top, doc.read_bytes(), rel)
+    changed = [rel, _rel(top, notes), *([folder] if folder else [])]
+    if isolated:
+        antigravity.require_unfiltered(top, changed)
+    record = read_notes.refresh_read_usage(top, target, record, is_story=is_story)
+    _write(notes, _notes(record, findings))
+    if is_story and (state := repo.read_state(target, top)) is not None:
+        from forge import owner_touches
+
+        decision_hash = record.get("read_hash") or repo.git("hash-object", "--", str(doc), cwd=top)
+        action = f"cold-read:{target}:{record.get('round') or 1}:{decision_hash}"
+        owner_touches.capture(top, target, state, action)
+        changed.append(repo.write_state(target, state, top))
+    repo.commit_state(f"Record the human's cold-read choice: {choice}", *changed, top=top)
+    ask_tool.consume_resolve(top, resolve_token)
+    if is_story:
+        from forge.workflows import stop_records as stops
+
+        stops.lift(top, target, keep_stop=True)
+    print(f"Recorded the human's choice: {choice}. " + (
+        "Next: forge next" if choice == "accept" else
+        f"Next: forge read {target}" if choice == "more" else
+        f"{choice.capitalize()} the part as agreed, then forge read {target}."))
+    return 0
+
+
+def _build_read_prompts(
+    top: Path, target: str, doc: Path, rel: str, record: dict[str, str],
+    findings: str, old: str, is_story: bool, later: bool, reader: str,
+    saved: dict[str, Any], gone: bool, why: str, is_native: bool,
+    first: str, again: str,
+) -> dict[str, Any]:
+    from forge.workflows import proof
+
+    text = doc.read_bytes()  # one read: the reader gets exactly the bytes that are hashed
+    read_hash = _store(top, text, rel)
+    doc_text = text.decode("utf-8")
+    spec = _find_spec(top, target) if is_story else None
+    spec_text, blocks = spec[2] if spec else "", _findings(findings)
+    answers = sections(_text(top / "docs/product/BRIEF.md")).get("Answers", "") if is_story else ""
+    fill: dict[str, Any] = {
+        "path": rel, "doc": doc_text, "target": target, "traps": agents_section(top, "Known traps"),
+        "spec": (f"\nConfirmed spec at `{spec[0]}` on `{spec[1]}`:\n\n{spec[2]}\n" if spec else
+                 "\nNo linked confirmed spec was found in the local branches.\n") if is_story else ""}
+    prompt = fresh_prompt = Template(first).safe_substitute(fill)
+    round_number = int(record.get("round") or 1) + 1 if later else 1
+    if is_native:
+        round_number = max(round_number, saved.get("native_round", 0) + 1)
+    if later:
+        # What the last round's reader saw, to send only what changed since. Old notes have none.
+        seen = {name: repo.run("git", "cat-file", "blob", record.get(name) or "-", cwd=top)
+                for name in ("doc_seen", "spec_seen", "notes_seen")}
+        diff = _diff(seen["doc_seen"].stdout, doc_text, rel)
+        spec_diff = _diff(seen["spec_seen"].stdout, spec_text, spec[0] if spec else "spec")
+        # Answers changed since the last round count as changed text; older notes never saved them.
+        saw_answers = repo.run("git", "cat-file", "blob", record.get("answers_seen") or "-", cwd=top)
+        fill["answers_diff"] = ("(not available: treat the whole `## Answers` section as changed)"
+                                if saw_answers.returncode else
+                                _diff(saw_answers.stdout, answers, "docs/product/BRIEF.md"))
+        missing = any(done.returncode for done in seen.values())
+        if missing:
+            diff = spec_diff = "(not available)"
+        fill.update(round=round_number, diff=diff, spec_diff=spec_diff, next=max(blocks, default=0) + 1)
+        dispositions = "\n".join(block for block in blocks.values() if DISPOSITION.search(block))
+        open_notes = "\n".join(block for block in blocks.values() if not DISPOSITION.search(block))
+        fresh_prompt += "\n" + Template(again).safe_substitute(fill, dispositions=dispositions or "None.")
+        fresh_prompt += ("\n\nEarlier undispositioned notes:\n" + open_notes) if open_notes else ""
+        prompt = fresh_prompt if missing else Template(again).safe_substitute(fill, dispositions=dispositions or "None.")
+    session = saved.get("claude")
+    if record.get("reader") and record["reader"].split(" ")[0] != reader:
+        prompt = fresh_prompt
+    if gone and (session if reader == "claude" else saved.get("conversation")):
+        prompt, why = fresh_prompt, ""
+    constitution = ""
+    if raw_constitution := proof.constitution(top):
+        constitution = ("\n\nThis app's approved constitution, from the default branch, follows. In any round, "
+                        "report a plan that goes against it as a note titled "
+                        "`Constitution: <the line it breaks>` and apply this round's bar.\n\n" + raw_constitution)
+    prompt += constitution
+    fresh_prompt += constitution
+    return {
+        "text": text, "doc_text": doc_text, "read_hash": read_hash,
+        "spec": spec, "spec_text": spec_text, "answers": answers,
+        "round_number": round_number, "prompt": prompt, "fresh_prompt": fresh_prompt,
+        "session": session, "why": why, "constitution": raw_constitution or "",
+    }
+
+
+def _run_read_turn(
+    top: Path, target: str, config: dict[str, Any], reader: str, later: bool,
+    round_number: int, prompt: str, fresh_prompt: str, why: str,
+    session: Any, gone: bool, chosen: dict[str, Any], models: Any,
+    result: dict[str, Any], remember_reader: Callable[[str], None],
+) -> tuple[str, bool, str, dict[str, Any], float]:
+    ran: dict[str, Any] = {}
+    driver = agent_tools.tool(reader)
+    if driver.family in ("claude", "antigravity"):
+        if later and not why and not session:
+            why = "Forge has no record of its Claude session on this machine"
+        with codex.hold(top, target, "Grill"), machine.agent_slot(
+                top, "read", target, read_round=round_number, **repo.models(config, "grill", reader)):
+            clock = time.monotonic()
+            if driver.route == "cli":
+                done = driver.read_only(top, target, prompt, models=chosen, fresh=fresh_prompt,
+                                        read_result=result)
+            else:
+                done = driver.read_only(top, target, prompt, models=models, fresh_prompt=fresh_prompt,
+                                        resume=session and session["id"], why=why,
+                                        round_number=round_number, on_thread=remember_reader,
+                                        read_result=result)
+            read_seconds = time.monotonic() - clock
+        said, failed = done.stdout.strip(), done.returncode
+        problem = (done.stderr.strip().splitlines() or [f"it wrote nothing (exit code {done.returncode})"])[-1]
+        return said, bool(failed), problem, ran, read_seconds
+    thread, why = codex.conversation(top, target, None, "Grill") if not why else (None, why)
+    if not thread and not later and not gone:
+        why = ""
+    # One read per item, nothing left running, and one of the machine's agent slots.
+    with codex.hold(top, target, "Grill"), machine.agent_slot(top, "read", target,
+            read_round=round_number, **repo.models(config, "grill", reader)):
+        clock = time.monotonic()
+        ran = driver.read_only(top, target, prompt, kind="Grill", name=codex.read_name(target),
+                               thread=thread, fresh=why or "first turn", fresh_prompt=fresh_prompt,
+                               read_result=result, on_thread=remember_reader, usage_activity="read")
+        read_seconds = time.monotonic() - clock
+    said, failed = (ran["text"] or "").strip(), ran["status"] != "completed"
+    problem = (f"Codex reported the turn {ran['status']}." if failed and ran["status"] else
+               "Codex never reported the turn's end." if failed else "it wrote nothing.")
+    return said, failed, problem, ran, read_seconds
+
+
 def _read(args: Any, top: Path, doc: Path, notes: Path, is_story: bool, config: dict[str, Any],
           stack: ExitStack) -> int:
-    from forge import antigravity, box_rounds, read_notes as review, roles
+    from forge import antigravity, box_rounds
     from forge.adapters import review_process
-    from forge.workflows import ask_tool, proof
+    from forge.workflows import proof
+
     def protect_read() -> None:
         tmp = stack.enter_context(tempfile.TemporaryDirectory())
         stack.enter_context(antigravity.clean_git(Path(tmp), checkout=top))
         antigravity.require_unfiltered(top, [_rel(top, doc), _rel(top, notes)])
+
     isolated = (config.get("reviews") or config["tools"]) == "antigravity"
     if isolated:
         protect_read()
@@ -261,45 +421,8 @@ def _read(args: Any, top: Path, doc: Path, notes: Path, is_story: bool, config: 
     choice, reason = getattr(args, "resolve", None), getattr(args, "reason", None)
     limit = config["cold_read_rounds"]
     if choice or reason is not None:
-        if not choice or not reason or not reason.strip() or not read_notes.legacy_stop(record, findings, limit):
-            repo.refuse(REFUSALS["bad_choice"], target=target)
-        resolve_token = ask_tool.verify_resolve(top, target, choice, kind="read", stop_at=record.get("read_at"), title=review.plain(m[1]) if (m := re.search(r"^# (.+)$", _text(doc), re.M)) else target, rel=rel, identity=ask_tool.read_identity(rel, record))
-        if is_story:
-            plan_scope.say(_text(doc), top)
-        folder = design.check(top, _text(doc)) if choice == "accept" and is_story else None
-        reason = " ".join(reason.split())
-        record.update(loop_choice=choice, loop_reason=reason)
-        if choice == "accept":
-            # Keep the notes and the owner's evidence; acceptance covers the current document.
-            for block in read_notes.open_notes(findings).values():
-                settled = DISPOSITION.sub("", block, count=1).rstrip()
-                findings = findings.replace(block, settled + f"\n   Disposition: keep - {reason}", 1)
-            if problem := read_notes.invalid(findings, _text(doc)):
-                repo.refuse(REFUSALS["bad_must_prove"], number=problem[0], notes=_rel(top, notes), reason=problem[1])
-            record["read_hash"] = _store(top, doc.read_bytes(), rel)
-        changed = [rel, _rel(top, notes), *([folder] if folder else [])]
-        if isolated:
-            antigravity.require_unfiltered(top, changed)
-        record = read_notes.refresh_read_usage(top, target, record, is_story=is_story)
-        _write(notes, _notes(record, findings))
-        if is_story and (state := repo.read_state(target, top)) is not None:
-            from forge import owner_touches
-
-            decision_hash = record.get("read_hash") or repo.git("hash-object", "--", str(doc), cwd=top)
-            action = f"cold-read:{target}:{record.get('round') or 1}:{decision_hash}"
-            owner_touches.capture(top, target, state, action)
-            changed.append(repo.write_state(target, state, top))
-        repo.commit_state(f"Record the human's cold-read choice: {choice}", *changed, top=top)
-        ask_tool.consume_resolve(top, resolve_token)
-        if is_story:
-            from forge.workflows import stop_records as stops
-
-            stops.lift(top, target, keep_stop=True)
-        print(f"Recorded the human's choice: {choice}. " + (
-            "Next: forge next" if choice == "accept" else
-            f"Next: forge read {target}" if choice == "more" else
-            f"{choice.capitalize()} the part as agreed, then forge read {target}."))
-        return 0
+        return _resolve_read_choice(top, target, doc, notes, rel, record, findings,
+                                    is_story, isolated, choice, reason, limit)
     if stopped(record, findings, limit):
         repo.refuse(REFUSALS["read_loop"], target=target, round=record["round"],
                     question=read_question(_text(doc), old, target=target))
@@ -364,62 +487,24 @@ def _read(args: Any, top: Path, doc: Path, notes: Path, is_story: bool, config: 
         if keep_reader_chat(top, target, reader, chat):
             before = review_process.snapshot(top)
 
-    text = doc.read_bytes()  # one read: the reader gets exactly the bytes that are hashed
-    read_hash = _store(top, text, rel)
-    spec = _find_spec(top, target) if is_story else None
-    spec_text, blocks = spec[2] if spec else "", _findings(findings)
-    answers = sections(_text(top / "docs/product/BRIEF.md")).get("Answers", "") if is_story else ""
-    fill: dict[str, Any] = {
-        "path": rel, "doc": text.decode("utf-8"), "target": target, "traps": agents_section(top, "Known traps"),
-        "spec": (f"\nConfirmed spec at `{spec[0]}` on `{spec[1]}`:\n\n{spec[2]}\n" if spec else
-                 "\nNo linked confirmed spec was found in the local branches.\n") if is_story else ""}
-    prompt = fresh_prompt = Template(first).safe_substitute(fill)
-    round_number = int(record.get("round") or 1) + 1 if later else 1
-    if is_native:
-        round_number = max(round_number, saved.get("native_round", 0) + 1)
-    if later:
-        # What the last round's reader saw, to send only what changed since. Old notes have none.
-        seen = {name: repo.run("git", "cat-file", "blob", record.get(name) or "-", cwd=top)
-                for name in ("doc_seen", "spec_seen", "notes_seen")}
-        diff = _diff(seen["doc_seen"].stdout, text.decode("utf-8"), rel)
-        spec_diff = _diff(seen["spec_seen"].stdout, spec_text, spec[0] if spec else "spec")
-        # Answers changed since the last round count as changed text; older notes never saved them.
-        saw_answers = repo.run("git", "cat-file", "blob", record.get("answers_seen") or "-", cwd=top)
-        fill["answers_diff"] = ("(not available: treat the whole `## Answers` section as changed)"
-                                if saw_answers.returncode else
-                                _diff(saw_answers.stdout, answers, "docs/product/BRIEF.md"))
-        missing = any(done.returncode for done in seen.values())
-        if missing:
-            diff = spec_diff = "(not available)"
-        fill.update(round=round_number, diff=diff, spec_diff=spec_diff, next=max(blocks, default=0) + 1)
-        dispositions = "\n".join(block for block in blocks.values() if DISPOSITION.search(block))
-        open_notes = "\n".join(block for block in blocks.values() if not DISPOSITION.search(block))
-        fresh_prompt += "\n" + Template(again).safe_substitute(fill, dispositions=dispositions or "None.")
-        fresh_prompt += ("\n\nEarlier undispositioned notes:\n" + open_notes) if open_notes else ""
-        prompt = fresh_prompt if missing else Template(again).safe_substitute(fill, dispositions=dispositions or "None.")
-    session = saved.get("claude")
-    if record.get("reader") and record["reader"].split(" ")[0] != reader:
-        prompt = fresh_prompt
-    if gone and (session if reader == "claude" else saved.get("conversation")):
-        prompt, why = fresh_prompt, ""
-    context = ""
-    if constitution := proof.constitution(top):
-        context = ("\n\nThis app's approved constitution, from the default branch, follows. In any round, "
-                   "report a plan that goes against it as a note titled "
-                   "`Constitution: <the line it breaks>` and apply this round's bar.\n\n" + constitution)
-    prompt += context
-    fresh_prompt += context
+    built = _build_read_prompts(
+        top, target, doc, rel, record, findings, old, is_story, later,
+        reader, saved, gone, why, is_native, first, again,
+    )
+    round_number, read_hash = built["round_number"], built["read_hash"]
+    prompt, fresh_prompt = built["prompt"], built["fresh_prompt"]
+    why = built["why"]
     result = {"before": before, "read_hash": read_hash, "round": round_number,
               "doc": rel, "notes": _rel(top, notes), "is_story": is_story,
-              "spec_seen": _store(top, spec_text.encode("utf-8")),
-              "answers_seen": _store(top, answers.encode("utf-8")),
+              "spec_seen": _store(top, built["spec_text"].encode("utf-8")),
+              "answers_seen": _store(top, built["answers"].encode("utf-8")),
               "notes_seen": _store(top, old.encode("utf-8")), "head": head,
               "reader": reader, "left": left,
               "native": is_native, "remote": bool(remote),
               "model": chosen.get("model", "its own default model"),
               "reason": f"{selector} is {reader}" if config.get("reviews") or config["tools"] != "both" else
                         "the reader is this session's tool"}
-    if is_story and later and changed_since_read(record["read_hash"], read_hash, fill["doc"], top):
+    if is_story and later and changed_since_read(record["read_hash"], read_hash, built["doc_text"], top):
         print(f"{rel} changed. It needs another cold read.", file=sys.stderr if is_native else None, flush=True)
     if is_native:
         return agent_tools.tool(reader, native=True).read_only(
@@ -430,48 +515,18 @@ def _read(args: Any, top: Path, doc: Path, notes: Path, is_story: bool, config: 
             clock = time.monotonic()
             with read_notes.record_run(top, target, "read", result, family=reader, **chosen) as activity:
                 said = box_rounds.prepared_round(top, target, remote, chosen, fresh_prompt, paths, retry,
-                                                 read_inputs=(round_number, text, old))
+                                                 read_inputs=(round_number, built["text"], old))
                 activity["outcome"] = "completed"
-            if (is_story and _find_spec(top, target) != spec
-                    or proof.constitution(top) != (constitution or "")
+            if (is_story and _find_spec(top, target) != built["spec"]
+                    or proof.constitution(top) != built["constitution"]
                     or repo.git("rev-parse", landed_ref(top), cwd=top) != remote["base"]):
                 repo.refuse(REFUSALS["discarded"], doc=rel, target=target)
             result["seconds"] = round(time.monotonic() - clock, 3)
             return read_result(top, target, result, said.strip())
-    ran = {}
-    driver = agent_tools.tool(reader)
-    if driver.family in ("claude", "antigravity"):
-        if later and not why and not session:
-            why = "Forge has no record of its Claude session on this machine"
-        with codex.hold(top, target, "Grill"), machine.agent_slot(
-                top, "read", target, read_round=round_number, **repo.models(config, "grill", reader)):
-            clock = time.monotonic()
-            if driver.route == "cli":
-                done = driver.read_only(top, target, prompt, models=chosen, fresh=fresh_prompt,
-                                        read_result=result)
-            else:
-                done = driver.read_only(top, target, prompt, models=models, fresh_prompt=fresh_prompt,
-                                        resume=session and session["id"], why=why,
-                                        round_number=round_number, on_thread=remember_reader,
-                                        read_result=result)
-            read_seconds = time.monotonic() - clock
-        said, failed = done.stdout.strip(), done.returncode
-        problem = (done.stderr.strip().splitlines() or [f"it wrote nothing (exit code {done.returncode})"])[-1]
-    else:
-        thread, why = codex.conversation(top, target, None, "Grill") if not why else (None, why)
-        if not thread and not later and not gone:
-            why = ""
-        # One read per item, nothing left running, and one of the machine's agent slots.
-        with codex.hold(top, target, "Grill"), machine.agent_slot(top, "read", target,
-                read_round=round_number, **repo.models(config, "grill", reader)):
-            clock = time.monotonic()
-            ran = driver.read_only(top, target, prompt, kind="Grill", name=codex.read_name(target),
-                                   thread=thread, fresh=why or "first turn", fresh_prompt=fresh_prompt,
-                                   read_result=result, on_thread=remember_reader, usage_activity="read")
-            read_seconds = time.monotonic() - clock
-        said, failed = (ran["text"] or "").strip(), ran["status"] != "completed"
-        problem = (f"Codex reported the turn {ran['status']}." if failed and ran["status"] else
-                   "Codex never reported the turn's end." if failed else "it wrote nothing.")
+    said, failed, problem, ran, read_seconds = _run_read_turn(
+        top, target, config, reader, later, round_number, prompt, fresh_prompt,
+        why, built["session"], gone, chosen, models, result, remember_reader,
+    )
     result["before"] = before  # remembering the kit reader changes only its chat binding
     result["seconds"] = round(read_seconds, 3)
     return read_result(top, target, result, said, failed, problem, ran)
