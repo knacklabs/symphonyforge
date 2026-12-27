@@ -1,0 +1,67 @@
+{
+  "accounting_since": "2026-12-27T16:14:09.193587+00:00",
+  "base": "874bbdd64f47520a9ccda0772c479759e311a511",
+  "branch": "fix/split-slack-format-and-platform",
+  "done_when": "src/forge/state/slack_format.py and src/forge/state/slack_platform.py are split into cohesive submodules under src/forge/state/ so every touched module is at most 900 lines, existing public imports/re-exports remain intact, and Slack and import-layer tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "20c6ed489b8201e0814495c7a64bfffcab106900d9f825356f5c8ac0d3397928",
+    "changed": "b2a43c4c8f479d002468f0967da4bc6f32961c422ba7966fc0f76bab29765fb8",
+    "commit": "f66db5d99d20ec62d5f8b3cc2f55e4867531e667",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "29e85651-329b-46cd-bed9-2792530822e3",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "3cf822bb99414dc844bc250495209866c9467076d3ad9a498213d9d9279dafe8",
+      "proof": "a7b1760cec0c48e9f8886db3b6194d26ae2987bee4b75a7f76cea544a862c250",
+      "requirements": "1b589b0c94aaed069669352170cf2714ec8c7047e983bae535dacc9170456f8a",
+      "review_level": "P1",
+      "tests_workflows": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-27T16:14:09.156657+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-27T16:16:23.690617+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T16:32:02.429980+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T16:35:22.010831+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T16:37:33.820605+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "e2dc8a82-5f48-4852-a531-cf8f9f92075f",
+    "head": "17ef090f8e9a6d7551c1a2cfc5aeb7273ea05c2a",
+    "keys": {},
+    "round": 1
+  },
+  "touch_tracking": true,
+  "why": "Split slack_format and slack_platform modules below 900 lines",
+  "worker": "antigravity"
+}
