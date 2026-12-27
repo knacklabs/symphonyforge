@@ -8,8 +8,57 @@
   "fix_kind_explicit": true,
   "human_touches": 1,
   "kind": "fix",
+  "known": [
+    {
+      "area": "test_16_layered_modules_avoid_root_compatibility_shims() in tests/test_forge_import_layers.py",
+      "file": "tests/test_forge_import_layers.py",
+      "gain": 4,
+      "harm": 2,
+      "line": 451,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: The zero-root-shim check skips relative imports",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "23581138a127cbd1153a4b5f548f84534439206a17eb1d66ab6e76dbf1f16a99",
+    "changed": "e6ce561627e217a812cdd5c4be0435c59aca28307ded9a56e7c344ff05fc7619",
+    "commit": "a8b91edc02636949353f1292e939344910d62c97",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 2\nRaise: Test\nCase: normal use - A developer uses `from .. import score` or `from ..score import open_findings` inside a workflow module. Both resolve through the root compatibility shim, but the `node.level == 0` condition excludes both forms from the check. The named proof therefore passes with a prohibited import edge. Resolve relative imports against the importing module's package before checking for root shims.",
+        "file": "tests/test_forge_import_layers.py",
+        "gain": 4,
+        "harm": 2,
+        "line": 451,
+        "priority": "P1",
+        "title": "Test: The zero-root-shim check skips relative imports",
+        "work": 2
+      }
+    ],
+    "id": "00e6202f-8899-4f4e-9df4-11122d912aad",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "b8cdb2e3f2edcc23a379af01f4de7a664afef67abaa1b941483bd06fb86154ca",
+      "product": "8533e72e1ac4a7152c90d4a159fa54b34c8d0c7e623bb10aa673157c2ace2e94",
+      "proof": "77e452906be6a31261dce1716af2265ebb142d505a6bdd0e4cc17e223f04cfac",
+      "requirements": "59f40988953b9a62462a3792264d84cd010f88cccbd35945199ef2c94b4b4c99",
+      "review_level": "P1",
+      "tests_workflows": "e536271ee478d90e78420f5af44a030a23583818406951b8d1d636b546c3a8e1"
+    },
+    "status": "blocked"
+  },
   "round": 1,
-  "status": "started",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-27T12:20:08.812290+00:00",
@@ -19,6 +68,10 @@
       "at": "2026-12-27T12:21:42.620233+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-27T12:41:06.794884+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
