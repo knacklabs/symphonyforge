@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T08:02:32.710141+00:00",
+  "base": "4d09d10401b9a486ad2d9e16e9d18377be3ac7a8",
+  "branch": "fix/decompose-codex-adapter-turn-and-codex-t",
+  "done_when": "adapters/codex.py::turn, adapters/codex_turn.py::main, and every extracted helper are at most 200 lines and all existing Codex adapter tests pass unchanged.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T08:02:32.691948+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose codex adapter turn and codex_turn main into cohesive helpers"
+}
