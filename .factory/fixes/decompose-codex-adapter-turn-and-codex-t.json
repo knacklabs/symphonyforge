@@ -28,5 +28,10 @@
   },
   "touch_tracking": true,
   "why": "Decompose codex adapter turn and codex_turn main into cohesive helpers",
-  "worker": "antigravity"
+  "worker": "antigravity",
+  "worker_question": {
+    "at": "2026-12-27T08:04:02.843807+00:00",
+    "question": "Question: This session is running in read-only mode, so I cannot edit files, commit, or run tests. How should we proceed?\n- Rerun this fix in a writable worker session\n- Keep this session read-only and stop here",
+    "wait_id": "7b30f051-2c14-4e7b-aa4c-32e266e42a73"
+  }
 }
