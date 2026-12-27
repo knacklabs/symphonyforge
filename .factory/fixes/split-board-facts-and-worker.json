@@ -24,9 +24,9 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "7ab256ebc667a6f9a57f1df730f8ce5ce6fbe45261129ef224e7f3c15da39241",
-    "changed": "58f57d89712d943c2b022ddab2421ea2d5a7d2a936d1fee01a6d71aca2e315ca",
-    "commit": "00aff56e4adb3a1d05f2053cc369a42665be2112",
+    "branch_diff": "efc1637033ed4ce27bb6eca64c6a0798ac6732f6acee5edb22b31413cd02f161",
+    "changed": "f0026110b25fbd64a40a1280cf9d90165332873c7a1a17b7d1e27149c40b599c",
+    "commit": "eb1643c1a5f4fdad47bb58fb91243fdd7ddaa9a5",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
@@ -34,31 +34,31 @@
     },
     "findings": [
       {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - existing callers patch dependencies through the original workflow modules.\nRe-exporting functions preserves their import names but leaves their global lookups in the new modules. For example, patching worker.design_context no longer affects _brief, which resolves design_context in worker_brief.py at line 196. Similarly, patching board_facts.run_failure no longer affects failed_schedules in board_runs.py at lines 331 and 338. Patching board_facts._cached also no longer intercepts replace_outdated_run, allowing the real workflow dispatch to run. Preserve the original dependency lookup seams for both extractions and verify that replacements through the original modules still take effect.",
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - callers import or patch dependencies through the original worker module.\nThe repair restores the three previously demonstrated patch paths, but worker.py still drops its existing bindings for claude_sdk, antigravity, merge_timings, run_usage, subprocess, uuid and Callable. For example, `from forge.workflows.worker import claude_sdk` and patching `worker.subprocess.run` lose their original lookup paths. The new forwarding mechanism only covers names shared with worker_brief, and the regression test does not check these removed bindings. Restore the original bindings and verify their availability through the existing worker import paths.",
         "file": "src/forge/workflows/worker.py",
         "gain": 4,
         "harm": 3,
-        "line": 50,
+        "line": 17,
         "priority": "P1",
         "required_done_when": true,
         "title": "Not done: existing public imports and monkeypatch seams remain intact",
         "work": 2
       }
     ],
-    "id": "67c692ad-195c-4ff8-b18b-d1ce17b0444b",
+    "id": "3a8fbe4c-4a26-48a0-9d45-8c7dbd228f43",
     "last_finding_number": 1,
     "review_inputs": {
-      "cited": "7f00249bbdd0b909ff8372203b25a25137c57a0a4c778c0081bba768b7df1d60",
-      "product": "420453aa1a2f27c48aa904a6fa3bd21095af26cfe1cd4f62752686bbee8b57f6",
-      "proof": "d03d4aeb5a41f60d5bcb27229df88936c6bd4bcb29db75ac56ab550ae908ef9d",
+      "cited": "9efaf493a574e9d692c8526c4e493ba579fb367867f5011e0901574c5ea43308",
+      "product": "ec1c396940c8e61880abec761bcde8ecb81dd1029b9a6e60b19bfba5f2fbea2e",
+      "proof": "f1f77da9d2a02ca0ff443245cd6b10c31685602fbda58362c0c7e0d95d5fa18e",
       "requirements": "754b49030cb814ccbe76b7ce1cd21ace9846752a0f5e07d9860070d08b1b6be8",
       "review_level": "P1",
-      "tests_workflows": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "tests_workflows": "926f494c9fe0e59b1caaab09662a4493cab130ad483ab77608d4082dfe45f04e"
     },
     "status": "blocked"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-27T17:09:51.503304+00:00",
@@ -77,8 +77,22 @@
       "at": "2026-12-27T17:36:21.234032+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-27T17:44:59.795495+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T17:44:59.823239+00:00",
+      "round": 2,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-27T17:44:59.823239+00:00",
+    "file": "src/forge/workflows/worker.py",
+    "wait_id": "f7ba517f-6e03-45b6-a55e-94df1208e93c"
+  },
   "stuck": {
     "close": "e1af3b20-00b1-4057-adf2-ac460a82c4ea",
     "head": "d5a29efd23b8366328d6ed361326626453645c60",
