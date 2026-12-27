@@ -1,0 +1,103 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/board_cto.py\tA review run that failed to finish counts as a rework round and spoils a clean first pass\tFORGE-BOARD-CTO-1/BRAND-METRICS",
+      "kind": "bug",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 260,
+      "text": "A review run that failed to finish counts as a rework round and spoils a clean first pass",
+      "from": "blocking",
+      "item": "FORGE-BOARD-CTO-1/BRAND-METRICS",
+      "status": "done",
+      "closed_by": "split-runner-loop-and-board-cto"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/board_cto.py\tFinding categories miss Forge's own \"Simpler:\" titles and common word forms\tFORGE-BOARD-CTO-1/BRAND-METRICS",
+      "kind": "bug",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 27,
+      "text": "Finding categories miss Forge's own \"Simpler:\" titles and common word forms",
+      "from": "blocking",
+      "item": "FORGE-BOARD-CTO-1/BRAND-METRICS",
+      "status": "done",
+      "closed_by": "split-runner-loop-and-board-cto"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/board_cto.py\tHuman touches are unknown for normally merged items because the merge touch is read from the raw state file\tFORGE-BOARD-CTO-1/BRAND-METRICS",
+      "kind": "bug",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 250,
+      "text": "Human touches are unknown for normally merged items because the merge touch is read from the raw state file",
+      "from": "blocking",
+      "item": "FORGE-BOARD-CTO-1/BRAND-METRICS",
+      "status": "done",
+      "closed_by": "split-runner-loop-and-board-cto"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/board_cto.py\tPublished pull request records disappear from the CTO metrics once the PR cache is a minute old\tFORGE-BOARD-CTO-1/BRAND-METRICS",
+      "kind": "bug",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 93,
+      "text": "Published pull request records disappear from the CTO metrics once the PR cache is a minute old",
+      "from": "blocking",
+      "item": "FORGE-BOARD-CTO-1/BRAND-METRICS",
+      "status": "done",
+      "closed_by": "split-runner-loop-and-board-cto"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/board_cto.py\tTitle cleanup deletes the product name Forge and the word after it\tFORGE-BOARD-CTO-1/BRAND-METRICS",
+      "kind": "bug",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 34,
+      "text": "Title cleanup deletes the product name Forge and the word after it",
+      "from": "blocking",
+      "item": "FORGE-BOARD-CTO-1/BRAND-METRICS",
+      "status": "done",
+      "closed_by": "split-runner-loop-and-board-cto"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/runner_loop.py\tNot done: existing public imports and monkeypatch seams remain intact\tsplit-runner-loop-and-board-cto",
+      "kind": "bug",
+      "path": "src/forge/workflows/runner_loop.py",
+      "line": 53,
+      "text": "Not done: existing public imports and monkeypatch seams remain intact",
+      "from": "blocking",
+      "item": "split-runner-loop-and-board-cto",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_cto.py\tNot done: actual pre-merge blocking findings caught with incomplete-history flags",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 398,
+      "text": "Not done: actual pre-merge blocking findings caught with incomplete-history flags",
+      "from": "review",
+      "item": "FORGE-BOARD-CTO-2/CTO-METRICS",
+      "status": "done",
+      "closed_by": "split-runner-loop-and-board-cto"
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_cto.py\tNot done: carrying pricing completeness status on every stage, model, and developer row",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 677,
+      "text": "Not done: carrying pricing completeness status on every stage, model, and developer row",
+      "from": "review",
+      "item": "FORGE-BOARD-CTO-2/CTO-COST-DATA",
+      "status": "done",
+      "closed_by": "split-runner-loop-and-board-cto"
+    },
+    {
+      "key": "simplify\tsrc/forge/workflows/board_cto.py\tSimpler: unrecorded approach \u2192 record the need, choice and reuse",
+      "kind": "simplify",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 1,
+      "text": "Simpler: unrecorded approach \u2192 record the need, choice and reuse",
+      "from": "review",
+      "item": "FORGE-BOARD-CTO-1/BRAND-METRICS",
+      "status": "done",
+      "closed_by": "split-runner-loop-and-board-cto"
+    }
+  ]
+}
