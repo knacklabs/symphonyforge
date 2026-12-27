@@ -5,7 +5,7 @@
   "done_when": "test_models_per_family, test_which_worker_builds, test_design_route, test_worker_approval_requests, test_fix_sync_output_skips_fix_limit, and test_hook_generated_check_speed all pass under default access = auto",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "known": [
     {
@@ -84,7 +84,7 @@
     "status": "blocked"
   },
   "round": 1,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-26T20:49:53.004116+00:00",
@@ -103,12 +103,23 @@
       "at": "2026-12-26T20:58:11.284997+00:00",
       "round": 1,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-27T01:43:28.056692+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 1,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-26T20:58:11.284997+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "tests/test_worker_approval_requests.py",
-    "wait_id": "6d21b8af-e5c6-43c2-93ea-b0ee6d0af8f1"
+    "reason": "One more round",
+    "wait_id": "6d21b8af-e5c6-43c2-93ea-b0ee6d0af8f1",
+    "worker_round": 1
   },
   "stuck": {
     "close": null,
@@ -116,7 +127,11 @@
     "keys": {},
     "round": null
   },
+  "touch_ids": [
+    "e31f6e6d3893ab372ee1e271"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Align remaining legacy Codex and sync tests with default auto access",
   "worker": "antigravity"
 }
