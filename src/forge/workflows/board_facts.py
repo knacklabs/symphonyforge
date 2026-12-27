@@ -10,6 +10,8 @@ import os
 import re
 import shutil
 import shlex
+import sys
+import types
 from collections import Counter
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import ExitStack
@@ -19,7 +21,7 @@ from typing import Any
 
 from forge.workflows import repo_runtime as repo
 from forge.state.item_records import rows as _task_rows, sections as _task_sections
-from forge.workflows import board_trends, plan_records as story, read_notes, status_facts, time_records, work_queue
+from forge.workflows import board_runs, board_trends, plan_records as story, read_notes, status_facts, time_records, work_queue
 from forge.workflows.board_runs import (
     FIX_PATH as FIX_PATH,
     _cached as _cached,
@@ -29,6 +31,9 @@ from forge.workflows.board_runs import (
     finished_full_run as finished_full_run,
     full_run_repaired as full_run_repaired,
     full_workflow as full_workflow,
+    fullrun_ships as fullrun_ships,
+    hashlib as hashlib,
+    math as math,
     nightly_full_run as nightly_full_run,
     replace_outdated_run as replace_outdated_run,
     run_failure as run_failure,
@@ -790,3 +795,25 @@ def team(top: Path, history: Item, items: dict[str, Item], maps: list[Item], bes
                             for row in items.values() if row.get("state") in IN_PROGRESS_STATES
                             and row["id"] not in {entry["id"] for entry in [*waiting, *slow]}], "blocked": slow,
             **later}
+
+
+_BOARD_RUNS_SEAMS = frozenset(
+    name for name, value in vars(board_runs).items()
+    if not name.startswith("__") and name not in {"Any", "Item"}
+    and globals().get(name) is value
+)
+
+
+class _BoardFactsModule(types.ModuleType):
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name in _BOARD_RUNS_SEAMS:
+            setattr(board_runs, name, value)
+        super().__setattr__(name, value)
+
+    def __delattr__(self, name: str) -> None:
+        if name in _BOARD_RUNS_SEAMS:
+            delattr(board_runs, name)
+        super().__delattr__(name)
+
+
+sys.modules[__name__].__class__ = _BoardFactsModule

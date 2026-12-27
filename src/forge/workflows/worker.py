@@ -7,12 +7,14 @@ import json
 import os
 import re
 import signal
+import sys
 import time
+import types
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from forge.workflows import fasttest, fullrun
+from forge.workflows import fasttest, fullrun, worker_brief
 from forge.workflows import repo_runtime as repo
 from forge.adapters import review_process
 from forge.workflows import agent_tools, ask_tool, box_rounds, codex, owner_choices, roles, round_notes, routing, run_records, stop_records, story, task
@@ -42,12 +44,15 @@ from forge.workflows.worker_brief import (
     START_HERE as START_HERE,
     STORY_FILES as STORY_FILES,
     TEST_PATHS as TEST_PATHS,
+    Template as Template,
     _approval as _approval,
     _brief as _brief,
     _changes as _changes,
     _existing_tests as _existing_tests,
     commit_nudge as commit_nudge,
+    design as design,
     design_context as design_context,
+    read_notes as read_notes,
     sample_proof as sample_proof,
 )
 
@@ -836,3 +841,25 @@ COMMANDS = [{
     "position": 130,
     "listing": '| `forge work <item>` | Runs the first build or a fix round; `--tool <family>` chooses the builder family and `--note "<text>"` guides the round |',
 }]
+
+
+_WORKER_BRIEF_SEAMS = frozenset(
+    name for name, value in vars(worker_brief).items()
+    if not name.startswith("__") and name != "Any"
+    and globals().get(name) is value
+)
+
+
+class _WorkerModule(types.ModuleType):
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name in _WORKER_BRIEF_SEAMS:
+            setattr(worker_brief, name, value)
+        super().__setattr__(name, value)
+
+    def __delattr__(self, name: str) -> None:
+        if name in _WORKER_BRIEF_SEAMS:
+            delattr(worker_brief, name)
+        super().__delattr__(name)
+
+
+sys.modules[__name__].__class__ = _WorkerModule
