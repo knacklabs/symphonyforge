@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-27T11:12:31.000538+00:00",
+  "base": "0193a820c058239b8a61cea988d8c15aa7ec279e",
+  "branch": "fix/decompose-merge-merge",
+  "done_when": "src/forge/workflows/merge.py::merge and every extracted helper are at most 200 lines, merge.py::merge is removed from GRANDFATHERED_LONG_FUNCTIONS, and merge tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T11:12:30.940277+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decompose merge.merge into cohesive helpers under 200 lines"
+}
