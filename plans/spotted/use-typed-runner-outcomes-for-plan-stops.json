@@ -10,6 +10,17 @@
       "item": "use-typed-runner-outcomes-for-plan-stops",
       "status": "open",
       "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_typed_runner_outcomes.py\tStandard: Tests must never sleep",
+      "kind": "edge",
+      "path": "tests/test_typed_runner_outcomes.py",
+      "line": 115,
+      "text": "Standard: Tests must never sleep",
+      "from": "review",
+      "item": "use-typed-runner-outcomes-for-plan-stops",
+      "status": "open",
+      "closed_by": null
     }
   ]
 }
