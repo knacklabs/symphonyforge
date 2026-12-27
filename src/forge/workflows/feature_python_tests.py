@@ -256,27 +256,8 @@ def _marked_helper() -> str:
     return helper
 
 
-def render_python_tests(
-    fields: list[dict[str, Any]], one: str, plural: str, kinds: dict[str, Any], root: Path,
-    *, include_mcp: bool = True,
-) -> str:
-    """Render generated tests at the HTTP boundary, reusing the starter's invite helper."""
-    feature_fields = _field_specs(fields, kinds)
-    linked_fields = _linked_specs(root, feature_fields, kinds, plural)
-    search_field = next(
-        field for field in feature_fields if field["kind"] in {"text", "email"}
-    )
-    name_field = next(
-        field for field in feature_fields
-        if field["kind"] == "text" and not field["optional"]
-    )
-    sort_fields = [name_field["column"]]
-    sort_fields.extend(
-        field["column"] for field in feature_fields
-        if field["sortable"] and field is not name_field
-    )
-    sort_fields.extend(("createdAtUtc", "updatedAtUtc"))
-    test_source = textwrap.dedent(
+def _python_test_preamble_template() -> str:
+    return (
         '''\
         """HTTP contracts for a generated feature against its running app and database."""
 
@@ -460,9 +441,13 @@ def render_python_tests(
                 params=params,
                 headers=headers if method in {{"POST", "PUT", "DELETE"}} else None,
                 json=values,
-            )
+            )'''
+    )
 
 
+def _python_test_crud_and_query_template() -> str:
+    return (
+        '''\
         # Audit: this protects CRUD and retained soft-deleted records over HTTP. A wrong route,
         # missing audit response, or hard delete breaks the real API contract; command text
         # checks cannot observe it. The running app and database own this behavior.
@@ -629,9 +614,13 @@ def render_python_tests(
                     params={{"search": needle, field["column"]: str(query_value)}},
                 )
                 assert exported.status_code == 200, exported.text
-                assert len(list(csv.reader(StringIO(exported.text)))) == expected + 1
+                assert len(list(csv.reader(StringIO(exported.text)))) == expected + 1'''
+    )
 
 
+def _python_test_isolation_and_validation_template() -> str:
+    return (
+        '''\
         # Audit: this protects organisation scoping on lists, export and each item route. A
         # module query that omits the caller's organisation can expose or change another team's
         # data; schema and unit checks cannot observe the public HTTP boundary.
@@ -791,9 +780,13 @@ def render_python_tests(
             rows = list(csv.reader(StringIO(response.text)))
             assert len(rows) == 2
             assert "'=1+1" in rows[1]
-            assert created[NAME_FIELD]
+            assert created[NAME_FIELD]'''
+    )
 
 
+def _python_test_history_and_permissions_template() -> str:
+    return (
+        '''\
         # Audit: this protects all four transactional history actions and confirms an unchanged
         # replacement adds no row. A missing or duplicate history write loses the audit trail;
         # the detail and history APIs are the real owners of this contract.
@@ -982,29 +975,11 @@ def render_python_tests(
             again = client.post(gone_path + "/restore", headers={{"x-csrf-token": csrf}})
             assert again.status_code == 404, again.text
         '''
-    ).format()
-    replacements = {
-        "__FEATURE_PATH__": pformat(f"/api/v1/{plural}"),
-        "__FEATURE__": pformat(plural),
-        "__SINGULAR__": pformat(one.replace("-", " ")),
-        "__NAME_FIELD__": pformat(name_field["column"]),
-        "__SEARCH_FIELD__": pformat(search_field["column"]),
-        "__SEARCH_KIND__": pformat(search_field["kind"]),
-        "__NAME_FIELD_SNAKE__": _snake(name_field["column"]),
-        "__SORT_FIELDS__": pformat(tuple(sort_fields)),
-        "__FEATURE_FIELDS__": pformat(feature_fields, sort_dicts=False),
-        "__LINKED_FIELDS__": pformat(linked_fields, sort_dicts=False),
-        "__MARKED_HELPER__": _marked_helper(),
-        "__ONE__": _snake(one),
-        "__PLURAL__": _snake(plural),
-    }
-    for token, value in replacements.items():
-        test_source = test_source.replace(token, value)
-    if include_mcp:
-        # Audit: the generated route's header and transaction wiring can drift from projects.
-        # Real HTTP and storage own the contract; helpers only provide valid feature inputs.
-        # Existing CRUD never repeats a key. No production test seam is needed.
-        test_source += textwrap.dedent('''
+    )
+
+
+def _python_test_idempotency_template() -> str:
+    return textwrap.dedent('''
 
 
         def test_a___ONE___create_sent_again_with_the_same_idempotency_key_makes_one___ONE__(
@@ -1051,6 +1026,59 @@ def render_python_tests(
             )
             assert preflight.status_code == 204, preflight.text
             assert "idempotency-key" in preflight.headers["access-control-allow-headers"].lower()
-        ''').replace("__ONE__", _snake(one))
+        ''')
+
+
+def render_python_tests(
+    fields: list[dict[str, Any]], one: str, plural: str, kinds: dict[str, Any], root: Path,
+    *, include_mcp: bool = True,
+) -> str:
+    """Render generated tests at the HTTP boundary, reusing the starter's invite helper."""
+    feature_fields = _field_specs(fields, kinds)
+    linked_fields = _linked_specs(root, feature_fields, kinds, plural)
+    search_field = next(
+        field for field in feature_fields if field["kind"] in {"text", "email"}
+    )
+    name_field = next(
+        field for field in feature_fields
+        if field["kind"] == "text" and not field["optional"]
+    )
+    sort_fields = [name_field["column"]]
+    sort_fields.extend(
+        field["column"] for field in feature_fields
+        if field["sortable"] and field is not name_field
+    )
+    sort_fields.extend(("createdAtUtc", "updatedAtUtc"))
+    test_source = "\n\n\n".join(
+        textwrap.dedent(section)
+        for section in (
+            _python_test_preamble_template(),
+            _python_test_crud_and_query_template(),
+            _python_test_isolation_and_validation_template(),
+            _python_test_history_and_permissions_template(),
+        )
+    ).format()
+    replacements = {
+        "__FEATURE_PATH__": pformat(f"/api/v1/{plural}"),
+        "__FEATURE__": pformat(plural),
+        "__SINGULAR__": pformat(one.replace("-", " ")),
+        "__NAME_FIELD__": pformat(name_field["column"]),
+        "__SEARCH_FIELD__": pformat(search_field["column"]),
+        "__SEARCH_KIND__": pformat(search_field["kind"]),
+        "__NAME_FIELD_SNAKE__": _snake(name_field["column"]),
+        "__SORT_FIELDS__": pformat(tuple(sort_fields)),
+        "__FEATURE_FIELDS__": pformat(feature_fields, sort_dicts=False),
+        "__LINKED_FIELDS__": pformat(linked_fields, sort_dicts=False),
+        "__MARKED_HELPER__": _marked_helper(),
+        "__ONE__": _snake(one),
+        "__PLURAL__": _snake(plural),
+    }
+    for token, value in replacements.items():
+        test_source = test_source.replace(token, value)
+    if include_mcp:
+        # Audit: the generated route's header and transaction wiring can drift from projects.
+        # Real HTTP and storage own the contract; helpers only provide valid feature inputs.
+        # Existing CRUD never repeats a key. No production test seam is needed.
+        test_source += _python_test_idempotency_template().replace("__ONE__", _snake(one))
         test_source += "\n\n" + _mcp_case_source(fields, one, plural, kinds, linked_fields)
     return test_source
