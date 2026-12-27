@@ -224,8 +224,8 @@ def access(mode: str) -> str:
                 "connected tool servers.")
     if mode == "auto":
         return ("The auto profile runs without --dangerously-skip-permissions; it approves read, search, "
-                "think and in-checkout edit requests one action at a time and rejects escalated delete, "
-                "out-of-checkout edit or command prompts under Forge's command guard. Forge loads no "
+                "think, in-checkout edit and worktree command requests one action at a time under Forge's "
+                "command guard, and rejects delete or out-of-checkout requests. Forge loads no "
                 "connected tool servers.")
     blocked = list(READ_BLOCKS)
     return ("Forge starts in a disposable checkout copy. Antigravity can read files outside the copy. "
