@@ -1,0 +1,156 @@
+{
+  "accounting_since": "2026-12-26T21:04:38.382745+00:00",
+  "base": "c5d1f5ccf8e1ccd20f13865b580762a65938c7df",
+  "branch": "fix/use-typed-runner-outcomes-for-plan-stops",
+  "done_when": "runner.py reads typed land_outcome results for planrun owner stops and queued PR URLs instead of matching printed English sentences",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 3,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "test_1_planrun_publishes_typed_owner_outcome() in tests/test_typed_runner_outcomes.py",
+      "file": "tests/test_typed_runner_outcomes.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 26,
+      "outcome": "fixed in round 4",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: runner.py reads typed land_outcome results for planrun owner stops and queued PR URLs instead of matching printed English sentences",
+      "work": 2
+    },
+    {
+      "area": "test_1_runner_uses_typed_outcomes_when_printed_banners_change() in tests/test_typed_runner_outcomes.py",
+      "file": "tests/test_typed_runner_outcomes.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 115,
+      "outcome": "follow-up",
+      "reason": "Follow-up: new finding below P0 in a repair review",
+      "round": 3,
+      "security": false,
+      "title": "Standard: Tests must never sleep",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "158b4a153c0221908cb50bbc932d53fae380c030cb1d643240bb85a9df66da43",
+    "changed": "ab6e80db222b116a606b3747b23e442948daa9b965701036ed328c099a0ec650",
+    "commit": "746144014fdcd623420f810f56e5b25eddc23ddb",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "b38635c6-4dad-434d-8354-1a7fca6c74eb",
+    "last_finding_number": 2,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "94ccfe08eb12de841c881e21be2c4509c98405ba4b546b2b0ea5f9ba39fd65b1",
+      "proof": "4235cdb67e5004c5faeff70ce4e327d5aada3da81e91ad1eb1ab3722eb59b4a0",
+      "requirements": "d5032186a9e7546b44ca59b291150748d10496295c4955da07f4feca2ddc4c76",
+      "review_level": "P1",
+      "tests_workflows": "a441b98c1b85f209c2dedc22d06fc90de42cba57edaa81d62e0150d6b6df45c4"
+    },
+    "status": "clean"
+  },
+  "round": 5,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-26T21:04:38.365282+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-26T21:05:55.216865+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-26T21:31:14.139898+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-26T21:31:25.730641+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T02:15:07.430725+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T02:15:07.454502+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-27T10:28:14.048891+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-27T10:29:19.918484+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T10:39:32.590562+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T10:39:32.655474+00:00",
+      "round": 3,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-27T10:43:04.141118+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 3,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-27T10:44:39.775497+00:00",
+      "round": 4,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T10:50:41.425542+00:00",
+      "round": 5,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T10:51:29.595322+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-27T10:39:32.655474+00:00",
+    "by": "owner",
+    "choice": "more",
+    "file": "tests/test_typed_runner_outcomes.py",
+    "reason": "Replace print rewriting with subprocess stdout stream rewriting and replace fixed sleep with waiting on an observable post-stop runner pass.",
+    "wait_id": "3ec1f8c9-3fab-4fb7-b120-b68442e2d89d",
+    "worker_round": 3
+  },
+  "stuck": {
+    "close": "aae7e4ef-3452-43be-b886-213cadf25057",
+    "head": "ccdf028cd0111b94ba9172a02d80bbe631a9afac",
+    "keys": {},
+    "round": 3
+  },
+  "touch_ids": [
+    "48cdfeabcac9d1a74761f243",
+    "93c9efb299d469f80d9996d0",
+    "c079319a2bef84f527d4df79"
+  ],
+  "touch_tracking": true,
+  "touches": 3,
+  "why": "Use typed runner outcomes for plan stops and queued PRs",
+  "worker": "antigravity"
+}
