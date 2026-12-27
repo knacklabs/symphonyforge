@@ -1,0 +1,58 @@
+{
+  "accounting_since": "2026-12-27T11:12:31.000538+00:00",
+  "base": "0193a820c058239b8a61cea988d8c15aa7ec279e",
+  "branch": "fix/decompose-merge-merge",
+  "done_when": "src/forge/workflows/merge.py::merge and every extracted helper are at most 200 lines, merge.py::merge is removed from GRANDFATHERED_LONG_FUNCTIONS, and merge tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "b66383bf3d42d736d668ff0ee347095f5b56710dd6f7daf7f6bfdd3a4fcf0a32",
+    "changed": "232b7ad05dea6b30eb03df60099275481bfbb588be81581ec88bd477a8d75b6d",
+    "commit": "65886006aa9b42ccc324c27a7dc6f8319fba9f4c",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "b5f94e42-73e2-4ec9-b539-9b28a5eb22bb",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "9d5945c808c6eac4ebc919c8ac14cd90354a5d211a007e62174517191d9921a0",
+      "proof": "010835824a8de401a0540315458802e7dcc50000e1427ad78ebdf885a01969a8",
+      "requirements": "29804a2b6e9f08cb721fbff79d309137a3294c2373dd6403d2769ee8ec4f91a2",
+      "review_level": "P1",
+      "tests_workflows": "e7a8ed84108174cd900b3ab7f9971b4de9aa4a3f99028448cefe73db915c8c4f"
+    },
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-27T11:12:30.940277+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-27T11:13:49.264894+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T11:18:38.559124+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": null,
+    "head": "6874d6272c322b7c17a59b1b03d276252ea3caa7",
+    "keys": {},
+    "round": null
+  },
+  "touch_tracking": true,
+  "why": "Decompose merge.merge into cohesive helpers under 200 lines",
+  "worker": "antigravity"
+}
