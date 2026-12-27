@@ -34,6 +34,17 @@
       "closed_by": "dismissed"
     },
     {
+      "key": "bug\tsrc/forge/workflows/lane_state.py\tDisputed keep Extra allowlist entries override mandatory secret exclusions: GitLab and Yarn credentials still pass\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 157,
+      "text": "Disputed keep Extra allowlist entries override mandatory secret exclusions: GitLab and Yarn credentials still pass",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tsrc/forge/workflows/lane_state.py\tDisputed keep Extra allowlist entries override mandatory secret exclusions: Google Cloud keys still pass\tharden-slack-trust-and-worker-env",
       "kind": "bug",
       "path": "src/forge/workflows/lane_state.py",
@@ -144,6 +155,17 @@
       "closed_by": null
     },
     {
+      "key": "edge\tsrc/forge/workflows/lane_state.py\tFollow-up: Preserve Claude's numeric token limits in the worker environment",
+      "kind": "edge",
+      "path": "src/forge/workflows/lane_state.py",
+      "line": 102,
+      "text": "Follow-up: Preserve Claude's numeric token limits in the worker environment",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tsrc/forge/workflows/lane_state.py\tParsing NO_PROXY as a URL can prevent workers from starting",
       "kind": "edge",
       "path": "src/forge/workflows/lane_state.py",
@@ -160,6 +182,17 @@
       "path": "src/forge/workflows/slack_post.py",
       "line": 340,
       "text": "Follow-up: Skip Slack verification for unconfirmed legacy roster entries",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/slack_setup.py\tFollow-up: Explain the confirmation requirement in fresh Slack setup output",
+      "kind": "edge",
+      "path": "src/forge/workflows/slack_setup.py",
+      "line": 707,
+      "text": "Follow-up: Explain the confirmation requirement in fresh Slack setup output",
       "from": "review",
       "item": "harden-slack-trust-and-worker-env",
       "status": "open",
