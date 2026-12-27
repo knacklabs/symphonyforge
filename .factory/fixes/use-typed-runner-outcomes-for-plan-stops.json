@@ -5,7 +5,7 @@
   "done_when": "runner.py reads typed land_outcome results for planrun owner stops and queued PR URLs instead of matching printed English sentences",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 2,
+  "human_touches": 3,
   "kind": "fix",
   "known": [
     {
@@ -162,10 +162,11 @@
   },
   "touch_ids": [
     "48cdfeabcac9d1a74761f243",
+    "93c9efb299d469f80d9996d0",
     "c079319a2bef84f527d4df79"
   ],
   "touch_tracking": true,
-  "touches": 2,
+  "touches": 3,
   "why": "Use typed runner outcomes for plan stops and queued PRs",
   "worker": "antigravity"
 }
