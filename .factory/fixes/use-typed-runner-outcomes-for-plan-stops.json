@@ -5,7 +5,7 @@
   "done_when": "runner.py reads typed land_outcome results for planrun owner stops and queued PR URLs instead of matching printed English sentences",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 1,
+  "human_touches": 2,
   "kind": "fix",
   "known": [
     {
@@ -82,7 +82,7 @@
     "status": "blocked"
   },
   "round": 3,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-26T21:04:38.365282+00:00",
@@ -131,12 +131,23 @@
       "at": "2026-12-27T10:39:32.655474+00:00",
       "round": 3,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-27T10:43:04.141118+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 3,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-27T10:39:32.655474+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "tests/test_typed_runner_outcomes.py",
-    "wait_id": "3ec1f8c9-3fab-4fb7-b120-b68442e2d89d"
+    "reason": "Replace print rewriting with subprocess stdout stream rewriting and replace fixed sleep with waiting on an observable post-stop runner pass.",
+    "wait_id": "3ec1f8c9-3fab-4fb7-b120-b68442e2d89d",
+    "worker_round": 3
   },
   "stuck": {
     "close": "d09c09ca-fedc-4c76-ba1d-7b27974127be",
@@ -145,10 +156,11 @@
     "round": 2
   },
   "touch_ids": [
-    "48cdfeabcac9d1a74761f243"
+    "48cdfeabcac9d1a74761f243",
+    "c079319a2bef84f527d4df79"
   ],
   "touch_tracking": true,
-  "touches": 1,
+  "touches": 2,
   "why": "Use typed runner outcomes for plan stops and queued PRs",
   "worker": "antigravity"
 }
