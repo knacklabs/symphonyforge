@@ -75,14 +75,12 @@ def test_4_one_test_per_rule():
 MAX_FUNCTION_LINES = 200
 # Grandfathered functions over 200 lines; ceilings may only shrink as functions are decomposed.
 GRANDFATHERED_LONG_FUNCTIONS: dict[tuple[str, str], int] = {
-    ("src/forge/workflows/escapes.py", "collect"): 228,
     ("src/forge/workflows/feature_python.py", "_service_source"): 210,
     ("src/forge/workflows/feature_python_tests.py", "render_python_tests"): 798,
     ("src/forge/workflows/feature_tests.py", "render_api_tests"): 463,
     ("src/forge/workflows/feature_tests.py", "render_mcp_cases"): 500,
     ("src/forge/workflows/review.py", "run"): 241,
     ("src/forge/workflows/review_retry.py", "run"): 215,
-    ("src/forge/workflows/story.py", "_read"): 236,
 }
 
 
