@@ -7,13 +7,26 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-27T16:15:00.026748+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-27T16:16:29.775351+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "498daf7daba1b8930697a682a45c49a30cd62f10",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Split runner loop and board_cto modules below 900 lines"
+  "why": "Split runner loop and board_cto modules below 900 lines",
+  "worker": "antigravity"
 }
