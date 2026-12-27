@@ -1,0 +1,58 @@
+{
+  "accounting_since": "2026-12-27T08:02:04.012438+00:00",
+  "base": "4d09d10401b9a486ad2d9e16e9d18377be3ac7a8",
+  "branch": "fix/decompose-land-land-one-and-land-queue-i",
+  "done_when": "land._land_one, land._queue, and every extracted helper in land.py and land_queue.py is at most 200 lines and all existing land tests pass unchanged.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "260728e642e1be2b704646c620af6c0092946acc0613f69a8a4239083bb832a6",
+    "changed": "6748e9fab42a7cef9b837aee8423b18aef8c25709bdfd4c4fe77bb8810491875",
+    "commit": "13c0826264b728e82560e758a322c7e964025dba",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "d6492b41-1528-4be2-80d5-be24fbaad0e7",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "080787336f34eeddb9047e2bc1e09d2f011cd524fa0e438faa6ac3306250e1d9",
+      "proof": "5c98c6f12bdcbb10521156f1909fd569336b234f1318c777c09ee74083231671",
+      "requirements": "1b3bed30ca654b710a99ce8c571ce08280432ec28554d62fba049df4ffc165b9",
+      "review_level": "P1",
+      "tests_workflows": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-27T08:02:03.980067+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-27T08:03:28.051713+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T08:16:25.923486+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": null,
+    "head": "1ea90ff02526868db725cdff234de0047fb29c3e",
+    "keys": {},
+    "round": null
+  },
+  "touch_tracking": true,
+  "why": "Decompose land._land_one and land._queue into cohesive helpers",
+  "worker": "antigravity"
+}
