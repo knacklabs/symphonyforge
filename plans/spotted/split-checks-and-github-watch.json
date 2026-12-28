@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/checks.py\tCalling watch.pull() before _seen() breaks check-wait clash and lookup-error tests on main, and line 394 is unreachable after 2a7d31588 stopped requesting include_state.",
+      "kind": "bug",
+      "path": "src/forge/workflows/checks.py",
+      "line": 393,
+      "text": "Calling watch.pull() before _seen() breaks check-wait clash and lookup-error tests on main, and line 394 is unreachable after 2a7d31588 stopped requesting include_state.",
+      "from": "worker",
+      "item": "starter-gitignore-layout-shift",
+      "status": "done",
+      "closed_by": "split-checks-and-github-watch"
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/checks.py\tFollow-up: Move push and retry decisions out of check polling",
+      "kind": "edge",
+      "path": "src/forge/workflows/checks.py",
+      "line": 142,
+      "text": "Follow-up: Move push and retry decisions out of check polling",
+      "from": "review",
+      "item": "FORGE-LAYERS-1/MERGE",
+      "status": "done",
+      "closed_by": "split-checks-and-github-watch"
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/checks.py\tTest: detect an external PR merge by PR number when the branch lookup fails",
+      "kind": "edge",
+      "path": "src/forge/workflows/checks.py",
+      "line": 405,
+      "text": "Test: detect an external PR merge by PR number when the branch lookup fails",
+      "from": "review",
+      "item": "fix-merge-check-wait-pr-view",
+      "status": "done",
+      "closed_by": "split-checks-and-github-watch"
+    },
+    {
+      "key": "simplify\tsrc/forge/workflows/checks.py\tSimpler: Module mutation proxies \u2192 ordinary helper imports and re-exports\tsplit-checks-and-github-watch",
+      "kind": "simplify",
+      "path": "src/forge/workflows/checks.py",
+      "line": 596,
+      "text": "Simpler: Module mutation proxies \u2192 ordinary helper imports and re-exports",
+      "from": "blocking",
+      "item": "split-checks-and-github-watch",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "simplify\tsrc/forge/workflows/checks.py\tSimpler: approach-before-code lines are missing",
+      "kind": "simplify",
+      "path": "src/forge/workflows/checks.py",
+      "line": 385,
+      "text": "Simpler: approach-before-code lines are missing",
+      "from": "review",
+      "item": "merge-exits-when-merged-outside-forge",
+      "status": "done",
+      "closed_by": "split-checks-and-github-watch"
+    },
+    {
+      "key": "simplify\tsrc/forge/workflows/checks.py\tSimpler: cut the unreachable pr.state merged check \u2192 the by-number check",
+      "kind": "simplify",
+      "path": "src/forge/workflows/checks.py",
+      "line": 394,
+      "text": "Simpler: cut the unreachable pr.state merged check \u2192 the by-number check",
+      "from": "review",
+      "item": "fix-merge-check-wait-pr-view",
+      "status": "done",
+      "closed_by": "split-checks-and-github-watch"
+    }
+  ]
+}
