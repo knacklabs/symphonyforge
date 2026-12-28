@@ -6,7 +6,7 @@
   "done_when": "Board Insights uses one unified period with previous-period trends, money-first plain-English copy, reconciled story/PR costs and 100%-sum time splits, approval counts in People, and clean Now cards without unknown/overflowing text; verified by unit, browser, and accessibility tests plus high-resolution team demo screenshots.",
   "fix_kind": "ui",
   "fix_kind_explicit": true,
-  "human_touches": 1,
+  "human_touches": 2,
   "kind": "fix",
   "known": [
     {
@@ -252,7 +252,7 @@
     "status": "blocked"
   },
   "round": 3,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-28T14:25:22.526516+00:00",
@@ -285,12 +285,23 @@
       "at": "2026-12-28T16:43:53.285269+00:00",
       "round": 3,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-28T16:50:55.626486+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 3,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-28T16:43:53.285269+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "src/forge/board_app/insights.js",
-    "wait_id": "52afa58f-9280-4ae6-a5a7-ad762d148e7c"
+    "reason": "One more round",
+    "wait_id": "52afa58f-9280-4ae6-a5a7-ad762d148e7c",
+    "worker_round": 3
   },
   "stuck": {
     "close": "7346565e-18ab-40f2-ae39-916c4c7097fe",
@@ -304,10 +315,11 @@
     "round": 2
   },
   "touch_ids": [
+    "9ceeeaf692c51eb75bb88fed",
     "e368d54ab29c46a5538ed78d"
   ],
   "touch_tracking": true,
-  "touches": 1,
+  "touches": 2,
   "why": "Polish CTO Insights and Now board UI for buyer clarity",
   "worker": "antigravity"
 }
