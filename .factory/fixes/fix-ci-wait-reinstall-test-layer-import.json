@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-28T08:49:28.140717+00:00",
+  "base": "39c640bfd97a550e78d3c4005db558836b4fd6d2",
+  "branch": "fix/fix-ci-wait-reinstall-test-layer-import",
+  "done_when": "tests/test_ci_wait_survives_reinstall.py hooks forge.workflows.checks and removes both forge/citime.py and forge/workflows/citime.py, and test_1_ci_wait_completes_without_lazy_citime_import passes.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-28T08:49:28.043632+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Fix test_ci_wait_survives_reinstall for canonical layer imports"
+}
