@@ -8,8 +8,58 @@
   "fix_kind_explicit": true,
   "human_touches": 1,
   "kind": "fix",
+  "known": [
+    {
+      "area": ".forge/hooks.sh",
+      "file": ".forge/hooks.sh",
+      "gain": 4,
+      "harm": 3,
+      "line": 6,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Version bumped to v1.2.72 across repo files and synced files updated",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "b968e7454ec2ffd3a6fde1bd4ad9d2a85b642bc0fd6e804aed53e2cf161949a7",
+    "changed": "7833f5f5ebec84be407e1bc2b0571e5e0fd480e1e15bf4c6b2a73822e4070c76",
+    "commit": "5049f90370d84cfef2e6f4b627a7b2b47cf93008",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 1, Harm 3\nRaise: Not done\nCase: normal use - a checkout uses its repository release pin after the release bump.\nThe generated hook now pins 1.2.72, but the branch omits the corresponding `forge.toml` update. `docs/guide.md:25` identifies that file as the repository release pin, and `.factory/fixes/release-v1-2-72.json:40` explicitly records the outstanding request to commit its change. Leaving that update out risks keeping the repository on its previous release and undoing the generated pin on a subsequent sync. Include the `forge.toml` version update and verify that syncing leaves the release pins consistent.",
+        "file": ".forge/hooks.sh",
+        "gain": 4,
+        "harm": 3,
+        "line": 6,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: Version bumped to v1.2.72 across repo files and synced files updated",
+        "work": 1
+      }
+    ],
+    "id": "9681ea6d-4ccf-44a7-8c4e-9fa440ea980c",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "b4c5703264e87f04d220c4b5fced8d2ead12411282f53e6d8ce87cdb3ddde4bd",
+      "product": "af7b685d383ffa4eefd6c14078613fa3aa89989999f928c8898932e2435e0a12",
+      "proof": "34a618a50d5797cdb9419e0f1641fe2bd3baf4617159e97d6c34e521d4c7330d",
+      "requirements": "54939fff9fbe16cbc9c6254bcd4fcee5681212f1a21c37de26ab038b87a95519",
+      "review_level": "P1",
+      "tests_workflows": "75b3f811403b2023c561ca35fa9a14eaaa1c162df86f0299fd95e19024a4d1d4"
+    },
+    "status": "blocked"
+  },
   "round": 1,
-  "status": "started",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-28T07:38:57.275661+00:00",
@@ -19,6 +69,10 @@
       "at": "2026-12-28T07:41:20.947135+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-28T07:54:29.794872+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
