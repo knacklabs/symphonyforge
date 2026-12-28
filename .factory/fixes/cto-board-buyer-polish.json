@@ -8,13 +8,26 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-28T14:25:22.526516+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-28T14:30:45.369609+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "fe24467975b38b3d0df00a95dce3478aa779b112",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Polish CTO Insights and Now board UI for buyer clarity"
+  "why": "Polish CTO Insights and Now board UI for buyer clarity",
+  "worker": "antigravity"
 }
