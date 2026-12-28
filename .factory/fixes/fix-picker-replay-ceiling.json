@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-28T10:21:50.095783+00:00",
+  "base": "1acf4b492ce9fd1795d7383ed23de212e7f0a947",
+  "branch": "fix/fix-picker-replay-ceiling",
+  "done_when": "tests/test_pytest_picker_replays_release_changes.py passes with the current 1,269-file test suite while still guarding against non-Python filename leakage.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-28T10:21:49.987465+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Raise release-1.2.6 picker replay ceiling for grown test suite"
+}
