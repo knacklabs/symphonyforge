@@ -7,7 +7,8 @@ import shlex
 import subprocess
 import threading
 from pathlib import Path
-from typing import Any, BinaryIO, Callable
+from typing import Any, BinaryIO
+from collections.abc import Callable
 
 from forge.adapters import box, codex
 from forge.git import transport

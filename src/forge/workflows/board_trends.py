@@ -130,9 +130,13 @@ def facts(top: Path, history: Item, counts: Item, items: list[Item],
                  for week in github["weeks"]]
         full = found[:6]
         # Grouped by login, which is unique; the display name is only the label.
-        author = lambda pr: person(pr.get("author"), names=names)
-        identity = lambda pr: ((author(pr)["login"] or "").casefold() or None, None if author(pr)["login"] else (
-            ((pr.get("author") or {}).get("email") or author(pr)["name"] or "Unknown").casefold()))
+        def author(pr):
+            return person(pr.get("author"), names=names)
+
+        def identity(pr):
+            who = author(pr)
+            return ((who["login"] or "").casefold() or None, None if who["login"] else (
+                ((pr.get("author") or {}).get("email") or who["name"] or "Unknown").casefold()))
         people = {identity(pr): author(pr)["name"] or "Unknown"
                   for week in full if week["complete"] for pr in week["prs"]}
         trends = {"weeks": [week["start"][:10] for week in full],
