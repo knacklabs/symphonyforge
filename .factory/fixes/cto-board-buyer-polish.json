@@ -15,7 +15,7 @@
       "gain": 5,
       "harm": 3,
       "line": 288,
-      "outcome": "open",
+      "outcome": "fixed in round 3",
       "reason": "",
       "round": 1,
       "security": false,
@@ -194,65 +194,27 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "33717c77292e7ba671bb47ae23a09e5aba22817c0a48ccff1484b01acc5e3f47",
-    "changed": "1a2d5eff51a81576a4a26d5140fb5e407990803724225fc2dc431b0762b28ee2",
-    "commit": "b9ff6bc1b920204c396f6eeaee646133326bc876",
+    "branch_diff": "0dc93ce049f2237e2e59e57daedfb163f2f6c94d5311b0a7b58d0320126586bf",
+    "changed": "caaca560c81f1f3a019d77f551c65bc5493e21b859721a1441411fa4715f511c",
+    "commit": "328c72d5e6fca844f7afcddff76feafd03a6897b",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1,
-      "2": 3,
-      "3": 4
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - a manager selects a historical custom range outside the available weekly inventory.\nThe repair still substitutes the original snapshot trends when weekly_trends is null. board_cto.py:677\u2013678 explicitly returns null when no inventory weeks overlap the selected dates. Consequently, Merged per week can show recent merges alongside a historical summary. The initial render at insights.js:1136 has the same fallback. Heaviest merges also returns empty groups without indicating missing inventory coverage. Keep both panels scoped to the selection and show unavailable coverage when necessary. The new browser test checks the Heaviest merges label but never verifies the displayed weekly or heaviest records.",
-        "file": "src/forge/board_app/insights.js",
-        "gain": 4,
-        "harm": 3,
-        "line": 219,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: Board Insights uses one unified period with previous-period trends",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a GitHub App automatically approves dependency updates.\nThe repair correctly reads APPROVED reviews, but its bot exclusion relies on fields absent from the GitHub CLI review payload. The [CLI review query](https://github.com/cli/cli/blob/trunk/api/query_builder.go#L111-L126) requests only the author's login, and [review authors](https://github.com/cli/cli/blob/trunk/api/queries_pr_review.go#L35-L45) use the login-only CommentAuthor type. GraphQL returns [bare bot logins](https://osdlc.github.io/osdlc/libraries/ts/typed-gh/), so an approval by github-actions passes all three bot checks and receives human approval credit. The fixture supplies both __typename and a [bot] suffix, masking this failure. Obtain reviewer actor types at the GitHub boundary and exercise the actual response shape.",
-        "file": "src/forge/workflows/board_cto_people.py",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 4,
-        "harm": 3,
-        "line": 196,
-        "priority": "P1",
-        "title": "Count approving reviewers instead of crediting approvals to whoever merged the PR",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a period includes plan reviews or usage without round tags.\nThe repair separates monetary and token percentages, but the executive card still presents the percentage without its coverage qualifier. board_cto_metrics.py calculates rework_cost_pct using only priced round-tagged receipts. With $100 total spend, $10 tracked by round and $8 of tracked rework, the card displays 80% rework spend alongside the $100 total. The detailed panel correctly identifies the restricted denominator. Give the card the same qualification for both monetary and token shares, or omit the percentage there when coverage is incomplete.",
-        "file": "src/forge/board_app/insights.js",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 3,
-        "harm": 3,
-        "line": 475,
-        "priority": "P1",
-        "title": "Do not present the share of round-tagged tokens as a share of AI spend",
-        "work": 2
-      }
-    ],
-    "id": "251ccf8d-3159-4cfb-80f7-a8a6c9f281db",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "8f46bfec-75f0-4e98-a62b-a7f7263f2644",
     "last_finding_number": 14,
     "review_inputs": {
-      "cited": "723d5000c500fce7c8f2f554545df09489f59579993e51246346b7352cc092fb",
-      "product": "8f062ad976458a8c0294cc7bcd321d0ea49e599c76b3d6165252c84f25e80d5d",
-      "proof": "aeb1b66bb0885caaeaaf0e4e455174ad546852bbb415d7cf820284d1abb41a9a",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "96964709fa488d2e00f6c068f9693bb0473b521aa35481ec76743ddf534230ef",
+      "proof": "b526adb73febefe3175f9d8119eaca88762d3fb0768b77021d06f03896026e7d",
       "requirements": "aae61c990536092fcb9486789e3901c484a772c69daf5427466dd096b49d985e",
       "review_level": "P1",
-      "tests_workflows": "cc39f22f3c65246f3ebc9c0ae1f19b2ee65131df76634e531ee1a8eb1176123c"
+      "tests_workflows": "032f93e369e83e05593044374cab65557b9e61cb1477598cb2feb0bff6947b51"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 5,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-28T14:25:22.526516+00:00",
@@ -302,6 +264,10 @@
       "at": "2026-12-28T17:47:24.739156+00:00",
       "round": 5,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-28T17:51:03.429564+00:00",
+      "step": "review"
     }
   ],
   "stop": {
