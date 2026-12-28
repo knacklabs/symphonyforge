@@ -5,7 +5,7 @@
   "done_when": "src/forge/workflows/worktree_recovery.py imports os so restore_commands works on both POSIX and Windows without NameError, covered by regression tests.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "status": "started",
   "steps": [
@@ -14,6 +14,10 @@
       "step": "start"
     }
   ],
+  "touch_ids": [
+    "c62963babb5bb18334350d9a"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Fix missing os import in worktree_recovery restore_commands"
 }
