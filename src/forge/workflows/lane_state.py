@@ -684,7 +684,7 @@ def _wait(entry: dict[str, Any], *, remote_wait: Any = None) -> dict[str, Any]:
                 for proc in watched:
                     waiter.watch_process(proc["pid"], identity=proc, tag=("pid", proc["pid"]))
                 if remote_wait is not None:
-                    remote_wait.start(lambda: waiter.signal("remote"))
+                    remote_wait.start(lambda w=waiter: w.signal("remote"))
                 continue
             registered = False
             for proc in watched:

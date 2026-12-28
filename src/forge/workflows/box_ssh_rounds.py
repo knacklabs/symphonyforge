@@ -9,7 +9,8 @@ import subprocess
 import tempfile
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from forge.workflows import repo_runtime as repo
 from forge.adapters import box, box_ssh

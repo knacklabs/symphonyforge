@@ -169,7 +169,7 @@ def _convert_md_links(text: str, saved: Sequence[str] = ()) -> str:
             ] if saved and "\x00FORGE_TK_" in raw_label else []
             if moved:
                 raw_label = _PLACEHOLDER.sub(
-                    lambda m: "" if m.group(0) in moved else m.group(0),
+                    lambda m, moved=moved: "" if m.group(0) in moved else m.group(0),
                     raw_label,
                 )
                 raw_label = re.sub(r"[ \t]{2,}", " ", raw_label).strip()

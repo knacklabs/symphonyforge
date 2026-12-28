@@ -430,7 +430,7 @@ def _antigravity(payload: dict[str, Any]) -> int:
 
 
 def _marker(runtime: str, session: str, event: str) -> str:
-    return hashlib.sha256(f"{runtime}\0{session}\0{event}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{runtime}\0{session}\0{event}".encode()).hexdigest()
 
 
 def _record_approval(top: Path, payload: dict[str, Any], runtime: str, code: str, event_field: str,

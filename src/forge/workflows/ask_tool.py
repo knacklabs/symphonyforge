@@ -242,7 +242,7 @@ def is_resolve_exchange(tool_name: str, payload: dict[str, Any] | None = None) -
 
 def marker(runtime: str, session: str, event: str) -> str:
     """Return the deterministic SHA-256 replay marker for a runtime/session/event tuple."""
-    return hashlib.sha256(f"{runtime}\0{session}\0{event}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{runtime}\0{session}\0{event}".encode()).hexdigest()
 
 
 def _store_dir(top: Path) -> Path:

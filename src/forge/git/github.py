@@ -162,6 +162,37 @@ def check_wait(cwd, slot=None, *, poll, item="", write_ci_pool=None):
         waiting(False)
 
 
+def _wait_for_rate_limit_reset(cwd, name):
+    failed_at, failed_time = time.monotonic(), time.time()
+    due, primary, shown = None, False, False  # `due`: wall-clock time the wait ends
+
+    def ready(resources):
+        nonlocal due, primary
+        try:
+            quota = resources[name]
+            remaining, reset = int(quota["remaining"]), int(quota["reset"]) + 3
+        except (ValueError, KeyError, TypeError, AttributeError):
+            remaining, reset = None, 0  # An unavailable lookup still permits the one-minute retry.
+        if due is None:  # The reading taken just after the failure says which limit it was.
+            primary = remaining == 0 and reset > failed_time
+            due = reset if primary else failed_time + 60
+        if remaining is None:  # A failed refresh falls back to the one-minute retry.
+            primary, due = False, min(due, failed_time + 60)
+        # The wall clock may not move with the monotonic one, so count the wait on the latter.
+        return bool(primary and remaining) or time.monotonic() - failed_at >= due - failed_time
+
+    def say(resources):
+        nonlocal shown
+        if shown:
+            return f"Still waiting for GitHub API quota: {_numbers(resources)}. Checking again each minute."
+        shown = True
+        when = datetime.fromtimestamp(due, timezone.utc).strftime("%H:%M:%S UTC")
+        return f"{_numbers(resources)}. GitHub rate limit reached. Wait until {when}, then continue."
+
+    _wait_until(cwd, ready, say, fresh=True, stream=sys.stderr,
+                wake=lambda: failed_at + due - failed_time)
+
+
 def run(args, execute, cwd):
     if not wait_for_reset or args[1:3] == ("api", "rate_limit"):
         return execute()
@@ -172,34 +203,7 @@ def run(args, execute, cwd):
         said = done.stderr + done.stdout
         if not done.returncode or not RATE_LIMITED.search(said):
             return done
-        failed_at, failed_time = time.monotonic(), time.time()
-        due, primary, shown = None, False, False  # `due`: wall-clock time the wait ends
-
-        def ready(resources):
-            nonlocal due, primary
-            try:
-                quota = resources[name]
-                remaining, reset = int(quota["remaining"]), int(quota["reset"]) + 3
-            except (ValueError, KeyError, TypeError, AttributeError):
-                remaining, reset = None, 0  # An unavailable lookup still permits the one-minute retry.
-            if due is None:  # The reading taken just after the failure says which limit it was.
-                primary = remaining == 0 and reset > failed_time
-                due = reset if primary else failed_time + 60
-            if remaining is None:  # A failed refresh falls back to the one-minute retry.
-                primary, due = False, min(due, failed_time + 60)
-            # The wall clock may not move with the monotonic one, so count the wait on the latter.
-            return bool(primary and remaining) or time.monotonic() - failed_at >= due - failed_time
-
-        def say(resources):
-            nonlocal shown
-            if shown:
-                return f"Still waiting for GitHub API quota: {_numbers(resources)}. Checking again each minute."
-            shown = True
-            when = datetime.fromtimestamp(due, timezone.utc).strftime("%H:%M:%S UTC")
-            return f"{_numbers(resources)}. GitHub rate limit reached. Wait until {when}, then continue."
-
-        _wait_until(cwd, ready, say, fresh=True, stream=sys.stderr,
-                    wake=lambda: failed_at + due - failed_time)
+        _wait_for_rate_limit_reset(cwd, name)
 
 
 DIAL_FAILURE = re.compile(

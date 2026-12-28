@@ -8,7 +8,8 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from forge.workflows import (
     approval, board_facts, board_graph, codex, item_time, item_usage,
@@ -574,7 +575,8 @@ def derive_row(
     findings = [{"title": f.get("title") or "Untitled finding", "priority": f.get("priority")}
                 for n, f in enumerate(review.get("findings", []), 1) if isinstance(f, dict) and n not in dismissed]
     activity = observed if observed is not None else by_item.get(item, [])
-    elapsed = lambda at: max(0, (snapshot - _when(at)).total_seconds()) if snapshot and _when(at) else None
+    def elapsed(at):
+        return max(0, (snapshot - _when(at)).total_seconds()) if snapshot and _when(at) else None
     worker, active, idle_since, tests = _derive_worker_and_idle(
         top, item, kind, state, where, branch, tree, cfg, finished, activity, plan_text, ctx, elapsed)
     item_timings = timings_by_item.get(item, [])

@@ -461,7 +461,8 @@ class RunnerDispatchMixin:
             try:
                 stop_file = stops._path(top)
                 stop_before = self._runner_events._stat_sig(stop_file)
-                from forge.workflows import doctor; doctor.retain_local(top)
+                from forge.workflows import doctor
+                doctor.retain_local(top)
                 wake = top in self.woken
                 self.woken.discard(top)
                 due = stops.maintain(top, utc_now, wake=wake)

@@ -406,10 +406,10 @@ def _overlaps(top: Path, items: list[tuple[str, dict[str, Any]]],
             continue
         branch = state["branch"]
         ref = review_ref(top, branch, prs.get(branch))
-        if not ref or repo.command_fact(("commits", "overlap ancestor", ref), top, lambda: repo.run(
+        if not ref or repo.command_fact(("commits", "overlap ancestor", ref), top, lambda ref=ref: repo.run(
                 "git", "merge-base", "--is-ancestor", ref, story.landed_ref(top), cwd=top).returncode == 0):
             continue
-        paths = repo.command_fact(("commits", "overlap files", ref), top, lambda: repo.run(
+        paths = repo.command_fact(("commits", "overlap files", ref), top, lambda ref=ref: repo.run(
             "git", "diff", "--name-only", "--no-renames", "-z", f"{story.landed_ref(top)}...{ref}", cwd=top).stdout)
         files = {path for path in paths.split("\0") if path and path != ".test_durations"
                  and not path.startswith((".factory/", "plans/"))}
