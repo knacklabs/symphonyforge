@@ -81,6 +81,7 @@
     },
     "status": "blocked"
   },
+  "round": 1,
   "status": "fixing",
   "steps": [
     {
@@ -90,12 +91,24 @@
     {
       "at": "2026-12-28T13:38:01.623402+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-28T13:43:42.384117+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": "f6c5fecd-fab9-48dc-a12e-dea73b7e8b47",
+    "head": "2022641276b4be6baaff98f56f8b829bda4d13ef",
+    "keys": {},
+    "round": null
+  },
   "touch_ids": [
     "e82bbe3ac0bcb06b88fea425"
   ],
   "touch_tracking": true,
   "touches": 1,
-  "why": "Decouple workqueue git cache and split workqueue module below 900 lines"
+  "why": "Decouple workqueue git cache and split workqueue module below 900 lines",
+  "worker": "antigravity"
 }
