@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-28T07:38:57.392108+00:00",
+  "base": "39c640bfd97a550e78d3c4005db558836b4fd6d2",
+  "branch": "fix/release-v1-2-72",
+  "done_when": "Version bumped to v1.2.72 across repo files, release notes added at src/forge/release-notes/v1.2.72.md, synced files updated, and release-notes-check passes.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-28T07:38:57.275661+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Release v1.2.72"
+}
