@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-28T09:18:42.187720+00:00",
+  "base": "e3012c26a5c4c2efa9c49b47c74c18b5c1a75fae",
+  "branch": "fix/split-slack-post-and-runner-events",
+  "done_when": "src/forge/workflows/slack_post.py and src/forge/adapters/runner_events.py are each below 900 lines with extracted cohesive helper modules, zero functions over 200 lines, zero internal root-shim imports, and existing tests passing.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-28T09:18:42.120599+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Split slack_post and runner_events modules below 900 lines"
+}
