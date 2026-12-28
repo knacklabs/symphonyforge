@@ -14,7 +14,7 @@
       "gain": 4,
       "harm": 3,
       "line": 71,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -27,7 +27,7 @@
       "gain": 3,
       "harm": 3,
       "line": 76,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -37,52 +37,27 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "896f2a93e1bcb6e379ad3e05b57ac7fa003702a5d3a0e6cfaa2366c6245664e0",
-    "changed": "7cc00fb1a3f00cd29526c869851ad92a6d5761d3af0f011c3fdca60ea5b18a89",
-    "commit": "f29c018b07067a29886b05f55cf9de2fbd37d9a7",
+    "branch_diff": "eaf352ac3f222c03e15abe090586fa30769ddb180d3823c6fc7b8b5d6f5775dc",
+    "changed": "f07978b98f9a50816b0514fd4899684f0f7b7ad7abb1b93d391e7a4f06f4da96",
+    "commit": "2245cc2e8bde16a2815e8e4bfe08f30e545b9147",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1,
-      "2": 2
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - Existing callers override workqueue.start_eligibility before calling workqueue.story_blockers.\nThe re-exports create independent module bindings. Previously, story_blockers resolved start_eligibility through workqueue. It now resolves it through workqueue_eligibility.py:83, so replacing workqueue.start_eligibility has no effect on that call. The same problem affects eligibility_history, ordered_ids and other extracted dependencies. The new __getattr__ only handles cache reads. Restore forwarding for the legacy seams so overrides and their restoration reach the extracted implementation.",
-        "file": "src/forge/workflows/workqueue.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 71,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: Preserve existing workqueue monkeypatch seams across the eligibility split",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - The new regression test passes despite the missing forwarding described above.\nLines 74\u201378 compare initial object identities without replacing any exported function or exercising a caller that should observe the replacement. Those assertions pass with the current independent bindings. Exercise an override through the legacy module, verify that a dependent operation observes it, and verify restoration. Line 34 also accepts exactly 900 lines although the Done-when requires workqueue.py to stay below 900. Use a strict comparison and count logical lines so a missing final newline cannot undercount the file.",
-        "file": "tests/test_workqueue_decoupling.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 76,
-        "priority": "P1",
-        "title": "Test: Verify legacy seam forwarding and enforce the below-900-line limit",
-        "work": 2
-      }
-    ],
-    "id": "835c2f20-6fd8-4477-8692-833874452c0b",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "ec69cc08-821a-40de-989a-cf840c5e6ea4",
     "last_finding_number": 2,
     "review_inputs": {
-      "cited": "3bcf98720aa6324b1524413897317dcead9f6246a9349eb2fdc89dd216ec9862",
-      "product": "72800d04003137f37102e76e040113a0763ff6b09ea93ddbb115d104a44f3ce6",
-      "proof": "126e5a19cfd4592b59b82dfaa39255f082338f3029c101b9706ed2143b0999da",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "d7acff4f0998db2903cd68dd7ae30194ec5dca3137ec05f6d914233a63c7ebb3",
+      "proof": "6b486284106620ad49d126009cc9ef93c8526e6721e9ea1549c3368b79da320a",
       "requirements": "3f0503691cdb8c7fa3f38dd944738e444647353e57747b4923e19eed05b26700",
       "review_level": "P1",
-      "tests_workflows": "2203680ab4356d786033be46524678d4f3c0bca227a655f4d7c3c42f3e7830cf"
+      "tests_workflows": "c69ddc49f3147ec068dc9bddbe0e6f6c34e306921c988764df3831ead579bca0"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 1,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-28T08:20:11.885707+00:00",
@@ -96,6 +71,10 @@
       "at": "2026-12-28T13:43:42.384117+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-28T13:53:36.180622+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
