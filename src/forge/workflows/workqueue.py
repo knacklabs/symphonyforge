@@ -447,7 +447,8 @@ def story_eligibility(
         else:
             stacked_base, manual_error = repo.command_fact(
                 ("can start", item, tuple(after), tuple(scope), main), top,
-                lambda: dependency_time.can_start(item, after, scope, busy_map, main, top))
+                lambda item=item, after=after, scope=scope: dependency_time.can_start(
+                    item, after, scope, busy_map, main, top))
         assignee = task.developer(spec) or story_owner
         who = assignee or "approver"
         manual_ready = hold is None and story_wait is None and manual_error is None
