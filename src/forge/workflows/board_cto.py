@@ -676,6 +676,8 @@ def _period_weekly_trends(
     _, overlapping = _inventory_covers_bounds(inventory, start, end)
     if not overlapping:
         return None
+    if all(w.get("complete") is not True for w in overlapping) and not any(w.get("prs") for w in overlapping):
+        return None
     ordered_weeks = sorted(
         (w for w in overlapping if _utc_day(w.get("start")) is not None),
         key=lambda w: str(w.get("start") or ""),
@@ -818,10 +820,15 @@ def _period_heaviest_merges(
     if not inventory or cur_bounds is None:
         return None
     start, end = cur_bounds
+    covered, overlapping = _inventory_covers_bounds(inventory, start, end)
+    if not overlapping:
+        return None
+    if all(w.get("complete") is not True for w in overlapping) and not any(w.get("prs") for w in overlapping):
+        return None
     groups: dict[str | None, list] = {}
     seen: set[int] = set()
-    partial = False
-    for week in inventory.get("weeks") or []:
+    partial = not covered
+    for week in overlapping:
         if not week.get("complete") and (w_start := time_records.when(week.get("start"))):
             partial |= w_start < end and start < w_start + timedelta(weeks=1)
         for pr in week.get("prs") or []:

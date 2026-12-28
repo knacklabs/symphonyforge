@@ -207,6 +207,16 @@ function blockingIssuesLabel(d) {
   return `${caught}${plus} ${caught === 1 && !plus ? 'issue' : 'issues'} caught before merge`;
 }
 
+function resolvePeriodField(key, fallback) {
+  if (fallback == null) {
+    return { value: null, outOfRange: false };
+  }
+  if (cto.status === 'ready' && cto.data && Object.hasOwn(cto.data, key)) {
+    return { value: cto.data[key], outOfRange: cto.data[key] == null };
+  }
+  return { value: fallback, outOfRange: false };
+}
+
 function updateCtoPanels(Board) {
   const summaryLive = document.querySelector('.insights .executive-summary');
   if (summaryLive) Board.patch(summaryLive, executiveSummary(Board));
@@ -216,15 +226,15 @@ function updateCtoPanels(Board) {
   if (qualityLive) Board.patch(qualityLive, qualityAndRework(Board));
   const weeklyLive = document.querySelector('.insights .merged-per-week');
   if (weeklyLive && lastTrendsView !== undefined) {
-    Board.patch(weeklyLive, weekly(cto.status === 'ready' && cto.data?.weekly_trends ? cto.data.weekly_trends : lastTrendsView));
+    const resolved = resolvePeriodField('weekly_trends', lastTrendsView);
+    Board.patch(weeklyLive, weekly(resolved.value, { outOfRange: resolved.outOfRange }));
   }
   const peopleLive = document.querySelector('.insights .people');
   if (peopleLive && lastPeopleView) Board.patch(peopleLive, people(lastPeopleView));
   const heaviestLive = document.querySelector('.insights .merge-usage');
   if (heaviestLive && lastHeaviestView !== undefined) {
-    const usage = lastHeaviestView && cto.status === 'ready' && cto.data?.heaviest_merges
-      ? cto.data.heaviest_merges : lastHeaviestView;
-    Board.patch(heaviestLive, heaviestMerges(usage));
+    const resolved = resolvePeriodField('heaviest_merges', lastHeaviestView);
+    Board.patch(heaviestLive, heaviestMerges(resolved.value, { outOfRange: resolved.outOfRange }));
   }
 }
 
@@ -950,10 +960,12 @@ function whereTimeWent(Board) {
   }, h('h2', { id: 'where-time-went' }, 'Where time went'), presetGroup, dateLine, customControls, ...body);
 }
 
-function weekly(trends) {
+function weekly(trends, { outOfRange = false } = {}) {
   const body = [];
   if (!trends) {
-    body.push(h('p', {}, 'Merged work per week: unknown. The board could not read the merged pull requests.'));
+    body.push(h('p', {}, outOfRange
+      ? 'Weekly breakdown is unavailable for this date range. It covers only the weeks currently loaded from GitHub.'
+      : 'Merged work per week: unknown. The board could not read the merged pull requests.'));
   } else if (trends.team.every((week) => week && !merged(week))) {
     const emptySpan = cto.from && cto.to
       ? `between ${fullDay(cto.from)} and ${fullDay(cto.to)}`
@@ -1081,21 +1093,25 @@ function people(view) {
         })))));
 }
 
-function heaviestMerges(usage) {
-  const hasCtoHeaviest = cto.status === 'ready' && Boolean(cto.data?.heaviest_merges);
-  const lead = hasCtoHeaviest && cto.from && cto.to
+function heaviestMerges(usage, { outOfRange = false } = {}) {
+  const hasCtoPeriod = cto.status === 'ready' && cto.data && Object.hasOwn(cto.data, 'heaviest_merges');
+  const lead = hasCtoPeriod && cto.from && cto.to
     ? `Largest AI usage across merged pull requests between ${fullDay(cto.from)} and ${fullDay(cto.to)}.`
-    : hasCtoHeaviest && (cto.data.period_days ?? cto.days)
+    : hasCtoPeriod && (cto.data.period_days ?? cto.days)
       ? `Largest AI usage across merged pull requests in the last ${cto.data.period_days ?? cto.days} days.`
       : 'Largest AI usage across merged pull requests in the last six weeks.';
   return h('section', { class: 'panel merge-usage', 'aria-labelledby': 'heaviest-merges' },
     h('h2', { id: 'heaviest-merges' }, 'Heaviest merges'),
     h('p', {}, lead),
-    !usage && h('p', {}, 'The board could not read merged pull requests. Check the GitHub connection.'),
-    usage?.partial && h('p', {}, 'Some merges may be missing. A weekly search reached its limit.'),
+    !usage && h('p', {}, outOfRange
+      ? 'Heaviest merges are unavailable for this date range. It covers only the weeks currently loaded from GitHub.'
+      : 'The board could not read merged pull requests. Check the GitHub connection.'),
+    usage?.partial && h('p', {}, 'Some merges may be missing because this range extends outside the weeks loaded from GitHub or a weekly search reached its limit.'),
     usage && !usage.groups.length && h('p', {}, usage.partial
       ? 'None of the merges the board read reported usage.'
-      : 'No recent merges reported usage.'),
+      : cto.from && cto.to
+        ? 'No merges in this date range reported usage.'
+        : 'No recent merges reported usage.'),
     usage?.groups.map((group, index) => {
       const id = `merge-model-${index}`;
       const columns = ['Pull request', 'Stage', 'Tokens', 'Run coverage'];
@@ -1133,12 +1149,11 @@ export function install(Board) {
       range.snapshotVersion = version;
       fetchRange(Board, { background: true });
     }
-    const activeTrends = view.team.trends && cto.status === 'ready' && cto.data?.weekly_trends
-      ? cto.data.weekly_trends : view.team.trends;
-    const activeHeaviest = view.team.heaviest_merges && cto.status === 'ready' && cto.data?.heaviest_merges
-      ? cto.data.heaviest_merges : view.team.heaviest_merges;
+    const activeTrends = resolvePeriodField('weekly_trends', view.team.trends);
+    const activeHeaviest = resolvePeriodField('heaviest_merges', view.team.heaviest_merges);
     return h('div', { class: 'insights' }, h('h1', { class: 'hidden' }, 'Insights'),
       executiveSummary(Board), aiSpendAndEfficiency(Board), qualityAndRework(Board),
-      whereTimeWent(Board), weekly(activeTrends), people(view), heaviestMerges(activeHeaviest));
+      whereTimeWent(Board), weekly(activeTrends.value, { outOfRange: activeTrends.outOfRange }),
+      people(view), heaviestMerges(activeHeaviest.value, { outOfRange: activeHeaviest.outOfRange }));
   });
 }

@@ -276,9 +276,18 @@ with sync_playwright() as p:
             assert ben_row[0].startswith('Ben Ode') and ben_row[2] == '1', ben_row
             assert 'unknown' not in people.inner_text().lower(), people.inner_text()
 
+            expect(heaviest).to_contain_text('last 30 days')
+            expect(heaviest).to_contain_text('PR fix/cur-7d-opus')
+            expect(heaviest).to_contain_text('PR fix/cur-30d-terra')
+            weekly_panel = page.get_by_role('region', name='Merged per week')
+            weekly_30_sum = sum(
+                int(t) for t in weekly_panel.locator('.bars .total').all_inner_texts() if t.strip().isdigit()
+            )
+            assert weekly_30_sum == 2, weekly_panel.inner_text()
+
             # Switch to Last 7 days: real backend returns 1 PR ($0.75 / PR, 80% rework spend),
-            # Heaviest merges updates description to last 7 days, and Where time went renders
-            # the 3-way equal split whose live DOM shares sum to exactly 100%.
+            # Merged per week drops to 1, Heaviest merges keeps only the 7d PR, and Where time went
+            # renders the 3-way equal split whose live DOM shares sum to exactly 100%.
             summary.get_by_role('button', name='Last 7 days').click()
             expect(cards.nth(0).locator('.cto-value')).to_have_text('1 PR merged', timeout=15000)
             expect(cards.nth(3).locator('.cto-value')).to_have_text('$0.75 / PR')
@@ -288,6 +297,12 @@ with sync_playwright() as p:
             expect(where.get_by_role('button', name='Last 7 days')).to_have_attribute('aria-pressed', 'true')
             expect(where).to_contain_text('14 Dec 2026 to 20 Dec 2026', timeout=15000)
             expect(heaviest).to_contain_text('last 7 days')
+            expect(heaviest).to_contain_text('PR fix/cur-7d-opus')
+            expect(heaviest).not_to_contain_text('PR fix/cur-30d-terra')
+            weekly_7_sum = sum(
+                int(t) for t in weekly_panel.locator('.bars .total').all_inner_texts() if t.strip().isdigit()
+            )
+            assert weekly_7_sum == 1, weekly_panel.inner_text()
 
             rendered_shares = where.locator('> .time-breakdown tbody tr').evaluate_all(
                 '''rows => rows
@@ -310,6 +325,24 @@ with sync_playwright() as p:
             where.get_by_label('To (UTC)').fill('2026-12-10')
             expect(cards.nth(0).locator('.cto-value')).to_have_text('1 PR merged', timeout=15000)
             expect(heaviest).to_contain_text('between 1 Dec 2026 and 10 Dec 2026', timeout=15000)
+            expect(heaviest).to_contain_text('PR fix/cur-30d-terra')
+            expect(heaviest).not_to_contain_text('PR fix/cur-7d-opus')
+            weekly_custom_sum = sum(
+                int(t) for t in weekly_panel.locator('.bars .total').all_inner_texts() if t.strip().isdigit()
+            )
+            assert weekly_custom_sum == 1, weekly_panel.inner_text()
+
+            # Historical custom range outside the loaded weekly inventory shows unavailable
+            # coverage instead of falling back to recent snapshot merges or claiming none exist.
+            where.get_by_label('From (UTC)').fill('2025-01-01')
+            where.get_by_label('To (UTC)').fill('2025-01-31')
+            expect(cards.nth(0).locator('.cto-value')).to_have_text('0 PRs merged', timeout=15000)
+            expect(weekly_panel).to_contain_text('Weekly breakdown is unavailable for this date range.', timeout=15000)
+            expect(weekly_panel.locator('.bars')).to_have_count(0)
+            expect(heaviest).to_contain_text('between 1 Jan 2025 and 31 Jan 2025', timeout=15000)
+            expect(heaviest).to_contain_text('Heaviest merges are unavailable for this date range.')
+            expect(heaviest).not_to_contain_text('PR fix/cur-7d-opus')
+            expect(heaviest).not_to_contain_text('PR fix/cur-30d-terra')
 
             # Accessibility checks on Insights at desktop and phone widths.
             found = Axe().run(page).response['violations']
@@ -426,10 +459,12 @@ def test_1_unified_period_returns_previous_period_trends_time_split_reconciled_c
         assert people30["ana"]["shipped_6w"] == 1 and people30["ben"]["shipped_6w"] == 1
         assert people30["ana"]["share_pct"] == 50.0 and people30["ben"]["share_pct"] == 50.0
 
-        # Period-scoped weekly_trends and heaviest_merges are populated.
-        assert d7["weekly_trends"] is not None and d30["weekly_trends"] is not None
-        assert len(d7["weekly_trends"]["weeks"]) <= len(d30["weekly_trends"]["weeks"])
-        assert d7["heaviest_merges"] is not None
+        # Historical custom range outside loaded weekly inventory returns null coverage (never empty recent fallback).
+        c_hist, _, r_hist = get(url, "/board.json?page=cto&from=2025-01-01&to=2025-01-31")
+        assert c_hist == 200, r_hist
+        d_hist = json.loads(r_hist)
+        assert d_hist["weekly_trends"] is None, d_hist["weekly_trends"]
+        assert d_hist["heaviest_merges"] is None, d_hist["heaviest_merges"]
 
         # Custom from/to range endpoint works and refuses invalid reversed dates.
         bad_range, _, bad_range_raw = get(url, "/board.json?page=cto&from=2026-12-10&to=2026-12-01")
