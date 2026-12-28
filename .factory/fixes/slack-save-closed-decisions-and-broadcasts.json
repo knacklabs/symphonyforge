@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-28T11:33:28.405628+00:00",
+  "base": "1c9013c5bf313a89dfc669bc015baa8ed810cf91",
+  "branch": "fix/slack-save-closed-decisions-and-broadcasts",
+  "done_when": "When a target app session is closed, forge-slack listen still records an owner decision in ask_tool and queues broadcast (@all) messages for that closed session instead of dropping them silently, with tests covering both.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-28T11:33:28.370066+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Record Slack owner decisions and queue broadcasts for closed sessions"
+}
