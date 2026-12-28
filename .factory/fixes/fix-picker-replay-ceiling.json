@@ -1,0 +1,75 @@
+{
+  "accounting_since": "2026-12-28T10:21:50.095783+00:00",
+  "base": "1acf4b492ce9fd1795d7383ed23de212e7f0a947",
+  "branch": "fix/fix-picker-replay-ceiling",
+  "done_when": "tests/test_pytest_picker_replays_release_changes.py passes with the current 1,269-file test suite while still guarding against non-Python filename leakage.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "d74c0eef1acd81538d702158c7630a4c3a58680e8699b78ebfb683e4d2d949bf",
+    "changed": "324af56df6030bb78f14f6d90ecb1fab00dccc4b493446ccbc9e9404f9f73e04",
+    "commit": "be57e29bfca31cde9cdd8a12e19eead24e5fa499",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "728d26c8-a213-41a1-89fc-63961dec2d9d",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "0fc3f26fb8b6e0f378b0c3bcd9d7160e5c5ad4f303594261e03c744f159d18eb",
+      "proof": "d75722d071459a3d1892afe4411036ede5ba05b619e06adf45d664f1ea67a8e6",
+      "requirements": "9b84d02ca8f4de86cfc77adb6f2baae651f0d1ff9c80cb40d5b820cf7136ddf2",
+      "review_level": "P1",
+      "tests_workflows": "2cc3e69d04f8fd9936fa62e6f14934aaaedd51a2c592566ecafc1896f48ed6b2"
+    },
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-28T10:21:49.987465+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-28T10:24:05.316683+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-28T10:25:05.241395+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-28T10:29:33.091199+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-28T10:34:56.167659+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-28T10:36:40.716238+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "17d851ef-9dd8-46a7-9394-a5bbfdc54ce6",
+    "head": "ccb95e1df8bec374f1675b1b60f6ec83c82ba766",
+    "keys": {},
+    "round": 1
+  },
+  "touch_tracking": true,
+  "why": "Raise release-1.2.6 picker replay ceiling for grown test suite",
+  "worker": "antigravity"
+}

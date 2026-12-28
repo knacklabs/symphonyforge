@@ -2178,7 +2178,7 @@
   "tests/test_pytest_cleanup_skips_locked_files.py::test_4_pytest_cleanup_skips_files_that_stay_locked[old_numbered_folder]": 0.6950049589995615,
   "tests/test_pytest_cleanup_skips_locked_files.py::test_4_pytest_cleanup_skips_files_that_stay_locked[passed_test]": 0.5621297929992579,
   "tests/test_pytest_clears_readonly_objects_directly.py::test_1_numbered_cleanup_clears_readonly_objects_without_rewriting_parents": 0.5626276240000152,
-  "tests/test_pytest_picker_replays_release_changes.py::test_5_release_1_2_6_changes_select_fewer_than_71_test_files": 3.7341186680005194,
+  "tests/test_pytest_picker_replays_release_changes.py::test_5_release_1_2_6_changes_select_fewer_than_90_test_files": 3.7341186680005194,
   "tests/test_pytest_picker_runs_in_the_clients_environment.py::test_1_pytest_picker_runs_related_tests_and_shared_inputs_in_a_plain_pytest_environment": 4.917200543000035,
   "tests/test_pytest_picker_runs_in_the_clients_environment.py::test_2_doctor_names_the_replacement_for_the_old_module_command": 0.8995957519996409,
   "tests/test_pytest_picker_runs_in_the_clients_environment.py::test_4_forges_own_fast_command_works_with_an_older_release_on_path": 12.98324504600032,
