@@ -5,7 +5,7 @@
   "done_when": "src/forge/workflows/board_facts.py and src/forge/workflows/worker.py are split into cohesive submodules so every touched module is at most 900 lines, existing public imports and monkeypatch seams remain intact, and board, worker, and import-layer tests pass.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "known": [
     {
@@ -58,7 +58,7 @@
     "status": "blocked"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-27T17:09:51.503304+00:00",
@@ -86,12 +86,23 @@
       "at": "2026-12-27T17:44:59.823239+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-28T01:12:50.851781+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-27T17:44:59.823239+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "src/forge/workflows/worker.py",
-    "wait_id": "f7ba517f-6e03-45b6-a55e-94df1208e93c"
+    "reason": "Restore the dropped worker.py bindings (claude_sdk, antigravity, merge_timings, run_usage, subprocess, uuid, Callable) and verify their availability and monkeypatch seams.",
+    "wait_id": "f7ba517f-6e03-45b6-a55e-94df1208e93c",
+    "worker_round": 2
   },
   "stuck": {
     "close": "e1af3b20-00b1-4057-adf2-ac460a82c4ea",
@@ -99,7 +110,11 @@
     "keys": {},
     "round": 1
   },
+  "touch_ids": [
+    "551be395269b2adcb5a8ad12"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Split board_facts and worker modules below 900 lines",
   "worker": "antigravity"
 }
