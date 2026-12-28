@@ -5,7 +5,7 @@
   "done_when": "src/forge/workflows/slack_post.py and src/forge/adapters/runner_events.py are each below 900 lines with extracted cohesive helper modules, zero functions over 200 lines, zero internal root-shim imports, and existing tests passing.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "status": "started",
   "steps": [
@@ -14,6 +14,10 @@
       "step": "start"
     }
   ],
+  "touch_ids": [
+    "65268f660e05220963d09b7d"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Split slack_post and runner_events modules below 900 lines"
 }
