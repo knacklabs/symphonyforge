@@ -251,7 +251,7 @@
     },
     "status": "blocked"
   },
-  "round": 3,
+  "round": 4,
   "status": "fixing",
   "steps": [
     {
@@ -292,6 +292,11 @@
       "choice": "more",
       "round": 3,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-28T17:29:51.934064+00:00",
+      "round": 4,
+      "step": "resume"
     }
   ],
   "stop": {
@@ -304,15 +309,10 @@
     "worker_round": 3
   },
   "stuck": {
-    "close": "7346565e-18ab-40f2-ae39-916c4c7097fe",
-    "head": "d8179d548910744d287dcb5f92ee3a6e26f4b189",
-    "keys": {
-      "the open P0 count approving reviewers instead of crediting approvals to whoever merged the pr in src/forge/workflows/board_cto_people.py": 1,
-      "the open P0 do not present the share of round-tagged tokens as a share of ai spend in src/forge/board_app/insights.js": 1,
-      "the open P0 not done: board insights uses one unified period with previous-period trends in src/forge/board_app/insights.js": 1,
-      "the open P0 remove the silent 200-merge sample limit from period totals and trends in src/forge/workflows/board_cto.py": 1
-    },
-    "round": 2
+    "close": "273a4442-c968-4469-a812-c40c42d709ba",
+    "head": "735b27296a243b801ce892d40440d725e4755ebc",
+    "keys": {},
+    "round": 3
   },
   "touch_ids": [
     "9ceeeaf692c51eb75bb88fed",
