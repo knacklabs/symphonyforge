@@ -1,0 +1,85 @@
+{
+  "accounting_since": "2026-12-28T09:03:17.989025+00:00",
+  "base": "82739323a864cd2407b3d27ca0cb00a269f74483",
+  "branch": "fix/split-checks-and-github-watch",
+  "done_when": "src/forge/workflows/checks.py and src/forge/workflows/github_watch.py are each below 900 lines with extracted cohesive helper modules, zero functions over 200 lines, zero internal root-shim imports, and existing tests passing.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "src/forge/workflows/checks.py",
+      "file": "src/forge/workflows/checks.py",
+      "gain": 4,
+      "harm": 2,
+      "line": 596,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Simpler: Module mutation proxies \u2192 ordinary helper imports and re-exports",
+      "work": 2
+    }
+  ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "e76c7fa00d3477f1eb5738a6c9b8a0179f96ba494d51039960a13ace88011356",
+    "changed": "e1c159a8a26e79d07820bb96b36061e632a952dd38097139ea41efae2ae8c38d",
+    "commit": "2676b3532279ab367f91057bf839f3ec3960ac26",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "903e8af2-4bae-4926-8dfd-ee0b41249f26",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "cd3c100a17edb4477018199ad73d3633120ec028abe8bb988b2593ea16f57468",
+      "proof": "d5f847508948261dae1f18245bab8bffe648634d8cac20eb11ca37f09c195a27",
+      "requirements": "12377cb764b026cc055450d7fa234473105bce3ccf55cb58d7f4e3a86328b4d5",
+      "review_level": "P1",
+      "tests_workflows": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-28T09:03:17.885396+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-28T09:08:37.821053+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-28T09:36:43.170933+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-28T09:37:28.318402+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-28T09:51:40.147800+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "94604c4b-5200-4cb5-b8fe-e3134793ca80",
+    "head": "105acf7599d978a335d01584eb38ada10b07efdb",
+    "keys": {},
+    "round": 1
+  },
+  "touch_tracking": true,
+  "why": "Split checks and github_watch modules below 900 lines",
+  "worker": "antigravity"
+}

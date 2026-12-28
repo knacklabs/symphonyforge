@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\t.forge/hooks.sh\tNot done: Version bumped to v1.2.72 across repo files and synced files updated\trelease-v1-2-72",
+      "kind": "bug",
+      "path": ".forge/hooks.sh",
+      "line": 6,
+      "text": "Not done: Version bumped to v1.2.72 across repo files and synced files updated",
+      "from": "blocking",
+      "item": "release-v1-2-72",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

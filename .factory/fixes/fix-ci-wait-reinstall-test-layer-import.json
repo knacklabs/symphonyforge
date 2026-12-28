@@ -1,0 +1,45 @@
+{
+  "accounting_since": "2026-12-28T08:49:28.140717+00:00",
+  "base": "39c640bfd97a550e78d3c4005db558836b4fd6d2",
+  "branch": "fix/fix-ci-wait-reinstall-test-layer-import",
+  "done_when": "tests/test_ci_wait_survives_reinstall.py hooks forge.workflows.checks and removes both forge/citime.py and forge/workflows/citime.py, and test_1_ci_wait_completes_without_lazy_citime_import passes.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "79c0b967ff6eadea585018a7682126e95a96432402a716cc11a0f6bcbf2fca1b",
+    "changed": "ad9c3606be55dc8bae8d42739918fc0cd2cbdd3d4a9678838a3915603ba5528d",
+    "commit": "85bfb8b91eecf44be8523fac63b3c623fc3903d8",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "97bf4540-6296-431c-a399-f8f355b6dfc1",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "proof": "b91e8e35401cedd79a4b21541872c3b6262f27fc2aef30ff1d03787cef36f8fa",
+      "requirements": "decf832b2d710ac0177e46f466e0c32fe84d549654f4ca4b68edddfac5237445",
+      "review_level": "P1",
+      "tests_workflows": "4ec85d8b067820cd58cc77075f27d5a8fbe6b2fabf190cb031a8775039b75f79"
+    },
+    "status": "clean"
+  },
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-28T08:49:28.043632+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-28T08:54:46.070197+00:00",
+      "step": "review"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Fix test_ci_wait_survives_reinstall for canonical layer imports"
+}
