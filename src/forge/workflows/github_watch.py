@@ -5,7 +5,6 @@ import hashlib as hashlib
 import json
 import sys
 import time
-import types
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -542,25 +541,3 @@ class RunnerWatch:
             if production is not None and body.get("baseRefName") == production:
                 return ""
             return body.get("state", "")
-
-
-_GITHUB_WATCH_POLL_SEAMS = frozenset(
-    name for name, value in vars(github_watch_poll).items()
-    if not name.startswith("__") and name != "Any"
-    and globals().get(name) is value
-)
-
-
-class _GithubWatchModule(types.ModuleType):
-    def __setattr__(self, name: str, value: Any) -> None:
-        if name in _GITHUB_WATCH_POLL_SEAMS:
-            setattr(github_watch_poll, name, value)
-        super().__setattr__(name, value)
-
-    def __delattr__(self, name: str) -> None:
-        if name in _GITHUB_WATCH_POLL_SEAMS:
-            delattr(github_watch_poll, name)
-        super().__delattr__(name)
-
-
-sys.modules[__name__].__class__ = _GithubWatchModule

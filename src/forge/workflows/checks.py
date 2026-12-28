@@ -13,7 +13,6 @@ import re
 import subprocess
 import sys
 import time
-import types
 from collections.abc import Callable
 from contextlib import ExitStack, contextmanager
 from datetime import datetime, timedelta as timedelta, timezone
@@ -584,25 +583,3 @@ def _rate_notice(deadline: float) -> None:
     when = datetime.fromtimestamp(time.time() + deadline - time.monotonic(), timezone.utc)
     print(f"GitHub rate limit reached. Wait until {when:%H:%M:%S UTC}, then continue.",
           file=sys.stderr, flush=True)
-
-
-_CHECKS_STATUS_SEAMS = frozenset(
-    name for name, value in vars(checks_status).items()
-    if not name.startswith("__") and name != "Any"
-    and globals().get(name) is value
-)
-
-
-class _ChecksModule(types.ModuleType):
-    def __setattr__(self, name: str, value: Any) -> None:
-        if name in _CHECKS_STATUS_SEAMS:
-            setattr(checks_status, name, value)
-        super().__setattr__(name, value)
-
-    def __delattr__(self, name: str) -> None:
-        if name in _CHECKS_STATUS_SEAMS:
-            delattr(checks_status, name)
-        super().__delattr__(name)
-
-
-sys.modules[__name__].__class__ = _ChecksModule
