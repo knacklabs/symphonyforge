@@ -41,8 +41,8 @@
       "gain": 5,
       "harm": 3,
       "line": 174,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
       "round": 1,
       "security": false,
       "title": "Count approving reviewers instead of crediting approvals to whoever merged the PR",
@@ -54,8 +54,8 @@
       "gain": 5,
       "harm": 3,
       "line": 183,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
       "round": 1,
       "security": false,
       "title": "Do not present the share of round-tagged tokens as a share of AI spend",
@@ -67,7 +67,7 @@
       "gain": 5,
       "harm": 3,
       "line": 542,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -158,7 +158,7 @@
       "gain": 3,
       "harm": 3,
       "line": 140,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -194,187 +194,65 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "07e14ada02e18ad55b670646a99a6284a62485ee4b62aacfed2ba07d8aa726d3",
-    "changed": "5af8103eaa32d7428cbecbdfcf06f97c058af66adf5ffc914ac54422624449bf",
-    "commit": "fa63159a6dfd14e4f801de7f2522b4c0e336191a",
+    "branch_diff": "33717c77292e7ba671bb47ae23a09e5aba22817c0a48ccff1484b01acc5e3f47",
+    "changed": "1a2d5eff51a81576a4a26d5140fb5e407990803724225fc2dc431b0762b28ee2",
+    "commit": "b9ff6bc1b920204c396f6eeaee646133326bc876",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
       "1": 1,
-      "10": 10,
-      "11": 11,
-      "12": 12,
-      "13": 13,
-      "14": 14,
-      "2": 2,
-      "3": 3,
-      "4": 4,
-      "5": 5,
-      "6": 6,
-      "7": 7,
-      "8": 8,
-      "9": 9
+      "2": 3,
+      "3": 4
     },
     "findings": [
       {
-        "body": "Gain 5, Work 3, Harm 3\nRaise: Not done\nCase: normal use - a manager switches Insights from 30 days to 7 or 90 days.\nThe selector refreshes CTO metrics and Where time went, but leaves Merged per week and Heaviest merges on their existing snapshot windows. The latter even loses its six-week explanatory label. Conversely, selectPreset at line 736 synchronizes only the 7- and 30-day presets, so applying custom dates can leave the summary on an unrelated period. Use one period selection for all Insights panels and ensure every displayed dataset follows it.",
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - a manager selects a historical custom range outside the available weekly inventory.\nThe repair still substitutes the original snapshot trends when weekly_trends is null. board_cto.py:677\u2013678 explicitly returns null when no inventory weeks overlap the selected dates. Consequently, Merged per week can show recent merges alongside a historical summary. The initial render at insights.js:1136 has the same fallback. Heaviest merges also returns empty groups without indicating missing inventory coverage. Keep both panels scoped to the selection and show unavailable coverage when necessary. The new browser test checks the Heaviest merges label but never verifies the displayed weekly or heaviest records.",
         "file": "src/forge/board_app/insights.js",
-        "gain": 5,
-        "harm": 3,
-        "line": 288,
-        "priority": "P1",
-        "title": "Not done: Board Insights uses one unified period with previous-period trends",
-        "work": 3
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - the board is opened midway through a UTC day.\nThe CTO report subtracts exactly seven 24-hour intervals from the current time. At noon on December 10 this includes merges after noon on December 3, while the seven-day item-time report explicitly covers December 4\u201310, as asserted in test_board_releases_insights.py. The same discrepancy exists for 30 and 90 days. The 90-day selector also derives dates from the browser clock independently of the report clock. Derive both current and previous windows from the same UTC calendar boundaries used by item-time.",
-        "file": "src/forge/workflows/board_cto.py",
-        "follow_up": "Named follow-up at the round limit",
         "gain": 4,
         "harm": 3,
-        "line": 537,
+        "line": 219,
         "priority": "P1",
-        "title": "Align CTO period boundaries with the inclusive UTC dates in Where time went",
+        "required_done_when": true,
+        "title": "Not done: Board Insights uses one unified period with previous-period trends",
         "work": 2
       },
       {
-        "body": "Gain 5, Work 3, Harm 3\nRaise: Functional\nCase: normal use - one engineer approves a PR and its author or an automation account merges it.\n_record_approver credits mergedBy unconditionally. GitHub defines mergedBy as the actor who merged the PR and APPROVED as a separate review state in its [GraphQL contract](https://docs.github.com/en/graphql/reference/pulls). The current implementation credits self-merges and bots, misses actual reviewers, and counts a merge even when nobody approved it. The new fixture reinforces this by expecting two approvals from two mergedBy values without providing reviews. Count actual approving reviewers for the Approved column.",
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a GitHub App automatically approves dependency updates.\nThe repair correctly reads APPROVED reviews, but its bot exclusion relies on fields absent from the GitHub CLI review payload. The [CLI review query](https://github.com/cli/cli/blob/trunk/api/query_builder.go#L111-L126) requests only the author's login, and [review authors](https://github.com/cli/cli/blob/trunk/api/queries_pr_review.go#L35-L45) use the login-only CommentAuthor type. GraphQL returns [bare bot logins](https://osdlc.github.io/osdlc/libraries/ts/typed-gh/), so an approval by github-actions passes all three bot checks and receives human approval credit. The fixture supplies both __typename and a [bot] suffix, masking this failure. Obtain reviewer actor types at the GitHub boundary and exercise the actual response shape.",
         "file": "src/forge/workflows/board_cto_people.py",
-        "gain": 5,
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
         "harm": 3,
-        "line": 174,
+        "line": 196,
         "priority": "P1",
         "title": "Count approving reviewers instead of crediting approvals to whoever merged the PR",
-        "work": 3
+        "work": 2
       },
       {
-        "body": "Gain 5, Work 2, Harm 3\nRaise: Functional\nCase: normal use - the first build and subsequent review fixes use differently priced models or token types.\nThe existing rework_tax_pct is based on round-tagged tokens. The backend still calculates first_pass_tokens and rework tokens, while both formatReworkCost and the AI cost card now describe the result as money. Equal token counts on models with different rates can mean very different dollar shares. Untagged usage and plan reads are also absent from that denominator. Calculate the monetary share on the displayed cost basis or retain an accurate token-based description and coverage qualifier.",
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a period includes plan reviews or usage without round tags.\nThe repair separates monetary and token percentages, but the executive card still presents the percentage without its coverage qualifier. board_cto_metrics.py calculates rework_cost_pct using only priced round-tagged receipts. With $100 total spend, $10 tracked by round and $8 of tracked rework, the card displays 80% rework spend alongside the $100 total. The detailed panel correctly identifies the restricted denominator. Give the card the same qualification for both monetary and token shares, or omit the percentage there when coverage is incomplete.",
         "file": "src/forge/board_app/insights.js",
-        "gain": 5,
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 3,
         "harm": 3,
-        "line": 183,
+        "line": 475,
         "priority": "P1",
         "title": "Do not present the share of round-tagged tokens as a share of AI spend",
         "work": 2
-      },
-      {
-        "body": "Gain 5, Work 3, Harm 3\nRaise: Functional\nCase: normal use - a team merges more than 200 PRs during the 90-day period.\nBoth current and previous rows are sliced to last, which board_server.py defaults to 200 and refuses to raise further. A team with 300 current merges and 250 previous merges therefore sees 200 merges and a flat trend instead of 20% growth. Costs, approvals and People counts are also truncated, while completed stories are counted across the whole window. Keep sampling separate from period reporting so all period aggregates use the complete eligible population.",
-        "file": "src/forge/workflows/board_cto.py",
-        "gain": 5,
-        "harm": 3,
-        "line": 542,
-        "priority": "P1",
-        "title": "Remove the silent 200-merge sample limit from period totals and trends",
-        "work": 3
-      },
-      {
-        "body": "Gain 4, Work 3, Harm 3\nRaise: Functional\nCase: normal use - a repository merges work both through Forge and outside it.\nThe period report uses len(selected) for shipped_total and merges_per_week, but _period_pace calculates gated_pct, merge_mix and active developers from the full GitHub inventory. The changed INITIAL_CARDS assertion in test_board_cto_ui.py now expects five PRs merged and 83.3% through Forge, a fraction that corresponds to five of six PRs. The missing sixth PR also affects throughput and per-developer rates. Use the full period inventory for delivery metrics and distinguish the subset with Forge analysis records.",
-        "file": "src/forge/workflows/board_cto.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 786,
-        "priority": "P1",
-        "title": "Use the same PR population for delivery totals, weekly pace and Forge coverage",
-        "work": 3
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a team completes its first story after a period containing only fixes.\n_pct_delta correctly returns null when the previous story count is zero. The delivery card then substitutes pace_delta_pct, which the period report sets to the PR-count delta. The cost card at line 424 similarly substitutes the per-PR cost delta for an unavailable per-story delta. This can put a falling percentage next to newly delivered stories or a per-story cost with no prior baseline. Omit the badge when the corresponding metric has no valid comparison.",
-        "file": "src/forge/board_app/insights.js",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 4,
-        "harm": 3,
-        "line": 362,
-        "priority": "P1",
-        "title": "Keep story trend badges tied to story metrics when the previous period has no stories",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a team mixes subscription and API-billed runs in one period.\n_period_trends selects direct costs whenever both periods have a non-null direct amount, even when those amounts are partial. effectiveCost in insights.js instead selects equivalent costs for partial reporting. For example, the updated Gemini test illustrates a direct per-PR cost of $0.15 and an equivalent cost of $0.45. Against a prior $0.30, the badge can report a 50% decrease beside a displayed 50% increase. Apply a consistent comparable basis to both per-PR and per-story trends and the displayed values.",
-        "file": "src/forge/workflows/board_cto.py",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 4,
-        "harm": 3,
-        "line": 678,
-        "priority": "P1",
-        "title": "Calculate cost trends on the same billing basis as the displayed amounts",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - an issue is resolved manually, dismissed, or has an unknown disposition.\nThe quality summary computes fixedPct as 100 minus the first-pass rate and labels every remaining PR as caught and auto-fixed. It also describes all blocking_findings_caught as fixed, regardless of incomplete disposition records. The revised test_board_cto_ui.py explicitly expects zero issues caught and fixed alongside 33% caught and auto-fixed. Report the recorded review outcome and retain uncertainty unless the data actually establishes automatic remediation.",
-        "file": "src/forge/board_app/insights.js",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 4,
-        "harm": 3,
-        "line": 585,
-        "priority": "P1",
-        "title": "Do not infer automatic fixes from every PR that missed first-pass review",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 3, Harm 3\nRaise: Functional\nCase: normal use - one GitHub weekly search fails or reaches its result limit.\n_period_pace declares the whole period covered if any complete week starts early enough, then silently skips every incomplete week. This can produce a precise Forge coverage percentage and developer count from a partial inventory. The period branch in board_cto_people.py at lines 115\u2013118 also ignores trends_incomplete and emits 0% or a definitive share from available rows. Check coverage of the entire selected interval and preserve unavailable or explicitly partial values for affected metrics.",
-        "file": "src/forge/workflows/board_cto.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 569,
-        "priority": "P1",
-        "title": "Preserve incomplete-history semantics when calculating period coverage and People shares",
-        "work": 3
-      },
-      {
-        "body": "Gain 4, Work 3, Harm 3\nRaise: Test\nCase: normal use - switching between the three periods changes the underlying records.\nThe browser test fulfills every CTO request with the same 30-day payload and checks pressed buttons after switching periods. The HTTP test queries only days=30 and invalid days=14. Neither detects the current window mismatches or verifies that the 7- and 90-day results actually change. The mocked cost fixture also supplies $16.20 merge cost for eight priced PRs but expects $2.25 per PR, which does not reconcile with that subtotal. Use dated records through the live endpoint and assert the resulting visible totals, trends, approval counts and time ranges after each selection.",
-        "file": "tests/test_board_insights_unified_period_and_clarity.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 42,
-        "priority": "P1",
-        "title": "Test: Verify period changes and reconciled costs through the running board",
-        "work": 3
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - a long path appears on a narrow Now card.\nThe new test imports timeBreakdown directly and examines a detached node. It checks only the webkitLineClamp property for the long Now title, which can remain set even when the card or its metadata overflows. The Now page is also closed after the desktop axe check, despite the proof claiming phone-width coverage. Exercise the rendered time table and measure the long card's visible bounds at both widths, including the phone accessibility check.",
-        "file": "tests/test_board_insights_unified_period_and_clarity.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 140,
-        "priority": "P1",
-        "title": "Test: Verify visible time splits and Now card overflow at the browser boundary",
-        "work": 2
-      },
-      {
-        "body": "Gain 2, Work 1, Harm 2\nWhen usage exists for an unpriced model, the AI cost card now shows a token count and tells the reader to add usage logs. The logs are already present. The modified unpriced-card test in test_board_cto_v2_ui.py removes the pricing-unavailable assertion. Restore an accurate pricing-unavailable message for this case.",
-        "file": "src/forge/board_app/insights.js",
-        "gain": 2,
-        "harm": 2,
-        "line": 436,
-        "priority": "P2",
-        "title": "Follow-up: Distinguish missing model prices from missing usage logs",
-        "work": 1
-      },
-      {
-        "body": "Gain 2, Work 2, Harm 2\nThe new timedWithWait filter silently excludes merges without waiting measurements from both sides of the percentage. If only one of several timed merges has waiting data, its percentage is presented as the team's waiting figure. Preserve the unavailable display or identify the measured subset so missing timing records cannot make the aggregate appear complete.",
-        "file": "src/forge/board_app/now.js",
-        "gain": 2,
-        "harm": 2,
-        "line": 85,
-        "priority": "P2",
-        "title": "Follow-up: Identify partial waiting-time coverage on Now",
-        "work": 2
       }
     ],
-    "id": "5f9ce84f-e358-4710-8135-ec36f049b071",
+    "id": "251ccf8d-3159-4cfb-80f7-a8a6c9f281db",
     "last_finding_number": 14,
     "review_inputs": {
-      "cited": "d82dbe2c3ef9aee7ccc1cabecddf71fe4ac87f08a7ea3fd13f0ca286b50784a8",
-      "product": "e320f1ed7d771594fc39af07b04426ad303dd20dce2841db9799b22b5cc75806",
-      "proof": "3a0ed0d814713e61fa624374dbe1ef66d25aa2e333acf4de15bef2c451b161d7",
+      "cited": "723d5000c500fce7c8f2f554545df09489f59579993e51246346b7352cc092fb",
+      "product": "8f062ad976458a8c0294cc7bcd321d0ea49e599c76b3d6165252c84f25e80d5d",
+      "proof": "aeb1b66bb0885caaeaaf0e4e455174ad546852bbb415d7cf820284d1abb41a9a",
       "requirements": "aae61c990536092fcb9486789e3901c484a772c69daf5427466dd096b49d985e",
       "review_level": "P1",
-      "tests_workflows": "6a779fab191ed4537677a1f7a22d17d3454f101372788a4e083e2abb35e369fd"
+      "tests_workflows": "cc39f22f3c65246f3ebc9c0ae1f19b2ee65131df76634e531ee1a8eb1176123c"
     },
     "status": "blocked"
   },
   "round": 3,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-28T14:25:22.526516+00:00",
@@ -398,8 +276,22 @@
       "at": "2026-12-28T16:09:52.808316+00:00",
       "round": 3,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-28T16:43:53.236346+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-28T16:43:53.285269+00:00",
+      "round": 3,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-28T16:43:53.285269+00:00",
+    "file": "src/forge/board_app/insights.js",
+    "wait_id": "52afa58f-9280-4ae6-a5a7-ad762d148e7c"
+  },
   "stuck": {
     "close": "7346565e-18ab-40f2-ae39-916c4c7097fe",
     "head": "d8179d548910744d287dcb5f92ee3a6e26f4b189",

@@ -67,6 +67,17 @@
       "closed_by": null
     },
     {
+      "key": "edge\tsrc/forge/board_app/insights.js\tDo not present the share of round-tagged tokens as a share of AI spend",
+      "kind": "edge",
+      "path": "src/forge/board_app/insights.js",
+      "line": 475,
+      "text": "Do not present the share of round-tagged tokens as a share of AI spend",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tsrc/forge/board_app/insights.js\tFollow-up: Distinguish missing model prices from missing usage logs",
       "kind": "edge",
       "path": "src/forge/board_app/insights.js",
@@ -116,6 +127,17 @@
       "path": "src/forge/workflows/board_cto.py",
       "line": 678,
       "text": "Calculate cost trends on the same billing basis as the displayed amounts",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_cto_people.py\tCount approving reviewers instead of crediting approvals to whoever merged the PR",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_cto_people.py",
+      "line": 196,
+      "text": "Count approving reviewers instead of crediting approvals to whoever merged the PR",
       "from": "review",
       "item": "cto-board-buyer-polish",
       "status": "open",
