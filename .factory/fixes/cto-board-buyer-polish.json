@@ -29,5 +29,10 @@
   },
   "touch_tracking": true,
   "why": "Polish CTO Insights and Now board UI for buyer clarity",
-  "worker": "antigravity"
+  "worker": "antigravity",
+  "worker_question": {
+    "at": "2026-12-28T15:07:09.327110+00:00",
+    "question": "Question: Another agent session (PID 40840) is editing this same checkout and reverted `insights.js` line 183; which session should own this fix and commit it?\n- Stop PID 40840 and let this worker align `insights.js:183`, rerun tests, and commit\n- Let the other session finish and stop this worker\n- Keep `'of AI spend went to rework after review or CI.'` once PID 40840 is stopped",
+    "wait_id": "38c9bfc8-ef74-4776-9034-0a92a09027b0"
+  }
 }
