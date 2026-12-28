@@ -15,7 +15,7 @@
       "gain": 4,
       "harm": 2,
       "line": 6,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -25,40 +25,27 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "be9c6a8eebc851447aba04fae35ae2fe8daf4e5db0c963e07f29cad9eade849d",
-    "changed": "be41584a8d18d0efc430cdd445bb316cf55fd47b0f7a3c9976c40ed03bfe2984",
-    "commit": "87b9fbc03b00cbfc0e405042441d4ca3719cebee",
+    "branch_diff": "3932ae4e04a85098c14243c1612839fec8231dcc26b0ae8e4e6edeb74c25a93d",
+    "changed": "c5374eb6527badde55b6d848315e4217525768f1729d4e67a487c44243589e09",
+    "commit": "60deb69862e0bc663a64a301533b442cb9431630",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 1, Harm 2\nRaise: Test\nCase: normal use - verifying the branch against its recorded lint requirement.\nThe Done-when line excludes only templates, but the supplied Ruff check also excludes src/forge/workflows/worktree_recovery.py and src/forge/workflows/workqueue.py. It would pass with violations of any selected rule in either module. Remove both extra exclusions, rerun the check and resolve any remaining findings before recording success.",
-        "file": ".factory/fixes/clean-ruff-b023-and-style.json",
-        "gain": 4,
-        "harm": 2,
-        "line": 6,
-        "priority": "P1",
-        "title": "Test: Ruff B023/E731/E702/UP012/UP035/F821 clean",
-        "work": 1
-      }
-    ],
-    "id": "5b90857c-a488-4311-b633-25a57f93b65b",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "794e2df7-fd4b-4f5c-9a23-8fb2b88ef3f4",
     "last_finding_number": 1,
     "review_inputs": {
       "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "product": "bcf86d38efc92bbcb0863e0ef0748741489cb7c01388a73bc3d0f922f7af4a04",
-      "proof": "1d957021a16123be4be9870e06a485400865d70be2d103a4e4e9f4898c1d44fe",
+      "product": "7bf14d559094dc840ce50ef77d4f5809ff4ecc385bc03f67ef0ebbfe47693381",
+      "proof": "e479e82b56f4ce47395a61769a15f7218dce4f358f04691eac2ea2f10c4551bb",
       "requirements": "40234d6b7da13eed95aa5f94b946869a0fb0bdb2de8d854feb959da8a8baf96e",
       "review_level": "P1",
       "tests_workflows": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 1,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-28T08:20:53.161524+00:00",
@@ -72,6 +59,10 @@
       "at": "2026-12-28T13:43:43.011301+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-28T13:51:41.739199+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
