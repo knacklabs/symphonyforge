@@ -14,7 +14,7 @@
       "gain": 4,
       "harm": 3,
       "line": 50,
-      "outcome": "open",
+      "outcome": "fixed in round 3",
       "reason": "",
       "round": 1,
       "security": false,
@@ -24,41 +24,27 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "efc1637033ed4ce27bb6eca64c6a0798ac6732f6acee5edb22b31413cd02f161",
-    "changed": "f0026110b25fbd64a40a1280cf9d90165332873c7a1a17b7d1e27149c40b599c",
-    "commit": "eb1643c1a5f4fdad47bb58fb91243fdd7ddaa9a5",
+    "branch_diff": "d65d3b045dfb3e5c6526de418ede4237fc4c4e0eb9006597bfd63df3ea5da484",
+    "changed": "669f230544b8c01c4b8fdcbb0de8cec915d0a6ae20fd4bcea550ceca866c95eb",
+    "commit": "738e599424956e6d971f8f68962511278df95279",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - callers import or patch dependencies through the original worker module.\nThe repair restores the three previously demonstrated patch paths, but worker.py still drops its existing bindings for claude_sdk, antigravity, merge_timings, run_usage, subprocess, uuid and Callable. For example, `from forge.workflows.worker import claude_sdk` and patching `worker.subprocess.run` lose their original lookup paths. The new forwarding mechanism only covers names shared with worker_brief, and the regression test does not check these removed bindings. Restore the original bindings and verify their availability through the existing worker import paths.",
-        "file": "src/forge/workflows/worker.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 17,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: existing public imports and monkeypatch seams remain intact",
-        "work": 2
-      }
-    ],
-    "id": "3a8fbe4c-4a26-48a0-9d45-8c7dbd228f43",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "27772870-11e1-4ff5-a83e-cdb5adbe0e14",
     "last_finding_number": 1,
     "review_inputs": {
-      "cited": "9efaf493a574e9d692c8526c4e493ba579fb367867f5011e0901574c5ea43308",
-      "product": "ec1c396940c8e61880abec761bcde8ecb81dd1029b9a6e60b19bfba5f2fbea2e",
-      "proof": "f1f77da9d2a02ca0ff443245cd6b10c31685602fbda58362c0c7e0d95d5fa18e",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "a69719021119b96f2b234c4bdac76c0dff0f6e6fd2f8e38528c893805488195a",
+      "proof": "e040b89964d60d79751c2c382fc98abf8921f7d0cb28f42290db3af2ac2fa8d5",
       "requirements": "754b49030cb814ccbe76b7ce1cd21ace9846752a0f5e07d9860070d08b1b6be8",
       "review_level": "P1",
-      "tests_workflows": "926f494c9fe0e59b1caaab09662a4493cab130ad483ab77608d4082dfe45f04e"
+      "tests_workflows": "6e3c1b42689618854cb365c4b250328e2608ac864d82b27c3ab0246d30ec18d5"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 3,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-27T17:09:51.503304+00:00",
@@ -98,6 +84,10 @@
       "at": "2026-12-28T01:13:21.166111+00:00",
       "round": 3,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-28T01:17:48.799184+00:00",
+      "step": "review"
     }
   ],
   "stop": {
