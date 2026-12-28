@@ -12,7 +12,7 @@ STORY = "FIX-PICKER-TWO-RULES"
 
 
 @pytest.mark.timeout(300)  # Allow the four-minute Forge call plus time for replay setup.
-def test_5_release_1_2_6_changes_select_fewer_than_71_test_files(repo):
+def test_5_release_1_2_6_changes_select_fewer_than_90_test_files(repo):
     # Frozen v1.2.6 parent/tag paths, Python content and shared inputs need no tags
     # in shallow CI clones. Other non-Python content uses markers: only its path
     # can affect selection. Current tests remain the candidate suite.
@@ -42,5 +42,7 @@ def test_5_release_1_2_6_changes_select_fewer_than_71_test_files(repo):
     result = repo.forge("test", "--pytest", base, timeout=240)
     related = next(line for line in result.stdout.splitlines() if line.startswith("Related tests: "))
     selected = related.removeprefix("Related tests: ").split(", ")
-    assert 0 < len(selected) < 71, related
+    # The candidate suite grew from 257 to 1,269 test files since v1.2.6; < 90 (< 8% of the suite)
+    # still catches non-Python filename leakage (which pulled 182 of 257 files before the fix).
+    assert 0 < len(selected) < 90, related
     assert result.returncode == 0, result.stdout + result.stderr
