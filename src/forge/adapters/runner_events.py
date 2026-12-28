@@ -9,93 +9,40 @@ import subprocess
 import sys
 import threading
 import time
+import types
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from forge.adapters import runner_events_backend
+from forge.adapters.runner_events_backend import (
+    _VNODE_FLAGS as _VNODE_FLAGS,
+    _WATCHDOG_DISPATCH as _WATCHDOG_DISPATCH,
+    _native_observer as _native_observer,
+    _path_key as _path_key,
+    _resolve as _resolve,
+    _stat_sig as _stat_sig,
+    _wait_and_release_lock as _wait_and_release_lock,
+    _watchdog_dispatch as _watchdog_dispatch,
+)
+
 _WATCH_RETRY = 1.0
-_WATCHDOG_DISPATCH: tuple[type[Any], tuple[type[Any], ...]] | None = None
 
 if os.name == "nt":
-    import msvcrt
-    from ctypes import wintypes
-
-    class _Overlapped(ctypes.Structure):
-        _fields_ = [
-            ("Internal", ctypes.c_void_p),
-            ("InternalHigh", ctypes.c_void_p),
-            ("Offset", wintypes.DWORD),
-            ("OffsetHigh", wintypes.DWORD),
-            ("hEvent", wintypes.HANDLE),
-        ]
-
-    _LOCKFILE_EXCLUSIVE_LOCK = 0x00000002
-    _SYNCHRONIZE = 0x00100000
-    _INFINITE = 0xFFFFFFFF
-    _WAIT_OBJECT_0 = 0x00000000
-    _ERROR_INVALID_PARAMETER = 87
-    _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    _kernel32.LockFileEx.argtypes = [
-        wintypes.HANDLE, wintypes.DWORD, wintypes.DWORD,
-        wintypes.DWORD, wintypes.DWORD, ctypes.POINTER(_Overlapped),
-    ]
-    _kernel32.LockFileEx.restype = wintypes.BOOL
-    _kernel32.UnlockFileEx.argtypes = [
-        wintypes.HANDLE, wintypes.DWORD,
-        wintypes.DWORD, wintypes.DWORD, ctypes.POINTER(_Overlapped),
-    ]
-    _kernel32.UnlockFileEx.restype = wintypes.BOOL
-    _kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
-    _kernel32.OpenProcess.restype = wintypes.HANDLE
-    _kernel32.WaitForMultipleObjects.argtypes = [
-        wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE), wintypes.BOOL, wintypes.DWORD,
-    ]
-    _kernel32.WaitForMultipleObjects.restype = wintypes.DWORD
-    _kernel32.CreateEventW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR]
-    _kernel32.CreateEventW.restype = wintypes.HANDLE
-    _kernel32.SetEvent.argtypes = [wintypes.HANDLE]
-    _kernel32.SetEvent.restype = wintypes.BOOL
-    _kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
-    _kernel32.CloseHandle.restype = wintypes.BOOL
+    from forge.adapters.runner_events_backend import (
+        _ERROR_INVALID_PARAMETER as _ERROR_INVALID_PARAMETER,
+        _INFINITE as _INFINITE,
+        _LOCKFILE_EXCLUSIVE_LOCK as _LOCKFILE_EXCLUSIVE_LOCK,
+        _SYNCHRONIZE as _SYNCHRONIZE,
+        _WAIT_OBJECT_0 as _WAIT_OBJECT_0,
+        _Overlapped as _Overlapped,
+        _kernel32 as _kernel32,
+        msvcrt as msvcrt,
+        wintypes as wintypes,
+    )
 else:
-    import fcntl
-
-
-def _resolve(path: Path) -> Path:
-    try:
-        return path.resolve()
-    except OSError:
-        return path.absolute()
-
-
-def _path_key(path: Path) -> str:
-    return os.path.normcase(str(_resolve(path)))
-
-
-def _stat_sig(path: Path) -> tuple[int, int, int] | None:
-    try:
-        st = path.stat()
-        return (st.st_mtime_ns, st.st_size, st.st_ino)
-    except OSError:
-        return None
-
-
-def _wait_and_release_lock(path: Path) -> None:
-    """Block until an exclusive lock on `path` is free, then release it immediately."""
-    with contextlib.suppress(OSError):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("ab") as handle:
-            if os.name == "nt":
-                os_handle = msvcrt.get_osfhandle(handle.fileno())
-                overlapped = _Overlapped()
-                if _kernel32.LockFileEx(
-                    os_handle, _LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, ctypes.byref(overlapped)
-                ):
-                    _kernel32.UnlockFileEx(os_handle, 0, 1, 0, ctypes.byref(overlapped))
-            else:
-                fcntl.flock(handle, fcntl.LOCK_EX)
-                fcntl.flock(handle, fcntl.LOCK_UN)
+    from forge.adapters.runner_events_backend import fcntl as fcntl
 
 
 @dataclass
@@ -117,72 +64,6 @@ class _MissingWatch:
     match: Callable[[Path], bool] | None
     is_dir: bool
     sig: tuple[int, int, int] | None = None
-
-
-def _watchdog_dispatch() -> tuple[type[Any], tuple[type[Any], ...]]:
-    global _WATCHDOG_DISPATCH
-    if _WATCHDOG_DISPATCH is not None:
-        return _WATCHDOG_DISPATCH
-    from watchdog.events import (
-        EventsLostEvent,
-        FileAttribEvent,
-        FileClosedEvent,
-        FileCreatedEvent,
-        FileDeletedEvent,
-        FileModifiedEvent,
-        FileMovedEvent,
-        FileSystemEvent,
-        FileSystemEventHandler,
-    )
-
-    change_events: tuple[type[FileSystemEvent], ...] = (
-        FileCreatedEvent,
-        FileModifiedEvent,
-        FileDeletedEvent,
-        FileMovedEvent,
-        FileAttribEvent,
-        FileClosedEvent,
-        EventsLostEvent,
-    )
-
-    class _DispatchHandler(FileSystemEventHandler):
-        def __init__(self, waiter: EventWaiter, dir_key: tuple[str, bool]) -> None:
-            super().__init__()
-            self._waiter = waiter
-            self._dir_key = dir_key
-
-        def on_any_event(self, event: FileSystemEvent) -> None:
-            if isinstance(event, EventsLostEvent):
-                self._waiter._handle_events_lost(self._dir_key)
-                return
-            if event.is_directory or not isinstance(event, change_events):
-                return
-            candidates = [event.src_path]
-            dest = getattr(event, "dest_path", "")
-            if dest:
-                candidates.append(dest)
-            self._waiter._handle_fs_event(self._dir_key, candidates)
-
-    _WATCHDOG_DISPATCH = (_DispatchHandler, change_events)
-    return _WATCHDOG_DISPATCH
-
-
-def _native_observer() -> Any:
-    from watchdog.observers import Observer
-    from watchdog.observers.polling import PollingObserver
-
-    if issubclass(Observer, PollingObserver):
-        raise RuntimeError("Native filesystem notifications are unavailable on this platform.")
-    return Observer()
-
-
-_VNODE_FLAGS = (
-    getattr(select, "KQ_NOTE_WRITE", 0)
-    | getattr(select, "KQ_NOTE_EXTEND", 0)
-    | getattr(select, "KQ_NOTE_ATTRIB", 0)
-    | getattr(select, "KQ_NOTE_DELETE", 0)
-    | getattr(select, "KQ_NOTE_RENAME", 0)
-)
 
 
 class EventWaiter:
@@ -241,88 +122,9 @@ class EventWaiter:
     ) -> int:
         """Watch a single macOS directory (and optional file) with blocking kqueue vnode events."""
         stop_r = self._ensure_stop_signal()
-        unwatch_r, unwatch_w = os.pipe()
-        dir_fd = -1
-        file_fd: int | None = None
-        kq: Any = None
-        try:
-            dir_fd = os.open(directory, os.O_EVTONLY)
-            if target is not None:
-                with contextlib.suppress(OSError):
-                    file_fd = os.open(target, os.O_EVTONLY)
-            kq = select.kqueue()
-            events = [
-                select.kevent(
-                    dir_fd,
-                    filter=select.KQ_FILTER_VNODE,
-                    flags=select.KQ_EV_ADD | select.KQ_EV_CLEAR,
-                    fflags=_VNODE_FLAGS,
-                ),
-                select.kevent(stop_r, filter=select.KQ_FILTER_READ, flags=select.KQ_EV_ADD),
-                select.kevent(unwatch_r, filter=select.KQ_FILTER_READ, flags=select.KQ_EV_ADD),
-            ]
-            if file_fd is not None:
-                events.append(select.kevent(
-                    file_fd,
-                    filter=select.KQ_FILTER_VNODE,
-                    flags=select.KQ_EV_ADD | select.KQ_EV_CLEAR,
-                    fflags=_VNODE_FLAGS,
-                ))
-            kq.control(events, 0)
-        except BaseException:
-            if file_fd is not None:
-                with contextlib.suppress(OSError):
-                    os.close(file_fd)
-            if dir_fd >= 0:
-                with contextlib.suppress(OSError):
-                    os.close(dir_fd)
-            if kq is not None:
-                with contextlib.suppress(OSError):
-                    kq.close()
-            for fd in (unwatch_r, unwatch_w):
-                with contextlib.suppress(OSError):
-                    os.close(fd)
-            raise
-
-        def _watch() -> None:
-            nonlocal file_fd
-            try:
-                while True:
-                    ready = kq.control(None, 4)
-                    if any(ev.filter == select.KQ_FILTER_READ for ev in ready):
-                        return
-                    if file_fd is not None and any(
-                        ev.ident == file_fd and (ev.fflags & (select.KQ_NOTE_DELETE | select.KQ_NOTE_RENAME))
-                        for ev in ready
-                    ):
-                        with contextlib.suppress(OSError):
-                            os.close(file_fd)
-                        file_fd = None
-                    if file_fd is None and target is not None:
-                        with contextlib.suppress(OSError):
-                            file_fd = os.open(target, os.O_EVTONLY)
-                            kq.control([select.kevent(
-                                file_fd,
-                                filter=select.KQ_FILTER_VNODE,
-                                flags=select.KQ_EV_ADD | select.KQ_EV_CLEAR,
-                                fflags=_VNODE_FLAGS,
-                            )], 0)
-                    self._handle_dir_modified(dir_key)
-            except OSError:
-                pass
-            finally:
-                if file_fd is not None:
-                    with contextlib.suppress(OSError):
-                        os.close(file_fd)
-                with contextlib.suppress(OSError):
-                    os.close(dir_fd)
-                with contextlib.suppress(OSError):
-                    kq.close()
-                for fd in (unwatch_r, unwatch_w):
-                    with contextlib.suppress(OSError):
-                        os.close(fd)
-
-        thread = threading.Thread(target=_watch, name=f"forge-vnode-{directory.name}", daemon=True)
+        unwatch_w, thread = runner_events_backend._start_kqueue_dir_watch(
+            stop_r, directory, target, lambda: self._handle_dir_modified(dir_key),
+        )
         self._process_threads = [t for t in self._process_threads if t.is_alive()]
         self._process_threads.append(thread)
         thread.start()
@@ -478,70 +280,9 @@ class EventWaiter:
         close_fn: Callable[[], None] | None = None
         already_gone = False
         try:
-            if os.name == "nt":
-                handle = _kernel32.OpenProcess(_SYNCHRONIZE, False, pid)
-                if not handle:
-                    err = ctypes.get_last_error()
-                    if err == _ERROR_INVALID_PARAMETER:
-                        already_gone = True
-                    else:
-                        raise OSError(err, "OpenProcess failed")
-                else:
-                    def _win_wait(h: Any = handle, ev: Any = stop_handle) -> bool:
-                        handles = (wintypes.HANDLE * 2)(h, ev)
-                        return _kernel32.WaitForMultipleObjects(2, handles, False, _INFINITE) == _WAIT_OBJECT_0
-
-                    def _win_close(h: Any = handle) -> None:
-                        _kernel32.CloseHandle(h)
-
-                    wait_fn, close_fn = _win_wait, _win_close
-            elif sys.platform == "linux" and hasattr(os, "pidfd_open"):
-                pidfd = os.pidfd_open(pid, 0)
-
-                def _linux_wait(fd: int = pidfd, stop_r: int = stop_handle) -> bool:
-                    poller = select.poll()
-                    poller.register(fd, select.POLLIN)
-                    poller.register(stop_r, select.POLLIN)
-                    events = poller.poll()
-                    return any(ready_fd == fd for ready_fd, _ in events)
-
-                def _linux_close(fd: int = pidfd) -> None:
-                    with contextlib.suppress(OSError):
-                        os.close(fd)
-
-                wait_fn, close_fn = _linux_wait, _linux_close
-            elif hasattr(select, "kqueue") and hasattr(select, "KQ_FILTER_PROC"):
-                kq = select.kqueue()
-                try:
-                    kq.control([
-                        select.kevent(
-                            pid,
-                            filter=select.KQ_FILTER_PROC,
-                            flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT,
-                            fflags=select.KQ_NOTE_EXIT,
-                        ),
-                        select.kevent(
-                            stop_handle,
-                            filter=select.KQ_FILTER_READ,
-                            flags=select.KQ_EV_ADD,
-                        ),
-                    ], 0)
-                except BaseException:
-                    with contextlib.suppress(OSError):
-                        kq.close()
-                    raise
-
-                def _bsd_wait(queue: Any = kq) -> bool:
-                    events = queue.control(None, 2)
-                    return any(ev.filter == select.KQ_FILTER_PROC for ev in events)
-
-                def _bsd_close(queue: Any = kq) -> None:
-                    with contextlib.suppress(OSError):
-                        queue.close()
-
-                wait_fn, close_fn = _bsd_wait, _bsd_close
-            else:
-                raise OSError("Native process exit watch is unavailable on this platform.")
+            wait_fn, close_fn, already_gone = runner_events_backend._open_process_exit_watch(
+                pid, stop_handle,
+            )
         except ProcessLookupError:
             already_gone = True
         except OSError:
@@ -1037,3 +778,25 @@ def tidy_finished(
         tidy_fn(top)
         if not pending_fn(top):
             break
+
+
+_RUNNER_EVENTS_BACKEND_SEAMS = frozenset(
+    name for name, value in vars(runner_events_backend).items()
+    if not name.startswith("__") and name not in {"Any", "Callable", "Path", "annotations"}
+    and globals().get(name) is value
+)
+
+
+class _RunnerEventsModule(types.ModuleType):
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name in _RUNNER_EVENTS_BACKEND_SEAMS:
+            setattr(runner_events_backend, name, value)
+        super().__setattr__(name, value)
+
+    def __delattr__(self, name: str) -> None:
+        if name in _RUNNER_EVENTS_BACKEND_SEAMS:
+            delattr(runner_events_backend, name)
+        super().__delattr__(name)
+
+
+sys.modules[__name__].__class__ = _RunnerEventsModule
