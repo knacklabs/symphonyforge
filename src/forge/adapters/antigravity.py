@@ -9,7 +9,8 @@ import re
 import shutil
 import subprocess
 from threading import Timer
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from forge.adapters.process_control import GROUP, _stop, identity
 from forge.git.transport import quote

@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/workqueue.py\tNot done: Preserve existing workqueue monkeypatch seams across the eligibility split\tdecouple-workqueue-git-cache",
+      "kind": "bug",
+      "path": "src/forge/workflows/workqueue.py",
+      "line": 71,
+      "text": "Not done: Preserve existing workqueue monkeypatch seams across the eligibility split",
+      "from": "blocking",
+      "item": "decouple-workqueue-git-cache",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_workqueue_decoupling.py\tTest: Verify legacy seam forwarding and enforce the below-900-line limit\tdecouple-workqueue-git-cache",
+      "kind": "bug",
+      "path": "tests/test_workqueue_decoupling.py",
+      "line": 76,
+      "text": "Test: Verify legacy seam forwarding and enforce the below-900-line limit",
+      "from": "blocking",
+      "item": "decouple-workqueue-git-cache",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

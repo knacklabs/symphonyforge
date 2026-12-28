@@ -18,7 +18,8 @@ import time
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Callable, Literal
+from typing import Any, Literal
+from collections.abc import Callable
 
 from forge.workflows.close_remote import (
     REFUSALS as _REMOTE_REFUSALS, blocked_in_ci, gh as _gh, push_ready as _push_ready,

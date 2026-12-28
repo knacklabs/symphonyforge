@@ -234,7 +234,7 @@ def own_version_only(path: Path, base: str) -> bool:
     snapshots = []
     try:
         for ref in (base, None):
-            def read(name: str):
+            def read(name: str, ref: str | None = ref):
                 text = (path.with_name(name).read_text("utf-8") if ref is None else
                         subprocess.run(["git", "show", f"{ref}:{path.with_name(name).as_posix()}"],
                                        check=True, capture_output=True, text=True).stdout)
@@ -254,7 +254,8 @@ def own_version_only(path: Path, base: str) -> bool:
             else:
                 manifest = read("pyproject.toml")
                 name = (manifest.get("project") or manifest["tool"]["poetry"])["name"]
-                normalize = lambda value: re.sub(r"[-_.]+", "-", value).lower()
+                def normalize(value: str) -> str:
+                    return re.sub(r"[-_.]+", "-", value).lower()
                 if path.name == "Pipfile.lock":
                     entries = [entry for group in ("default", "develop")
                                for key, entry in lock.get(group, {}).items()

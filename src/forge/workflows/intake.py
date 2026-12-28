@@ -417,7 +417,7 @@ def _draft(text: str, fields: dict[str, list[str]], joining: bool) -> str:
     for heading, body in sections:
         if joining and heading == "Done when":
             body += "\n\n<!-- Update the tasks and evidence for the added idea. -->"
-        def extend(match: re.Match) -> str:
+        def extend(match: re.Match, heading: str = heading, body: str = body) -> str:
             existing = match[0].rstrip() if joining else f"## {heading}"
             design = ""
             if heading == "What changes for you" and existing.splitlines()[-1].startswith("Design:"):

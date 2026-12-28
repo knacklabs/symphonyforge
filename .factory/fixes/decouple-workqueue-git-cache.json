@@ -1,0 +1,107 @@
+{
+  "accounting_since": "2026-12-28T08:20:11.979910+00:00",
+  "base": "39c640bfd97a550e78d3c4005db558836b4fd6d2",
+  "branch": "fix/decouple-workqueue-git-cache",
+  "done_when": "workqueue.py no longer imports private _GIT_CACHE/_GIT_CACHE_LOCK from work_queue, workqueue.py is split below 900 lines while keeping existing re-exports and tests green, and queue module docstrings explain the roles of work_queue, workqueue, and file_queue.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "human_touches": 1,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "src/forge/workflows/workqueue.py",
+      "file": "src/forge/workflows/workqueue.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 71,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Preserve existing workqueue monkeypatch seams across the eligibility split",
+      "work": 2
+    },
+    {
+      "area": "test_1_workqueue_git_cache_decoupling_split_and_seams() in tests/test_workqueue_decoupling.py",
+      "file": "tests/test_workqueue_decoupling.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 76,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Verify legacy seam forwarding and enforce the below-900-line limit",
+      "work": 2
+    }
+  ],
+  "land": {
+    "conflict": "c61e9e7797fb4e58beb4b2e0fc6c7feebf40689c",
+    "rounds": 1,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "0f2abf6d99ab91abaf858aaf31c05a16fda6ac2b24656fb12ff907da0d409ae0",
+    "changed": "f07978b98f9a50816b0514fd4899684f0f7b7ad7abb1b93d391e7a4f06f4da96",
+    "commit": "54e526589f8150231a4f65173c923779e41370a7",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "b23201ed-87a0-4c27-8f3d-b84a412ba04b",
+    "last_finding_number": 2,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "f1f7c7798911c017ac2e221feafede3980d674acdf55a11af5a730d4d3259968",
+      "proof": "6b486284106620ad49d126009cc9ef93c8526e6721e9ea1549c3368b79da320a",
+      "requirements": "3f0503691cdb8c7fa3f38dd944738e444647353e57747b4923e19eed05b26700",
+      "review_level": "P1",
+      "tests_workflows": "c69ddc49f3147ec068dc9bddbe0e6f6c34e306921c988764df3831ead579bca0"
+    },
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-28T08:20:11.885707+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-28T13:38:01.623402+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-28T13:43:42.384117+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-28T13:53:36.180622+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-28T14:00:43.827119+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-28T14:02:50.272556+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "f7e511b8-081a-4999-b5b3-b6bd2278602a",
+    "head": "e17baab80609faa48e7562bbf6abedff685c519e",
+    "keys": {},
+    "round": 1
+  },
+  "touch_ids": [
+    "e82bbe3ac0bcb06b88fea425"
+  ],
+  "touch_tracking": true,
+  "touches": 1,
+  "why": "Decouple workqueue git cache and split workqueue module below 900 lines",
+  "worker": "antigravity"
+}

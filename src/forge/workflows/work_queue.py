@@ -1,4 +1,12 @@
-"""Shared unfinished-work list across the runner, next-step report, wait mode and board."""
+"""Unfinished-work Git snapshot list shared by the runner, next-step report, wait mode, and board.
+
+Role among Forge's three queue modules:
+- `work_queue`: owns the Git ref/tree/blob snapshot cache and enumerates unfinished work items
+  and stops across local worktrees, remote refs, and cached PRs.
+- `workqueue`: computes start-readiness, builds the ordered `forge next` / Now queue, and manages
+  explicit queue ordering and task checkout recovery.
+- `file_queue`: serializes work items whose declared scopes or actual changed files overlap.
+"""
 from __future__ import annotations
 
 import errno
@@ -128,6 +136,11 @@ def _blob_texts(top: Path, specs: list[str], *, follow_notes: bool = False) -> d
                 seen.add(previous)
                 pending.append(previous)
     return texts
+
+
+def git_cache_state() -> tuple[dict[Path, Item], RLock]:
+    """Return the shared Git snapshot cache and lock for legacy compatibility accessors."""
+    return _GIT_CACHE, _GIT_CACHE_LOCK
 
 
 def invalidate_git_cache(top: Path) -> None:

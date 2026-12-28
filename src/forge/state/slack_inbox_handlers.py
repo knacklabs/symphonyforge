@@ -5,7 +5,7 @@ from pathlib import Path
 import queue
 import select
 import socket
-from typing import Callable
+from collections.abc import Callable
 
 from forge.state import slack_platform
 

@@ -11,7 +11,8 @@ import time
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from forge.state import score
 from forge.workflows import ask_tool, autoreview, dependency_time, init, owner_choices, pr_block, proof as done_when_proof, read_notes, review, review_cause, review_skip, spotted, task, time_records

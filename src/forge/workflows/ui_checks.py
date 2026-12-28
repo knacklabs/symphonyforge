@@ -94,7 +94,8 @@ def theme(top: Path, files: list[str]) -> list[str]:
             if mark[0] == "}" and rules:
                 rules.pop()
         head = mark.end()
-    same = lambda a, b: " ".join(a.lower().split()) == " ".join(b.lower().split())
+    def same(a, b):
+        return " ".join(a.lower().split()) == " ".join(b.lower().split())
     out = []
     for name, which, value in wanted:
         line, app = found.get((name, which or "light"), (1, None))

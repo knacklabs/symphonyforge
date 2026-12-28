@@ -430,7 +430,7 @@ def _write_worktree_tree(stage: Path, worktree: Path, head: str, entries: dict[s
         use_sha1 = len(head) == 40
         updates: list[bytes] = []
         for rel in sorted(head_entries.keys() - entries.keys()):
-            updates.append(f"0 {'0' * len(head)}\t{rel}\0".encode("utf-8"))
+            updates.append(f"0 {'0' * len(head)}\t{rel}\0".encode())
         for rel, (mode, data) in sorted(entries.items()):
             effective_mode = index_modes.get(rel, mode) if os.name == "nt" and mode != "120000" else mode
             existing = head_entries.get(rel)
@@ -443,7 +443,7 @@ def _write_worktree_tree(stage: Path, worktree: Path, head: str, entries: dict[s
             oid = _blob_oid(stage, data)
             if existing == (effective_mode, oid):
                 continue
-            updates.append(f"{effective_mode} {oid}\t{rel}\0".encode("utf-8"))
+            updates.append(f"{effective_mode} {oid}\t{rel}\0".encode())
         if updates:
             upd = _git_bytes(["update-index", "-z", "--index-info"], cwd=stage, data=b"".join(updates), env=env)
             if upd.returncode:

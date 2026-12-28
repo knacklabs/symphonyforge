@@ -172,7 +172,7 @@ def before_signoff(top: Path, ref: str, offline: bool = False) -> set[str]:
     for name in sorted(names, reverse=True):
         if (name != cfg["signoff"] if cfg["signoff"] else not repo.SIGNOFF.fullmatch(name)):
             continue
-        def accepted(commit: str) -> bool:
+        def accepted(commit: str, name: str = name) -> bool:
             front = read_notes.FRONTMATTER.match(plan_records.show(top, commit, name) or "")
             return bool(front and re.search(r"^status:\s*[\"']?accepted[\"']?\s*$", front[1], re.M))
 

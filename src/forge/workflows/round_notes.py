@@ -5,7 +5,8 @@ import contextlib
 import os
 import uuid
 from pathlib import Path
-from typing import Any, BinaryIO, Iterator
+from typing import Any, BinaryIO
+from collections.abc import Iterator
 
 from forge.workflows import repo_runtime as repo
 from forge.adapters.codex import REFUSALS as CODEX_REFUSALS

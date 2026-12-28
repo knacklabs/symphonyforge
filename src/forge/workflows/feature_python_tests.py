@@ -99,7 +99,8 @@ def _mcp_case_source(
     }
     for name, value in values.items():
         pattern = re.compile(rf"(?m)^([ \t]*{name}(?:[ \t]*:[^=\n]+)?[ \t]*=[ \t]*)[^\n]*$")
-        source, count = pattern.subn(lambda match: match[1] + pformat(value, sort_dicts=False), source)
+        source, count = pattern.subn(
+            lambda match, value=value: match[1] + pformat(value, sort_dicts=False), source)
         if count != 1:
             raise ValueError(f"The Python projects MCP cases need one {name} assignment.")
     return source.rstrip() + "\n"

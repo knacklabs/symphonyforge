@@ -13,7 +13,8 @@ import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from forge import __version__
 from forge.workflows import repo_runtime as repo
