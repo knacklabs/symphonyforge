@@ -23,7 +23,7 @@
     }
   ],
   "land": {
-    "rounds": 0,
+    "rounds": 1,
     "stop": null
   },
   "review": {
@@ -60,7 +60,7 @@
     },
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -75,13 +75,18 @@
     {
       "at": "2026-12-28T12:00:27.165595+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-28T12:01:52.862070+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "d1cbc01de3c5bdb74f972f4e82261e7bd5de86a4",
+    "close": "e8317fe5-47ba-465a-90ac-1f770190715e",
+    "head": "9efc4ced9fc278d15e7a33c39fc1ae45660d41c1",
     "keys": {},
-    "round": null
+    "round": 1
   },
   "touch_tracking": true,
   "why": "Record Slack owner decisions and queue broadcasts for closed sessions",
