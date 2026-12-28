@@ -6,7 +6,7 @@
   "done_when": "Board Insights uses one unified period with previous-period trends, money-first plain-English copy, reconciled story/PR costs and 100%-sum time splits, approval counts in People, and clean Now cards without unknown/overflowing text; verified by unit, browser, and accessibility tests plus high-resolution team demo screenshots.",
   "fix_kind": "ui",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "round": 1,
   "status": "working",
@@ -27,12 +27,11 @@
     "keys": {},
     "round": null
   },
+  "touch_ids": [
+    "e368d54ab29c46a5538ed78d"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Polish CTO Insights and Now board UI for buyer clarity",
-  "worker": "antigravity",
-  "worker_question": {
-    "at": "2026-12-28T15:07:09.327110+00:00",
-    "question": "Question: Another agent session (PID 40840) is editing this same checkout and reverted `insights.js` line 183; which session should own this fix and commit it?\n- Stop PID 40840 and let this worker align `insights.js:183`, rerun tests, and commit\n- Let the other session finish and stop this worker\n- Keep `'of AI spend went to rework after review or CI.'` once PID 40840 is stopped",
-    "wait_id": "38c9bfc8-ef74-4776-9034-0a92a09027b0"
-  }
+  "worker": "antigravity"
 }
