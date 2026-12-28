@@ -14,7 +14,7 @@
       "gain": 3,
       "harm": 3,
       "line": 197,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -41,52 +41,27 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "d02f1488d53fb9574e14356b96e83153ae294f569c47dfcf685a96ef2fd94885",
-    "changed": "073a174314bcfe3d6ed57dd7e7a5e3f3f61b9a41047c9354e1f36cea8f585e31",
-    "commit": "caeb87494299628a01d7c7f2edfc3ae6b017fe1d",
+    "branch_diff": "ff5ed63bd2057c0a1d3f6e67613e229b1c3085d9216267008b2fcc2e2ab5fb82",
+    "changed": "77f39fc4868739dc6790bc9ad0e1a67e3b7ceca404f7e82d6d7e34812108e689",
+    "commit": "b2c28d6b43363a3500441ebe86b0e67f5f9dd03c",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1,
-      "2": 2
-    },
-    "findings": [
-      {
-        "body": "Gain 3, Work 3, Harm 3\nRaise: Not done\nCase: normal use - Forge displays recovery instructions after preserving a worktree.\nThe sole named regression test launches Python with `-c` and calls `restore_commands` directly. It catches the missing import, but never exercises Forge's command or verifies that users receive the recovery instructions. The supplied test standard explicitly requires command-level proof for runtime changes. Exercise the recovery path through the real Forge entry point and assert its visible instructions.",
-        "file": "tests/test_merge_leaves_worktree_cwd.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 197,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: restore_commands works on both POSIX and Windows without NameError, covered by regression tests.",
-        "work": 3
-      },
-      {
-        "body": "Gain 3, Work 1, Harm 1\nRaise: Gate\nCase: normal use - reviewing the new recovery regression test.\nThe proof list marks this test as new but omits the required closest existing test (or `closest none`) and the outcome existing coverage does not prove. Supply both details so the choice to add a separate test can be audited.",
-        "file": "tests/test_merge_leaves_worktree_cwd.py",
-        "gain": 3,
-        "harm": 1,
-        "line": 182,
-        "priority": "P1",
-        "title": "Gate: proof list",
-        "work": 1
-      }
-    ],
-    "id": "346edc5a-a8ba-4aa0-aceb-f459d3a7fd2b",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "d7652399-cbff-43e8-99c5-770fbaf5e0da",
     "last_finding_number": 2,
     "review_inputs": {
-      "cited": "2660ff026223524763b43934f8569f199ded17a08b541221b699eb1cf90559f0",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "product": "d9b8185248f3e2847308e400656a9219ddf41520fdbb92fa69750bdd5e0e7816",
-      "proof": "103de06d32646761b0b7f49048da35be0f5c712f0220f3e7b94320943aa99c38",
+      "proof": "91f0ab674151807e6e47054fadb05bba4c5a982af1ff520ae8041d6b6a507897",
       "requirements": "87ae6631d18f86eed010e90eeccdc4969d55a38f9ccafe5e3dc6f79e844c6474",
       "review_level": "P1",
-      "tests_workflows": "9fe4230a6f7e6593edb619ffc0eacbf25545d972ac5b21f839fb7d403632fd55"
+      "tests_workflows": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 1,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-28T08:19:06.417025+00:00",
@@ -100,6 +75,10 @@
       "at": "2026-12-28T09:05:17.677167+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-28T09:09:33.986101+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
