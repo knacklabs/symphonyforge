@@ -177,3 +177,29 @@ print(json.dumps({{"removed": res.removed, "message": res.message, "cwd": os.pat
     assert not alt_worktree.exists()
     if parent_link is not None:
         assert parent_link.is_symlink()
+
+
+def test_3_restore_commands_formats_posix_and_windows_steps(tmp_path):
+    copy_dir = tmp_path / "saved-copy"
+    code = f"""\
+import json, os, sys
+from pathlib import Path
+sys.path.insert(0, {str(ROOT / 'src')!r})
+from forge.workflows import worktree_recovery
+copy_dir = Path({str(copy_dir)!r})
+os.name = "posix"
+posix_lines = worktree_recovery.restore_commands(copy_dir, "fix/my-branch")
+os.name = "nt"
+os.environ["USERNAME"] = "alice"
+win_lines = worktree_recovery.restore_commands(copy_dir, "fix/my-branch")
+print(json.dumps({{"posix": posix_lines, "win": win_lines}}))
+"""
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    data = json.loads(done.stdout)
+    assert data["posix"][0].startswith("mkdir -m 700 <restore-dir> \\")
+    assert any("refs/heads/restore/fix-my-branch" in line for line in data["posix"])
+    assert len(data["win"]) == 1
+    assert "mkdir <restore-dir> && icacls <restore-dir>" in data["win"][0]
+    assert "alice:(OI)(CI)F" in data["win"][0]
+    assert "refs/heads/restore/fix-my-branch" in data["win"][0]
+
