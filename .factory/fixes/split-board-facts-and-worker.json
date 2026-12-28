@@ -1,0 +1,115 @@
+{
+  "accounting_since": "2026-12-27T17:09:51.544768+00:00",
+  "base": "1b2ff3d54b96ac8aa22367f6ac550d120316c9bd",
+  "branch": "fix/split-board-facts-and-worker",
+  "done_when": "src/forge/workflows/board_facts.py and src/forge/workflows/worker.py are split into cohesive submodules so every touched module is at most 900 lines, existing public imports and monkeypatch seams remain intact, and board, worker, and import-layer tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 1,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "src/forge/workflows/worker.py",
+      "file": "src/forge/workflows/worker.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 50,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: existing public imports and monkeypatch seams remain intact",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "d65d3b045dfb3e5c6526de418ede4237fc4c4e0eb9006597bfd63df3ea5da484",
+    "changed": "669f230544b8c01c4b8fdcbb0de8cec915d0a6ae20fd4bcea550ceca866c95eb",
+    "commit": "738e599424956e6d971f8f68962511278df95279",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "27772870-11e1-4ff5-a83e-cdb5adbe0e14",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "a69719021119b96f2b234c4bdac76c0dff0f6e6fd2f8e38528c893805488195a",
+      "proof": "e040b89964d60d79751c2c382fc98abf8921f7d0cb28f42290db3af2ac2fa8d5",
+      "requirements": "754b49030cb814ccbe76b7ce1cd21ace9846752a0f5e07d9860070d08b1b6be8",
+      "review_level": "P1",
+      "tests_workflows": "6e3c1b42689618854cb365c4b250328e2608ac864d82b27c3ab0246d30ec18d5"
+    },
+    "status": "clean"
+  },
+  "round": 3,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-27T17:09:51.503304+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-27T17:11:53.497289+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T17:26:25.744195+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T17:36:21.234032+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T17:44:59.795495+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T17:44:59.823239+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-28T01:12:50.851781+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-28T01:13:21.166111+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-28T01:17:48.799184+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-27T17:44:59.823239+00:00",
+    "by": "owner",
+    "choice": "more",
+    "file": "src/forge/workflows/worker.py",
+    "reason": "Restore the dropped worker.py bindings (claude_sdk, antigravity, merge_timings, run_usage, subprocess, uuid, Callable) and verify their availability and monkeypatch seams.",
+    "wait_id": "f7ba517f-6e03-45b6-a55e-94df1208e93c",
+    "worker_round": 2
+  },
+  "stuck": {
+    "close": "127da7ac-76da-4a61-8115-de633e9217d5",
+    "head": "d91d75a5e076dd1e2497946c67fb366111f0ad45",
+    "keys": {},
+    "round": 2
+  },
+  "touch_ids": [
+    "551be395269b2adcb5a8ad12"
+  ],
+  "touch_tracking": true,
+  "touches": 1,
+  "why": "Split board_facts and worker modules below 900 lines",
+  "worker": "antigravity"
+}
