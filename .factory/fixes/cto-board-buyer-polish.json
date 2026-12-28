@@ -251,7 +251,7 @@
     },
     "status": "blocked"
   },
-  "round": 4,
+  "round": 5,
   "status": "fixing",
   "steps": [
     {
@@ -296,6 +296,11 @@
     {
       "at": "2026-12-28T17:29:51.934064+00:00",
       "round": 4,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-28T17:47:24.739156+00:00",
+      "round": 5,
       "step": "resume"
     }
   ],
