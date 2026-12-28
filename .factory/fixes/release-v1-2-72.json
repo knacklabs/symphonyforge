@@ -28,5 +28,10 @@
   },
   "touch_tracking": true,
   "why": "Release v1.2.72",
-  "worker": "antigravity"
+  "worker": "antigravity",
+  "worker_question": {
+    "at": "2026-12-28T07:48:22.801883+00:00",
+    "question": "Question: Amend Done-when to name `forge.toml` and allow this release fix to change 6 code files?\n- Amend Done-when to include `forge.toml` and run `forge fix allow-large`\n- Turn this fix into a story with `forge story new <KEY> --from-fix release-v1-2-72`\n- Commit `forge.toml` directly as coordinator and run `forge fix allow-large`\n\nQuestion: Allow this fix to change 6 code files and amend Done-when to name `forge.toml` so it can be committed?\n- Run `forge fix allow-large` and amend Done-when to name `forge.toml`\n- Turn this fix into a story with `forge story new <KEY> --from-fix release-v1-2-72`\n- Handle `forge.toml` as coordinator and run `forge fix allow-large`",
+    "wait_id": "65b74445-b0ec-4aa6-91cb-f0148a19ef57"
+  }
 }
