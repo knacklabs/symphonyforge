@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-28T07:31:22.744529+00:00",
+  "base": "76eada601456164da5c4d82f9e0fe2a12b4e7861",
+  "branch": "fix/update-security-doc-antigravity-auto",
+  "done_when": "SECURITY.md accurately describes Antigravity access = auto allowing in-checkout non-bypass commands under Forge's guard while rejecting delete, sandbox-bypass, and out-of-checkout requests.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-28T07:31:22.699068+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Update SECURITY.md Antigravity auto mode description"
+}
