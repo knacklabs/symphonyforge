@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\ttests/test_merge_leaves_worktree_cwd.py\tNot done: restore_commands works on both POSIX and Windows without NameError, covered by regression tests.\tfix-worktree-recovery-missing-os",
+      "kind": "bug",
+      "path": "tests/test_merge_leaves_worktree_cwd.py",
+      "line": 197,
+      "text": "Not done: restore_commands works on both POSIX and Windows without NameError, covered by regression tests.",
+      "from": "blocking",
+      "item": "fix-worktree-recovery-missing-os",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

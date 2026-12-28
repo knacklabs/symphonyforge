@@ -15,14 +15,14 @@ from test_lanes_agents import finish, start
 STORY = "FIX-SRC-FORGE-CHECKS-PY-PERFORMS-A-LAZY-IMPO"
 ROOT = Path(__file__).resolve().parents[1]
 
-# Remove citime.py from the isolated package immediately after forge.checks loads,
+# Remove citime.py from the isolated package immediately after forge.workflows.checks loads,
 # before close() or checks.wait() starts, modeling a reinstall before the first CI poll.
 DROP_CITIME_AFTER_CHECKS = """\
 import importlib, importlib.machinery, pathlib, shutil
 _pkg = pathlib.Path({pkg})
 class _DropCitimeAfterChecks:
     def find_spec(self, fullname, path, target=None):
-        if fullname != "forge.checks":
+        if fullname != "forge.workflows.checks":
             return None
         sys.meta_path.remove(self)
         spec = importlib.machinery.PathFinder.find_spec(fullname, path, target)
@@ -31,10 +31,14 @@ class _DropCitimeAfterChecks:
         orig = spec.loader.exec_module
         def exec_module(module):
             orig(module)
-            (_pkg / "forge" / "citime.py").unlink()
+            for rel in ("citime.py", "workflows/citime.py"):
+                target_file = _pkg / "forge" / rel
+                if target_file.exists():
+                    target_file.unlink()
             for pyc in (_pkg / "forge").glob("**/citime*.pyc"):
                 pyc.unlink()
-            shutil.rmtree(_pkg / "forge" / "__pycache__", ignore_errors=True)
+            for cache in (_pkg / "forge").rglob("__pycache__"):
+                shutil.rmtree(cache, ignore_errors=True)
             importlib.invalidate_caches()
         spec.loader.exec_module = exec_module
         return spec
@@ -76,6 +80,7 @@ def test_1_ci_wait_completes_without_lazy_citime_import(env, tmp_path, monkeypat
                "the active CI check wait")
         assert closing.poll() is None, output.read_text("utf-8")
         assert not (pkg / "forge" / "citime.py").exists()
+        assert not (pkg / "forge" / "workflows" / "citime.py").exists()
         assert not list((pkg / "forge").glob("**/citime*.pyc"))
 
         env.checks([run("tests"), run("forge-pr-check")])
