@@ -9,7 +9,6 @@ import subprocess
 import sys
 import threading
 import time
-import types
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -778,25 +777,3 @@ def tidy_finished(
         tidy_fn(top)
         if not pending_fn(top):
             break
-
-
-_RUNNER_EVENTS_BACKEND_SEAMS = frozenset(
-    name for name, value in vars(runner_events_backend).items()
-    if not name.startswith("__") and name not in {"Any", "Callable", "Path", "annotations"}
-    and globals().get(name) is value
-)
-
-
-class _RunnerEventsModule(types.ModuleType):
-    def __setattr__(self, name: str, value: Any) -> None:
-        if name in _RUNNER_EVENTS_BACKEND_SEAMS:
-            setattr(runner_events_backend, name, value)
-        super().__setattr__(name, value)
-
-    def __delattr__(self, name: str) -> None:
-        if name in _RUNNER_EVENTS_BACKEND_SEAMS:
-            delattr(runner_events_backend, name)
-        super().__delattr__(name)
-
-
-sys.modules[__name__].__class__ = _RunnerEventsModule

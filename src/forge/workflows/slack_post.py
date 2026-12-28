@@ -7,7 +7,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import types
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -690,25 +689,3 @@ def publish_start(top: Path, branch: str) -> None:
         print(f"Could not push {branch} to GitHub; the work stays local.\n{detail}", file=sys.stderr)
     else:
         announce_if_created(top, branch, pushed.stdout)
-
-
-_SLACK_POST_API_SEAMS = frozenset(
-    name for name, value in vars(slack_post_api).items()
-    if not name.startswith("__") and name not in {"Any", "Iterable", "Mapping", "annotations"}
-    and globals().get(name) is value
-)
-
-
-class _SlackPostModule(types.ModuleType):
-    def __setattr__(self, name: str, value: Any) -> None:
-        if name in _SLACK_POST_API_SEAMS:
-            setattr(slack_post_api, name, value)
-        super().__setattr__(name, value)
-
-    def __delattr__(self, name: str) -> None:
-        if name in _SLACK_POST_API_SEAMS:
-            delattr(slack_post_api, name)
-        super().__delattr__(name)
-
-
-sys.modules[__name__].__class__ = _SlackPostModule
