@@ -212,6 +212,30 @@ def _week_total(weeks: Any) -> int | None:
     return sum(int(w.get("through") or 0) + int(w.get("around") or 0) for w in weeks)
 
 
+def _count_extra_period_prs(
+    period_prs: list[Item] | None,
+    counted_numbers: set[int],
+    counted_branches: set[str],
+    people: dict[str, Item],
+    by_login: dict[str, str],
+    by_name: dict[str, str],
+) -> None:
+    """Count merged period PRs outside Forge item metrics (such as around-Forge merges) in People shares."""
+    for pr in period_prs or []:
+        if not isinstance(pr, dict):
+            continue
+        number = pr.get("number")
+        branch = pr.get("headRefName")
+        if (isinstance(number, int) and number in counted_numbers) or (
+            isinstance(branch, str) and branch and branch in counted_branches
+        ):
+            continue
+        _record_approver(pr, people)
+        ident, login, name = _author_identity({}, pr, by_login, by_name)
+        if ident:
+            _person_entry(ident, people, login=login, name=name)["period_shipped"] += 1
+
+
 def build_people(
     view: Item,
     item_metrics: list[Item],
@@ -222,6 +246,7 @@ def build_people(
     row_authors: dict[str, tuple[str | None, str | None]] | None = None,
     period_days: int | None = None,
     period_incomplete: bool = False,
+    period_prs: list[Item] | None = None,
 ) -> list[Item]:
     """Build alphabetical, unranked per-developer rows with author-first efficiency attribution.
 
@@ -288,6 +313,10 @@ def build_people(
         pr_author = (metric.get("pr") or {}).get("author")
         if isinstance(pr_author, dict):
             _note_known(pr_author.get("login"), pr_author.get("name"))
+    for pr in period_prs or []:
+        pr_author = pr.get("author") if isinstance(pr, dict) else None
+        if isinstance(pr_author, dict):
+            _note_known(pr_author.get("login"), pr_author.get("name"))
 
     by_name: dict[str, str] = {
         key: next(iter(idents)) for key, idents in name_idents.items() if len(idents) == 1
@@ -317,9 +346,18 @@ def build_people(
             elif stage not in ("merged", "done"):
                 person["open"] += 1
 
+    counted_pr_numbers: set[int] = set()
+    counted_branches: set[str] = set()
     for metric in item_metrics:
         row = metric["row"]
         pr = metric.get("pr")
+        if isinstance(pr, dict):
+            if isinstance(pr.get("number"), int):
+                counted_pr_numbers.add(pr["number"])
+            if isinstance(pr.get("headRefName"), str) and pr["headRefName"]:
+                counted_branches.add(pr["headRefName"])
+        if isinstance(row.get("branch"), str) and row["branch"]:
+            counted_branches.add(row["branch"])
         _record_approver(pr, people)
         ident, login, name = _author_identity(row, pr, by_login, by_name)
         if not ident:
@@ -352,6 +390,8 @@ def build_people(
             if equiv_est.get("usd") is not None:
                 person["equiv_priced_items"] += 1
                 person["equiv_cost_usd"] += float(equiv_est["usd"])
+
+    _count_extra_period_prs(period_prs, counted_pr_numbers, counted_branches, people, by_login, by_name)
 
     total_period_shipped = sum(p["period_shipped"] for p in people.values())
     result = [

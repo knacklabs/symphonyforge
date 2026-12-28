@@ -592,14 +592,22 @@ def _period_pace(
     pr_records: dict[str, Item],
     cur_bounds: tuple[datetime, datetime] | None,
     pace: Item,
-) -> tuple[int | None, float | None, int | None, dict[str, int] | None, bool]:
-    """Compute shipped PR count, gated_pct, active_devs, merge_mix, and completeness for one period."""
+) -> tuple[int | None, float | None, int | None, dict[str, int] | None, bool, list[Item] | None]:
+    """Compute shipped PR count, gated_pct, active_devs, merge_mix, completeness, and merged PRs for one period."""
     if cur_bounds is None:
-        return pace["shipped_total"], pace["gated_pct"], pace["active_devs"], pace["merge_mix"], bool(pace["trends_incomplete"])
+        return (
+            pace["shipped_total"],
+            pace["gated_pct"],
+            pace["active_devs"],
+            pace["merge_mix"],
+            bool(pace["trends_incomplete"]),
+            None,
+        )
     start, end = cur_bounds
     covered, overlapping = _inventory_covers_bounds(inventory, start, end)
     if covered:
         seen: set[str] = set()
+        period_prs: list[Item] = []
         mix = {"parts": 0, "fixes": 0, "stories": 0, "outside_forge": 0}
         authors: set[str] = set()
         through = 0
@@ -616,6 +624,7 @@ def _period_pace(
                     continue
                 if dedupe:
                     seen.add(dedupe)
+                period_prs.append(pr)
                 total += 1
                 author = pr.get("author") if isinstance(pr.get("author"), dict) else {}
                 ident = str(author.get("login") or author.get("name") or "").strip().casefold()
@@ -635,7 +644,7 @@ def _period_pace(
                 else:
                     mix["outside_forge"] += 1
         gated_pct = round(100.0 * through / total, 1) if total > 0 else None
-        return total, gated_pct, len(authors), mix, False
+        return total, gated_pct, len(authors), mix, False, period_prs
     has_incomplete_overlap = any(w.get("complete") is not True for w in overlapping)
     authors = set()
     for row in selected:
@@ -662,6 +671,7 @@ def _period_pace(
         None if has_incomplete_overlap else (len(authors) if authors else pace["active_devs"]),
         None,
         has_incomplete_overlap,
+        None,
     )
 
 
@@ -916,7 +926,14 @@ def summary(
         len(selected),
         stories_completed=completed_stories,
     )
-    period_shipped_total, period_gated_pct, period_active_devs, period_merge_mix, period_incomplete = _period_pace(
+    (
+        period_shipped_total,
+        period_gated_pct,
+        period_active_devs,
+        period_merge_mix,
+        period_incomplete,
+        period_prs,
+    ) = _period_pace(
         inventory, selected, pr_records, cur_bounds, pace,
     )
     people = board_cto_people.build_people(
@@ -928,6 +945,7 @@ def summary(
         row_authors=row_authors,
         period_days=effective_days,
         period_incomplete=period_incomplete,
+        period_prs=period_prs,
     )
     reviewed_items = analyzed["reviewed_items"]
     first_pass_clean = analyzed["first_pass_clean"]
