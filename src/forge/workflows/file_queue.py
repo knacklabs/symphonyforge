@@ -1,4 +1,11 @@
-"""Shared file-queue ordering and overlap checks across approval, start, next, and dispatch."""
+"""File-overlap serialization across approval, task start, `forge next`, and runner dispatch.
+
+Role among Forge's three queue modules:
+- `file_queue`: collects active items' declared scopes and actual changed paths and determines
+  which overlapping work item must wait for an earlier one to merge.
+- `work_queue`: owns the unfinished-work Git snapshot list and shared Git ref/blob cache.
+- `workqueue`: computes start-readiness and builds the ordered `forge next` / Now queue.
+"""
 from __future__ import annotations
 
 import heapq
