@@ -129,6 +129,38 @@ assert brief_calls
 assert "PATCHED DESIGN CONTEXT" in brief
 assert worker_brief.design_context is orig_design_context
 
+# 4. Dropped worker.py bindings remain importable and patchable through both worker paths.
+from forge.workflows.worker import (
+    Callable as worker_callable,
+    antigravity as worker_antigravity,
+    claude_sdk as worker_claude_sdk,
+    merge_timings as worker_merge_timings,
+    run_usage as worker_run_usage,
+    subprocess as worker_subprocess,
+    uuid as worker_uuid,
+)
+for name, expected in (
+    ("Callable", worker_callable),
+    ("antigravity", worker_antigravity),
+    ("claude_sdk", worker_claude_sdk),
+    ("merge_timings", worker_merge_timings),
+    ("run_usage", worker_run_usage),
+    ("subprocess", worker_subprocess),
+    ("uuid", worker_uuid),
+):
+    assert getattr(worker, name) is expected
+    assert getattr(old_worker, name) is expected
+
+sentinel_run = object()
+with mock.patch.object(worker.subprocess, "run", sentinel_run):
+    assert old_worker.subprocess.run is sentinel_run
+assert old_worker.subprocess.run is worker_subprocess.run
+
+sentinel_sdk = object()
+with mock.patch.object(worker, "claude_sdk", sentinel_sdk):
+    assert old_worker.claude_sdk is sentinel_sdk
+assert old_worker.claude_sdk is worker_claude_sdk
+
 print("seams ok")
 """
     result = subprocess.run(
