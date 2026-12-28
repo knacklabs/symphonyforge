@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\ttests/test_ci_wait_survives_reinstall.py\tTest: src/forge/checks.py imports citime at module top level and active CI waits complete without performing a lazy citime import mid-flight\tsrc-forge-checks-py-performs-a-lazy-impo",
+      "kind": "bug",
+      "path": "tests/test_ci_wait_survives_reinstall.py",
+      "line": 49,
+      "text": "Test: src/forge/checks.py imports citime at module top level and active CI waits complete without performing a lazy citime import mid-flight",
+      "from": "blocking",
+      "item": "src-forge-checks-py-performs-a-lazy-impo",
+      "status": "done",
+      "closed_by": "fix-ci-wait-reinstall-test-layer-import"
+    }
+  ]
+}
