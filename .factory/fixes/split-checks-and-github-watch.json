@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-28T09:03:17.989025+00:00",
+  "base": "82739323a864cd2407b3d27ca0cb00a269f74483",
+  "branch": "fix/split-checks-and-github-watch",
+  "done_when": "src/forge/workflows/checks.py and src/forge/workflows/github_watch.py are each below 900 lines with extracted cohesive helper modules, zero functions over 200 lines, zero internal root-shim imports, and existing tests passing.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-28T09:03:17.885396+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Split checks and github_watch modules below 900 lines"
+}
