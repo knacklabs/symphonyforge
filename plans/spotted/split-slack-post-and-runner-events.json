@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/adapters/runner_events.py\tGate: Required adapter compatibility test changes are missing\tFORGE-LAYERS-1/ADAPTERS-EXTRA",
+      "kind": "bug",
+      "path": "src/forge/adapters/runner_events.py",
+      "line": 1029,
+      "text": "Gate: Required adapter compatibility test changes are missing",
+      "from": "blocking",
+      "item": "FORGE-LAYERS-1/ADAPTERS-EXTRA",
+      "status": "done",
+      "closed_by": "split-slack-post-and-runner-events"
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/slack_post.py\tGuest lookup failures leave legacy Slack guests authorized\tharden-slack-trust-and-worker-env",
+      "kind": "bug",
+      "path": "src/forge/workflows/slack_post.py",
+      "line": 320,
+      "text": "Guest lookup failures leave legacy Slack guests authorized",
+      "from": "blocking",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "done",
+      "closed_by": "split-slack-post-and-runner-events"
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/slack_post.py\tFollow-up: Preserve overrides of re-exported Slack and runner helpers",
+      "kind": "edge",
+      "path": "src/forge/workflows/slack_post.py",
+      "line": 38,
+      "text": "Follow-up: Preserve overrides of re-exported Slack and runner helpers",
+      "from": "review",
+      "item": "split-slack-post-and-runner-events",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/slack_post.py\tFollow-up: Skip Slack verification for unconfirmed legacy roster entries",
+      "kind": "edge",
+      "path": "src/forge/workflows/slack_post.py",
+      "line": 340,
+      "text": "Follow-up: Skip Slack verification for unconfirmed legacy roster entries",
+      "from": "review",
+      "item": "harden-slack-trust-and-worker-env",
+      "status": "done",
+      "closed_by": "split-slack-post-and-runner-events"
+    }
+  ]
+}
