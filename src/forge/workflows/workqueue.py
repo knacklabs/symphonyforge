@@ -14,8 +14,6 @@ import json
 import re
 import shutil
 import subprocess
-import sys
-import types
 from collections.abc import Callable
 from functools import cache
 from pathlib import Path
@@ -755,30 +753,9 @@ def runner_advice(report: list[str], queue: list[Item] | None) -> list[str]:
     return _next_action([line for _, line in sorted(candidates)])
 
 
-_ELIGIBILITY_SEAMS = frozenset(
-    name for name, value in vars(workqueue_eligibility).items()
-    if not name.startswith("__") and name not in {"Any", "Item"}
-    and globals().get(name) is value
-)
-
-
-class _WorkqueueModule(types.ModuleType):
-    def __getattr__(self, name: str) -> Any:
-        if name == "_GIT_CACHE":
-            return work_queue.git_cache_state()[0]
-        if name == "_GIT_CACHE_LOCK":
-            return work_queue.git_cache_state()[1]
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
-    def __setattr__(self, name: str, value: Any) -> None:
-        if name in _ELIGIBILITY_SEAMS:
-            setattr(workqueue_eligibility, name, value)
-        super().__setattr__(name, value)
-
-    def __delattr__(self, name: str) -> None:
-        if name in _ELIGIBILITY_SEAMS:
-            delattr(workqueue_eligibility, name)
-        super().__delattr__(name)
-
-
-sys.modules[__name__].__class__ = _WorkqueueModule
+def __getattr__(name: str) -> Any:
+    if name == "_GIT_CACHE":
+        return work_queue.git_cache_state()[0]
+    if name == "_GIT_CACHE_LOCK":
+        return work_queue.git_cache_state()[1]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

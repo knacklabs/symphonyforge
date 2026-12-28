@@ -77,33 +77,6 @@ assert workqueue.start_eligibility is workqueue_eligibility.start_eligibility
 assert workqueue.story_eligibility is workqueue_eligibility.story_eligibility
 assert workqueue.incomplete_task_checkout is workqueue_eligibility.incomplete_task_checkout
 
-# Monkeypatching workqueue seams forwards into workqueue_eligibility and restores cleanly.
-orig_start = workqueue_eligibility.start_eligibility
-orig_blocked = workqueue_eligibility.blocked_story
-seen = []
-fake_entry = workqueue.PartEligibility(
-    item="STORY-1", story="STORY-1", part="", blockers=(), assignee=None, who="approver",
-    can_start_manually=False, can_start_automatically=False, plan_wait=("Needs you", "Fix plan."),
-)
-
-def fake_start_eligibility(top, **kwargs):
-    seen.append((top, kwargs))
-    return workqueue.EligibilityPlan(parts=(fake_entry,))
-
-with mock.patch.object(workqueue, "start_eligibility", side_effect=fake_start_eligibility):
-    blockers = workqueue.story_blockers(Path("."), {}, ["STORY-1"], {}, set())
-    assert blockers == {"STORY-1": fake_entry}
-    assert len(seen) == 1
-assert workqueue_eligibility.start_eligibility is orig_start
-assert workqueue.start_eligibility is orig_start
-
-sentinel = object()
-with mock.patch.object(workqueue, "blocked_story", sentinel):
-    assert workqueue_eligibility.blocked_story is sentinel
-    assert root_workqueue.blocked_story is sentinel
-assert workqueue_eligibility.blocked_story is orig_blocked
-assert workqueue.blocked_story is orig_blocked
-
 print("workqueue ok")
 """
     result = subprocess.run(
