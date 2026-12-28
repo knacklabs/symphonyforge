@@ -1,5 +1,6 @@
 {
   "accounting_since": "2026-12-28T08:20:53.188624+00:00",
+  "allow_large": "Mechanical ruff B023/E731/E702/UP012/UP035 cleanup across src/forge",
   "base": "39c640bfd97a550e78d3c4005db558836b4fd6d2",
   "branch": "fix/clean-ruff-b023-and-style",
   "done_when": "Zero ruff B023, F821, E731, E702, UP012, and UP035 findings across src/forge (excluding templates), with tests passing.",
