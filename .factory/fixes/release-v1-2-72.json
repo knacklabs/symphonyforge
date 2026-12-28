@@ -1,14 +1,15 @@
 {
   "accounting_since": "2026-12-28T07:38:57.392108+00:00",
+  "allow_large": "Version bump v1.2.72 touches standard release pins and synced files",
   "base": "39c640bfd97a550e78d3c4005db558836b4fd6d2",
   "branch": "fix/release-v1-2-72",
   "done_when": "Version bumped to v1.2.72 across repo files, release notes added at src/forge/release-notes/v1.2.72.md, synced files updated, and release-notes-check passes.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "round": 1,
-  "status": "working",
+  "status": "started",
   "steps": [
     {
       "at": "2026-12-28T07:38:57.275661+00:00",
@@ -26,7 +27,11 @@
     "keys": {},
     "round": null
   },
+  "touch_ids": [
+    "236c46182a6eb40897e5e824"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Release v1.2.72",
   "worker": "antigravity",
   "worker_question": {
