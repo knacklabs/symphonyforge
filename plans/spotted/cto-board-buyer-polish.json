@@ -56,6 +56,28 @@
       "closed_by": null
     },
     {
+      "key": "edge\tscripts/capture_board_demo.py\tFollow-up: Reconcile the demo's weekly delivery and per-PR cost figures",
+      "kind": "edge",
+      "path": "scripts/capture_board_demo.py",
+      "line": 41,
+      "text": "Follow-up: Reconcile the demo's weekly delivery and per-PR cost figures",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/board_app/insights.js\tAvoid reporting both merged PRs and \u201cNo merges yet\u201d after an incomplete weekly search",
+      "kind": "edge",
+      "path": "src/forge/board_app/insights.js",
+      "line": 422,
+      "text": "Avoid reporting both merged PRs and \u201cNo merges yet\u201d after an incomplete weekly search",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tsrc/forge/board_app/insights.js\tDo not infer automatic fixes from every PR that missed first-pass review",
       "kind": "edge",
       "path": "src/forge/board_app/insights.js",
@@ -100,6 +122,28 @@
       "closed_by": null
     },
     {
+      "key": "edge\tsrc/forge/board_app/insights.js\tPreserve open-work and story ownership counts when adding approvals to People",
+      "kind": "edge",
+      "path": "src/forge/board_app/insights.js",
+      "line": 1073,
+      "text": "Preserve open-work and story ownership counts when adding approvals to People",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/board_app/insights.js\tShow the priced PR denominator when delivery includes unpriced outside-Forge merges",
+      "kind": "edge",
+      "path": "src/forge/board_app/insights.js",
+      "line": 497,
+      "text": "Show the priced PR denominator when delivery includes unpriced outside-Forge merges",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tsrc/forge/board_app/now.js\tFollow-up: Identify partial waiting-time coverage on Now",
       "kind": "edge",
       "path": "src/forge/board_app/now.js",
@@ -127,6 +171,39 @@
       "path": "src/forge/workflows/board_cto.py",
       "line": 678,
       "text": "Calculate cost trends on the same billing basis as the displayed amounts",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_cto.py\tCompare merge trends against the same PR population in both periods",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 817,
+      "text": "Compare merge trends against the same PR population in both periods",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_cto.py\tKeep known approvals visible when widening the reporting period",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 673,
+      "text": "Keep known approvals visible when widening the reporting period",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_cto.py\tMark weekly charts as partial when the selected period exceeds the loaded history",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 686,
+      "text": "Mark weekly charts as partial when the selected period exceeds the loaded history",
       "from": "review",
       "item": "cto-board-buyer-polish",
       "status": "open",
