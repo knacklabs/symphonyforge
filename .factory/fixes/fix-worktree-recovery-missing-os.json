@@ -35,6 +35,10 @@
       "work": 1
     }
   ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
   "review": {
     "blocking_level": "P1",
     "branch_diff": "d02f1488d53fb9574e14356b96e83153ae294f569c47dfcf685a96ef2fd94885",
@@ -81,6 +85,7 @@
     },
     "status": "blocked"
   },
+  "round": 1,
   "status": "fixing",
   "steps": [
     {
@@ -90,12 +95,24 @@
     {
       "at": "2026-12-28T09:04:22.662162+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-28T09:05:17.677167+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": "f8330e18-ff33-4ed0-96f1-589561f0dd81",
+    "head": "7694a6ccf38b1788c28f66876a80c6cfc8df746a",
+    "keys": {},
+    "round": null
+  },
   "touch_ids": [
     "c62963babb5bb18334350d9a"
   ],
   "touch_tracking": true,
   "touches": 1,
-  "why": "Fix missing os import in worktree_recovery restore_commands"
+  "why": "Fix missing os import in worktree_recovery restore_commands",
+  "worker": "antigravity"
 }
