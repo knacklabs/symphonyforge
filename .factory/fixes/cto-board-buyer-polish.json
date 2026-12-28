@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-28T14:25:22.598784+00:00",
+  "base": "e40ac6030bf4fd4484ad097a487ff10be811b791",
+  "branch": "fix/cto-board-buyer-polish",
+  "done_when": "Board Insights uses one unified period with previous-period trends, money-first plain-English copy, reconciled story/PR costs and 100%-sum time splits, approval counts in People, and clean Now cards without unknown/overflowing text; verified by unit, browser, and accessibility tests plus high-resolution team demo screenshots.",
+  "fix_kind": "ui",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-28T14:25:22.526516+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Polish CTO Insights and Now board UI for buyer clarity"
+}
