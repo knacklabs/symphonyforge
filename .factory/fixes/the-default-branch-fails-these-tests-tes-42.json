@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-28T10:27:17.257270+00:00",
+  "base": "1acf4b492ce9fd1795d7383ed23de212e7f0a947",
+  "branch": "fix/the-default-branch-fails-these-tests-tes-42",
+  "done_when": "These tests pass on the default branch: tests/test_pytest_picker_replays_release_changes.py::test_5_release_1_2_6_changes_select_fewer_than_71_test_files, tests/test_ssh_capacity.py::test_3_remote_slot_and_round_wake_waiters",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-28T10:27:17.206937+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "The default branch fails these tests: tests/test_pytest_picker_replays_release_changes.py::test_5_release_1_2_6_changes_select_fewer_than_71_test_files, tests/test_ssh_capacity.py::test_3_remote_slot_and_round_wake_waiters"
+}
