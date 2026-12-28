@@ -1,0 +1,81 @@
+{
+  "accounting_since": "2026-12-27T17:09:31.206288+00:00",
+  "base": "1b2ff3d54b96ac8aa22367f6ac550d120316c9bd",
+  "branch": "fix/split-slack-and-slack-inbox",
+  "done_when": "src/forge/workflows/slack.py and src/forge/state/slack_inbox.py are split into cohesive submodules so every touched module is at most 900 lines, existing public imports and monkeypatch seams remain intact, and Slack and import-layer tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "save_bindings_locked() in src/forge/state/slack_inbox_handlers.py",
+      "file": "src/forge/state/slack_inbox_handlers.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 167,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: existing public imports and monkeypatch seams remain intact",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "f653bd6dcac4e5647e9365289494a9b90caf0b6cdb0fe11f38496b1969c9f448",
+    "changed": "00e4f441245ece4a7c37d8e369ada46ded67a56fc7c70312abc3f38bd249d173",
+    "commit": "4131c497b06533c510f34106c6e62de41da8cc8e",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "5bae70ff-157f-43f4-98e8-ca5beab1f58e",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "54a196bd81b37cf5384b96e728e2e0d21462b137aaf7dc6ddc460c8fe6fcc15b",
+      "proof": "bee7d75ddb2123726f8032ac9747dcf24eb9de0c1a8f58ba249e2f830e3e1d45",
+      "requirements": "2b37a5ecf2303a4ae7b2d6c67485d971bbca03e9d23290744df1769bde48e9d8",
+      "review_level": "P1",
+      "tests_workflows": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-27T17:09:31.168649+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-27T17:11:52.566362+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T17:26:02.507430+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T17:36:20.296366+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T17:44:42.841532+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "d32fbd55-e135-4752-880f-e6088343ba3d",
+    "head": "6921a910d3c6f7b909ff428c94c2532566a4b0e0",
+    "keys": {},
+    "round": 1
+  },
+  "touch_tracking": true,
+  "why": "Split slack and slack_inbox modules below 900 lines",
+  "worker": "antigravity"
+}

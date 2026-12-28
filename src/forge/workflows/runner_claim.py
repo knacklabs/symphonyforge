@@ -419,7 +419,7 @@ def routine_candidates(top: Path, eligible_by_branch: dict[str, str],
         shared = work_queue.published_stop(pr)
         if shared and shared.get("kind") == "routine" and not shared.get("question"):
             found[eligible_by_branch[branch]] = branch
-    for item, record in (shared_stops or {}).items():
+    for record in (shared_stops or {}).values():
         branch = record.get("branch") if isinstance(record, dict) else ""
         if branch in eligible_by_branch and record.get("kind") == "routine" and not record.get("question"):
             found.setdefault(eligible_by_branch[branch], branch)

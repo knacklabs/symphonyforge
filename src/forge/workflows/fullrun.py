@@ -340,7 +340,7 @@ def failure_report(report, out, log, command, returncode, template, case_reports
     failures = set()
     pytest_cases = []
     pytest_complete = True
-    for outcome, node in re.findall(r"^(failed|error) (.+)$", report, re.M):
+    for _outcome, node in re.findall(r"^(failed|error) (.+)$", report, re.M):
         failures.add(node)
         path, separator, title = node.partition("::")
         if Path(path).suffix.lower() not in {".py", ".pyw"}:

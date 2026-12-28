@@ -7,7 +7,6 @@ import logging
 import os
 from pathlib import Path
 import queue
-import select
 import socket
 import subprocess
 from threading import BoundedSemaphore, Event, Lock, Thread
@@ -435,108 +434,16 @@ class LocalInbox:
         self._notify(self._on_failed, message)
 
     def _load_bindings(self, allowed_sessions: dict[str, list[str]]) -> None:
-        if slack_platform.lstat_if_exists(self._bindings_path) is None:
-            return
-        with slack_platform.open_private_read(self._bindings_path, binary=True) as stream:
-            try:
-                raw = json.load(stream)
-            except ValueError:
-                return
-        if not isinstance(raw, dict):
-            return
-        dropped_mismatch = False
-        for channel, entries in raw.items():
-            if channel not in allowed_sessions or not isinstance(entries, dict):
-                continue
-            for session, target in entries.items():
-                if session not in allowed_sessions[channel] or not isinstance(target, dict):
-                    continue
-                thread, checkout = target.get("thread"), target.get("checkout")
-                if not (isinstance(thread, str) and isinstance(checkout, str) and checkout):
-                    continue
-                try:
-                    canonical = validate_thread_uuid(thread)
-                except ValueError:
-                    continue
-                expected_checkout = self._session_checkouts.get((channel, session))
-                if expected_checkout is not None and not slack_platform.same_checkout(checkout, expected_checkout):
-                    self._logger.warning(
-                        "Dropped persisted Codex binding for session %s on channel %s: "
-                        "saved checkout %s no longer matches configured project %s. "
-                        "Re-bind from %s with forge-slack bind %s.",
-                        session, channel, checkout, expected_checkout, expected_checkout, session,
-                    )
-                    dropped_mismatch = True
-                    continue
-                self._codex[(channel, session)] = (canonical, checkout)
-        if dropped_mismatch:
-            try:
-                self._save_bindings_locked(self._codex)
-            except (OSError, ValueError):
-                pass
+        slack_inbox_handlers.load_bindings(self, allowed_sessions, validate_thread_uuid)
 
     def _save_bindings_locked(self, bindings: dict[tuple[str, str], tuple[str, str]]) -> None:
-        data: dict[str, dict[str, dict[str, str]]] = {}
-        for (channel, session), (thread, checkout) in bindings.items():
-            data.setdefault(channel, {})[session] = {"thread": thread, "checkout": checkout}
-        write_private_text(self._bindings_path, ".bindings", json.dumps(data, indent=2) + "\n")
+        slack_inbox_handlers.save_bindings_locked(self, bindings, write_private_text)
 
     def _load_pending(self, allowed_sessions: dict[str, list[str]]) -> None:
-        if slack_platform.lstat_if_exists(self._pending_path) is None:
-            return
-        try:
-            with slack_platform.open_private_read(self._pending_path, binary=True) as stream:
-                raw = json.load(stream)
-        except (OSError, ValueError):
-            self._logger.warning("Could not read Slack pending wakes file; starting with empty queues.")
-            return
-        if not isinstance(raw, dict):
-            return
-        changed = False
-        for channel, entries in raw.items():
-            if channel not in allowed_sessions or not isinstance(entries, dict):
-                changed = True
-                continue
-            for session, entry in entries.items():
-                if session not in allowed_sessions[channel] or not isinstance(entry, dict):
-                    changed = True
-                    continue
-                saved_checkout = entry.get("checkout")
-                expected_checkout = self._session_checkouts.get((channel, session))
-                if (expected_checkout is not None and isinstance(saved_checkout, str)
-                        and saved_checkout and not slack_platform.same_checkout(saved_checkout, expected_checkout)):
-                    changed = True
-                    continue
-                raw_msgs = entry.get("messages")
-                items = [m for m in raw_msgs if isinstance(m, dict)] if isinstance(raw_msgs, list) else []
-                if len(items) > REARM_QUEUE_LIMIT:
-                    items = items[-REARM_QUEUE_LIMIT:]
-                if items:
-                    self._queues[(channel, session)] = deque(items)
-                dropped = entry.get("dropped")
-                if isinstance(dropped, int) and dropped > 0:
-                    self._dropped[(channel, session)] = dropped
-        if changed:
-            self._save_pending_locked()
+        slack_inbox_handlers.load_pending(self, allowed_sessions, REARM_QUEUE_LIMIT)
 
     def _save_pending_locked(self) -> None:
-        data: dict[str, dict[str, dict[str, object]]] = {}
-        for channel, session in set(self._queues) | set(self._dropped):
-            items = list(self._queues.get((channel, session), ()))
-            dropped = self._dropped.get((channel, session), 0)
-            if not items and not dropped:
-                continue
-            entry: dict[str, object] = {"messages": items, "dropped": dropped}
-            checkout = self._session_checkouts.get((channel, session))
-            if checkout:
-                entry["checkout"] = checkout
-            data.setdefault(channel, {})[session] = entry
-        if not data and not self._pending_path.exists():
-            return
-        try:
-            write_private_text(self._pending_path, ".pending", json.dumps(data, indent=2) + "\n")
-        except (OSError, ValueError):
-            self._logger.warning("Could not save Slack pending wakes file.")
+        slack_inbox_handlers.save_pending_locked(self, write_private_text)
 
     def pending_receipts(self) -> list[dict]:
         with self._lock:
@@ -582,156 +489,21 @@ class LocalInbox:
                 self._close_waiter(waiter)
 
     def _drain_failed_outbox(self, outbox: queue.Queue) -> None:
-        while True:
-            try:
-                entry = outbox.get_nowait()
-            except queue.Empty:
-                return
-            if entry is None:
-                continue
-            _, notify_item = entry
-            if notify_item is not None:
-                self._notify_failed(notify_item)
+        slack_inbox_handlers.drain_failed_outbox(self, outbox)
 
     def _write_channel(self, key: tuple[str, str], waiter: dict) -> None:
-        connection = waiter["conn"]
-        outbox = waiter["outbox"]
-        current_item = None
-        try:
-            while not waiter["closed"].is_set():
-                try:
-                    entry = outbox.get(timeout=0.25)
-                except queue.Empty:
-                    continue
-                if entry is None:
-                    break
-                chunk, current_item = entry
-                connection.settimeout(WRITE_TIMEOUT)
-                connection.sendall(chunk)
-                if current_item is not None:
-                    self._notify_delivered(current_item)
-                    current_item = None
-        except (OSError, TimeoutError):
-            waiter["closed"].set()
-            with self._lock:
-                if self._waiters.get(key) is waiter:
-                    del self._waiters[key]
-            self._logger.warning(
-                "Slack local channel for session %s stalled and was disconnected.", key[1],
-            )
-            try:
-                connection.close()
-            except OSError:
-                pass
-            if current_item is not None:
-                self._notify_failed(current_item)
-                current_item = None
-        finally:
-            self._drain_failed_outbox(outbox)
+        slack_inbox_handlers.write_channel(self, key, waiter, WRITE_TIMEOUT)
 
     def _wait_disconnect(self, connection: socket.socket, waiter: dict) -> None:
-        while not self._stop.is_set() and not waiter["closed"].is_set():
-            try:
-                readable, _, _ = select.select([connection], [], [], 0.25)
-            except (OSError, ValueError):
-                return
-            if not readable:
-                continue
-            try:
-                if not connection.recv(1):
-                    return
-            except (OSError, TimeoutError):
-                return
+        slack_inbox_handlers.wait_disconnect(self, connection, waiter)
 
     def _handle_bind(self, connection: socket.socket, key: tuple[str, str], request: dict) -> None:
-        thread = request.get("thread")
-        checkout = request.get("checkout")
-        replace = bool(request.get("replace"))
-        if not (isinstance(thread, str) and isinstance(checkout, str) and checkout):
-            _send_bounded(connection, {"ok": False, "error": "Set a Codex thread UUID to bind."})
-            return
-        try:
-            canonical = validate_thread_uuid(thread)
-        except ValueError as error:
-            _send_bounded(connection, {"ok": False, "error": str(error)})
-            return
-        error = None
-        with self._lock:
-            expected_checkout = self._session_checkouts.get(key)
-            if self._session_checkouts and (
-                expected_checkout is None or not slack_platform.same_checkout(checkout, expected_checkout)
-            ):
-                error = self._checkout_mismatch_error(checkout, key)
-            elif key in self._waiters:
-                error = "That Slack session is already waiting in Claude. Close it before binding Codex."
-            elif key in self._rearming and not replace:
-                error = "That Slack session is waiting for Claude to re-arm. Pass --replace to hand it over to Codex."
-            else:
-                existing = self._codex.get(key)
-                if existing is not None and existing[0] != canonical and not replace:
-                    error = "That Slack session is already bound to another Codex thread. Pass --replace to switch threads."
-                else:
-                    proposed = dict(self._codex)
-                    proposed[key] = (canonical, checkout)
-                    try:
-                        self._save_bindings_locked(proposed)
-                    except (OSError, ValueError):
-                        error = (
-                            "Could not save the Codex binding file. "
-                            "Pending messages were kept; check permissions and retry."
-                        )
-                    else:
-                        pending = list(self._queues.pop(key, ()))
-                        dropped = self._dropped.pop(key, 0)
-                        self._rearming.discard(key)
-                        self._codex = proposed
-                        if pending or dropped:
-                            self._save_pending_locked()
-        if error is not None:
-            _send_bounded(connection, {"ok": False, "error": error})
-            return
-        delivered_pending = 0
-        queued_unresumed = 0
-        for index, item in enumerate(pending):
-            with self._lock:
-                owned = self._owns_checkout_locked(key, checkout)
-                extra = tuple(self._session_checkouts.values())
-            status = (
-                deliver_codex(self._directory, key[1], canonical, item, checkout, extra_checkouts=extra)
-                if owned else "checkout_changed"
-            )
-            if status == "delivered":
-                delivered_pending += 1
-                self._notify_delivered(item)
-            elif status == "queued_unresumed":
-                queued_unresumed += 1
-                self._notify_failed(item)
-            else:
-                with self._lock:
-                    still_owned = self._owns_checkout_locked(key, checkout)
-                    if still_owned:
-                        restored = deque(pending[index:])
-                        if key in self._queues:
-                            restored.extend(self._queues[key])
-                        self._queues[key] = restored
-                        self._save_pending_locked()
-                for failed_item in (item,) if still_owned else pending[index:]:
-                    self._notify_failed(failed_item)
-                msg = (
-                    f"Bound Codex thread {canonical}, but delivering a pending message failed. "
-                    "Pending messages were kept; check Codex and retry."
-                    if still_owned
-                    else self._checkout_mismatch_error(checkout, key)
-                )
-                _send_bounded(connection, {"ok": False, "error": msg})
-                return
-        _send_bounded(connection, {
-            "ok": True,
-            "delivered_pending": delivered_pending,
-            "queued_unresumed": queued_unresumed,
-            "dropped_before": dropped,
-            "thread": canonical,
-        })
+        slack_inbox_handlers.handle_bind(
+            self, connection, key, request,
+            validate_thread_uuid=validate_thread_uuid,
+            send=_send_bounded,
+            deliver_codex=deliver_codex,
+        )
 
     def _handle(
         self,
@@ -920,77 +692,16 @@ class LocalInbox:
         self, channel: str, session: str, message: dict,
         *, buffer_unarmed: bool = False, expected_checkout: str | None = None,
     ) -> tuple[str, str | None]:
-        key = (channel, session)
-        wait_target = None
-        codex_target = None
-        stale_conn = None
-        dropped_overflow = None
-        unarmed_overflow = False
-        with self._lock:
-            if expected_checkout is not None and not self._owns_checkout_locked(key, expected_checkout):
-                return "checkout_changed", None
-            waiter = self._waiters.get(key)
-            if waiter is not None:
-                if waiter["mode"] == "wait":
-                    self._waiters.pop(key, None)
-                    waiter["delivered"] = True
-                    self._rearming.add(key)
-                    wait_target = waiter
-                else:
-                    try:
-                        waiter["outbox"].put_nowait((_encode({"message": message}), None))
-                        return "delivered", None
-                    except queue.Full:
-                        self._waiters.pop(key, None)
-                        waiter["closed"].set()
-                        stale_conn = waiter["conn"]
-            elif key in self._codex:
-                codex_target = self._codex[key]
-            elif key in self._rearming or buffer_unarmed:
-                unarmed_overflow = key not in self._rearming
-                buffered = self._queues.setdefault(key, deque())
-                if len(buffered) >= REARM_QUEUE_LIMIT:
-                    dropped_overflow = buffered.popleft()
-                    self._dropped[key] = self._dropped.get(key, 0) + 1
-                buffered.append(message)
-                self._save_pending_locked()
-                if dropped_overflow is None:
-                    return ("unregistered_buffered" if unarmed_overflow else "buffered"), None
-            else:
-                return "unregistered", None
-        if dropped_overflow is not None:
-            self._notify_failed(dropped_overflow)
-            return ("unregistered_overflow" if unarmed_overflow else "overflow"), None
-        if stale_conn is not None:
-            try:
-                stale_conn.close()
-            except OSError:
-                pass
-            return "failed", None
-        if wait_target is not None:
-            wait_target["ready"].wait(timeout=WRITE_TIMEOUT)
-            conn = wait_target["conn"]
-            try:
-                _send_bounded(conn, {"message": message})
-            except (OSError, TimeoutError):
-                with self._lock:
-                    if self._owns_checkout_locked(key, expected_checkout or wait_target.get("checkout")):
-                        self._queues.setdefault(key, deque()).appendleft(message)
-                        self._save_pending_locked()
-                try:
-                    conn.close()
-                except OSError:
-                    pass
-                return "failed", None
-            try:
-                conn.shutdown(socket.SHUT_WR)
-            except OSError:
-                pass
-            return "delivered", None
-        thread, checkout = codex_target
-        with self._lock:
-            extra = tuple(self._session_checkouts.values())
-        return deliver_codex(self._directory, session, thread, message, checkout, extra_checkouts=extra), thread
+        return slack_inbox_handlers.deliver_message(
+            self, channel, session, message,
+            buffer_unarmed=buffer_unarmed,
+            expected_checkout=expected_checkout,
+            rearm_queue_limit=REARM_QUEUE_LIMIT,
+            write_timeout=WRITE_TIMEOUT,
+            encode=_encode,
+            send=_send_bounded,
+            deliver_codex=deliver_codex,
+        )
 
 
 def _connect(path: Path, request: dict) -> tuple[socket.socket, object, dict]:

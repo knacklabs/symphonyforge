@@ -526,7 +526,7 @@ def _approved_unstarted_items(
             continue
         registered = str(approval.get("at") or "")
         rows = task_records.rows(task_records.sections(doc))
-        for part, row in rows.items():
+        for part in rows:
             name = f"{key}/{part}"
             if (not repo.ITEM.fullmatch(name) or name in existing_names
                     or repo.state_path(name) in landed or f"{key}-{part}" in withdrawn):

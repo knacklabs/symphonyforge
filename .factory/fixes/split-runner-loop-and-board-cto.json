@@ -1,0 +1,115 @@
+{
+  "accounting_since": "2026-12-27T16:15:00.068123+00:00",
+  "base": "874bbdd64f47520a9ccda0772c479759e311a511",
+  "branch": "fix/split-runner-loop-and-board-cto",
+  "done_when": "RunnerLoop is moved from src/forge/workflows/runner.py to a cohesive submodule and src/forge/workflows/board_cto.py is split into cohesive submodules so every touched module is at most 900 lines, existing public imports and monkeypatch seams remain intact, and runner, CTO board, and import-layer tests pass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 1,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "RunnerLoop.__init__() in src/forge/workflows/runner_loop.py",
+      "file": "src/forge/workflows/runner_loop.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 53,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: existing public imports and monkeypatch seams remain intact",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "81b7551d3f7835463990fa6b4d8e3723424b7181ebf98d0cc89ef7e0be20fcc2",
+    "changed": "3110e1b3b18f890c01cc534c3904beff4d879f0e62fbaa4cd79dea242618a432",
+    "commit": "f19b9a0499befd567a2ce2c765ba0661426accda",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "7776cb8d-2689-4d43-b44a-a128edb5da04",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "cd35e472137c8ebe912010efa7bc8b9b9ef9c76e625c9175df5e06536ba6f4d7",
+      "proof": "cb6d9f26702d0ff03fc54f21a02622f956ebcb2354b9c1bc10df51e760d5e607",
+      "requirements": "7f543d55fcac11f946e360eae8a937d91fbbf9f8268f030e9c4ff4585aac473f",
+      "review_level": "P1",
+      "tests_workflows": "e9ab9d6c16cd5e3a8379b6abef5693c61e75665f1f396788299e8a32d46dbfeb"
+    },
+    "status": "clean"
+  },
+  "round": 3,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-27T16:15:00.026748+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-27T16:16:29.775351+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T16:48:08.439066+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T16:48:27.708244+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T16:58:06.299226+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-27T16:58:06.329386+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-27T17:00:49.803608+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-27T17:04:29.649901+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-27T17:09:50.120520+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-27T16:58:06.329386+00:00",
+    "by": "owner",
+    "choice": "more",
+    "file": "src/forge/workflows/runner_loop.py",
+    "reason": "Preserve parent module lookups for runner.machine, runner.__version__, and board_cto.usage_rates in extracted submodules and verify monkeypatches through original imports.",
+    "wait_id": "4b262c67-69dc-425d-b163-2ef16cea6c0e",
+    "worker_round": 2
+  },
+  "stuck": {
+    "close": "676b40e4-4257-4b99-b1b2-54430ad86bd8",
+    "head": "759d6556f7e1081f59d9d3e4c4b71c078be19499",
+    "keys": {},
+    "round": 2
+  },
+  "touch_ids": [
+    "82f01a4df68ca3955bf4f509"
+  ],
+  "touch_tracking": true,
+  "touches": 1,
+  "why": "Split runner loop and board_cto modules below 900 lines",
+  "worker": "antigravity"
+}
