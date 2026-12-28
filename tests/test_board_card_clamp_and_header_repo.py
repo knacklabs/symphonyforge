@@ -78,7 +78,7 @@ with sync_playwright() as p:
         page = browser.new_page(viewport={'width': 1440, 'height': 900}, color_scheme='light')
         page.goto(url + '#insights')
         expect(page.get_by_role('status')).to_have_text('Live', timeout=60000)
-        rework = page.get_by_role('region', name='Quality and rework').locator('.cto-rework-title').first
+        rework = page.get_by_role('region', name='Quality and safety net').locator('.cto-rework-title').first
         expect(rework).to_be_visible(timeout=30000)
         expect(rework).to_have_text(expected['rework_title'])
         assert rework.get_attribute('title') == expected['rework_title'], rework.get_attribute('title')

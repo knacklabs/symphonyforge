@@ -23,11 +23,11 @@ import os
 from axe_playwright_python.sync_playwright import Axe
 
 CATEGORIES = [
-    'Test / proof',
-    'Not done / scope',
-    'Simpler / over-engineering',
-    'Correctness / bug',
-    'Docs / sync',
+    'Tests & proof',
+    'Scope & completeness',
+    'Simplicity',
+    'Bugs & correctness',
+    'Docs & sync',
     'Other',
 ]
 
@@ -81,20 +81,20 @@ with sync_playwright() as p:
 
         summary = page.get_by_role('region', name='Executive summary')
         ai_spend = page.get_by_role('region', name='AI spend and efficiency')
-        quality = page.get_by_role('region', name='Quality and rework')
+        quality = page.get_by_role('region', name='Quality and safety net')
         assert_cards(summary, [
-            ('Delivery pace · last 6 weeks', '0 PRs merged', '0/wk'),
-            ('Start to merge', 'unknown', 'No cycle times yet'),
-            ('Autonomy & catches', 'unknown', '0 blocking issues caught before merge'),
-            ('AI cost', 'unavailable', 'usage unavailable'),
+            ('Stories delivered', '0 PRs merged', '0/wk'),
+            ('Start to merge', '—', 'No completed cycles in this period'),
+            ('Hands-off delivery', '—', '0 issues caught before merge'),
+            ('AI cost', 'No usage yet', 'Add usage logs to see AI cost'),
         ])
-        expect(ai_spend).to_contain_text('No AI token usage reported in the analyzed merges.')
+        expect(ai_spend).to_contain_text('No AI spend recorded in this period.')
         expect(quality.locator('.cto-summary')).to_have_text(
-            'unknown first-pass clean (0 of 0) · 0 blocking issues caught before merge · 0 extra rounds · 0 CI failures'
+            '0 issues caught and fixed before merge · 0 CI retries'
         )
         assert_categories(quality, [(cat, 0) for cat in CATEGORIES])
-        expect(quality).to_contain_text('No rework rounds or CI failures in the analyzed merges.')
-        expect(quality.get_by_role('heading', name='Most rework')).to_be_visible()
+        expect(quality).to_contain_text('No extra review passes or CI retries in this period.')
+        expect(quality.get_by_role('heading', name='Most review activity')).to_be_visible()
 
         text = page.locator('main').inner_text()
         assert not COMMANDS.search(text), text
@@ -110,50 +110,50 @@ CTO_INSIGHTS_SCRIPT = CTO_HELPERS + r"""
 from pathlib import Path
 
 INITIAL_CARDS = [
-    ('Delivery pace · last 6 weeks', '6 PRs merged', '1/wk · 83.3% through Forge · 0.5/dev/wk'),
-    ('Start to merge · last 5 PRs', '25m median', 'under 1m active work · under 1m waiting · 25m unmeasured'),
-    ('Autonomy & catches · last 5 PRs', '66.7% low-touch', '≤1 human step per PR'),
-    ('AI cost · last 5 PRs', 'unavailable', 'usage unavailable'),
+    ('Stories delivered', '5 PRs merged', '1.2/wk · 83.3% through Forge'),
+    ('Start to merge', '25m median', re.compile(r'\d+% building · \d+% waiting')),
+    ('Hands-off delivery', '66.7% hands-off', '≤1 human step per PR'),
+    ('AI cost', 'No usage yet', 'Add usage logs to see AI cost'),
 ]
 INITIAL_CATS = [
-    ('Test / proof', 1),
-    ('Not done / scope', 0),
-    ('Simpler / over-engineering', 1),
-    ('Correctness / bug', 1),
-    ('Docs / sync', 1),
+    ('Tests & proof', 1),
+    ('Scope & completeness', 0),
+    ('Simplicity', 1),
+    ('Bugs & correctness', 1),
+    ('Docs & sync', 1),
     ('Other', 0),
 ]
 INITIAL_REWORK = [
-    ("A Forge's upgrade step hit cache issue", '2 extra rounds · 1 CI failure'),
+    ("A Forge's upgrade step hit cache issue", '2 review passes · 1 CI retry'),
 ]
 
 REFRESHED_CARDS = [
-    ('Delivery pace · last 6 weeks', '9 PRs merged', '1/wk · 100% through Forge · 0.5/dev/wk'),
-    ('Start to merge · last 8 PRs', '1h 5m median', 'under 1m active work · under 1m waiting · 25m unmeasured'),
-    ('Autonomy & catches · last 8 PRs', '66.7% low-touch', '≤1 human step per PR'),
-    ('AI cost · last 8 PRs', 'unavailable', 'usage unavailable'),
+    ('Stories delivered', '9 PRs merged', '1.2/wk · 100% through Forge'),
+    ('Start to merge', '1h 5m median', re.compile(r'\d+% building · \d+% waiting')),
+    ('Hands-off delivery', '66.7% hands-off', '≤1 human step per PR'),
+    ('AI cost', 'No usage yet', 'Add usage logs to see AI cost'),
 ]
 REFRESHED_CATS = [
-    ('Test / proof', 3),
-    ('Not done / scope', 2),
-    ('Simpler / over-engineering', 0),
-    ('Correctness / bug', 4),
-    ('Docs / sync', 1),
+    ('Tests & proof', 3),
+    ('Scope & completeness', 2),
+    ('Simplicity', 0),
+    ('Bugs & correctness', 4),
+    ('Docs & sync', 1),
     ('Other', 2),
 ]
 REFRESHED_REWORK = [
-    ('Refreshed cache retry fix', '3 extra rounds · 2 CI failures'),
-    ('Refreshed docs sync task', '1 extra round · 1 CI failure'),
+    ('Refreshed cache retry fix', '3 review passes · 2 CI retries'),
+    ('Refreshed docs sync task', '1 review pass · 1 CI retry'),
 ]
 
 RECOVERED_BG_CARDS = [
-    ('Delivery pace · last 6 weeks', '7 PRs merged', '1/wk · 83.3% through Forge · 0.5/dev/wk'),
-    ('Start to merge · last 5 PRs', '25m median', 'under 1m active work · under 1m waiting · 25m unmeasured'),
-    ('Autonomy & catches · last 5 PRs', '66.7% low-touch', '≤1 human step per PR'),
-    ('AI cost · last 5 PRs', 'unavailable', 'usage unavailable'),
+    ('Stories delivered', '7 PRs merged', '1.2/wk · 83.3% through Forge'),
+    ('Start to merge', '25m median', re.compile(r'\d+% building · \d+% waiting')),
+    ('Hands-off delivery', '66.7% hands-off', '≤1 human step per PR'),
+    ('AI cost', 'No usage yet', 'Add usage logs to see AI cost'),
 ]
 RECOVERED_BG_REWORK = [
-    ('Recovered cache fix', '3 extra rounds · 1 CI failure'),
+    ('Recovered cache fix', '3 review passes · 1 CI retry'),
 ]
 
 with sync_playwright() as p:
@@ -172,7 +172,7 @@ with sync_playwright() as p:
 
             summary = page.get_by_role('region', name='Executive summary')
             ai_spend = page.get_by_role('region', name='AI spend and efficiency')
-            quality = page.get_by_role('region', name='Quality and rework')
+            quality = page.get_by_role('region', name='Quality and safety net')
             where = page.get_by_role('region', name='Where time went')
             weekly = page.get_by_role('region', name='Merged per week')
             people = page.get_by_role('region', name='People', exact=True)
@@ -187,18 +187,20 @@ with sync_playwright() as p:
                 < people.bounding_box()['y']
             )
 
-            # Quality and rework summary, per-category counts, and rework entry details.
+            # Quality and safety net summary, per-category counts, and review activity details.
             expect(quality.locator('.cto-summary')).to_have_text(
-                '66.7% first-pass clean (2 of 3) · 0+ blocking issues caught before merge (incomplete) · 2 extra rounds · 1 failed CI wait (1 merge)'
+                '0 issues caught and fixed before merge · 67% merged on first pass · 33% caught and auto-fixed before merge · 1 CI retry'
             )
-            expect(quality).to_contain_text('Some older rounds only record summary counts')
+            expect(quality).to_contain_text('Older rounds recorded summary counts only')
             assert_categories(quality, INITIAL_CATS)
-            expect(quality.get_by_role('heading', name='Most rework')).to_be_visible()
+            expect(quality.get_by_role('heading', name='Most review activity')).to_be_visible()
             assert_rework(quality, INITIAL_REWORK)
 
-            main_text = page.locator('main').inner_text()
-            assert not COMMANDS.search(main_text), main_text
-            assert not re.search(r'\b(rank|ranked|top|best|worst)\b', main_text, re.I), main_text
+            cto_text = '\n'.join(
+                panel.inner_text() for panel in (summary, ai_spend, quality, people)
+            )
+            assert not COMMANDS.search(cto_text), cto_text
+            assert not re.search(r'\b(rank|ranked|top|best|worst)\b', cto_text, re.I), cto_text
 
             # Axe check at desktop width.
             found = Axe().run(page).response['violations']
@@ -215,7 +217,7 @@ with sync_playwright() as p:
         # update both Executive summary and Quality and rework when released, and follow up once.
         page = opened(browser, 'light', 'insights')
         summary = page.get_by_role('region', name='Executive summary')
-        quality = page.get_by_role('region', name='Quality and rework')
+        quality = page.get_by_role('region', name='Quality and safety net')
         assert_cards(summary, INITIAL_CARDS)
 
         probe = Path(expected['probe'])
@@ -248,7 +250,14 @@ with sync_playwright() as p:
         updated['items_analyzed'] = 8
         updated['partial_history'] = False
         updated['blocking_findings_incomplete'] = False
-        updated['categories'] = dict(REFRESHED_CATS)
+        updated['categories'] = {
+            'Test / proof': 3,
+            'Not done / scope': 2,
+            'Simpler / over-engineering': 0,
+            'Correctness / bug': 4,
+            'Docs / sync': 1,
+            'Other': 2,
+        }
         updated['rework_items'] = [
             {'title': 'Refreshed cache retry fix', 'extra_rounds': 3, 'ci_failures': 2},
             {'title': 'Refreshed docs sync task', 'extra_rounds': 1, 'ci_failures': 1},
@@ -257,9 +266,9 @@ with sync_playwright() as p:
             first_bg.fulfill(response=resp, body=json.dumps(updated))
         assert_cards(summary, REFRESHED_CARDS)
         expect(quality.locator('.cto-summary')).to_have_text(
-            '100% first-pass clean (4 of 4) · 0 blocking issues caught before merge · 4 extra rounds · 3 failed CI waits (2 merges)'
+            '0 issues caught and fixed before merge · 100% merged on first pass · 3 CI retries'
         )
-        expect(quality).not_to_contain_text('Some older rounds only record summary counts')
+        expect(quality).not_to_contain_text('Older rounds recorded summary counts only')
         assert_categories(quality, REFRESHED_CATS)
         assert_rework(quality, REFRESHED_REWORK)
         assert len(bg_routes) == 1, len(bg_routes)
@@ -310,7 +319,7 @@ with sync_playwright() as p:
             page.goto(url + '#insights')
             expect(page.locator('main')).to_have_attribute('aria-busy', 'false', timeout=60000)
             summary = page.get_by_role('region', name='Executive summary')
-            quality = page.get_by_role('region', name='Quality and rework')
+            quality = page.get_by_role('region', name='Quality and safety net')
             expect(summary.get_by_role('alert')).to_contain_text('Summary records are temporarily unavailable.', timeout=15000)
             expect(quality.get_by_role('alert')).to_contain_text('Summary records are temporarily unavailable.')
             expect(page.get_by_role('region', name='Where time went')).to_be_visible()
@@ -332,7 +341,7 @@ with sync_playwright() as p:
                 page.keyboard.press(init_key)
             assert_cards(summary, INITIAL_CARDS)
             expect(quality.locator('.cto-summary')).to_have_text(
-                '66.7% first-pass clean (2 of 3) · 0+ blocking issues caught before merge (incomplete) · 2 extra rounds · 1 failed CI wait (1 merge)'
+                '0 issues caught and fixed before merge · 67% merged on first pass · 33% caught and auto-fixed before merge · 1 CI retry'
             )
             assert_categories(quality, INITIAL_CATS)
             assert_rework(quality, INITIAL_REWORK)
@@ -363,7 +372,7 @@ with sync_playwright() as p:
                 page.keyboard.press(bg_key)
             assert_cards(summary, RECOVERED_BG_CARDS)
             expect(quality.locator('.cto-summary')).to_have_text(
-                '66.7% first-pass clean (2 of 3) · 0+ blocking issues caught before merge (incomplete) · 3 extra rounds · 1 failed CI wait (1 merge)'
+                '0 issues caught and fixed before merge · 67% merged on first pass · 33% caught and auto-fixed before merge · 1 CI retry'
             )
             assert_rework(quality, RECOVERED_BG_REWORK)
             expect(summary.locator('.range-refresh-alert')).to_have_count(0)

@@ -78,7 +78,7 @@ with sync_playwright() as p:
             sections = page.locator('main section')
             # FORGE-ITEMTIME-1 places "Where time went" at the top of Insights above the existing panels.
             assert sections.locator('h2').all_text_contents() == [
-                'Executive summary', 'AI spend and efficiency', 'Quality and rework', 'Where time went',
+                'Executive summary', 'AI spend and efficiency', 'Quality and safety net', 'Where time went',
                 'Merged per week', 'People', 'Heaviest merges']
             assert page.locator('.chart').bounding_box()['height'] == 180
             panel.get_by_role('link').last.scroll_into_view_if_needed()
@@ -113,12 +113,12 @@ def test_1_insights_limits_and_displays_reported_merge_tokens(client, gh):
     github(SimpleNamespace(repo=client, gh=gh), rows)
     with live(client) as url:
         assert_in_browser(BROWSER, url, {"desktop": True, "groups": [
-            ["Alpha", [[13, "Change 13", "Build", "1,000", "1 of 1 runs reported"]]],
+            ["Alpha", [[13, "Change 13", "Build", "1,000", "1 of 1 runs"]]],
             ["alpha", [[12, "Forge's next step shows work", stage, "1,100", coverage]
-                       for stage, coverage in (("Build", "1 of 2 runs reported"),
-                                               ("Review", "1 of 1 runs reported"),
-                                               ("Plan read", "1 of 1 runs reported"))]],
-            ["Zulu", [[n, f"Change {n}", "Build", "1,000", "1 of 1 runs reported"] for n in range(10, 0, -1)]]]})
+                       for stage, coverage in (("Build", "1 of 2 runs"),
+                                               ("Review", "1 of 1 runs"),
+                                               ("Plan read", "1 of 1 runs"))]],
+            ["Zulu", [[n, f"Change {n}", "Build", "1,000", "1 of 1 runs"] for n in range(10, 0, -1)]]]})
 
 
 def test_2_insights_marks_missing_model_and_coverage(client, gh):
@@ -139,12 +139,12 @@ def test_2_insights_marks_missing_model_and_coverage(client, gh):
         merge(4, requested)])
     with live(client) as url:
         assert_in_browser(BROWSER, url, {"scheme": "dark", "groups": [
-            ["Actual", [[1, "Change 1", "Build", "500", "1 of 1 runs reported"]]],
-            ["Model unavailable", [[3, "Change 3", "Review", "1,000", "Run coverage unavailable"],
-                                   [2, "Change 2", "Review", "1,000", "2 of 3 runs reported"],
-                                   [1, "Change 1", "Review", "1,000", "2 of 2 runs reported"],
-                                   [4, "Change 4", "Build", "400", "1 of 1 runs reported"],
-                                   [1, "Change 1", "Plan read", "100", "Run coverage unavailable"]]]]})
+            ["Actual", [[1, "Change 1", "Build", "500", "1 of 1 runs"]]],
+            ["Older runs (not logged)", [[3, "Change 3", "Review", "1,000", "—"],
+                                         [2, "Change 2", "Review", "1,000", "2 of 3 runs"],
+                                         [1, "Change 1", "Review", "1,000", "2 of 2 runs"],
+                                         [4, "Change 4", "Build", "400", "1 of 1 runs"],
+                                         [1, "Change 1", "Plan read", "100", "—"]]]]})
 
 
 def test_3_insights_reuses_loaded_recent_merges(client, gh):
@@ -176,7 +176,7 @@ def test_3_insights_reuses_loaded_recent_merges(client, gh):
         assert len(gh.calls("pr", "list")) - before == 8
         assert [log.stat().st_size if log.exists() else 0 for log in model_logs] == model_calls
         assert_in_browser(BROWSER, url, {"message": "Some merges may be missing", "keyboard": True})
-    for failed, message in ((False, "No recent merges reported tokens"),
+    for failed, message in ((False, "No recent merges reported usage"),
                             (True, "The board could not read merged pull requests")):
         gh.respond("pr", "list", stdout="[]", exit=int(failed))
         # Force a fresh list after the earlier successful weekly searches.

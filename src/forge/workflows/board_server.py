@@ -362,15 +362,17 @@ class Snapshots:
         with repo.command_cache():
             return board_item_time.report(self.top, query, load_summary=load_summary)
 
-    def cto_report(self, last: int) -> dict[str, Any]:
+    def cto_report(self, last: int, days: int | None = None) -> dict[str, Any]:
         key, view, _, authors, history = self._untrimmed_entry(summary=True)
-        cache_key = (key, last)
+        cache_key = (key, last, days)
         with self.lock:
             cached = self.cto_cache.get(cache_key)
             if cached is not None:
                 return cached
             with repo.command_cache():
-                report = board_cto.summary(self.top, view, last=last, history=history, row_authors=authors)
+                report = board_cto.summary(
+                    self.top, view, last=last, days=days, history=history, row_authors=authors,
+                )
             if any(k[0] != key for k in self.cto_cache):
                 self.cto_cache.clear()
             self.cto_cache[cache_key] = report
@@ -480,7 +482,18 @@ def handler(snapshots: Snapshots, token: str) -> type[BaseHTTPRequestHandler]:
                 report = snapshots.item_time_report(query)
                 self.send(400 if "error" in report else 200, "application/json", json.dumps(report).encode("utf-8"))
             elif page == "cto":
-                raw_last = query.get("last", ["30"])[0]
+                raw_days = query.get("days", [""])[0].strip()
+                days: int | None = None
+                if raw_days:
+                    try:
+                        days = int(raw_days)
+                    except ValueError:
+                        days = -1
+                    if days not in (7, 30, 90):
+                        self.say(400, "Choose a period of 7, 30, or 90 days.")
+                        return
+                default_last = "200" if days is not None else "30"
+                raw_last = query.get("last", [default_last])[0]
                 try:
                     last = int(raw_last)
                 except ValueError:
@@ -488,7 +501,7 @@ def handler(snapshots: Snapshots, token: str) -> type[BaseHTTPRequestHandler]:
                 if not 1 <= last <= 200:
                     self.say(400, "Choose a sample size between 1 and 200.")
                     return
-                report = snapshots.cto_report(last)
+                report = snapshots.cto_report(last, days=days)
                 self.send(200, "application/json", json.dumps(report).encode("utf-8"))
             elif page in ("releases", "insights"):
                 self.send(200, "application/json", json.dumps(snapshots.untrimmed(summary=True)).encode("utf-8"))

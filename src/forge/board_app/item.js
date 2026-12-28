@@ -229,6 +229,16 @@ export function timeBreakdown(itemTime) {
     return section;
   }
   const groups = timeGroups(itemTime.seconds);
+  const flatRows = groups.flatMap(([, rows]) => rows);
+  const rawShares = flatRows.map(([, seconds]) => (100 * seconds) / total);
+  const pctShares = rawShares.map((val) => Math.floor(val));
+  const rem = 100 - pctShares.reduce((sum, val) => sum + val, 0);
+  rawShares
+    .map((val, idx) => [val - Math.floor(val), idx])
+    .sort((a, b) => b[0] - a[0])
+    .slice(0, rem)
+    .forEach(([, idx]) => { pctShares[idx] += 1; });
+  let shareIdx = 0;
   section.firstChild.append(' ', el('strong', {}, elapsed(total)));
   const table = el('table', { 'aria-label': 'Where the time went' },
     el('thead', {}, el('tr', {}, ['Where the time went', 'Time', 'Share'].map((label) => el('th', { scope: 'col' }, label)))));
@@ -237,7 +247,7 @@ export function timeBreakdown(itemTime) {
     for (const [cause, seconds, label, detail] of rows) {
       body.append(el('tr', { class: seconds ? '' : 'none' },
         el('th', { scope: 'row' }, el('span', { 'data-cause': cause }), label, el('small', {}, detail)),
-        el('td', {}, elapsed(seconds)), el('td', {}, `${Math.round(100 * seconds / total)}%`)));
+        el('td', {}, elapsed(seconds)), el('td', {}, `${pctShares[shareIdx++]}%`)));
     }
     table.append(body);
   }

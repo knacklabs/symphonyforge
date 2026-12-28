@@ -82,11 +82,11 @@ function facts(snapshot) {
   stages.merged = recent; // one set: the header, the titles and "and N more" all count the last 7 days
   const counted = snapshot.team.counts.finished_last_7_days;
   const timed = recent.filter((row) => row.total_seconds != null);
-  const waited = timed.reduce((sum, row) => sum + (row.time_breakdown.waiting_for_owner || 0)
+  const timedWithWait = timed.filter((row) => row.time_breakdown?.waiting_for_owner != null
+    || row.time_breakdown?.nothing_running != null);
+  const waited = timedWithWait.reduce((sum, row) => sum + (row.time_breakdown.waiting_for_owner || 0)
     + (row.time_breakdown.nothing_running || 0), 0);
-  const total = timed.reduce((sum, row) => sum + row.total_seconds, 0);
-  const waitingKnown = timed.every((row) => row.time_breakdown.waiting_for_owner != null
-    || row.time_breakdown.nothing_running != null);
+  const total = timedWithWait.reduce((sum, row) => sum + row.total_seconds, 0);
   const ids = new Set([...stories.filter(mine), ...cards].map((row) => row.id));
   return {
     viewer, stages, queue, owners, signoff: snapshot.signoff || { line: '', open: [] },
@@ -97,7 +97,7 @@ function facts(snapshot) {
       : recent.length,
     dailyMedian: snapshot.daily_start_to_merge?.[Board.view === 'me' ? 'me' : 'team']?.[kind]?.line
       || 'No measured merges today (UTC)',
-    waiting: total && waitingKnown ? `${+(100 * waited / total).toFixed(1)}%` : 'unknown',
+    waiting: total > 0 ? `${+(100 * waited / total).toFixed(1)}%` : null,
     red: cards.filter((row) => row.gates?.ci?.status === 'red' && STAGE_OF[row.stage] !== 'merged').length,
     stories: maps.filter((map) => !['done', 'needs a spec'].includes(map.stage))
       .map((map) => ({ ...map, owner: stories.find((row) => row.id === map.id)?.owner || map.owner }))
@@ -111,9 +111,11 @@ function open(item) {
 }
 
 function card(row, focus = `card:${row.id}`) {
+  const bucket = STAGE_OF[row.stage] || 'planned';
   const note = row.stage === 'Can start now' ? 'can start' : row.stage === 'checks failed' ? 'checks failed' : null;
-  const idle = row.stalled && typeof row.idle_seconds === 'number' ? `idle ${hours(row.idle_seconds)}` : null;
-  return el('button', { type: 'button', class: 'chip', 'data-tone': STAGE_OF[row.stage] || 'planned',
+  const idle = (bucket === 'building' || bucket === 'review') && row.stalled && typeof row.idle_seconds === 'number'
+    ? `idle ${hours(row.idle_seconds)}` : null;
+  return el('button', { type: 'button', class: 'chip', 'data-tone': bucket,
     'data-stage': row.stage, 'data-focus': focus, onclick: open(row) },
   el('span', { class: 'chip-title', title: row.title }, row.title),
   el('span', { class: 'chip-meta' }, el('span', { class: 'key' }, row.kind === 'fix' ? 'Fix' : key(row.id)),
@@ -282,14 +284,14 @@ function story(map) {
       'aria-label': `${map.parts.filter((part) => part.status === 'Merged').length} of ${map.parts.length} parts merged` }, map.parts.map((part) =>
       el('span', { 'data-status': part.status }))),
     el('span', { class: 'chip-meta' }, el('span', { class: 'key' }, map.id),
-      el('span', { class: 'owner' }, map.owner ? `@${map.owner.replace(/^@/, '')}` : 'No owner yet'))));
+      el('span', { class: 'owner' }, map.owner ? `@${map.owner.replace(/^@/, '')}` : 'Unassigned'))));
 }
 
 function rail(shown) {
   if (shown.viewer !== null) {
     return el('section', { class: 'rail', 'aria-label': 'Live', tabindex: '0', 'data-focus': 'rail' }, el('h2', {}, 'Live'),
       shown.runs.length ? el('ul', { class: 'runs' }, shown.runs.map((run) => el('li', {},
-        el('span', { class: 'story-title', title: run.title }, run.title || 'unknown'),
+        el('span', { class: 'story-title', title: run.title }, run.title || 'Active run'),
         el('span', { class: 'chip-meta' }, RUN[run.kind] || 'Running'))))
         : el('p', { class: 'note' }, 'Nothing runs on this laptop now.'));
   }
@@ -304,7 +306,9 @@ function figures(shown) {
   return el('section', { class: 'now-figures', 'aria-label': 'Figures' },
     figure(shown.merged, 'merged, 7 days'),
     el('p', {}, shown.dailyMedian),
-    figure(shown.waiting, 'waiting on people', 'needs-you'),
+    shown.waiting != null
+      ? figure(shown.waiting, 'waiting on people', 'needs-you')
+      : figure('—', 'waiting on people', 'muted'),
     figure(shown.red, 'red checks', shown.red ? 'stuck' : null));
 }
 

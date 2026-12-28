@@ -84,9 +84,9 @@ with sync_playwright() as p:
             expect(cells).to_have_count(len(expected['people']))
             shown = [[' '.join(c.split()) for c in cells.nth(n).locator('th, td').all_inner_texts()]
                      for n in range(cells.count())]
-            assert all(len(row) == 9 for row in shown), shown
-            assert [[row[0], row[1], row[2], row[4]] for row in shown] == [
-                [f"{p['name']} @{p['login']}", str(p['open']), str(p['owned']), p['share']]
+            assert all(len(row) == 8 for row in shown), shown
+            assert [[row[0], row[3]] for row in shown] == [
+                [f"{p['name']} @{p['login']}", p['share']]
                 for p in expected['people']
             ], shown
             assert not re.search(r'\b(rank|ranked|top|best|worst)\b', page.locator('main').inner_text(), re.I)
@@ -231,8 +231,8 @@ def test_15_a_week_github_could_not_count_leaves_its_counts_and_the_shares_unkno
         browse(RELEASES_AND_INSIGHTS, url, {
             "releases": None if "releases" not in view else {"next": ["Readers see old"], "tags": []},
             "weeks": [[f"{day.day} {day:%b}", "unknown"]],
-            "people": [{"name": "Ana Silva", "login": "ana", "open": 3, "owned": 1, "share": "unknown"},
-                       {"name": "ben Ode", "login": "ben", "open": 0, "owned": 0, "share": "unknown"}]})
+            "people": [{"name": "Ana Silva", "login": "ana", "open": 3, "owned": 1, "share": "—"},
+                       {"name": "ben Ode", "login": "ben", "open": 0, "owned": 0, "share": "—"}]})
 
 
 def test_16_the_next_release_carries_unreleased_work_since_the_last_tag(team, tmp_path, monkeypatch):
@@ -267,8 +267,11 @@ with sync_playwright() as p:
         panel = page.get_by_role('region', name='Where time went')
         weekly = page.get_by_role('region', name='Merged per week')
         people = page.get_by_role('region', name='People', exact=True)
-        expect(panel.locator('.range-summary')).to_contain_text('10 h across 3 items (1 story, 1 part, 1 fix)', timeout=30000)
+        expect(panel.get_by_role('button', name='Last 30 days')).to_have_attribute('aria-pressed', 'true', timeout=30000)
+        expect(panel.locator('.range-summary')).to_contain_text('12 h across 4 items (1 story, 1 part, 2 fixes)', timeout=30000)
         assert panel.bounding_box()['y'] < weekly.bounding_box()['y'] < people.bounding_box()['y']
+        panel.get_by_role('button', name='Last 7 days').click()
+        expect(panel.locator('.range-summary')).to_contain_text('10 h across 3 items (1 story, 1 part, 1 fix)', timeout=30000)
         expect(panel.get_by_role('button', name='Last 7 days')).to_have_attribute('aria-pressed', 'true')
         expect(panel).to_contain_text('4 Dec 2026 to 10 Dec 2026')
         expect(panel).to_contain_text('Dates are UTC and both end days count.')
@@ -410,7 +413,7 @@ with sync_playwright() as p:
         for scheme in ('light', 'dark'):
             page = opened(browser, scheme, 'insights')
             panel = page.get_by_role('region', name='Where time went')
-            expect(panel.locator('.range-summary')).to_contain_text('10 h across 3 items', timeout=30000)
+            expect(panel.locator('.range-summary')).to_contain_text('12 h across 4 items', timeout=30000)
             found = Axe().run(page).response['violations']
             assert not found, (scheme, 'desktop', [(v['id'], v['nodes'][0]['target']) for v in found])
             page.set_viewport_size({'width': 375, 'height': 812})

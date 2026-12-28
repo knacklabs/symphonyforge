@@ -322,6 +322,29 @@ def _is_num(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _time_split_pct(active_sum: float, wait_sum: float, unknown_sum: float) -> dict[str, int] | None:
+    """Return integer active/waiting/untracked shares summing cleanly to 100."""
+    total = active_sum + wait_sum + unknown_sum
+    if total <= 0:
+        return None
+    raw = [
+        ("active_pct", 100.0 * active_sum / total),
+        ("waiting_pct", 100.0 * wait_sum / total),
+        ("untracked_pct", 100.0 * unknown_sum / total),
+    ]
+    floors = {k: int(v) for k, v in raw}
+    remainder = 100 - sum(floors.values())
+    for k, _ in sorted(raw, key=lambda pair: -(pair[1] - int(pair[1])))[:remainder]:
+        floors[k] += 1
+    return floors
+
+
+def _pct_delta(current: float | None, previous: float | None) -> float | None:
+    if current is None or previous is None or previous <= 0:
+        return None
+    return round(100.0 * (current - previous) / previous, 1)
+
+
 def _billable_tokens(mapping: Item) -> int:
     """Sum billable token fields without double-counting reasoning_tokens."""
     total = 0
@@ -464,6 +487,7 @@ def _build_ai_cost(
     story_reads_incomplete: bool,
     story_reads_tokens: int,
     items_analyzed: int,
+    stories_completed: int | None = None,
 ) -> Item:
     merge_groups_all: list[Item] = []
     merge_incomplete = False
@@ -562,7 +586,13 @@ def _build_ai_cost(
             "unknown_attempts": est["unknown_attempts"],
             "billing": model_billing(groups),
         })
-    model_rows.sort(key=lambda entry: (-entry["tokens"], entry["model"].casefold()))
+    model_rows.sort(
+        key=lambda entry: (
+            -max(entry["cost_usd"] or 0.0, entry["equivalent_cost_usd"] or 0.0),
+            -entry["tokens"],
+            entry["model"].casefold(),
+        )
+    )
     by_model = model_rows[:6]
 
     first_pass_tokens = 0
@@ -597,14 +627,31 @@ def _build_ai_cost(
         else None
     )
 
+    story_div = stories_completed if isinstance(stories_completed, int) and stories_completed > 0 else None
+    cost_per_story_usd = (
+        round(team_est["usd"] / story_div, 2)
+        if story_div and team_est["usd"] is not None
+        else None
+    )
+    equiv_cost_per_story_usd = (
+        round(team_equiv["usd"] / story_div, 2)
+        if story_div and team_equiv["usd"] is not None
+        else None
+    )
+
     return {
         "status": team_est["status"],
         "total_cost_usd": team_est["usd"],
+        "merge_cost_usd": round(merge_priced_usd, 2) if priced_items > 0 else None,
         "cost_per_merge_usd": round(merge_priced_usd / priced_items, 2) if priced_items > 0 else None,
+        "cost_per_story_usd": cost_per_story_usd,
         "equivalent_cost_usd": team_equiv["usd"],
         "equivalent_cost_status": team_equiv["status"],
+        "equivalent_merge_cost_usd": round(merge_equiv_usd, 2) if equiv_priced_items > 0 else None,
         "equivalent_cost_per_merge_usd": round(merge_equiv_usd / equiv_priced_items, 2) if equiv_priced_items > 0 else None,
+        "equivalent_cost_per_story_usd": equiv_cost_per_story_usd,
         "priced_items": priced_items,
+        "equivalent_priced_items": equiv_priced_items,
         "plan_only_items": plan_only_items,
         "measured_usage_items": measured_usage_items,
         "usage_coverage_pct": round(100.0 * measured_usage_items / items_analyzed, 1) if items_analyzed > 0 else None,

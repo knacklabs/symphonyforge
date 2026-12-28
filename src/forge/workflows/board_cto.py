@@ -36,10 +36,12 @@ from forge.workflows.board_cto_metrics import (
     _is_num,
     _item_usage_summary,
     _model_billing,
+    _pct_delta,
     _single_review_outcome,
     _story_finished_at,
     _story_metrics,
     _story_read_usage,
+    _time_split_pct,
     _usage_groups,
 )
 
@@ -316,6 +318,9 @@ def _analyze_selected_merges(
     flow_total_sum = 0.0
     measured_flow_items = 0
     partial_flow_items = 0
+    split_active_sum = 0.0
+    split_wait_sum = 0.0
+    split_unknown_sum = 0.0
 
     touch_counts: list[int] = []
     unknown_human_touches = 0
@@ -370,6 +375,9 @@ def _analyze_selected_merges(
             and _is_num(waiting_seconds)
             and _is_num(unknown_seconds)
         ):
+            split_active_sum += max(0.0, float(working_seconds))
+            split_wait_sum += max(0.0, float(waiting_seconds))
+            split_unknown_sum += max(0.0, float(unknown_seconds))
             if unknown_seconds == 0:
                 measured_flow_items += 1
                 flow_working_sum += float(working_seconds)
@@ -461,6 +469,7 @@ def _analyze_selected_merges(
         "flow_total_sum": flow_total_sum,
         "measured_flow_items": measured_flow_items,
         "partial_flow_items": partial_flow_items,
+        "time_split": _time_split_pct(split_active_sum, split_wait_sum, split_unknown_sum),
         "touch_counts": touch_counts,
         "unknown_human_touches": unknown_human_touches,
         "reviewed_items": reviewed_items,
@@ -480,11 +489,214 @@ def _analyze_selected_merges(
     }
 
 
+def _prepare_selected(
+    top: Path,
+    rows: list[Item],
+    states: dict[str, Item],
+    best: dict[str, Item],
+    cached_prs: dict[str, Item],
+    events_by_item: dict[str, list[Item]],
+    timings_by_item: dict[str, list[Item]],
+) -> tuple[list[tuple[Item, str, Item, str]], dict[str, Item], dict[str, Item]]:
+    meta: list[tuple[Item, str, Item, str]] = []
+    for row in rows:
+        key = str(row["id"])
+        rel = repo.state_path(key)
+        state = dict(states.get(rel) or best.get(rel) or {})
+        state["status"] = "merged"
+        branch = str(
+            state.get("branch")
+            or (f"fix/{key}" if row.get("kind") == "fix" else f"task/{key.replace('/', '-')}")
+        )
+        meta.append((row, key, state, branch))
+    pr_records = _pr_records(top, cached_prs, {branch for _, _, _, branch in meta})
+    data: dict[str, Item] = {}
+    for row, key, state, branch in meta:
+        pr = pr_records.get(branch) or {}
+        body = pr.get("body") if isinstance(pr.get("body"), str) else ""
+        data[key] = time_records.combined(
+            top,
+            key,
+            state,
+            body,
+            events=events_by_item.get(key, []),
+            timings=timings_by_item.get(key, []),
+            ended_at=pr.get("mergedAt") or row.get("merged_at"),
+        )
+    return meta, pr_records, data
+
+
+def _period_rows(
+    ordered: list[Item],
+    days: int | None,
+    last: int,
+) -> tuple[list[Item], list[Item], tuple[datetime, datetime] | None, tuple[datetime, datetime] | None]:
+    if days is None:
+        return ordered[:last], [], None, None
+    now = board_reads._when(repo.now()) or datetime.now(timezone.utc)
+    start = now - timedelta(days=days)
+    prior_start = start - timedelta(days=days)
+    current = [
+        row for row in ordered
+        if (merged := board_reads._when(row.get("merged_at"))) is not None and start <= merged <= now
+    ][:last]
+    prior = [
+        row for row in ordered
+        if (merged := board_reads._when(row.get("merged_at"))) is not None and prior_start <= merged < start
+    ][:last]
+    return current, prior, (start, now), (prior_start, start)
+
+
+def _period_pace(
+    inventory: Item | None,
+    selected: list[Item],
+    pr_records: dict[str, Item],
+    cur_bounds: tuple[datetime, datetime] | None,
+    pace: Item,
+) -> tuple[float | None, int | None, dict[str, int] | None]:
+    """Compute gated_pct, active_devs, and merge_mix for the unified period when days is set."""
+    if cur_bounds is None:
+        return pace["gated_pct"], pace["active_devs"], pace["merge_mix"]
+    start, end = cur_bounds
+    weeks = inventory.get("weeks") if isinstance(inventory, dict) else None
+    complete_starts = [
+        parsed
+        for week in (weeks or [])
+        if isinstance(week, dict)
+        and week.get("complete") is True
+        and (parsed := _utc_day(week.get("start"))) is not None
+    ]
+    covered = bool(complete_starts) and min(complete_starts) <= start
+    if covered:
+        seen: set[str] = set()
+        mix = {"parts": 0, "fixes": 0, "stories": 0, "outside_forge": 0}
+        authors: set[str] = set()
+        through = 0
+        total = 0
+        for week in weeks or []:
+            if not isinstance(week, dict) or week.get("complete") is not True:
+                continue
+            for pr in week.get("prs") or []:
+                if not isinstance(pr, dict) or pr.get("state", "MERGED") != "MERGED":
+                    continue
+                merged_at = board_reads._when(pr.get("mergedAt"))
+                if merged_at is None or not (start <= merged_at <= end):
+                    continue
+                dedupe = str(pr.get("number") or pr.get("headRefName") or "")
+                if dedupe and dedupe in seen:
+                    continue
+                if dedupe:
+                    seen.add(dedupe)
+                total += 1
+                author = pr.get("author") if isinstance(pr.get("author"), dict) else {}
+                ident = str(author.get("login") or author.get("name") or "").strip().casefold()
+                if ident:
+                    authors.add(ident)
+                if board_trends.through_forge(pr):
+                    through += 1
+                    branch = str(pr.get("headRefName") or "")
+                    if branch.startswith("story/"):
+                        mix["stories"] += 1
+                    elif branch.startswith("fix/"):
+                        mix["fixes"] += 1
+                    elif branch.startswith("task/"):
+                        mix["parts"] += 1
+                    else:
+                        mix["outside_forge"] += 1
+                else:
+                    mix["outside_forge"] += 1
+        gated_pct = round(100.0 * through / total, 1) if total > 0 else None
+        return gated_pct, len(authors), mix
+    authors = set()
+    for row in selected:
+        branch = str(
+            row.get("branch")
+            or (f"fix/{row['id']}" if row.get("kind") == "fix" else f"task/{str(row['id']).replace('/', '-')}")
+        )
+        pr_author = (pr_records.get(branch) or {}).get("author")
+        if not isinstance(pr_author, dict):
+            pr_author = {}
+        ident = str(
+            pr_author.get("login")
+            or row.get("started_by_login")
+            or row.get("developer_login")
+            or pr_author.get("name")
+            or row.get("owner")
+            or ""
+        ).strip().casefold()
+        if ident:
+            authors.add(ident)
+    return None, (len(authors) if authors else pace["active_devs"]), None
+
+
+def _period_trends(
+    top: Path,
+    view: Item,
+    prior_rows: list[Item],
+    prior_bounds: tuple[datetime, datetime] | None,
+    stories: dict[str, Item],
+    states: dict[str, Item],
+    best: dict[str, Item],
+    history: Item,
+    cached_prs: dict[str, Item],
+    events_by_item: dict[str, list[Item]],
+    timings_by_item: dict[str, list[Item]],
+    *,
+    cur_stories: int | None,
+    cur_merges: int,
+    cur_cycle: float | None,
+    cur_autonomy: float | None,
+    cur_ai: Item,
+) -> dict[str, float | None]:
+    if not prior_rows or prior_bounds is None:
+        return {
+            "stories_delta_pct": None,
+            "merges_delta_pct": None,
+            "cycle_delta_pct": None,
+            "autonomy_delta_pct": None,
+            "cost_per_pr_delta_pct": None,
+            "cost_per_story_delta_pct": None,
+        }
+    p_meta, p_prs, p_data = _prepare_selected(
+        top, prior_rows, states, best, cached_prs, events_by_item, timings_by_item,
+    )
+    p_an = _analyze_selected_merges(top, p_meta, p_data, p_prs, events_by_item, timings_by_item)
+    p_stories, _, _ = _story_metrics(
+        top, view, prior_bounds, stories, states, best, events_by_item, timings_by_item, cached_prs, p_data,
+    )
+    p_cycle = round(statistics.median(p_an["cycle_values"]), 1) if p_an["cycle_values"] else None
+    p_touches = p_an["touch_counts"]
+    p_autonomy = (
+        round(100.0 * sum(1 for c in p_touches if c <= 1) / len(p_touches), 1)
+        if p_touches else None
+    )
+    p_read_groups, p_reads_inc, p_reads_tok = _story_read_usage(top, prior_rows, stories, history, events_by_item)
+    p_ai = _build_ai_cost(
+        p_an["item_usages"], p_an["rework_receipts_by_item"], p_read_groups, p_reads_inc, p_reads_tok,
+        len(prior_rows), stories_completed=p_stories,
+    )
+    use_direct_pr = cur_ai["cost_per_merge_usd"] is not None and p_ai["cost_per_merge_usd"] is not None
+    cur_cost_pr = cur_ai["cost_per_merge_usd"] if use_direct_pr else cur_ai["equivalent_cost_per_merge_usd"]
+    p_cost_pr = p_ai["cost_per_merge_usd"] if use_direct_pr else p_ai["equivalent_cost_per_merge_usd"]
+    use_direct_story = cur_ai["cost_per_story_usd"] is not None and p_ai["cost_per_story_usd"] is not None
+    cur_cost_story = cur_ai["cost_per_story_usd"] if use_direct_story else cur_ai["equivalent_cost_per_story_usd"]
+    p_cost_story = p_ai["cost_per_story_usd"] if use_direct_story else p_ai["equivalent_cost_per_story_usd"]
+    return {
+        "stories_delta_pct": _pct_delta(cur_stories, p_stories),
+        "merges_delta_pct": _pct_delta(cur_merges, len(prior_rows)),
+        "cycle_delta_pct": _pct_delta(cur_cycle, p_cycle),
+        "autonomy_delta_pct": _pct_delta(cur_autonomy, p_autonomy),
+        "cost_per_pr_delta_pct": _pct_delta(cur_cost_pr, p_cost_pr),
+        "cost_per_story_delta_pct": _pct_delta(cur_cost_story, p_cost_story),
+    }
+
+
 def summary(
     top: Path,
     view: Item,
     *,
     last: int = 30,
+    days: int | None = None,
     history: Item | None = None,
     row_authors: dict[str, tuple[str | None, str | None]] | None = None,
 ) -> Item:
@@ -493,7 +705,7 @@ def summary(
     pace = _throughput(view, inventory)
     cached_prs = _cached_prs(top, inventory)
     ordered = _merged_rows(view)
-    selected = ordered[:last]
+    selected, prior_rows, cur_bounds, prior_bounds = _period_rows(ordered, days, last)
 
     if history is None:
         history = board_reads._machine_history(top)
@@ -507,38 +719,15 @@ def summary(
         if isinstance(item_key, str):
             timings_by_item.setdefault(item_key, []).append(timing)
 
-    selected_meta: list[tuple[Item, str, Item, str]] = []
-    for row in selected:
-        key = str(row["id"])
-        rel = repo.state_path(key)
-        state = dict(states.get(rel) or best.get(rel) or {})
-        state["status"] = "merged"
-        branch = str(
-            state.get("branch")
-            or (f"fix/{key}" if row.get("kind") == "fix" else f"task/{key.replace('/', '-')}")
-        )
-        selected_meta.append((row, key, state, branch))
-
-    pr_records = _pr_records(top, cached_prs, {branch for _, _, _, branch in selected_meta})
-    selected_data: dict[str, Item] = {}
-    for row, key, state, branch in selected_meta:
-        pr = pr_records.get(branch) or {}
-        body = pr.get("body") if isinstance(pr.get("body"), str) else ""
-        selected_data[key] = time_records.combined(
-            top,
-            key,
-            state,
-            body,
-            events=events_by_item.get(key, []),
-            timings=timings_by_item.get(key, []),
-            ended_at=pr.get("mergedAt") or row.get("merged_at"),
-        )
-
+    selected_meta, pr_records, selected_data = _prepare_selected(
+        top, selected, states, best, cached_prs, events_by_item, timings_by_item,
+    )
     analyzed = _analyze_selected_merges(
         top, selected_meta, selected_data, pr_records, events_by_item, timings_by_item,
     )
-    completed_stories_6w, median_story_touches, stories_with_touches = _story_metrics(
-        top, view, pace["window_bounds"], stories, states, best, events_by_item, timings_by_item, cached_prs, selected_data,
+    story_bounds = cur_bounds if cur_bounds is not None else pace["window_bounds"]
+    completed_stories, median_story_touches, stories_with_touches = _story_metrics(
+        top, view, story_bounds, stories, states, best, events_by_item, timings_by_item, cached_prs, selected_data,
     )
     touch_counts = analyzed["touch_counts"]
     tracked_touch_items = len(touch_counts)
@@ -559,6 +748,7 @@ def summary(
         story_reads_incomplete,
         story_reads_tokens,
         len(selected),
+        stories_completed=completed_stories,
     )
     people = board_cto_people.build_people(
         view,
@@ -567,25 +757,52 @@ def summary(
         weeks_counted=pace["weeks_counted"],
         shipped_total=pace["shipped_total"],
         row_authors=row_authors,
+        period_days=days,
+    )
+    period_gated_pct, period_active_devs, period_merge_mix = _period_pace(
+        inventory, selected, pr_records, cur_bounds, pace,
     )
     reviewed_items = analyzed["reviewed_items"]
     first_pass_clean = analyzed["first_pass_clean"]
+    median_cycle = round(statistics.median(analyzed["cycle_values"]), 1) if analyzed["cycle_values"] else None
+    autonomy_pct = (
+        round(100.0 * sum(1 for c in touch_counts if c <= 1) / tracked_touch_items, 1)
+        if tracked_touch_items > 0
+        else None
+    )
+    trends_out = _period_trends(
+        top, view, prior_rows, prior_bounds, stories, states, best, history, cached_prs,
+        events_by_item, timings_by_item,
+        cur_stories=completed_stories,
+        cur_merges=len(selected),
+        cur_cycle=median_cycle,
+        cur_autonomy=autonomy_pct,
+        cur_ai=ai_cost,
+    )
 
     return {
+        "period_days": days,
         "trends_incomplete": pace["trends_incomplete"],
-        "shipped_total": pace["shipped_total"],
-        "weeks_counted": pace["weeks_counted"],
-        "merges_per_week": pace["merges_per_week"],
-        "gated_pct": pace["gated_pct"],
-        "pace_delta_pct": pace["pace_delta_pct"],
-        "active_devs": pace["active_devs"],
-        "merges_per_active_dev_week": pace["merges_per_active_dev_week"],
-        "merge_mix": pace["merge_mix"],
-        "completed_stories_6w": completed_stories_6w,
-        "median_cycle_seconds": round(statistics.median(analyzed["cycle_values"]), 1) if analyzed["cycle_values"] else None,
+        "shipped_total": len(selected) if days is not None else pace["shipped_total"],
+        "weeks_counted": round(days / 7, 1) if days is not None else pace["weeks_counted"],
+        "merges_per_week": round(len(selected) * 7.0 / days, 1) if days is not None else pace["merges_per_week"],
+        "gated_pct": period_gated_pct,
+        "pace_delta_pct": trends_out["merges_delta_pct"] if days is not None else pace["pace_delta_pct"],
+        "active_devs": period_active_devs,
+        "merges_per_active_dev_week": (
+            round(len(selected) * 7.0 / (period_active_devs * days), 1)
+            if days is not None and period_active_devs
+            else pace["merges_per_active_dev_week"]
+        ),
+        "merge_mix": period_merge_mix,
+        "completed_stories_6w": completed_stories,
+        "stories_completed": completed_stories,
+        "trends": trends_out,
+        "median_cycle_seconds": median_cycle,
         "median_active_seconds": round(statistics.median(analyzed["active_values"]), 1) if analyzed["active_values"] else None,
         "median_wait_seconds": round(statistics.median(analyzed["wait_values"]), 1) if analyzed["wait_values"] else None,
         "median_unknown_seconds": round(statistics.median(analyzed["unknown_values"]), 1) if analyzed["unknown_values"] else None,
+        "time_split": analyzed["time_split"],
         "flow_efficiency_pct": flow_efficiency_pct,
         "measured_flow_items": measured_flow_items,
         "partial_flow_items": analyzed["partial_flow_items"],
@@ -598,11 +815,7 @@ def summary(
             if tracked_touch_items > 0
             else None
         ),
-        "autonomous_merge_pct": (
-            round(100.0 * sum(1 for c in touch_counts if c <= 1) / tracked_touch_items, 1)
-            if tracked_touch_items > 0
-            else None
-        ),
+        "autonomous_merge_pct": autonomy_pct,
         "median_story_touches": median_story_touches,
         "stories_with_touches": stories_with_touches,
         "items_analyzed": len(selected),
