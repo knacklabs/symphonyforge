@@ -34,6 +34,8 @@ def _person_entry(
             "login": clean_login,
             "open": 0,
             "stories_owned": 0,
+            "approved_count": 0,
+            "period_shipped": 0,
             "shipped_6w": None,
             "cycle_values": [],
             "reviewed_items": 0,
@@ -101,10 +103,137 @@ def _author_identity(
     return _identity(clean_login, clean_name), clean_login, clean_name
 
 
+def _format_person_row(
+    person: Item,
+    *,
+    period_days: int | None,
+    total_period_shipped: int,
+    trends_incomplete: bool,
+    period_incomplete: bool,
+    weeks_counted: int | None,
+    shipped_total: int | None,
+) -> Item:
+    if period_days is not None:
+        shipped_6w = person["period_shipped"]
+        merges_per_week = round(shipped_6w * 7.0 / period_days, 1) if period_days > 0 else None
+        if period_incomplete:
+            share_pct = None
+        else:
+            share_pct = round(100.0 * shipped_6w / total_period_shipped, 1) if total_period_shipped > 0 else 0.0
+    else:
+        shipped_6w = person["shipped_6w"]
+        if shipped_6w is None and not trends_incomplete:
+            shipped_6w = 0
+        merges_per_week = (
+            round(shipped_6w / weeks_counted, 1)
+            if shipped_6w is not None and weeks_counted is not None and weeks_counted > 0
+            else None
+        )
+        if trends_incomplete or shipped_6w is None or shipped_total is None:
+            share_pct = None
+        elif shipped_total > 0:
+            share_pct = round(100.0 * shipped_6w / shipped_total, 1)
+        else:
+            share_pct = 0.0
+
+    reviewed = person["reviewed_items"]
+    clean = person["first_pass_clean"]
+    cycle_values = person["cycle_values"]
+    touch_values = person["touch_values"]
+    usage_est = usage_rates.estimate_cost(
+        person["usage_groups"],
+        has_legacy_unknown=person["usage_incomplete"],
+    )
+    equiv_usage_est = usage_rates.estimate_cost(
+        person["usage_groups"],
+        has_legacy_unknown=person["usage_incomplete"],
+        include_non_api=True,
+    )
+    measured_usage = person["measured_usage_items"]
+    priced_items = person["priced_items"]
+    equiv_priced_items = person["equiv_priced_items"]
+    return {
+        "name": person["name"],
+        "login": person["login"],
+        "open": person["open"],
+        "stories_owned": person["stories_owned"],
+        "approved_count": person["approved_count"],
+        "shipped_6w": shipped_6w,
+        "merges_per_week": merges_per_week,
+        "share_pct": share_pct,
+        "median_cycle_seconds": round(statistics.median(cycle_values), 1) if cycle_values else None,
+        "reviewed_items": reviewed,
+        "first_pass_clean": clean,
+        "first_pass_clean_rate": round(100.0 * clean / reviewed, 1) if reviewed > 0 else None,
+        "median_human_touches": round(statistics.median(touch_values), 1) if touch_values else None,
+        "tokens_per_merge": round(person["usage_tokens"] / measured_usage) if measured_usage > 0 else None,
+        "cost_per_merge_usd": round(person["priced_cost_usd"] / priced_items, 2) if priced_items > 0 else None,
+        "cost_status": usage_est["status"],
+        "equivalent_cost_per_merge_usd": round(person["equiv_cost_usd"] / equiv_priced_items, 2) if equiv_priced_items > 0 else None,
+        "equivalent_cost_status": equiv_usage_est["status"],
+    }
+
+
+def _record_approver(pr: Item | None, people: dict[str, Item]) -> None:
+    """Credit actual approving human reviewers from GitHub PR reviews (excluding self-reviews and bots)."""
+    if not isinstance(pr, dict):
+        return
+    raw_reviews = pr.get("reviews")
+    reviews = raw_reviews.get("nodes") if isinstance(raw_reviews, dict) else raw_reviews
+    if not isinstance(reviews, list):
+        return
+    pr_author = pr.get("author") if isinstance(pr.get("author"), dict) else {}
+    author_login = str(pr_author.get("login") or "").strip().casefold()
+    seen: set[str] = set()
+    for review in reviews:
+        if not isinstance(review, dict):
+            continue
+        if str(review.get("state") or "").upper() != "APPROVED":
+            continue
+        reviewer = review.get("author")
+        if not isinstance(reviewer, dict):
+            continue
+        if reviewer.get("__typename") == "Bot" or reviewer.get("is_bot") is True:
+            continue
+        rev_login = str(reviewer.get("login") or "").strip()
+        if not rev_login or rev_login.casefold().endswith("[bot]") or rev_login.casefold() == author_login:
+            continue
+        rev_name = reviewer.get("name") or rev_login
+        rev_ident = _identity(rev_login, rev_name)
+        if not rev_ident or rev_ident in seen:
+            continue
+        seen.add(rev_ident)
+        _person_entry(rev_ident, people, login=rev_login, name=rev_name)["approved_count"] += 1
+
+
 def _week_total(weeks: Any) -> int | None:
     if not isinstance(weeks, list) or not weeks or any(not isinstance(w, dict) for w in weeks):
         return None
     return sum(int(w.get("through") or 0) + int(w.get("around") or 0) for w in weeks)
+
+
+def _count_extra_period_prs(
+    period_prs: list[Item] | None,
+    counted_numbers: set[int],
+    counted_branches: set[str],
+    people: dict[str, Item],
+    by_login: dict[str, str],
+    by_name: dict[str, str],
+) -> None:
+    """Count merged period PRs outside Forge item metrics (such as around-Forge merges) in People shares."""
+    for pr in period_prs or []:
+        if not isinstance(pr, dict):
+            continue
+        number = pr.get("number")
+        branch = pr.get("headRefName")
+        if (isinstance(number, int) and number in counted_numbers) or (
+            isinstance(branch, str) and branch and branch in counted_branches
+        ):
+            continue
+        _record_approver(pr, people)
+        ident, login, name = _author_identity({}, pr, by_login, by_name)
+        if ident:
+            _person_entry(ident, people, login=login, name=name)["period_shipped"] += 1
 
 
 def build_people(
@@ -115,6 +244,9 @@ def build_people(
     weeks_counted: int | None,
     shipped_total: int | None,
     row_authors: dict[str, tuple[str | None, str | None]] | None = None,
+    period_days: int | None = None,
+    period_incomplete: bool = False,
+    period_prs: list[Item] | None = None,
 ) -> list[Item]:
     """Build alphabetical, unranked per-developer rows with author-first efficiency attribution.
 
@@ -181,6 +313,10 @@ def build_people(
         pr_author = (metric.get("pr") or {}).get("author")
         if isinstance(pr_author, dict):
             _note_known(pr_author.get("login"), pr_author.get("name"))
+    for pr in period_prs or []:
+        pr_author = pr.get("author") if isinstance(pr, dict) else None
+        if isinstance(pr_author, dict):
+            _note_known(pr_author.get("login"), pr_author.get("name"))
 
     by_name: dict[str, str] = {
         key: next(iter(idents)) for key, idents in name_idents.items() if len(idents) == 1
@@ -210,13 +346,24 @@ def build_people(
             elif stage not in ("merged", "done"):
                 person["open"] += 1
 
+    counted_pr_numbers: set[int] = set()
+    counted_branches: set[str] = set()
     for metric in item_metrics:
         row = metric["row"]
         pr = metric.get("pr")
+        if isinstance(pr, dict):
+            if isinstance(pr.get("number"), int):
+                counted_pr_numbers.add(pr["number"])
+            if isinstance(pr.get("headRefName"), str) and pr["headRefName"]:
+                counted_branches.add(pr["headRefName"])
+        if isinstance(row.get("branch"), str) and row["branch"]:
+            counted_branches.add(row["branch"])
+        _record_approver(pr, people)
         ident, login, name = _author_identity(row, pr, by_login, by_name)
         if not ident:
             continue
         person = _person_entry(ident, people, login=login, name=name)
+        person["period_shipped"] += 1
         cycle = metric.get("total_seconds")
         if isinstance(cycle, (int, float)) and not isinstance(cycle, bool) and cycle >= 0:
             person["cycle_values"].append(float(cycle))
@@ -244,59 +391,20 @@ def build_people(
                 person["equiv_priced_items"] += 1
                 person["equiv_cost_usd"] += float(equiv_est["usd"])
 
-    result: list[Item] = []
-    for person in people.values():
-        shipped_6w = person["shipped_6w"]
-        if shipped_6w is None and not trends_incomplete:
-            shipped_6w = 0
-        merges_per_week = (
-            round(shipped_6w / weeks_counted, 1)
-            if shipped_6w is not None and weeks_counted is not None and weeks_counted > 0
-            else None
-        )
-        if trends_incomplete or shipped_6w is None or shipped_total is None:
-            share_pct = None
-        elif shipped_total > 0:
-            share_pct = round(100.0 * shipped_6w / shipped_total, 1)
-        else:
-            share_pct = 0.0
+    _count_extra_period_prs(period_prs, counted_pr_numbers, counted_branches, people, by_login, by_name)
 
-        reviewed = person["reviewed_items"]
-        clean = person["first_pass_clean"]
-        cycle_values = person["cycle_values"]
-        touch_values = person["touch_values"]
-        usage_est = usage_rates.estimate_cost(
-            person["usage_groups"],
-            has_legacy_unknown=person["usage_incomplete"],
+    total_period_shipped = sum(p["period_shipped"] for p in people.values())
+    result = [
+        _format_person_row(
+            person,
+            period_days=period_days,
+            total_period_shipped=total_period_shipped,
+            trends_incomplete=trends_incomplete,
+            period_incomplete=period_incomplete,
+            weeks_counted=weeks_counted,
+            shipped_total=shipped_total,
         )
-        equiv_usage_est = usage_rates.estimate_cost(
-            person["usage_groups"],
-            has_legacy_unknown=person["usage_incomplete"],
-            include_non_api=True,
-        )
-        measured_usage = person["measured_usage_items"]
-        priced_items = person["priced_items"]
-        equiv_priced_items = person["equiv_priced_items"]
-
-        result.append({
-            "name": person["name"],
-            "login": person["login"],
-            "open": person["open"],
-            "stories_owned": person["stories_owned"],
-            "shipped_6w": shipped_6w,
-            "merges_per_week": merges_per_week,
-            "share_pct": share_pct,
-            "median_cycle_seconds": round(statistics.median(cycle_values), 1) if cycle_values else None,
-            "reviewed_items": reviewed,
-            "first_pass_clean": clean,
-            "first_pass_clean_rate": round(100.0 * clean / reviewed, 1) if reviewed > 0 else None,
-            "median_human_touches": round(statistics.median(touch_values), 1) if touch_values else None,
-            "tokens_per_merge": round(person["usage_tokens"] / measured_usage) if measured_usage > 0 else None,
-            "cost_per_merge_usd": round(person["priced_cost_usd"] / priced_items, 2) if priced_items > 0 else None,
-            "cost_status": usage_est["status"],
-            "equivalent_cost_per_merge_usd": round(person["equiv_cost_usd"] / equiv_priced_items, 2) if equiv_priced_items > 0 else None,
-            "equivalent_cost_status": equiv_usage_est["status"],
-        })
-
+        for person in people.values()
+    ]
     result.sort(key=lambda entry: (str(entry["name"]).casefold(), str(entry["login"] or "").casefold()))
     return result

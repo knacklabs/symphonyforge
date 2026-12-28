@@ -1,0 +1,477 @@
+{
+  "accounting_since": "2026-12-28T14:25:22.598784+00:00",
+  "allow_large": "CTO board buyer polish spans backend metrics, Insights/Now UI, Playwright tests, and multi-team screenshot script",
+  "base": "e40ac6030bf4fd4484ad097a487ff10be811b791",
+  "branch": "fix/cto-board-buyer-polish",
+  "done_when": "Board Insights uses one unified period with previous-period trends, money-first plain-English copy, reconciled story/PR costs and 100%-sum time splits, approval counts in People, and clean Now cards without unknown/overflowing text; verified by unit, browser, and accessibility tests plus high-resolution team demo screenshots.",
+  "fix_kind": "ui",
+  "fix_kind_explicit": true,
+  "human_touches": 3,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "src/forge/board_app/insights.js",
+      "file": "src/forge/board_app/insights.js",
+      "gain": 5,
+      "harm": 3,
+      "line": 288,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Board Insights uses one unified period with previous-period trends",
+      "work": 3
+    },
+    {
+      "area": "_period_rows() in src/forge/workflows/board_cto.py",
+      "file": "src/forge/workflows/board_cto.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 537,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Align CTO period boundaries with the inclusive UTC dates in Where time went",
+      "work": 2
+    },
+    {
+      "area": "_record_approver() in src/forge/workflows/board_cto_people.py",
+      "file": "src/forge/workflows/board_cto_people.py",
+      "gain": 5,
+      "harm": 3,
+      "line": 174,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Count approving reviewers instead of crediting approvals to whoever merged the PR",
+      "work": 3
+    },
+    {
+      "area": "src/forge/board_app/insights.js",
+      "file": "src/forge/board_app/insights.js",
+      "gain": 5,
+      "harm": 3,
+      "line": 183,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Do not present the share of round-tagged tokens as a share of AI spend",
+      "work": 2
+    },
+    {
+      "area": "_period_rows() in src/forge/workflows/board_cto.py",
+      "file": "src/forge/workflows/board_cto.py",
+      "gain": 5,
+      "harm": 3,
+      "line": 542,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Remove the silent 200-merge sample limit from period totals and trends",
+      "work": 3
+    },
+    {
+      "area": "summary() in src/forge/workflows/board_cto.py",
+      "file": "src/forge/workflows/board_cto.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 786,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Use the same PR population for delivery totals, weekly pace and Forge coverage",
+      "work": 3
+    },
+    {
+      "area": "src/forge/board_app/insights.js",
+      "file": "src/forge/board_app/insights.js",
+      "gain": 4,
+      "harm": 3,
+      "line": 362,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Keep story trend badges tied to story metrics when the previous period has no stories",
+      "work": 2
+    },
+    {
+      "area": "_period_trends() in src/forge/workflows/board_cto.py",
+      "file": "src/forge/workflows/board_cto.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 678,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Calculate cost trends on the same billing basis as the displayed amounts",
+      "work": 2
+    },
+    {
+      "area": "src/forge/board_app/insights.js",
+      "file": "src/forge/board_app/insights.js",
+      "gain": 4,
+      "harm": 3,
+      "line": 585,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Do not infer automatic fixes from every PR that missed first-pass review",
+      "work": 2
+    },
+    {
+      "area": "_period_pace() in src/forge/workflows/board_cto.py",
+      "file": "src/forge/workflows/board_cto.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 569,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Preserve incomplete-history semantics when calculating period coverage and People shares",
+      "work": 3
+    },
+    {
+      "area": "tests/test_board_insights_unified_period_and_clarity.py",
+      "file": "tests/test_board_insights_unified_period_and_clarity.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 42,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Verify period changes and reconciled costs through the running board",
+      "work": 3
+    },
+    {
+      "area": "tests/test_board_insights_unified_period_and_clarity.py",
+      "file": "tests/test_board_insights_unified_period_and_clarity.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 140,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Verify visible time splits and Now card overflow at the browser boundary",
+      "work": 2
+    },
+    {
+      "area": "src/forge/board_app/insights.js",
+      "file": "src/forge/board_app/insights.js",
+      "gain": 2,
+      "harm": 2,
+      "line": 436,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: Distinguish missing model prices from missing usage logs",
+      "work": 1
+    },
+    {
+      "area": "src/forge/board_app/now.js",
+      "file": "src/forge/board_app/now.js",
+      "gain": 2,
+      "harm": 2,
+      "line": 85,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: Identify partial waiting-time coverage on Now",
+      "work": 2
+    },
+    {
+      "area": "_period_trends() in src/forge/workflows/board_cto.py",
+      "file": "src/forge/workflows/board_cto.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 817,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 4,
+      "security": false,
+      "title": "Compare merge trends against the same PR population in both periods",
+      "work": 2
+    },
+    {
+      "area": "_period_weekly_trends() in src/forge/workflows/board_cto.py",
+      "file": "src/forge/workflows/board_cto.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 686,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 4,
+      "security": false,
+      "title": "Mark weekly charts as partial when the selected period exceeds the loaded history",
+      "work": 2
+    },
+    {
+      "area": "_period_pace() in src/forge/workflows/board_cto.py",
+      "file": "src/forge/workflows/board_cto.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 673,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 4,
+      "security": false,
+      "title": "Keep known approvals visible when widening the reporting period",
+      "work": 2
+    },
+    {
+      "area": "src/forge/board_app/insights.js",
+      "file": "src/forge/board_app/insights.js",
+      "gain": 4,
+      "harm": 3,
+      "line": 497,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 4,
+      "security": false,
+      "title": "Show the priced PR denominator when delivery includes unpriced outside-Forge merges",
+      "work": 2
+    },
+    {
+      "area": "src/forge/board_app/insights.js",
+      "file": "src/forge/board_app/insights.js",
+      "gain": 4,
+      "harm": 3,
+      "line": 422,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 4,
+      "security": false,
+      "title": "Avoid reporting both merged PRs and \u201cNo merges yet\u201d after an incomplete weekly search",
+      "work": 2
+    },
+    {
+      "area": "src/forge/board_app/insights.js",
+      "file": "src/forge/board_app/insights.js",
+      "gain": 4,
+      "harm": 3,
+      "line": 1073,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 4,
+      "security": false,
+      "title": "Preserve open-work and story ownership counts when adding approvals to People",
+      "work": 2
+    },
+    {
+      "area": "_demo_payloads() in scripts/capture_board_demo.py",
+      "file": "scripts/capture_board_demo.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 41,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 4,
+      "security": false,
+      "title": "Follow-up: Reconcile the demo's weekly delivery and per-PR cost figures",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "81e5ead8144aec70fb6642b25cf1128ea3b41b85c09ea7d320a3b2c5e9cffbd5",
+    "changed": "57e4fb397ae1a24e533480e9ed97de5a451d5acc0c83e4ad5ebc65fa792ad29e",
+    "commit": "a0637041ce73e6075a5f46330682fb323a493c5a",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 15,
+      "2": 16,
+      "3": 17,
+      "4": 18,
+      "5": 19,
+      "6": 20,
+      "7": 21
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a team merges work both through Forge and directly on GitHub.\nThe current count passed at line 961 includes all inventory PRs when coverage is complete, but `_period_trends` compares it with `len(prior_rows)` at line 817, which counts only Forge item records. With five Forge PRs and one outside PR in each of two fully covered weeks, unchanged delivery reports +20%. The earlier population finding concerned current totals and coverage. The newly introduced mismatch is between the two operands of the trend. Calculate both counts from comparable populations and test a mixed-PR baseline.",
+        "file": "src/forge/workflows/board_cto.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 817,
+        "priority": "P1",
+        "title": "Compare merge trends against the same PR population in both periods",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a manager selects Last 90 days while GitHub has supplied six weeks of weekly history.\n`_period_weekly_trends` discards the coverage flag and returns only overlapping weeks. Unlike Heaviest merges, the weekly panel has no partial-coverage indication. If the only merge was 70 days ago, the summary can show one PR while `weekly()` reports that nothing merged in the last 90 days. The historical-range repair handles zero overlap, but partial overlap still produces a definitive answer. Preserve the coverage flag and qualify the chart and its empty state.",
+        "file": "src/forge/workflows/board_cto.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 686,
+        "priority": "P1",
+        "title": "Mark weekly charts as partial when the selected period exceeds the loaded history",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a developer approved a recent PR outside Forge and the manager switches from 30 to 90 days.\nWhen inventory covers only part of the requested period, `_period_pace` returns `None` for `period_prs`, even for the complete weeks it has loaded. Consequently `_count_extra_period_prs` in board_cto_people.py receives no outside-Forge PRs and drops their recorded approvals. The developer's Approved count can fall from one to zero when the period grows. Retain known reviews from overlapping weeks and distinguish partial counts from complete ones. This affects actual reviewer credit independently of the previously identified bot filtering issue.",
+        "file": "src/forge/workflows/board_cto.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 673,
+        "priority": "P1",
+        "title": "Keep known approvals visible when widening the reporting period",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - all five analyzed Forge PRs have prices and a sixth PR was merged outside Forge.\nThe delivery card now counts all six PRs, but the pricing qualifier compares `pricedItems` only with `items_analyzed`. When all five analyzed PRs are priced, the qualifier disappears. For $5 of measured merge cost, buyers see six PRs merged, $1 per PR and $5 total without an explanation of which five PRs the average covers. Compare the priced count with the displayed delivery population and identify the denominator of the per-PR figure.",
+        "file": "src/forge/board_app/insights.js",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 497,
+        "priority": "P1",
+        "title": "Show the priced PR denominator when delivery includes unpriced outside-Forge merges",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a weekly GitHub search is incomplete but Forge has several merged fixes for the period.\nThe backend deliberately returns a null `shipped_total`, weekly pace and coverage in this case. The delivery card substitutes `items_analyzed` for the missing total, then falls back to \u201cNo merges yet\u201d because there are no story, pace or coverage details. This produces a contradictory card such as \u201c5 PRs merged\u201d followed by \u201cNo merges yet\u201d. Preserve the distinction between analyzed PRs and an unavailable delivery total, and reserve the empty message for a confirmed zero.",
+        "file": "src/forge/board_app/insights.js",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 422,
+        "priority": "P1",
+        "title": "Avoid reporting both merged PRs and \u201cNo merges yet\u201d after an incomplete weekly search",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - an engineering manager opens People to see each engineer's current workload.\nThe revised table removes both Open and Stories. The backend still returns `open` and `stories_owned`, but the screen no longer shows either measure of current load. The changed assertion in tests/test_board_releases_insights.py:88 also stops checking those values, although its fixture still supplies them. Restore the workload information alongside approvals and retain a browser assertion for it.",
+        "file": "src/forge/board_app/insights.js",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 1073,
+        "priority": "P1",
+        "title": "Preserve open-work and story ownership counts when adding approvals to People",
+        "work": 2
+      },
+      {
+        "body": "Gain 2, Work 1, Harm 2\nThe demo declares 56 merged PRs for 30 days, but its six weekly buckets total 75 and are assigned directly to `cto[\"weekly_trends\"]`. Its $154 merge subtotal also includes $16.80 of plan review, whereas the production per-PR calculation excludes shared reads. The supplied build and review costs total $137.20, or $2.45 across 56 priced PRs, rather than the displayed $2.75. Correct the fixture and regenerate the screenshots so the buyer demo demonstrates the same reconciliation as the live report.",
+        "file": "scripts/capture_board_demo.py",
+        "gain": 2,
+        "harm": 2,
+        "line": 41,
+        "priority": "P2",
+        "title": "Follow-up: Reconcile the demo's weekly delivery and per-PR cost figures",
+        "work": 1
+      }
+    ],
+    "id": "5d281db7-8407-48b7-a606-27eaa7ece664",
+    "last_finding_number": 21,
+    "review_inputs": {
+      "cited": "6ce6292898020016f38b5a1ded3124885fe18eb57a45afcfdedaf892b0a8754d",
+      "product": "c6b4dbeac8af669ad864c9f024fd5cc2ad8283af4e0a8c87713778cdb02add74",
+      "proof": "2b19c57bf240704ff6b9749b40190e1a3b23e772e938616d8dcaa5a5fd3e51b8",
+      "requirements": "aae61c990536092fcb9486789e3901c484a772c69daf5427466dd096b49d985e",
+      "review_level": "P1",
+      "tests_workflows": "032f93e369e83e05593044374cab65557b9e61cb1477598cb2feb0bff6947b51"
+    },
+    "status": "clean"
+  },
+  "round": 5,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-28T14:25:22.526516+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-28T14:30:45.369609+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-28T16:00:52.859324+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-28T16:06:16.783547+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-28T16:09:52.808316+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-28T16:43:53.236346+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-28T16:43:53.285269+00:00",
+      "round": 3,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-28T16:50:55.626486+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 3,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-28T17:29:51.934064+00:00",
+      "round": 4,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-28T17:47:24.739156+00:00",
+      "round": 5,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-28T17:51:03.429564+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-28T18:09:40.297251+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-28T16:43:53.285269+00:00",
+    "by": "owner",
+    "choice": "more",
+    "file": "src/forge/board_app/insights.js",
+    "reason": "One more round",
+    "wait_id": "52afa58f-9280-4ae6-a5a7-ad762d148e7c",
+    "worker_round": 3
+  },
+  "stuck": {
+    "close": "273a4442-c968-4469-a812-c40c42d709ba",
+    "head": "735b27296a243b801ce892d40440d725e4755ebc",
+    "keys": {},
+    "round": 3
+  },
+  "touch_ids": [
+    "9ceeeaf692c51eb75bb88fed",
+    "e368d54ab29c46a5538ed78d",
+    "e43c450344bb729b73ad09cd"
+  ],
+  "touch_tracking": true,
+  "touches": 3,
+  "why": "Polish CTO Insights and Now board UI for buyer clarity",
+  "worker": "antigravity"
+}

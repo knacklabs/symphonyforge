@@ -100,10 +100,10 @@ def _reports(body: str):
         yield model, index, {"stage": label, "tokens": inp + out, "reported": reported, "runs": runs}
 
 
-def facts(github: Item | None, now: datetime) -> Item | None:
+def facts(github: Item | None, now: datetime, *, start: datetime | None = None) -> Item | None:
     if not github:
         return None
-    cutoff = now - timedelta(days=42)
+    cutoff = start if start is not None else now - timedelta(days=42)
     groups: dict[str | None, list] = defaultdict(list)
     seen = set()
     partial = False

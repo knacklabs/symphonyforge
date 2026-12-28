@@ -219,12 +219,15 @@ with sync_playwright() as p:
 
             summary = page.get_by_role('region', name='Executive summary')
             ai_spend = page.get_by_role('region', name='AI spend and efficiency')
-            quality = page.get_by_role('region', name='Quality and rework')
+            quality = page.get_by_role('region', name='Quality and safety net')
             where = page.get_by_role('region', name='Where time went')
             weekly = page.get_by_role('region', name='Merged per week')
             people = page.get_by_role('region', name='People', exact=True)
 
             expect(summary.locator('.cto-card')).to_have_count(4, timeout=30000)
+            expect(ai_spend.locator('.cto-summary')).to_be_visible(timeout=30000)
+            expect(quality.locator('.cto-summary')).to_be_visible(timeout=30000)
+            expect(people.locator('tbody tr')).to_have_count(2, timeout=30000)
             assert (
                 summary.bounding_box()['y']
                 < ai_spend.bounding_box()['y']
@@ -235,46 +238,39 @@ with sync_playwright() as p:
             )
 
             cards = summary.locator('.cto-card')
-            expect(cards.nth(0).locator('.cto-label')).to_have_text('Delivery pace · last 6 weeks')
-            expect(cards.nth(0).locator('.cto-value')).to_have_text('12 PRs merged')
-            expect(cards.nth(0).locator('.cto-sub').nth(0)).to_have_text('2/wk · +50% vs prior 3w · 83.3% through Forge · 1/dev/wk')
-            expect(cards.nth(0).locator('.cto-mix')).to_have_text('5 story parts · 3 fixes · 2 story PRs · 2 outside Forge · 1 story finished')
+            expect(cards.nth(0).locator('.cto-label')).to_have_text('Stories delivered')
+            expect(cards.nth(0).locator('.cto-value')).to_have_text('1 story shipped')
+            expect(cards.nth(0).locator('.cto-trend')).to_have_count(0)
+            expect(cards.nth(0).locator('.cto-sub').nth(0)).to_have_text('12 PRs merged · 2/wk · 83.3% through Forge')
+            expect(cards.nth(0).locator('.cto-mix')).to_have_text('5 tasks · 3 fixes · 1 PRs/dev/wk')
 
-            expect(cards.nth(1).locator('.cto-label')).to_have_text('Start to merge · last 5 PRs')
+            expect(cards.nth(1).locator('.cto-label')).to_have_text('Start to merge')
             expect(cards.nth(1).locator('.cto-value')).to_have_text('35m median')
-            expect(cards.nth(1).locator('.cto-sub').nth(0)).to_have_text(
-                '20m active work · 15m waiting · 57.1% flow (1/2 fully timed) · 1h 0m unmeasured'
-            )
+            expect(cards.nth(1).locator('.cto-sub').nth(0)).to_have_text('57% building · 43% waiting')
 
-            expect(cards.nth(2).locator('.cto-label')).to_have_text('Autonomy & catches · last 5 PRs')
-            expect(cards.nth(2).locator('.cto-value')).to_have_text('75% low-touch')
+            expect(cards.nth(2).locator('.cto-label')).to_have_text('Hands-off delivery')
+            expect(cards.nth(2).locator('.cto-value')).to_have_text('75% hands-off')
             expect(cards.nth(2).locator('.cto-sub').nth(0)).to_have_text(
-                '≤1 human step per PR · 2 human steps/story (target ≤ 3)'
+                '≤1 human step per PR · 2 steps/story (target ≤ 3)'
             )
-            expect(cards.nth(2).locator('.cto-mix')).to_have_text(
-                '3+ blocking issues caught before merge (incomplete)'
-            )
+            expect(cards.nth(2).locator('.cto-mix')).to_have_text('3+ issues caught before merge')
 
-            expect(cards.nth(3).locator('.cto-label')).to_have_text('AI cost · last 5 PRs')
+            expect(cards.nth(3).locator('.cto-label')).to_have_text('AI cost')
             expect(cards.nth(3).locator('.cto-value')).to_have_text('$1.42 / PR')
-            expect(cards.nth(3).locator('.cto-sub').nth(0)).to_have_text(
-                '$12.50 total · 180,000 tokens · 22.5% rework (64% of tokens tagged)'
-            )
-            expect(cards.nth(3).locator('.cto-mix')).to_have_text(
-                'incl. $1.10 story plan reads · partial API estimate'
-            )
+            expect(cards.nth(3).locator('.cto-sub').nth(0)).to_have_text('$12.50 total · 3 of 5 PRs priced')
+            expect(cards.nth(3).locator('.cto-mix')).to_have_text('180K tokens · 22.5% rework tokens')
 
-            expect(ai_spend.locator('.cto-summary')).to_contain_text('180,000 reported tokens')
-            expect(ai_spend.locator('.cto-summary')).to_contain_text('shared story cold reads: 22,000 tokens ($1.10)')
+            expect(ai_spend.locator('.cto-summary')).to_contain_text('$12.50 total spend')
+            expect(ai_spend.locator('.cto-summary')).to_contain_text('includes $1.10 plan review')
             expect(ai_spend.locator('.cto-rework-tax')).to_have_text(
-                '22.5% of round-tagged tokens went to rework after round 1 · 64% of total tokens round-tagged'
+                '22.5% of round-tracked tokens went to rework after round 1 (64% of tokens tagged).'
             )
             stage_items = ai_spend.locator('.cto-stages li')
             expect(stage_items).to_have_count(3)
             for idx, (label, meta) in enumerate([
-                ('Build', '110,000 tokens · $8.20 · partial API estimate'),
-                ('Review', '48,000 tokens · $3.20 · API estimate'),
-                ('Cold read', '22,000 tokens · $1.10 · API estimate'),
+                ('Build', '$8.20 · 110K tokens'),
+                ('Review', '$3.20 · 48K tokens'),
+                ('Plan review', '$1.10 · 22K tokens'),
             ]):
                 expect(stage_items.nth(idx).locator('.cto-cat-name')).to_have_text(label)
                 expect(stage_items.nth(idx).locator('.cto-stage-meta')).to_have_text(meta)
@@ -282,14 +278,14 @@ with sync_playwright() as p:
             model_rows = ai_spend.locator('.cto-model-table tbody tr')
             expect(model_rows).to_have_count(2)
             assert [' '.join(c.split()) for c in model_rows.nth(0).locator('th, td').all_inner_texts()] == [
-                'claude-sonnet-5-6', '8', '140,000', '$12.50 (API estimate)',
+                'Claude Sonnet 5.6', '8', '$12.50', '140K',
             ]
             assert [' '.join(c.split()) for c in model_rows.nth(1).locator('th, td').all_inner_texts()] == [
-                'custom-unpriced-model', '3', '40,000', 'unavailable',
+                'custom-unpriced-model', '3', '—', '40K',
             ]
 
             expect(quality.locator('.cto-summary')).to_have_text(
-                '75% first-pass clean (3 of 4) · 3+ blocking issues caught before merge (incomplete) · 2 extra rounds · 1 CI failure'
+                '3+ issues caught before merge · 75% merged on first pass · 25% revised before merge · 1 CI retry'
             )
 
             # Alphabetical People table with per-developer weekly pace and distinct efficiency cells.
@@ -298,35 +294,37 @@ with sync_playwright() as p:
             row_ana = [' '.join(c.split()) for c in people_rows.nth(0).locator('th, td').all_inner_texts()]
             row_ben = [' '.join(c.split()) for c in people_rows.nth(1).locator('th, td').all_inner_texts()]
             assert row_ana[0] == 'Ana Silva @ana', row_ana
-            assert row_ana[3] == '5 (0.8/wk)', row_ana
-            assert row_ana[5] == '25m', row_ana
-            assert row_ana[6] == '100%', row_ana
-            assert row_ana[7] == '1', row_ana
-            assert row_ana[8] == '$1.12 (API estimate)', row_ana
+            assert row_ana[1] == '5 (0.8/wk)', row_ana
+            assert row_ana[4] == '25m', row_ana
+            assert row_ana[5] == '100%', row_ana
+            assert row_ana[6] == '1', row_ana
+            assert row_ana[7] == '$1.12 · 31K', row_ana
             assert row_ben[0] == 'Ben Ode @ben', row_ben
-            assert row_ben[3] == '1 (0.2/wk)', row_ben
-            assert row_ben[5] == '1h 0m', row_ben
-            assert row_ben[6] == '0%', row_ben
-            assert row_ben[7] == '3', row_ben
-            assert row_ben[8] == '48,000 tokens (on plan)', row_ben
+            assert row_ben[1] == '1 (0.2/wk)', row_ben
+            assert row_ben[4] == '1h 0m', row_ben
+            assert row_ben[5] == '0%', row_ben
+            assert row_ben[6] == '3', row_ben
+            assert row_ben[7] == '48K tokens', row_ben
 
             # People table uses fixed aligned column widths across header and all body rows.
             people_table = people.locator('.people-table')
             assert people_table.evaluate('el => getComputedStyle(el).tableLayout') == 'fixed'
             people_head_boxes = [
                 people_table.locator('thead th').nth(i).bounding_box()
-                for i in range(9)
+                for i in range(8)
             ]
             for r_idx in range(2):
                 cells = people_rows.nth(r_idx).locator('th, td')
-                for c_idx in range(9):
+                for c_idx in range(8):
                     box = cells.nth(c_idx).bounding_box()
                     assert abs(box['x'] - people_head_boxes[c_idx]['x']) <= 1.5, (r_idx, c_idx, box, people_head_boxes[c_idx])
                     assert abs(box['width'] - people_head_boxes[c_idx]['width']) <= 1.5, (r_idx, c_idx, box, people_head_boxes[c_idx])
 
-            main_text = page.locator('main').inner_text()
-            assert not COMMANDS.search(main_text), main_text
-            assert not re.search(r'\b(rank|ranked|top|best|worst)\b', main_text, re.I), main_text
+            cto_text = '\n'.join(
+                panel.inner_text() for panel in (summary, ai_spend, quality, people)
+            )
+            assert not COMMANDS.search(cto_text), cto_text
+            assert not re.search(r'\b(rank|ranked|top|best|worst)\b', cto_text, re.I), cto_text
 
             found = Axe().run(page).response['violations']
             assert not found, (scheme, 'desktop', [(v['id'], v['nodes'][0]['target']) for v in found])
@@ -404,6 +402,7 @@ with sync_playwright() as p:
                 # while keeping the expanded rework disclosure and focused People table intact.
                 refreshed = json.loads(json.dumps(payload))
                 refreshed['shipped_total'] = 15
+                refreshed['completed_stories_6w'] = 2
                 refreshed['merges_per_week'] = 2.5
                 refreshed['ai_cost']['cost_per_merge_usd'] = 1.18
                 refreshed['ai_cost']['total_cost_usd'] = 14.05
@@ -420,24 +419,27 @@ with sync_playwright() as p:
                 state['payload'] = refreshed
                 with page.expect_request(lambda r: 'page=cto' in r.url, timeout=15000):
                     probe.write_text('cto-v2-refresh', encoding='utf-8')
-                expect(summary.locator('.cto-card').nth(0).locator('.cto-value')).to_have_text('15 PRs merged', timeout=15000)
+                expect(summary.locator('.cto-card').nth(0).locator('.cto-value')).to_have_text('2 stories shipped', timeout=15000)
                 expect(summary.locator('.cto-card').nth(3).locator('.cto-value')).to_have_text('$1.18 / PR')
                 expect(summary.locator('.cto-card').nth(3).locator('.cto-sub').nth(0)).to_have_text(
-                    '$14.05 total · 205,000 tokens · 24% rework (70% of tokens tagged)'
+                    '$14.05 total · 3 of 5 PRs priced'
                 )
-                expect(ai_spend.locator('.cto-summary')).to_contain_text('205,000 reported tokens')
+                expect(summary.locator('.cto-card').nth(3).locator('.cto-mix')).to_have_text(
+                    '205K tokens · 24% rework tokens'
+                )
+                expect(ai_spend.locator('.cto-summary')).to_contain_text('$14.05 total spend')
                 expect(ai_spend.locator('.cto-stages li').nth(0).locator('.cto-stage-meta')).to_have_text(
-                    '135,000 tokens · $9.75 · partial API estimate'
+                    '$9.75 · 135K tokens'
                 )
                 assert [' '.join(c.split()) for c in ai_spend.locator('.cto-model-table tbody tr').nth(0).locator('th, td').all_inner_texts()] == [
-                    'claude-sonnet-5-6', '8', '165,000', '$14.05 (API estimate)',
+                    'Claude Sonnet 5.6', '8', '$14.05', '165K',
                 ]
                 refreshed_ana = [' '.join(c.split()) for c in people.locator('tbody tr').nth(0).locator('th, td').all_inner_texts()]
-                assert refreshed_ana[3] == '8 (1.3/wk)', refreshed_ana
-                assert refreshed_ana[8] == '$0.98 (API estimate)', refreshed_ana
-                refreshed_head = [people_table.locator('thead th').nth(i).bounding_box() for i in range(9)]
+                assert refreshed_ana[1] == '8 (1.3/wk)', refreshed_ana
+                assert refreshed_ana[7] == '$0.98 · 31K', refreshed_ana
+                refreshed_head = [people_table.locator('thead th').nth(i).bounding_box() for i in range(8)]
                 refreshed_cells = people.locator('tbody tr').nth(0).locator('th, td')
-                for c_idx in range(9):
+                for c_idx in range(8):
                     rbox = refreshed_cells.nth(c_idx).bounding_box()
                     assert abs(rbox['x'] - refreshed_head[c_idx]['x']) <= 1.5, (c_idx, rbox, refreshed_head[c_idx])
                     assert abs(rbox['width'] - refreshed_head[c_idx]['width']) <= 1.5, (c_idx, rbox, refreshed_head[c_idx])
@@ -485,9 +487,9 @@ with sync_playwright() as p:
         page.goto(url + '#insights')
         expect(page.locator('main')).to_have_attribute('aria-busy', 'false', timeout=60000)
         unpriced_card = page.get_by_role('region', name='Executive summary').locator('.cto-card').nth(3)
-        expect(unpriced_card.locator('.cto-value')).to_have_text('20,000 tokens / PR', timeout=15000)
-        expect(unpriced_card.locator('.cto-sub').nth(0)).to_have_text('40,000 tokens')
-        expect(unpriced_card.locator('.cto-mix')).to_have_text('pricing unavailable')
+        expect(unpriced_card.locator('.cto-value')).to_have_text('20K tokens / PR', timeout=15000)
+        expect(unpriced_card.locator('.cto-sub').nth(0)).to_have_text('Pricing unavailable for these models')
+        expect(unpriced_card.locator('.cto-mix')).to_have_text('40K tokens')
         expect(unpriced_card).not_to_contain_text('usage unavailable')
         page.close()
 
@@ -518,12 +520,12 @@ with sync_playwright() as p:
         expect(page.get_by_role('region', name='Merged per week')).to_be_visible()
         people = page.get_by_role('region', name='People', exact=True)
         expect(people).to_be_visible()
-        expect(people.locator('tbody tr').first.locator('td').nth(7)).to_have_text('unknown')
+        expect(people.locator('tbody tr').first.locator('td').nth(6)).to_have_text('—')
         fail_state['fail'] = False
         with page.expect_request(lambda r: 'page=cto' in r.url, timeout=15000):
             page.get_by_role('region', name='Executive summary').get_by_role('button', name='Try again').click()
         expect(page.get_by_role('region', name='Executive summary').locator('.cto-card')).to_have_count(4, timeout=15000)
-        expect(people.locator('tbody tr').first.locator('td').nth(7)).to_have_text('$1.12 (API estimate)')
+        expect(people.locator('tbody tr').first.locator('td').nth(6)).to_have_text('$1.12 · 31K')
         page.close()
     finally:
         browser.close()

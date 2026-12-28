@@ -51,6 +51,12 @@ main > div.insights { height: auto; display: flex; flex-direction: column; gap: 
 .insights .merge-usage-table td:nth-child(3) { width: 108px; white-space: nowrap; }
 .insights .merge-usage-table th:nth-child(4),
 .insights .merge-usage-table td:nth-child(4) { width: 196px; white-space: nowrap; padding-right: 0; }
+.insights .merge-usage-table.has-cost th:nth-child(3),
+.insights .merge-usage-table.has-cost td:nth-child(3) { width: 108px; white-space: nowrap; }
+.insights .merge-usage-table.has-cost th:nth-child(4),
+.insights .merge-usage-table.has-cost td:nth-child(4) { width: 96px; white-space: nowrap; padding-right: var(--space-3); }
+.insights .merge-usage-table.has-cost th:nth-child(5),
+.insights .merge-usage-table.has-cost td:nth-child(5) { width: 148px; white-space: nowrap; padding-right: 0; }
 
 @media (min-width: 1100px) {
   .insights .panel .chart { flex: none; height: 180px; }
@@ -174,8 +180,8 @@ main > div.insights { height: auto; display: flex; flex-direction: column; gap: 
   .meter span { width: var(--w); border-radius: 2px; background: var(--waiting); }
   .share .meter { flex: 1; height: 6px; border-radius: 3px; overflow: hidden; }
   .share .meter span { background: var(--ready); }
-  .share { display: flex; align-items: center; gap: 10px; }
-  .share b { font-weight: 400; font-size: var(--size-label); color: var(--ink-2); width: 56px; text-align: right; }
+  .share { display: flex; align-items: center; gap: 8px; }
+  .share b { font-weight: 400; font-size: var(--size-label); color: var(--ink-2); width: 34px; text-align: right; }
 
   .legend { display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; }
   .legend li { display: flex; align-items: center; gap: 6px; }
@@ -199,7 +205,20 @@ main > div.insights { height: auto; display: flex; flex-direction: column; gap: 
   .weeks span, .bars .total { font-size: var(--size-label); color: var(--ink-2); text-align: center; }
   .people .who small { font-size: var(--size-label); color: var(--ink-3); font-weight: 400; }
 
-  /* Executive summary KPI strip and Quality & rework panel at the top of Insights */
+  /* Executive summary KPI strip, unified period bar, and Quality & safety net panel */
+  .cto-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .cto-period-note {
+    font-size: var(--size-label);
+    color: var(--ink-2);
+    font-weight: 400;
+    margin-left: var(--space-2);
+  }
   .cto-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -208,30 +227,73 @@ main > div.insights { height: auto; display: flex; flex-direction: column; gap: 
   .cto-card {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: 6px;
     border: 1px solid var(--line);
-    border-top: 3px solid var(--line);
     border-radius: var(--radius-card);
-    padding: var(--space-3) var(--space-4);
+    padding: 14px var(--space-4);
     background: var(--surface);
   }
-  .cto-tone-ready { border-top-color: var(--ready); }
-  .cto-tone-moving { border-top-color: var(--moving); }
-  .cto-tone-needs-you { border-top-color: var(--needs-you); }
-  .cto-tone-waiting { border-top-color: var(--waiting); }
+  .cto-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--waiting);
+    flex: none;
+  }
+  .cto-tone-ready .cto-dot { background: var(--ready); }
+  .cto-tone-moving .cto-dot { background: var(--moving); }
+  .cto-tone-needs-you .cto-dot { background: var(--needs-you); }
+  .cto-tone-waiting .cto-dot { background: var(--waiting); }
+  .cto-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
   .panel .cto-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-size: var(--size-label);
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+  .cto-trend {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    border-radius: var(--radius-tag);
+    padding: 1px 6px;
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .cto-trend-good {
+    background: color-mix(in srgb, var(--ready) 14%, var(--surface));
+    color: var(--ready);
+  }
+  .cto-trend-warn {
+    background: color-mix(in srgb, var(--needs-you) 14%, var(--surface));
+    color: var(--needs-you);
+  }
+  .cto-trend-flat {
+    background: var(--ground);
     color: var(--ink-2);
   }
   .panel .cto-value {
     font-size: var(--size-title);
     line-height: 30px;
     font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
   .panel .cto-sub {
     font-size: var(--size-label);
+    line-height: 17px;
     color: var(--ink-2);
     font-variant-numeric: tabular-nums;
   }
@@ -243,14 +305,49 @@ main > div.insights { height: auto; display: flex; flex-direction: column; gap: 
     color: var(--ink-2);
     font-variant-numeric: tabular-nums;
   }
+  .panel .cto-summary strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
   .panel .cto-rework-tax {
-    border-left: 3px solid var(--moving);
-    border-radius: var(--radius-tag);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
     padding: var(--space-2) var(--space-3);
     background: var(--ground);
     color: var(--ink);
     font-size: var(--size-label);
     font-variant-numeric: tabular-nums;
+  }
+  .panel .cto-footnote {
+    font-size: var(--size-label);
+    color: var(--ink-3);
+  }
+  .cto-cost-strong {
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .cto-tokens-muted {
+    color: var(--ink-3);
+    font-size: var(--size-label);
+    font-variant-numeric: tabular-nums;
+  }
+  .repo-pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .repo-pill {
+    display: inline-block;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-tag);
+    padding: 0 5px;
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 400;
+    color: var(--ink-2);
+    background: var(--ground);
   }
   .cto-quality-grid {
     display: grid;
@@ -286,7 +383,7 @@ main > div.insights { height: auto; display: flex; flex-direction: column; gap: 
   }
   .cto-stages li {
     display: grid;
-    grid-template-columns: 84px minmax(48px, 1fr) minmax(0, auto);
+    grid-template-columns: 92px minmax(48px, 1fr) minmax(0, auto);
     gap: var(--space-3);
     align-items: center;
   }
@@ -322,7 +419,7 @@ main > div.insights { height: auto; display: flex; flex-direction: column; gap: 
   }
   .people-table {
     table-layout: fixed;
-    min-width: 960px;
+    min-width: 980px;
   }
   .people-table thead th {
     white-space: nowrap;
@@ -333,23 +430,21 @@ main > div.insights { height: auto; display: flex; flex-direction: column; gap: 
     vertical-align: middle;
   }
   .people-table th:nth-child(1),
-  .people-table td:nth-child(1) { width: 21%; }
+  .people-table td:nth-child(1) { width: 22%; }
   .people-table th:nth-child(2),
-  .people-table td:nth-child(2) { width: 6%; }
+  .people-table td:nth-child(2) { width: 12%; }
   .people-table th:nth-child(3),
-  .people-table td:nth-child(3) { width: 6%; }
+  .people-table td:nth-child(3) { width: 8%; }
   .people-table th:nth-child(4),
-  .people-table td:nth-child(4) { width: 11%; }
+  .people-table td:nth-child(4) { width: 13%; padding-left: var(--space-3); }
   .people-table th:nth-child(5),
-  .people-table td:nth-child(5) { width: 13%; padding-left: var(--space-3); }
+  .people-table td:nth-child(5) { width: 10%; }
   .people-table th:nth-child(6),
   .people-table td:nth-child(6) { width: 9%; }
   .people-table th:nth-child(7),
-  .people-table td:nth-child(7) { width: 10%; }
+  .people-table td:nth-child(7) { width: 9%; }
   .people-table th:nth-child(8),
-  .people-table td:nth-child(8) { width: 9%; }
-  .people-table th:nth-child(9),
-  .people-table td:nth-child(9) { width: 15%; padding-left: var(--space-3); padding-right: 0; white-space: nowrap; }
+  .people-table td:nth-child(8) { width: 17%; padding-left: var(--space-3); padding-right: 0; white-space: nowrap; }
   .people-table .share {
     min-width: 110px;
   }

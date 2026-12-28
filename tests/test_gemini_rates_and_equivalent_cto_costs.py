@@ -393,12 +393,12 @@ with sync_playwright() as p:
     try:
         page = opened(browser, 'light', 'insights')
         cost = page.get_by_role('region', name='Executive summary').locator('.cto-card').nth(3)
-        expect(cost.locator('.cto-value')).to_have_text('$0.15 / PR')
-        expect(cost).to_contain_text('$0.15 total')
-        expect(cost).to_contain_text('story plan reads $0.48 API equiv.')
-        expect(cost).not_to_contain_text('incl. $0.48')
+        expect(cost.locator('.cto-value')).to_have_text('$1.38 / story', timeout=15000)
+        expect(cost.locator('.cto-sub').nth(0)).to_contain_text('$0.45 / PR · $1.38 total')
         ai_spend = page.get_by_role('region', name='AI spend and efficiency')
-        expect(ai_spend).to_contain_text('100% of merge tokens round-tagged (excludes story reads)')
+        expect(ai_spend.locator('.cto-summary')).to_contain_text('$1.38 total spend')
+        expect(ai_spend.locator('.cto-summary')).to_contain_text('includes $0.48 plan review')
+        expect(ai_spend.locator('.cto-rework-tax')).to_contain_text('of round-tracked AI spend went to rework after review or CI.')
     finally:
         browser.close()
 """, url, {})
@@ -591,43 +591,38 @@ with sync_playwright() as p:
         # Total tokens: 100M (read) + 250M (P1) + 1.25B (P2) = 1.6B
         # Total API equiv: $300 + $375 + $3,750 = $4,425.00; per merge = ($375 + $3,750) / 2 = $2,062.50
         cards = page.get_by_role('region', name='Executive summary').locator('.cto-card')
-        expect(cards.nth(2).locator('.cto-sub').nth(0)).to_contain_text('1 human step/story (target ≤ 3)', timeout=15000)
+        expect(cards.nth(2).locator('.cto-sub').nth(0)).to_contain_text('1 step/story (target ≤ 3)', timeout=15000)
         cost = cards.nth(3)
-        if expected['direct_read']:
-            expect(cost.locator('.cto-value')).to_have_text('$2,062.50 API equiv. / PR')
-            expect(cost.locator('.cto-sub').nth(0)).to_contain_text('$300.00 total · 1.6B tokens')
-            expect(cost.locator('.cto-mix')).to_contain_text('incl. $300.00 story plan reads')
-        else:
-            expect(cost.locator('.cto-value')).to_have_text('$2,062.50 / PR')
-            expect(cost.locator('.cto-sub').nth(0)).to_contain_text('$4,425.00 total (API equiv.) · 1.6B tokens')
-            expect(cost.locator('.cto-mix')).to_contain_text('incl. $300.00 story plan reads')
+        expect(cost.locator('.cto-value')).to_have_text('$4,425.00 / story')
+        expect(cost.locator('.cto-sub').nth(0)).to_contain_text('$2,062.50 / PR · $4,425.00 total')
+        expect(cost.locator('.cto-mix')).to_contain_text('1.6B tokens')
 
         ai_spend = page.get_by_role('region', name='AI spend and efficiency')
-        expect(ai_spend.locator('.cto-summary')).to_contain_text('1.6B reported tokens')
-        read_cost = '$300.00' if expected['direct_read'] else '$300.00 API equiv.'
-        expect(ai_spend.locator('.cto-summary')).to_contain_text(f'shared story cold reads: 100M tokens ({read_cost})')
+        expect(ai_spend.locator('.cto-summary')).to_contain_text('$4,425.00 total spend')
+        expect(ai_spend.locator('.cto-summary')).to_contain_text('1.6B tokens')
+        expect(ai_spend.locator('.cto-summary')).to_contain_text('includes $300.00 plan review')
         stages = ai_spend.locator('.cto-stages li')
-        expect(stages.nth(0).locator('.cto-stage-meta')).to_contain_text('1.5B tokens · $4,125.00')
-        expect(stages.nth(1).locator('.cto-stage-meta')).to_contain_text('unreported')
-        expect(stages.nth(2).locator('.cto-stage-meta')).to_contain_text('100M tokens · $300.00')
+        expect(stages.nth(0).locator('.cto-stage-meta')).to_contain_text('$4,125.00 · 1.5B tokens')
+        expect(stages.nth(1).locator('.cto-stage-meta')).to_contain_text('not logged')
+        expect(stages.nth(2).locator('.cto-stage-meta')).to_contain_text('$300.00 · 100M tokens')
 
         model_headers = [' '.join(c.split()) for c in ai_spend.locator('.cto-model-table thead th').all_inner_texts()]
-        assert model_headers == ['Model', 'Runs', 'Tokens', 'Est. cost'], model_headers
+        assert model_headers == ['Model', 'Runs', 'Est. cost', 'Tokens'], model_headers
         model_rows = ai_spend.locator('.cto-model-table tbody tr')
         expect(model_rows).to_have_count(4)
         row_texts = [[' '.join(c.split()) for c in model_rows.nth(i).locator('th, td').all_inner_texts()] for i in range(4)]
-        assert row_texts[0][0] == 'gemini-4-neon' and row_texts[0][2] == '1.35B', row_texts
-        assert row_texts[1][0] == 'gemini-helium' and row_texts[1][2] == '250M', row_texts
-        assert row_texts[2][0] == 'claude-sonnet-5-6' and row_texts[2][2] == 'unreported', row_texts
-        assert row_texts[3][0] == 'gpt-6.1-sol' and row_texts[3][2] == '0', row_texts
+        assert row_texts[0][0] == 'Gemini 4 Neon' and row_texts[0][3] == '1.35B', row_texts
+        assert row_texts[1][0] == 'Gemini Helium' and row_texts[1][3] == '250M', row_texts
+        assert row_texts[2][0] == 'Claude Sonnet 5.6' and row_texts[2][3] == '—', row_texts
+        assert row_texts[3][0] == 'GPT Sol 6.1' and row_texts[3][3] == '0', row_texts
         assert all(len(row) == 4 for row in row_texts), row_texts
 
-        quality = page.get_by_role('region', name='Quality and rework')
-        expect(quality.locator('.cto-summary')).to_contain_text('1 failed CI wait (1 merge)')
+        quality = page.get_by_role('region', name='Quality and safety net')
+        expect(quality.locator('.cto-summary')).to_contain_text('1 CI retry')
 
         people = page.get_by_role('region', name='People', exact=True)
         ana_row = [' '.join(c.split()) for c in people.locator('tbody tr').nth(0).locator('th, td').all_inner_texts()]
-        assert ana_row[8].startswith('$2,062.50 ('), ana_row
+        assert ana_row[7].startswith('$2,062.50'), ana_row
         page.close()
     finally:
         browser.close()

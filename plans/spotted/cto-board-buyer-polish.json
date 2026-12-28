@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/board_app/insights.js\tDo not present the share of round-tagged tokens as a share of AI spend\tcto-board-buyer-polish",
+      "kind": "bug",
+      "path": "src/forge/board_app/insights.js",
+      "line": 183,
+      "text": "Do not present the share of round-tagged tokens as a share of AI spend",
+      "from": "blocking",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/board_app/insights.js\tNot done: Board Insights uses one unified period with previous-period trends\tcto-board-buyer-polish",
+      "kind": "bug",
+      "path": "src/forge/board_app/insights.js",
+      "line": 288,
+      "text": "Not done: Board Insights uses one unified period with previous-period trends",
+      "from": "blocking",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/board_cto.py\tRemove the silent 200-merge sample limit from period totals and trends\tcto-board-buyer-polish",
+      "kind": "bug",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 542,
+      "text": "Remove the silent 200-merge sample limit from period totals and trends",
+      "from": "blocking",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/board_cto_people.py\tCount approving reviewers instead of crediting approvals to whoever merged the PR\tcto-board-buyer-polish",
+      "kind": "bug",
+      "path": "src/forge/workflows/board_cto_people.py",
+      "line": 174,
+      "text": "Count approving reviewers instead of crediting approvals to whoever merged the PR",
+      "from": "blocking",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_board_insights_unified_period_and_clarity.py\tTest: Verify visible time splits and Now card overflow at the browser boundary\tcto-board-buyer-polish",
+      "kind": "bug",
+      "path": "tests/test_board_insights_unified_period_and_clarity.py",
+      "line": 140,
+      "text": "Test: Verify visible time splits and Now card overflow at the browser boundary",
+      "from": "blocking",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tscripts/capture_board_demo.py\tFollow-up: Reconcile the demo's weekly delivery and per-PR cost figures",
+      "kind": "edge",
+      "path": "scripts/capture_board_demo.py",
+      "line": 41,
+      "text": "Follow-up: Reconcile the demo's weekly delivery and per-PR cost figures",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/board_app/insights.js\tAvoid reporting both merged PRs and \u201cNo merges yet\u201d after an incomplete weekly search",
+      "kind": "edge",
+      "path": "src/forge/board_app/insights.js",
+      "line": 422,
+      "text": "Avoid reporting both merged PRs and \u201cNo merges yet\u201d after an incomplete weekly search",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/board_app/insights.js\tDo not infer automatic fixes from every PR that missed first-pass review",
+      "kind": "edge",
+      "path": "src/forge/board_app/insights.js",
+      "line": 585,
+      "text": "Do not infer automatic fixes from every PR that missed first-pass review",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/board_app/insights.js\tDo not present the share of round-tagged tokens as a share of AI spend",
+      "kind": "edge",
+      "path": "src/forge/board_app/insights.js",
+      "line": 475,
+      "text": "Do not present the share of round-tagged tokens as a share of AI spend",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/board_app/insights.js\tFollow-up: Distinguish missing model prices from missing usage logs",
+      "kind": "edge",
+      "path": "src/forge/board_app/insights.js",
+      "line": 436,
+      "text": "Follow-up: Distinguish missing model prices from missing usage logs",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/board_app/insights.js\tKeep story trend badges tied to story metrics when the previous period has no stories",
+      "kind": "edge",
+      "path": "src/forge/board_app/insights.js",
+      "line": 362,
+      "text": "Keep story trend badges tied to story metrics when the previous period has no stories",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/board_app/insights.js\tPreserve open-work and story ownership counts when adding approvals to People",
+      "kind": "edge",
+      "path": "src/forge/board_app/insights.js",
+      "line": 1073,
+      "text": "Preserve open-work and story ownership counts when adding approvals to People",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/board_app/insights.js\tShow the priced PR denominator when delivery includes unpriced outside-Forge merges",
+      "kind": "edge",
+      "path": "src/forge/board_app/insights.js",
+      "line": 497,
+      "text": "Show the priced PR denominator when delivery includes unpriced outside-Forge merges",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/board_app/now.js\tFollow-up: Identify partial waiting-time coverage on Now",
+      "kind": "edge",
+      "path": "src/forge/board_app/now.js",
+      "line": 85,
+      "text": "Follow-up: Identify partial waiting-time coverage on Now",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_cto.py\tAlign CTO period boundaries with the inclusive UTC dates in Where time went",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 537,
+      "text": "Align CTO period boundaries with the inclusive UTC dates in Where time went",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_cto.py\tCalculate cost trends on the same billing basis as the displayed amounts",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 678,
+      "text": "Calculate cost trends on the same billing basis as the displayed amounts",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_cto.py\tCompare merge trends against the same PR population in both periods",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 817,
+      "text": "Compare merge trends against the same PR population in both periods",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_cto.py\tKeep known approvals visible when widening the reporting period",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 673,
+      "text": "Keep known approvals visible when widening the reporting period",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_cto.py\tMark weekly charts as partial when the selected period exceeds the loaded history",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 686,
+      "text": "Mark weekly charts as partial when the selected period exceeds the loaded history",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/board_cto_people.py\tCount approving reviewers instead of crediting approvals to whoever merged the PR",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_cto_people.py",
+      "line": 196,
+      "text": "Count approving reviewers instead of crediting approvals to whoever merged the PR",
+      "from": "review",
+      "item": "cto-board-buyer-polish",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

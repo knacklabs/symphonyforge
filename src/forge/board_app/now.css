@@ -141,11 +141,18 @@ main:not([hidden]):has(> .now) {
   font-weight: 600;
 }
 
-/* A card, a Needs you card, a story in the rail or a merged line shows its whole title: it wraps, and a word longer than the box breaks. */
+/* A card, a Needs you card, a story in the rail or a merged line wraps cleanly, and long card titles clamp to two lines so raw paths never overflow. */
 .ask-title, .chip-title, .story-title, .merged-button {
   white-space: normal;
   overflow-wrap: anywhere;
   text-overflow: clip;
+}
+
+.chip-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 :scope .now-more {
@@ -506,6 +513,7 @@ main:not([hidden]):has(> .now) {
 
 .now-figures [data-tone="needs-you"] strong { color: var(--needs-you); }
 .now-figures [data-tone="stuck"] strong { color: var(--stuck); }
+.now-figures [data-tone="muted"] strong { color: var(--ink-2); }
 
 @media (hover: hover) and (pointer: fine) {
   .chip:hover, .ask:hover { border-color: var(--ink-2); }
