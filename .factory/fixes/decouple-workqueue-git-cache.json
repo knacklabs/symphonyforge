@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-28T08:20:11.979910+00:00",
+  "base": "39c640bfd97a550e78d3c4005db558836b4fd6d2",
+  "branch": "fix/decouple-workqueue-git-cache",
+  "done_when": "workqueue.py no longer imports private _GIT_CACHE/_GIT_CACHE_LOCK from work_queue, workqueue.py is split below 900 lines while keeping existing re-exports and tests green, and queue module docstrings explain the roles of work_queue, workqueue, and file_queue.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-28T08:20:11.885707+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Decouple workqueue git cache and split workqueue module below 900 lines"
+}
