@@ -536,7 +536,8 @@ def render_feature_api(
                        "ProjectInput": "FeatureInput", "ProjectListQuery": "FeatureListQuery",
                        "ProjectExportQuery": "FeatureExportQuery", "ProjectsApi": "FeaturePublicApi",
                        "PrismaService": "FeatureDatabase"}
-            source = re.sub(r"\b(?:" + "|".join(aliases) + r")\b", lambda match: aliases[match[0]], source)
+            source = re.sub(r"\b(?:" + "|".join(aliases) + r")\b",
+                            lambda match, aliases=aliases: aliases[match[0]], source)
             source = source.replace("import { FeatureDatabase } from '@app/core-server';", "import { PrismaService as FeatureDatabase } from '@app/core-server';")
             source = source.replace("this.projects", "this.__featureItems")
             source = re.sub(r"\bconst (project|projects)\b", lambda match: "const __featureItem" + ("s" if match[1] == "projects" else ""), source)

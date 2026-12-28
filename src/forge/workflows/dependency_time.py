@@ -146,7 +146,7 @@ def admissions(top, key, rows, states, main, history):
              for row in rows if not states[row["id"]]}
     admission = {row["id"]: repo.command_fact(
         ("can start", f"{key}/{row['id']}", tuple(row["after"]), tuple(row["scope"]), main), top,
-        lambda: can_start(f"{key}/{row['id']}", row["after"], row["scope"], busy, main, top))
+        lambda row=row: can_start(f"{key}/{row['id']}", row["after"], row["scope"], busy, main, top))
         for row in rows if row["id"] in waits}
     return waits, admission
 

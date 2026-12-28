@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\t.factory/fixes/clean-ruff-b023-and-style.json\tTest: Ruff B023/E731/E702/UP012/UP035/F821 clean\tclean-ruff-b023-and-style",
+      "kind": "bug",
+      "path": ".factory/fixes/clean-ruff-b023-and-style.json",
+      "line": 6,
+      "text": "Test: Ruff B023/E731/E702/UP012/UP035/F821 clean",
+      "from": "blocking",
+      "item": "clean-ruff-b023-and-style",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

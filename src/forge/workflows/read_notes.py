@@ -284,8 +284,9 @@ def split(text: str, numbers: set[str], part: str) -> str:
             continue
         after_merge, _, owner, check = match.groups()
         destination = f"after merge {part} (owner {owner})" if after_merge else part
-        changed = DISPOSITION.sub(lambda _: f"   Disposition: keep - must prove {destination}: {check}",
-                                  block, count=1)
+        changed = DISPOSITION.sub(
+            lambda _, destination=destination, check=check: f"   Disposition: keep - must prove {destination}: {check}",
+            block, count=1)
         text = text.replace(block, changed, 1)
     return text
 

@@ -5,7 +5,8 @@ from collections import OrderedDict
 from decimal import Decimal
 import json
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from forge.state import slack_platform
 from forge.workflows import slack_post

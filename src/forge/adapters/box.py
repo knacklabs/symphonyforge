@@ -3,7 +3,8 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 from types import ModuleType
-from typing import Any, Callable, cast
+from typing import Any, cast
+from collections.abc import Callable
 
 from forge.git.transport import forge_dir
 from forge.state.settings import PROVIDERS

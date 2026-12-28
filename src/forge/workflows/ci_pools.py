@@ -585,7 +585,7 @@ def _restart(top: Path, item: str, runs: list[str], attempt: int, *, confirmed: 
                                  for run in runs):
         return "gh"
     for run in runs:
-        def observed():
+        def observed(run: str = run):
             shown = repo.run("gh", "run", "view", run, "--json", "attempt,status", cwd=top)
             state = json.loads(shown.stdout) if not shown.returncode else {}
             if type(state.get("attempt")) is not int or not state.get("status"):
