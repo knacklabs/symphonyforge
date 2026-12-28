@@ -526,7 +526,7 @@ def deliver_routed_message(
     session_checkouts = rt["session_checkouts"]
 
     if deliveries is None:
-        deliveries = [(name, via, not is_broadcast, True, sender) for name in sessions]
+        deliveries = [(name, via, True, True, sender) for name in sessions]
     tracked_reactions = sum(1 for d in deliveries if d[3])
     if not state.record_event_once(event_id, ts_key, init_reactions=tracked_reactions, count_unlisted=bool(dropped_partial)):
         return
@@ -565,6 +565,7 @@ def deliver_routed_message(
         elif attachment_tip is not None:
             receipt["attachment_tip"] = attachment_tip
         state.maybe_reload_config()
+    saw_unarmed_warning = False
     for name, item_via, buffer_unarmed, react, item_sender in deliveries:
         item_receipt = {**receipt, "sender": item_sender}
         if item_via is not None:
@@ -577,7 +578,10 @@ def deliver_routed_message(
         )
         checkout = expected_checkouts.get(name)
         if (not is_bot and item_sender == state.user and not is_broadcast and checkout
-                and status in ("delivered", "buffered", "queued_unresumed")):
+                and status in (
+                    "delivered", "buffered", "overflow",
+                    "unregistered_buffered", "unregistered_overflow", "queued_unresumed",
+                )):
             ask_tool.record_slack_message(
                 Path(checkout), item_receipt,
                 thread_item=(state.local.tracked_thread_item(channel, thread) or "") if is_thread_reply else "",
@@ -588,7 +592,10 @@ def deliver_routed_message(
             state.local.track_thread(channel, thread, name, explicit=True)
         if not react:
             continue
-        _handle_delivery_reaction(state, channel, timestamp, name, status, codex_thread)
+        if _handle_delivery_reaction(state, channel, timestamp, name, status, codex_thread):
+            saw_unarmed_warning = True
+    if saw_unarmed_warning:
+        state.mark_unarmed_warning(channel, timestamp)
 
 
 def _handle_delivery_reaction(
@@ -598,7 +605,7 @@ def _handle_delivery_reaction(
     name: str,
     status: str,
     codex_thread: str | None,
-) -> None:
+) -> bool:
     if status == "delivered":
         state.resolve_delivery(channel, timestamp, delivered=True)
     elif status == "checkout_changed":
@@ -629,7 +636,7 @@ def _handle_delivery_reaction(
         if status == "unregistered":
             state.resolve_delivery(channel, timestamp, delivered=False)
         else:
-            state.mark_unarmed_warning(channel, timestamp)
+            return True
     elif status == "queued_unresumed":
         state.logger.warning(
             "Slack message was queued for Codex session %s (thread %s), but the thread "
@@ -645,3 +652,4 @@ def _handle_delivery_reaction(
             name,
         )
         state.resolve_delivery(channel, timestamp, delivered=False)
+    return False

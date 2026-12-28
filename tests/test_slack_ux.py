@@ -600,7 +600,7 @@ raise SystemExit(0)
             )
             assert _read_reactions(reactions_log) == []
 
-            # 3b. Entirely unarmed forge-all broadcast adds warning once (no eyes).
+            # 3b. Entirely unarmed forge-all broadcast adds warning once (no eyes) and queues on disk.
             unarmed_bcast_ts = "1700000150.0001"
             send_thread_event(
                 primary, "bcast-all-unarmed",
@@ -615,6 +615,15 @@ raise SystemExit(0)
                 e for e in _read_reactions(reactions_log) if e["timestamp"] == unarmed_bcast_ts
             ]
             assert [e["name"] for e in unarmed_bcast_events] == ["warning"]
+            # Drain buffered unarmed broadcast on main and ui (leaving api unarmed for step 7).
+            for sess in ("main", "ui"):
+                drained = subprocess.run(
+                    [sys.executable, "-m", "forge.slack", "wait", sess],
+                    cwd=checkout, env=make_env(primary_cfg),
+                    capture_output=True, text=True, timeout=5,
+                )
+                assert drained.returncode == 0, drained.stderr
+                assert json.loads(drained.stdout)["event_id"] == "bcast-all-unarmed"
 
             # 4. fyi vs ask addressed messages produce distinct verified receipt["kind"] via forge-slack wait.
             main_w = arm_wait(primary_cfg, "main")
@@ -749,6 +758,21 @@ raise SystemExit(0)
             assert ui_rearm_bcast.returncode == 0, ui_rearm_bcast.stderr
             assert json.loads(ui_rearm_bcast.stdout)["event_id"] == "bcast-mixed"
             assert _active_reactions(reactions_log, broadcast_ts, bot_id="B1") == {"white_check_mark"}
+
+            # Unarmed api also buffered both broadcasts and drains them without restoring eyes.
+            for expected_id in ("bcast-all-unarmed", "bcast-mixed"):
+                api_drain = subprocess.run(
+                    [sys.executable, "-m", "forge.slack", "wait", "api"],
+                    cwd=checkout, env=make_env(primary_cfg),
+                    capture_output=True, text=True, timeout=5,
+                )
+                assert api_drain.returncode == 0, api_drain.stderr
+                assert json.loads(api_drain.stdout)["event_id"] == expected_id
+            assert _active_reactions(reactions_log, broadcast_ts, bot_id="B1") == {"white_check_mark"}
+            # Arm and cancel api so it leaves _rearming before step 9 binds api without --replace.
+            api_reset = arm_wait(primary_cfg, "api")
+            api_reset.terminate()
+            api_reset.wait(timeout=5)
 
             # 8. Buffered re-arm delivery adds eyes only on actual delivery, while a buffered
             #    channel replay whose client closes before write fails with warning (never eyes).

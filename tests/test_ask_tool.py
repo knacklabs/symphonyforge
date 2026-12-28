@@ -22,6 +22,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
+import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -799,13 +801,18 @@ def test_2_hooks_and_slack_record_only_verified_owner_answers(land, tmp_path, mo
             _send_slack(proc, "109", text="<@U1> resolve fix-1 accept", ts=ok_ts, thread_ts=thread_ts, user="U1")
             # Delayed local owner switch reply -> recorded with original message timestamp.
             _send_slack(proc, "110", text="<@U1> main: resolve fix-1 switch antigravity", ts=delayed_ts, thread_ts=thread_ts, user="U1")
+            # Closed-session owner resolve replies (unregistered_buffered on ui, unregistered_overflow on api) -> recorded.
+            _send_slack(proc, "111", text="<@U1> ui: resolve fix-closed accept", ts=f"{now_epoch - 4}.000111", thread_ts=thread_ts, user="U1")
+            for fill_idx in range(64):
+                _send_slack(proc, f"fill-{fill_idx}", text=f"<@U1> api: queued note {fill_idx}", ts=f"{now_epoch - 3}.{fill_idx + 1:06d}", thread_ts=thread_ts, user="U1")
+            _send_slack(proc, "112", text="<@U1> api: resolve fix-overflow more", ts=f"{now_epoch - 2}.000112", thread_ts=thread_ts, user="U1")
             _wait_until(
-                lambda: len(_store_files(s_checkout)) >= 2,
+                lambda: len(_store_files(s_checkout)) >= 4,
                 timeout=5.0,
-                message="expected local owner Slack resolve receipts to be recorded",
+                message="expected local owner Slack resolve receipts (open + closed + overflow) to be recorded",
             )
             acks = slack_root / "acks.log"
-            expected_ids = tuple(str(n) for n in range(101, 111))
+            expected_ids = (*tuple(str(n) for n in range(101, 113)), "fill-63")
             _wait_until(
                 lambda: acks.is_file() and all(f"env-{eid}" in acks.read_text(encoding="utf-8")
                                                for eid in expected_ids),
@@ -827,7 +834,7 @@ def test_2_hooks_and_slack_record_only_verified_owner_answers(land, tmp_path, mo
                 assert not reader.is_alive()
             _stop_listener(proc, threads)
         slack_recs = {rec["event_id"]: rec for rec in _store_files(s_checkout).values()}
-        assert set(slack_recs) == {"109", "110"}, slack_recs
+        assert set(slack_recs) == {"109", "110", "111", "112"}, slack_recs
         rec_ok = slack_recs["109"]
         assert rec_ok["runtime"] == "slack" and rec_ok["source"] == "slack" and rec_ok["sender"] == "U1"
         assert rec_ok["target"] == "fix-1" and rec_ok["choice"] == "accept" and rec_ok["tool"] == ""
@@ -835,6 +842,8 @@ def test_2_hooks_and_slack_record_only_verified_owner_answers(land, tmp_path, mo
         rec_delayed = slack_recs["110"]
         assert rec_delayed["target"] == "fix-1" and rec_delayed["choice"] == "switch" and rec_delayed["tool"] == "antigravity"
         assert rec_delayed["at"] == expected_delayed_at and "text" not in rec_delayed
+        assert slack_recs["111"]["target"] == "fix-closed" and slack_recs["111"]["choice"] == "accept"
+        assert slack_recs["112"]["target"] == "fix-overflow" and slack_recs["112"]["choice"] == "more"
 
 
 def _claude_hook(repo: Repo, *, cwd: Path, session_id: str, event_id: str, question: str,
@@ -1394,16 +1403,40 @@ def test_3_resolve_verifies_host_exchange_and_keeps_terminal_and_slack_fallbacks
         }
         proc, _out_q, _err, _lock, threads = _start_listener(slack_root, s_home, repo.path, s_cfg, s_fake)
         try:
-            _open_channel(repo.path, ch_env, "main", ch_procs, ch_readers)
-            # Bare choice, broadcast, and stale catch-up (ts before stop_at) via real listener.
-            _send_slack(proc, "201", text="<@U1> more", ts=f"{fresh_epoch}.000201", thread_ts=thread_ts, user="U1")
+            # Closed-session owner decision (before main opens): queues on disk AND records in ask_tool
+            # so --resolve verifies it once the session resumes; closed-session broadcast queues on disk
+            # without recording a resolve decision.
+            _send_slack(proc, "206", text="<@U1> resolve docs/specs/checkout.md more", ts=f"{fresh_epoch}.000206", thread_ts=thread_ts, user="U1")
             _send_slack(proc, "202", text="forge-all resolve enf more", ts=f"{fresh_epoch}.000202", thread_ts=thread_ts, user="U1")
-            _send_slack(proc, "203", text="<@U1> resolve enf more", ts=f"{past_epoch}.000203", thread_ts=thread_ts, user="U1")
             acks = slack_root / "acks.log"
             _wait_until(
-                lambda: acks.is_file() and all(f"env-{eid}" in acks.read_text(encoding="utf-8") for eid in ("201", "202", "203")),
+                lambda: acks.is_file() and all(f"env-{eid}" in acks.read_text(encoding="utf-8") for eid in ("206", "202")),
                 timeout=5.0,
-                message="expected bare, broadcast, and stale Slack events to be acked",
+                message="expected closed-session Slack events to be acked",
+            )
+            _wait_until(
+                lambda: any(rec.get("event_id") == "206" for rec in _store_files(repo.path).values()),
+                timeout=5.0,
+                message="expected closed-session owner decision to be recorded in ask_tool",
+            )
+            assert not any(rec.get("event_id") == "202" for rec in _store_files(repo.path).values())
+
+            for expected_id in ("206", "202"):
+                drained = subprocess.run(
+                    [sys.executable, "-m", "forge.slack", "wait", "main"],
+                    cwd=repo.path, env=ch_env, capture_output=True, text=True, timeout=5,
+                )
+                assert drained.returncode == 0, drained.stderr
+                assert json.loads(drained.stdout)["event_id"] == expected_id
+            _open_channel(repo.path, ch_env, "main", ch_procs, ch_readers)
+
+            # Bare choice and stale catch-up (ts before stop_at) via real listener.
+            _send_slack(proc, "201", text="<@U1> more", ts=f"{fresh_epoch}.000201", thread_ts=thread_ts, user="U1")
+            _send_slack(proc, "203", text="<@U1> resolve enf more", ts=f"{past_epoch}.000203", thread_ts=thread_ts, user="U1")
+            _wait_until(
+                lambda: acks.is_file() and all(f"env-{eid}" in acks.read_text(encoding="utf-8") for eid in ("201", "203")),
+                timeout=5.0,
+                message="expected bare and stale Slack events to be acked",
             )
             _wait_until(
                 lambda: any(rec.get("event_id") == "203" for rec in _store_files(repo.path).values()),
@@ -1414,10 +1447,9 @@ def test_3_resolve_verifies_host_exchange_and_keeps_terminal_and_slack_fallbacks
             assert bad_slack.returncode == 1 and "Cannot verify owner's resolve choice" in bad_slack.stderr
 
             # Ambiguous reply across two distinct same-stem read stops + fresh unique reply for enf
-            # + explicit document path reply + older Slack answer for alpha (superseded below by Codex).
+            # + older Slack answer for alpha (superseded below by Codex).
             _send_slack(proc, "204", text="<@U1> resolve shared more", ts=f"{fresh_epoch}.000204", thread_ts=thread_ts, user="U1")
             _send_slack(proc, "205", text="<@U1> resolve enf more", ts=f"{fresh_epoch}.000205", thread_ts=thread_ts, user="U1")
-            _send_slack(proc, "206", text="<@U1> resolve docs/specs/checkout.md more", ts=f"{fresh_epoch}.000206", thread_ts=thread_ts, user="U1")
             _send_slack(proc, "207", text="<@U1> resolve alpha accept", ts=f"{fresh_epoch - 10}.000207", thread_ts=thread_ts, user="U1")
             _wait_until(
                 lambda: {"204", "205", "206", "207"}.issubset({rec.get("event_id") for rec in _store_files(repo.path).values()}),
@@ -1425,7 +1457,7 @@ def test_3_resolve_verifies_host_exchange_and_keeps_terminal_and_slack_fallbacks
                 message="expected ambiguous and fresh Slack replies to be recorded",
             )
             _wait_until(
-                lambda: all(f"env-{eid}" in acks.read_text(encoding="utf-8") for eid in ("204", "205", "206", "207")),
+                lambda: all(f"env-{eid}" in acks.read_text(encoding="utf-8") for eid in ("204", "205", "207")),
                 timeout=5.0,
                 message="expected remaining Slack events to be acked",
             )
