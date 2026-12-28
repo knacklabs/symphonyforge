@@ -14,8 +14,8 @@
       "gain": 3,
       "harm": 3,
       "line": 244,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "accepted",
+      "reason": "src/forge/state/slack_format.py:52 Forge broadcast syntax is forge-all, <!channel>, <!here>, and <!everyone> (never literal @all); tests/test_slack_delivery_modes.py:229-244 already exercise both <!channel> and forge-all for closed sessions.",
       "round": 1,
       "security": false,
       "title": "Test: Closed-session broadcast coverage does not exercise @all",
@@ -31,7 +31,13 @@
     "branch_diff": "d4632f388c119947e5041bddcb60cc7a71252eb333e738a6044bb10485b43366",
     "changed": "8f5a9635c0f18c28e3ba9b57166b50a184e6d03c93519b24515627091dcde8ee",
     "commit": "ab1cac0d3571eea6158ebe904e2c5ac572011e4e",
-    "dismissals": [],
+    "dismissals": [
+      {
+        "because": "src/forge/state/slack_format.py:52 Forge broadcast syntax is forge-all, <!channel>, <!here>, and <!everyone> (never literal @all); tests/test_slack_delivery_modes.py:229-244 already exercise both <!channel> and forge-all for closed sessions.",
+        "finding": 1,
+        "from_base": false
+      }
+    ],
     "family": "codex",
     "finding_numbers": {
       "1": 1
@@ -58,10 +64,10 @@
       "review_level": "P1",
       "tests_workflows": "e5877bd40b073eec857b8ccc39cb611c18fb58322d3feb63867be7c0fca3c42c"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-28T11:33:28.370066+00:00",
