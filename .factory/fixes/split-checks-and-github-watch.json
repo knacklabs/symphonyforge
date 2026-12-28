@@ -7,13 +7,30 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "land": {
+    "rounds": 0,
+    "stop": null
+  },
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-28T09:03:17.885396+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-28T09:08:37.821053+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "9224a76568b07fad9a02bb3abe96654d7a509b51",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Split checks and github_watch modules below 900 lines"
+  "why": "Split checks and github_watch modules below 900 lines",
+  "worker": "antigravity"
 }
