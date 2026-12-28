@@ -70,7 +70,7 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
         "tracked_touch_items": 56,
         "zero_touch_pct": 48.2,
         "autonomous_merge_pct": 87.5,
-        "median_story_touches": 1.8,
+        "median_story_touches": 2.0,
         "stories_with_touches": 14,
         "items_analyzed": 56,
         "reviewed_items": 56,
