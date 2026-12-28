@@ -221,18 +221,54 @@ def test_1_builtin_broadcasts_reach_all_configured_sessions():
             started = harness.run("listen", "--background")
             assert started.returncode == 0, started.stderr
 
-            # 1. Before any session is armed, <!channel> does not buffer (buffer_unarmed=False)
-            #    and adds one warning reaction.
+            # 1. Before any session is armed, <!channel> buffers on disk for authorized closed
+            #    sessions only (not unauthorized beta) and adds one warning reaction.
             ts_unarmed = "1700001000.000100"
             harness.push_event(
                 "ev-unarmed-bc",
                 _human_payload("ev-unarmed-bc", "UA1", "<!channel> while unarmed", ts_unarmed),
             )
             assert [r["name"] for r in harness.reactions_for(ts_unarmed)] == ["warning"]
+            unarmed_st = harness.status_sessions(cwd=repo_a)
+            assert unarmed_st["alpha-main"]["mode"] == "unarmed" and unarmed_st["alpha-main"]["queued"] == 1
+            assert unarmed_st["alpha-ui"]["mode"] == "unarmed" and unarmed_st["alpha-ui"]["queued"] == 1
+            assert unarmed_st["beta-main"]["mode"] == "unarmed" and unarmed_st["beta-main"]["queued"] == 0
+
+            # 1b. Broadcast with one open session (beta-main) and closed sessions listed BEFORE it
+            #     (alpha-main, alpha-ui) delivers immediately to beta-main with only eyes (no warning),
+            #     queues for the closed sessions, and drains both broadcasts in order when they open.
+            w_bm = harness.start_wait("beta-main", cwd=repo_b)
+            ts_mixed_closed = "1700001000.000200"
+            harness.push_event(
+                "ev-mixed-closed-bc",
+                _human_payload("ev-mixed-closed-bc", "U1", "forge-all [fyi] deploy freeze", ts_mixed_closed),
+            )
+            rec_bm_mixed = harness.finish_wait(w_bm)
+            assert rec_bm_mixed["event_id"] == "ev-mixed-closed-bc"
+            assert rec_bm_mixed["kind"] == "fyi"
+            assert "via" not in rec_bm_mixed
+            assert [r["name"] for r in harness.reactions_for(ts_mixed_closed)] == ["eyes"]
+            mixed_st = harness.status_sessions(cwd=repo_a)
+            assert mixed_st["alpha-main"]["mode"] == "unarmed" and mixed_st["alpha-main"]["queued"] == 2
+            assert mixed_st["alpha-ui"]["mode"] == "unarmed" and mixed_st["alpha-ui"]["queued"] == 2
+
+            for sess in ("alpha-main", "alpha-ui"):
+                drained_1 = harness.run("wait", sess, cwd=repo_a)
+                assert drained_1.returncode == 0, drained_1.stderr
+                assert json.loads(drained_1.stdout)["event_id"] == "ev-unarmed-bc"
+                drained_2 = harness.run("wait", sess, cwd=repo_a)
+                assert drained_2.returncode == 0, drained_2.stderr
+                rec_d2 = json.loads(drained_2.stdout)
+                assert rec_d2["event_id"] == "ev-mixed-closed-bc"
+                assert rec_d2["kind"] == "fyi"
+            _wait_until(
+                lambda: [r["name"] for r in harness.reactions_for(ts_unarmed)] == ["warning", "eyes"],
+                message="draining unarmed broadcast did not add eyes",
+            )
+            assert [r["name"] for r in harness.reactions_for(ts_mixed_closed)] == ["eyes"]
 
             # 2. Leading <!channel> with [fyi] tag from owner U1 reaches all 3 configured sessions,
-            #    strips leading token before parse_kind, omits via, and adds one eyes reaction
-            #    (and alpha sessions receive ev-bc-1 directly, not the earlier unarmed broadcast).
+            #    strips leading token before parse_kind, omits via, and adds one eyes reaction.
             w_am = harness.start_wait("alpha-main", cwd=repo_a)
             w_au = harness.start_wait("alpha-ui", cwd=repo_a)
             w_bm = harness.start_wait("beta-main", cwd=repo_b)
