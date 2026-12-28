@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\ttests/test_slack_delivery_modes.py\tTest: Closed-session broadcast coverage does not exercise @all\tslack-save-closed-decisions-and-broadcasts",
+      "kind": "bug",
+      "path": "tests/test_slack_delivery_modes.py",
+      "line": 244,
+      "text": "Test: Closed-session broadcast coverage does not exercise @all",
+      "from": "blocking",
+      "item": "slack-save-closed-decisions-and-broadcasts",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

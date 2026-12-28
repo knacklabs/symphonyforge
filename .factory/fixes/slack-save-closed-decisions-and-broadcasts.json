@@ -7,12 +7,61 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
+  "known": [
+    {
+      "area": "test_1_builtin_broadcasts_reach_all_configured_sessions() in tests/test_slack_delivery_modes.py",
+      "file": "tests/test_slack_delivery_modes.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 244,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Closed-session broadcast coverage does not exercise @all",
+      "work": 2
+    }
+  ],
   "land": {
     "rounds": 0,
     "stop": null
   },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "d4632f388c119947e5041bddcb60cc7a71252eb333e738a6044bb10485b43366",
+    "changed": "8f5a9635c0f18c28e3ba9b57166b50a184e6d03c93519b24515627091dcde8ee",
+    "commit": "ab1cac0d3571eea6158ebe904e2c5ac572011e4e",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1
+    },
+    "findings": [
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - An owner sends an @all message while a target session is closed.\nThe closed-session tests exercise `<!channel>` and `forge-all` at tests/test_slack_delivery_modes.py:229 and :244, tests/test_ask_tool.py:1410 and tests/test_slack_ux.py:604. None demonstrates that the `@all` form named in Done-when reaches the broadcast delivery path. These assertions would still pass if the listener treated `@all` as ordinary text and dropped the message. Exercise that form through the listener and verify the closed session subsequently drains the matching event.",
+        "file": "tests/test_slack_delivery_modes.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 244,
+        "priority": "P1",
+        "title": "Test: Closed-session broadcast coverage does not exercise @all",
+        "work": 2
+      }
+    ],
+    "id": "8235c41a-6cd9-4f8b-81e3-c1fef0cb0958",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "9fd1d282f12e80266325f53d226551f777a90296c57048d12ce82338b6445cef",
+      "product": "c5879b9b66e3d742c6a0af3af00d30339a007b47d54823c6d87328d31f1069f6",
+      "proof": "12e7ed9cfe7bb5fb99889ee99e8bd88a05553bd507d09a2816cde3a366b4a31d",
+      "requirements": "625d86c67edc49928a47ef0ef5e8efb5c0b01bf29d9818aba3bf9e3389ba81f2",
+      "review_level": "P1",
+      "tests_workflows": "e5877bd40b073eec857b8ccc39cb611c18fb58322d3feb63867be7c0fca3c42c"
+    },
+    "status": "blocked"
+  },
   "round": 1,
-  "status": "working",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-28T11:33:28.370066+00:00",
@@ -22,6 +71,10 @@
       "at": "2026-12-28T11:37:16.088230+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-28T12:00:27.165595+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
