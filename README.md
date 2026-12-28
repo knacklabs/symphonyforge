@@ -111,20 +111,6 @@ Every Forge repository pins its exact version in `forge.toml`, and Forge prints 
 
 Close the chat whenever you want. When you return, run `forge next` (or ask your agent "what's next?"). It answers "What needs me?" in plain English: free builder and test slots, ready pull requests, any item waiting for your decision, and the exact next command.
 
-Run `forge board` to open a local status page in your browser showing every story, task, and fix in progress, along with an **Insights** view for delivery pace, cycle time, review catches, and AI token spend.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/board-now-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/board-now-light.png">
-  <img alt="SymphonyForge live board showing items needing human attention, stage columns from Planned through Merged, and active stories with progress bars" src="docs/assets/board-now-light.png" width="100%">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/board-insights-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/board-insights-light.png">
-  <img alt="SymphonyForge Insights view showing executive summary metrics, AI spend and token usage by stage and model, and quality and rework breakdown" src="docs/assets/board-insights-light.png" width="100%">
-</picture>
-
 Run `forge ask "<question>" [--model <model>] [--effort <level>]` for a read-only answer from Codex, Claude or Gemini. Use `--effort` to set the thinking level for that question only. Gemini asks default to high.
 
 Use `forge note <item> "<text>"` to reach a local Codex builder, fixer or plan reader during its turn. For a question in this checkout, use `forge note ask "<text>"`. If Forge refuses the note, it shows the next step and leaves the text with you.
@@ -132,6 +118,40 @@ Use `forge note <item> "<text>"` to reach a local Codex builder, fixer or plan r
 Forge tracks ideas recorded through `forge start` from Git history and the local ideas file, so an idea stays visible until it ships in a release or you drop it — including the gap between a merged pull request and the release tag (see the [v1.2.54 release notes](src/forge/release-notes/v1.2.54.md)).
 
 See the [v1.2.72 release notes](src/forge/release-notes/v1.2.72.md) for the latest changes.
+
+## Live board and executive insights
+
+Run `forge board` to open a local status and metrics dashboard in your browser (loopback-only on `127.0.0.1` with a per-run token). The screenshots below show a sample 7-engineer, 3-repository workspace rendered directly from `forge board` in light and dark themes.
+
+### Now — what needs you and what is in flight
+
+See every item waiting on a human approval, answer, or merge at the top, followed by live stage columns from **Planned** through **Merged** and active story progress bars.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/board-now-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/board-now-light.png">
+  <img alt="SymphonyForge Now screen showing 3 items needing human attention, stage columns from Planned through Merged, active story progress bars, and live delivery figures" src="docs/assets/board-now-light.png" width="100%">
+</picture>
+
+### Insights — delivery pace, AI spend, and quality safety net
+
+Track stories shipped, start-to-merge speed, hands-off delivery rate, AI cost per story and per pull request, spend by stage and model, and issues caught before merge over one unified 7-, 30-, or 90-day period with previous-period trends.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/board-insights-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/board-insights-light.png">
+  <img alt="SymphonyForge Insights view showing Executive summary KPI cards with trends, AI spend by stage and model, and Quality and safety net breakdown" src="docs/assets/board-insights-light.png" width="100%">
+</picture>
+
+### People — throughput, approvals, and efficiency across the team
+
+Compare weekly merges, pull requests shipped and approved, median speed, first-pass rate, human steps, and AI cost per pull request alphabetically across engineers without rankings.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/board-people-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/board-people-light.png">
+  <img alt="SymphonyForge Insights People view showing weekly merged work chart, alphabetical 7-engineer efficiency and approval table across multiple repositories, and heaviest merges" src="docs/assets/board-people-light.png" width="100%">
+</picture>
 
 ## Security and trust model
 
