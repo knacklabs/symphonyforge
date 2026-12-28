@@ -611,10 +611,10 @@ with sync_playwright() as p:
         model_rows = ai_spend.locator('.cto-model-table tbody tr')
         expect(model_rows).to_have_count(4)
         row_texts = [[' '.join(c.split()) for c in model_rows.nth(i).locator('th, td').all_inner_texts()] for i in range(4)]
-        assert row_texts[0][0] == 'gemini-4-neon' and row_texts[0][3] == '1.35B', row_texts
-        assert row_texts[1][0] == 'gemini-helium' and row_texts[1][3] == '250M', row_texts
-        assert row_texts[2][0] == 'claude-sonnet-5-6' and row_texts[2][3] == '—', row_texts
-        assert row_texts[3][0] == 'gpt-6.1-sol' and row_texts[3][3] == '0', row_texts
+        assert row_texts[0][0] == 'Gemini 4 Neon' and row_texts[0][3] == '1.35B', row_texts
+        assert row_texts[1][0] == 'Gemini Helium' and row_texts[1][3] == '250M', row_texts
+        assert row_texts[2][0] == 'Claude Sonnet 5.6' and row_texts[2][3] == '—', row_texts
+        assert row_texts[3][0] == 'GPT Sol 6.1' and row_texts[3][3] == '0', row_texts
         assert all(len(row) == 4 for row in row_texts), row_texts
 
         quality = page.get_by_role('region', name='Quality and safety net')

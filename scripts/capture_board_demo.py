@@ -100,12 +100,12 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
         "ai_cost": {
             "status": "complete",
             "total_cost_usd": 154.00,
-            "merge_cost_usd": 137.20,
-            "cost_per_merge_usd": 2.45,
+            "merge_cost_usd": 154.00,
+            "cost_per_merge_usd": 2.75,
             "cost_per_story_usd": 11.00,
             "equivalent_cost_usd": 154.00,
             "equivalent_cost_status": "complete",
-            "equivalent_cost_per_merge_usd": 2.45,
+            "equivalent_cost_per_merge_usd": 2.75,
             "equivalent_cost_per_story_usd": 11.00,
             "priced_items": 56,
             "equivalent_priced_items": 56,
@@ -145,56 +145,56 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
                 "name": "Aarav Mehta", "login": "aarav", "open": 2, "stories_owned": 1,
                 "approved_count": 7, "shipped_6w": 8, "merges_per_week": 1.9, "share_pct": 14.0,
                 "median_cycle_seconds": 1560.0, "first_pass_clean_rate": 75.0,
-                "median_human_touches": 1.0, "tokens_per_merge": 3400000,
-                "cost_per_merge_usd": 2.32, "cost_status": "complete",
+                "median_human_touches": 1.0, "tokens_per_merge": 3800000,
+                "cost_per_merge_usd": 2.62, "cost_status": "complete",
                 "repos": ["billing-api", "customer-portal"],
             },
             {
                 "name": "Ananya Nair", "login": "ananya", "open": 1, "stories_owned": 1,
                 "approved_count": 5, "shipped_6w": 6, "merges_per_week": 1.4, "share_pct": 11.0,
                 "median_cycle_seconds": 2040.0, "first_pass_clean_rate": 66.7,
-                "median_human_touches": 1.5, "tokens_per_merge": 4100000,
-                "cost_per_merge_usd": 2.78, "cost_status": "complete",
+                "median_human_touches": 1.0, "tokens_per_merge": 4400000,
+                "cost_per_merge_usd": 3.05, "cost_status": "complete",
                 "repos": ["billing-api"],
             },
             {
                 "name": "Deepa Menon", "login": "deepa", "open": 2, "stories_owned": 1,
                 "approved_count": 9, "shipped_6w": 11, "merges_per_week": 2.6, "share_pct": 20.0,
                 "median_cycle_seconds": 1320.0, "first_pass_clean_rate": 81.8,
-                "median_human_touches": 1.0, "tokens_per_merge": 3100000,
-                "cost_per_merge_usd": 2.18, "cost_status": "complete",
+                "median_human_touches": 0.0, "tokens_per_merge": 3500000,
+                "cost_per_merge_usd": 2.48, "cost_status": "complete",
                 "repos": ["customer-portal", "mobile-app"],
             },
             {
                 "name": "Karthik Reddy", "login": "karthik", "open": 1, "stories_owned": 1,
                 "approved_count": 15, "shipped_6w": 9, "merges_per_week": 2.1, "share_pct": 16.0,
                 "median_cycle_seconds": 1740.0, "first_pass_clean_rate": 77.8,
-                "median_human_touches": 1.0, "tokens_per_merge": 3600000,
-                "cost_per_merge_usd": 2.46, "cost_status": "complete",
+                "median_human_touches": 1.0, "tokens_per_merge": 4000000,
+                "cost_per_merge_usd": 2.74, "cost_status": "complete",
                 "repos": ["billing-api", "mobile-app"],
             },
             {
                 "name": "Priya Sharma", "login": "priya", "open": 1, "stories_owned": 1,
                 "approved_count": 11, "shipped_6w": 7, "merges_per_week": 1.6, "share_pct": 12.0,
                 "median_cycle_seconds": 1440.0, "first_pass_clean_rate": 85.7,
-                "median_human_touches": 1.0, "tokens_per_merge": 3200000,
-                "cost_per_merge_usd": 2.24, "cost_status": "complete",
+                "median_human_touches": 0.0, "tokens_per_merge": 3600000,
+                "cost_per_merge_usd": 2.54, "cost_status": "complete",
                 "repos": ["customer-portal"],
             },
             {
                 "name": "Rohan Kulkarni", "login": "rohan", "open": 1, "stories_owned": 0,
                 "approved_count": 5, "shipped_6w": 9, "merges_per_week": 2.1, "share_pct": 16.0,
                 "median_cycle_seconds": 1860.0, "first_pass_clean_rate": 77.8,
-                "median_human_touches": 1.5, "tokens_per_merge": 3900000,
-                "cost_per_merge_usd": 2.62, "cost_status": "complete",
+                "median_human_touches": 1.0, "tokens_per_merge": 4200000,
+                "cost_per_merge_usd": 2.92, "cost_status": "complete",
                 "repos": ["mobile-app"],
             },
             {
                 "name": "Vikram Rao", "login": "vikram", "open": 1, "stories_owned": 0,
                 "approved_count": 4, "shipped_6w": 6, "merges_per_week": 1.4, "share_pct": 11.0,
                 "median_cycle_seconds": 2280.0, "first_pass_clean_rate": 66.7,
-                "median_human_touches": 1.5, "tokens_per_merge": 4200000,
-                "cost_per_merge_usd": 2.84, "cost_status": "complete",
+                "median_human_touches": 1.0, "tokens_per_merge": 4500000,
+                "cost_per_merge_usd": 3.12, "cost_status": "complete",
                 "repos": ["billing-api", "customer-portal"],
             },
         ],
@@ -260,16 +260,16 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
                     {
                         "model": "claude-sonnet-5-6",
                         "rows": [
-                            {"title": "Multi-currency invoice reconciliation", "stage": "Build", "tokens": 7400000,
+                            {"title": "Multi-currency invoice reconciliation", "stage": "Build", "cost_usd": 6.40, "tokens": 7400000,
                              "reported": 4, "runs": 4, "url": "https://github.com/acme/platform-suite/pull/241"},
-                            {"title": "Checkout webhook idempotency guards", "stage": "Review", "tokens": 5200000,
+                            {"title": "Checkout webhook idempotency guards", "stage": "Review", "cost_usd": 4.50, "tokens": 5200000,
                              "reported": 3, "runs": 3, "url": "https://github.com/acme/platform-suite/pull/238"},
                         ],
                     },
                     {
                         "model": "gemini-helium",
                         "rows": [
-                            {"title": "Offline push sync conflict resolver", "stage": "Build", "tokens": 6100000,
+                            {"title": "Offline push sync conflict resolver", "stage": "Build", "cost_usd": 2.80, "tokens": 6100000,
                              "reported": 3, "runs": 3, "url": "https://github.com/acme/platform-suite/pull/235"},
                         ],
                     },
@@ -410,49 +410,76 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
 
     start_date = (now - timedelta(days=29)).date().isoformat()
     end_date = now.date().isoformat()
+    # 56 finished items over 30 days (14 stories, 24 standalone parts, 18 fixes) = 27h (97,200s):
+    # Running = 44% (building 30% + reviews/reads 6% + own tests 3% + waiting for CI 5%)
+    # Waiting = 56% (approval 18% + merge 16% + answer 10% + queue 6% + dependency 4% + between 2%)
+    demo_time_rows = [
+        ("PAY-13", "story", "Multi-currency settlement ledger", 3240, recent_1),
+        ("PAY-14/P1", "task", "Currency rounding helpers", 1560, recent_1),
+        ("CHK-8/P2", "task", "Dead-letter alert digest for failed retries", 1820, recent_2),
+        ("flaky-lock", "fix", "Fix duplicate lock acquisition on worker restart", 1740, recent_3),
+        ("portal-search", "fix", "Keep customer filter state across pagination", 1680, recent_4),
+    ]
+    kind_cycle = (["story"] * 13) + (["task"] * 22) + (["fix"] * 16)
+    for idx, kind in enumerate(kind_cycle, start=1):
+        at_iso = (now - timedelta(days=3 + (idx * 26) // len(kind_cycle), hours=(idx * 3) % 20)).isoformat()
+        secs = 2700 if kind == "story" else (1500 if kind == "task" else 1170)
+        demo_time_rows.append((
+            f"HIST-{idx}" if kind == "story" else (f"HIST-{idx}/P1" if kind == "task" else f"fix-{idx}"),
+            kind,
+            f"Completed {kind} delivery {idx}",
+            secs,
+            at_iso,
+        ))
+    # Adjust last item so individual durations sum to exactly 97,200s (27h).
+    diff = 97200 - sum(row[3] for row in demo_time_rows)
+    last_id, last_kind, last_title, last_secs, last_at = demo_time_rows[-1]
+    demo_time_rows[-1] = (last_id, last_kind, last_title, max(300, last_secs + diff), last_at)
+
+    def _split_row(total_s: int) -> dict:
+        b = round(total_s * 0.30)
+        r = round(total_s * 0.05)
+        c = round(total_s * 0.01)
+        t = round(total_s * 0.03)
+        ci = round(total_s * 0.05)
+        appr = round(total_s * 0.18)
+        mrg = round(total_s * 0.16)
+        ans = round(total_s * 0.10)
+        line = round(total_s * 0.06)
+        dep = round(total_s * 0.04)
+        btw = total_s - (b + r + c + t + ci + appr + mrg + ans + line + dep)
+        return {
+            "building": b, "reviewing": r, "cold_read": c, "own_tests": t,
+            "waiting_for_ci": ci, "waiting_in_line": line, "waiting_for_approval": appr,
+            "waiting_for_answer": ans, "waiting_for_merge": mrg,
+            "waiting_for_dependency": dep, "waiting_for_default_branch": 0,
+            "between_steps": max(0, btw), "unmeasured": 0,
+        }
+
     item_time = {
         "from": start_date,
         "to": end_date,
-        "counts": {"story": 12, "task": 36, "fix": 18},
+        "counts": {"story": 14, "task": 24, "fix": 18},
         "total_seconds": 97200,
         "missing_elapsed_count": 0,
         "incomplete": False,
         "seconds": {
-            "building": 35964, "reviewing": 10692, "cold_read": 2916, "own_tests": 2916,
-            "waiting_for_ci": 21384, "waiting_in_line": 4860, "waiting_for_approval": 6804,
-            "waiting_for_answer": 3888, "waiting_for_merge": 4860,
-            "waiting_for_dependency": 1944, "waiting_for_default_branch": 0,
-            "between_steps": 972, "unmeasured": 0,
+            "building": 29160, "reviewing": 4860, "cold_read": 972, "own_tests": 2916,
+            "waiting_for_ci": 4860, "waiting_in_line": 5832, "waiting_for_approval": 17496,
+            "waiting_for_answer": 9720, "waiting_for_merge": 15552,
+            "waiting_for_dependency": 3888, "waiting_for_default_branch": 0,
+            "between_steps": 1944, "unmeasured": 0,
         },
         "items": [
             {
-                "id": "PAY-14/P1", "kind": "task", "title": "Currency rounding helpers", "merged_at": recent_1,
-                "item_time": {
-                    "total_seconds": 1560,
-                    "seconds": {
-                        "building": 620, "reviewing": 220, "cold_read": 60, "own_tests": 100,
-                        "waiting_for_ci": 340, "waiting_in_line": 0, "waiting_for_approval": 120,
-                        "waiting_for_answer": 0, "waiting_for_merge": 100,
-                        "waiting_for_dependency": 0, "waiting_for_default_branch": 0,
-                        "between_steps": 0, "unmeasured": 0,
-                    },
-                },
-            },
-            {
-                "id": "CHK-8/P2", "kind": "task", "title": "Dead-letter alert digest for failed retries", "merged_at": recent_2,
-                "item_time": {
-                    "total_seconds": 1820,
-                    "seconds": {
-                        "building": 780, "reviewing": 240, "cold_read": 60, "own_tests": 120,
-                        "waiting_for_ci": 360, "waiting_in_line": 0, "waiting_for_approval": 140,
-                        "waiting_for_answer": 0, "waiting_for_merge": 120,
-                        "waiting_for_dependency": 0, "waiting_for_default_branch": 0,
-                        "between_steps": 0, "unmeasured": 0,
-                    },
-                },
-            },
+                "id": item_id, "kind": kind, "title": title, "merged_at": merged_at,
+                "item_time": {"total_seconds": secs, "seconds": _split_row(secs)},
+            }
+            for item_id, kind, title, secs, merged_at in demo_time_rows
         ],
     }
+    cto["weekly_trends"] = trends
+    cto["heaviest_merges"] = snapshot["team"]["heaviest_merges"]
     return snapshot, cto, item_time
 
 

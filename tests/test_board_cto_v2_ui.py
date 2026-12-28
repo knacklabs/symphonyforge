@@ -278,7 +278,7 @@ with sync_playwright() as p:
             model_rows = ai_spend.locator('.cto-model-table tbody tr')
             expect(model_rows).to_have_count(2)
             assert [' '.join(c.split()) for c in model_rows.nth(0).locator('th, td').all_inner_texts()] == [
-                'claude-sonnet-5-6', '8', '$12.50', '140K',
+                'Claude Sonnet 5.6', '8', '$12.50', '140K',
             ]
             assert [' '.join(c.split()) for c in model_rows.nth(1).locator('th, td').all_inner_texts()] == [
                 'custom-unpriced-model', '3', '—', '40K',
@@ -432,7 +432,7 @@ with sync_playwright() as p:
                     '$9.75 · 135K tokens'
                 )
                 assert [' '.join(c.split()) for c in ai_spend.locator('.cto-model-table tbody tr').nth(0).locator('th, td').all_inner_texts()] == [
-                    'claude-sonnet-5-6', '8', '$14.05', '165K',
+                    'Claude Sonnet 5.6', '8', '$14.05', '165K',
                 ]
                 refreshed_ana = [' '.join(c.split()) for c in people.locator('tbody tr').nth(0).locator('th, td').all_inner_texts()]
                 assert refreshed_ana[1] == '8 (1.3/wk)', refreshed_ana

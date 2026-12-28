@@ -51,6 +51,12 @@ main > div.insights { height: auto; display: flex; flex-direction: column; gap: 
 .insights .merge-usage-table td:nth-child(3) { width: 108px; white-space: nowrap; }
 .insights .merge-usage-table th:nth-child(4),
 .insights .merge-usage-table td:nth-child(4) { width: 196px; white-space: nowrap; padding-right: 0; }
+.insights .merge-usage-table.has-cost th:nth-child(3),
+.insights .merge-usage-table.has-cost td:nth-child(3) { width: 108px; white-space: nowrap; }
+.insights .merge-usage-table.has-cost th:nth-child(4),
+.insights .merge-usage-table.has-cost td:nth-child(4) { width: 96px; white-space: nowrap; padding-right: var(--space-3); }
+.insights .merge-usage-table.has-cost th:nth-child(5),
+.insights .merge-usage-table.has-cost td:nth-child(5) { width: 148px; white-space: nowrap; padding-right: 0; }
 
 @media (min-width: 1100px) {
   .insights .panel .chart { flex: none; height: 180px; }

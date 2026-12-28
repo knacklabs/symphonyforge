@@ -166,6 +166,24 @@ function formatTokens(value) {
 function formatModelName(raw) {
   const cleaned = plain(raw || '').trim();
   if (!cleaned || cleaned.toLowerCase() === 'unknown') return 'Older runs (not logged)';
+  const lower = cleaned.toLowerCase();
+  const title = (word) => (word ? word[0].toUpperCase() + word.slice(1) : '');
+  const claude = lower.match(/^claude-([a-z]+)-(\d+)(?:-(\d+))?(?:-\d{8})?$/);
+  if (claude) {
+    const ver = claude[3] ? `${claude[2]}.${claude[3]}` : claude[2];
+    return `Claude ${title(claude[1])} ${ver}`;
+  }
+  const gptCodename = lower.match(/^gpt-(\d+(?:\.\d+)?)-([a-z][a-z0-9]*)$/);
+  if (gptCodename) return `GPT ${title(gptCodename[2])} ${gptCodename[1]}`;
+  const gptPlain = lower.match(/^gpt-(\d+(?:\.\d+)?)(?:-(.+))?$/);
+  if (gptPlain) {
+    const tail = gptPlain[2] ? ` ${gptPlain[2].split('-').map(title).join(' ')}` : '';
+    return `GPT-${gptPlain[1]}${tail}`;
+  }
+  if (lower.startsWith('gemini-')) {
+    const parts = lower.slice('gemini-'.length).split('-').filter(Boolean);
+    if (parts.length) return `Gemini ${parts.map((p) => (/^\d/.test(p) ? p : title(p))).join(' ')}`;
+  }
   return cleaned;
 }
 
@@ -1114,18 +1132,27 @@ function heaviestMerges(usage, { outOfRange = false } = {}) {
         : 'No recent merges reported usage.'),
     usage?.groups.map((group, index) => {
       const id = `merge-model-${index}`;
-      const columns = ['Pull request', 'Stage', 'Tokens', 'Run coverage'];
-      const listed = group.rows.map((row) => h('tr', {},
-        h('th', { scope: 'row' }, h('a', { href: row.url }, plain(row.title) || 'Open pull request')),
-        h('td', {}, ACTIVITY_LABELS[row.stage] || row.stage),
-        h('td', { class: 'num' }, formatTokens(row.tokens) ?? '0'),
-        h('td', {}, row.runs == null ? '—' : `${row.reported} of ${row.runs} runs`)));
+      const hasCost = group.rows.some((row) => row.cost_usd != null || row.equivalent_cost_usd != null);
+      const columns = hasCost
+        ? ['Pull request', 'Stage', 'Est. cost', 'Tokens', 'Run coverage']
+        : ['Pull request', 'Stage', 'Tokens', 'Run coverage'];
+      const listed = group.rows.map((row) => {
+        const usd = row.cost_usd != null ? row.cost_usd : row.equivalent_cost_usd;
+        return h('tr', {},
+          h('th', { scope: 'row' }, h('a', { href: row.url }, plain(row.title) || 'Open pull request')),
+          h('td', {}, ACTIVITY_LABELS[row.stage] || row.stage),
+          hasCost ? h('td', { class: 'num' }, usd != null
+            ? h('span', { class: 'cto-cost-strong' }, formatUsd(usd))
+            : h('span', { class: 'cto-tokens-muted' }, '—')) : null,
+          h('td', { class: hasCost ? 'num cto-tokens-muted' : 'num' }, formatTokens(row.tokens) ?? '0'),
+          h('td', {}, row.runs == null ? '—' : `${row.reported} of ${row.runs} runs`));
+      });
       return h('div', {},
         h('h3', { id }, formatModelName(group.model)),
         h('div', { class: 'table-scroll' },
-          h('table', { class: 'merge-usage-table', 'aria-labelledby': id },
+          h('table', { class: hasCost ? 'merge-usage-table has-cost' : 'merge-usage-table', 'aria-labelledby': id },
             h('thead', {}, h('tr', {}, columns.map((label) =>
-              h('th', { scope: 'col', class: label === 'Tokens' ? 'num' : '' }, label)))),
+              h('th', { scope: 'col', class: label === 'Tokens' || label === 'Est. cost' ? 'num' : '' }, label)))),
             h('tbody', {}, listed))));
     }));
 }

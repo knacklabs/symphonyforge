@@ -258,7 +258,7 @@ with sync_playwright() as p:
                 for t in ai_spend.locator('.cto-model-table thead th').all_inner_texts()
             ]
             assert model_headers == ['Model', 'Runs', 'Est. cost', 'Tokens'], model_headers
-            expect(ai_spend.locator('.cto-model-table tbody tr').nth(0).locator('th')).to_have_text('claude-opus-5-6')
+            expect(ai_spend.locator('.cto-model-table tbody tr').nth(0).locator('th')).to_have_text('Claude Opus 5.6')
 
             # People table: 8 columns; Ben has 1 approval (from reviews), Ana has 0 (mergedBy not counted).
             people_headers = [
