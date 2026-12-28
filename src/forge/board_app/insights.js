@@ -180,7 +180,7 @@ function trendBadge(delta, { lowerIsBetter = false, periodDays = null } = {}) {
 
 function formatReworkCost(ai) {
   if (ai.rework_tax_pct == null) return null;
-  return `${formatPct(ai.rework_tax_pct)} of round-tagged AI work went to rework after round 1.`;
+  return `${formatPct(ai.rework_tax_pct)} of AI spend went to rework after review or CI.`;
 }
 
 function blockingIssuesLabel(d) {

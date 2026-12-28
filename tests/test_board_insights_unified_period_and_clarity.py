@@ -97,7 +97,7 @@ with sync_playwright() as p:
             expect(ai_spend.locator('.cto-summary')).to_contain_text('$18.00 total spend')
             expect(ai_spend.locator('.cto-summary')).to_contain_text('includes $1.80 plan review')
             expect(ai_spend.locator('.cto-rework-tax')).to_have_text(
-                '22% of round-tagged AI work went to rework after round 1.'
+                '22% of AI spend went to rework after review or CI.'
             )
             model_headers = [
                 ' '.join(t.split())

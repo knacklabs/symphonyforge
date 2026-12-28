@@ -225,6 +225,9 @@ with sync_playwright() as p:
             people = page.get_by_role('region', name='People', exact=True)
 
             expect(summary.locator('.cto-card')).to_have_count(4, timeout=30000)
+            expect(ai_spend.locator('.cto-summary')).to_be_visible(timeout=30000)
+            expect(quality.locator('.cto-summary')).to_be_visible(timeout=30000)
+            expect(people.locator('tbody tr')).to_have_count(2, timeout=30000)
             assert (
                 summary.bounding_box()['y']
                 < ai_spend.bounding_box()['y']
@@ -260,7 +263,7 @@ with sync_playwright() as p:
             expect(ai_spend.locator('.cto-summary')).to_contain_text('$12.50 total spend')
             expect(ai_spend.locator('.cto-summary')).to_contain_text('includes $1.10 plan review')
             expect(ai_spend.locator('.cto-rework-tax')).to_have_text(
-                '22.5% of round-tagged AI work went to rework after round 1.'
+                '22.5% of AI spend went to rework after review or CI.'
             )
             stage_items = ai_spend.locator('.cto-stages li')
             expect(stage_items).to_have_count(3)

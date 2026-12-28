@@ -140,7 +140,7 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
         },
         "people": [
             {
-                "name": "Ana Silva", "login": "ana", "open": 2, "stories_owned": 1,
+                "name": "Aarav Mehta", "login": "aarav", "open": 2, "stories_owned": 1,
                 "approved_count": 14, "shipped_6w": 11, "merges_per_week": 2.6, "share_pct": 20.0,
                 "median_cycle_seconds": 1440.0, "first_pass_clean_rate": 81.8,
                 "median_human_touches": 1.0, "tokens_per_merge": 295000,
@@ -148,7 +148,7 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
                 "repos": ["billing-api", "customer-portal"],
             },
             {
-                "name": "Ben Ode", "login": "ben", "open": 1, "stories_owned": 1,
+                "name": "Ananya Nair", "login": "ananya", "open": 1, "stories_owned": 1,
                 "approved_count": 11, "shipped_6w": 9, "merges_per_week": 2.1, "share_pct": 16.0,
                 "median_cycle_seconds": 1620.0, "first_pass_clean_rate": 77.8,
                 "median_human_touches": 1.0, "tokens_per_merge": 310000,
@@ -164,7 +164,7 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
                 "repos": ["customer-portal", "mobile-app"],
             },
             {
-                "name": "Devon Patel", "login": "devon", "open": 1, "stories_owned": 1,
+                "name": "Karthik Reddy", "login": "karthik", "open": 1, "stories_owned": 1,
                 "approved_count": 8, "shipped_6w": 8, "merges_per_week": 1.9, "share_pct": 14.0,
                 "median_cycle_seconds": 1860.0, "first_pass_clean_rate": 75.0,
                 "median_human_touches": 1.5, "tokens_per_merge": 332000,
@@ -172,7 +172,7 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
                 "repos": ["billing-api", "mobile-app"],
             },
             {
-                "name": "Elena Cruz", "login": "elena", "open": 1, "stories_owned": 1,
+                "name": "Priya Sharma", "login": "priya", "open": 1, "stories_owned": 1,
                 "approved_count": 7, "shipped_6w": 7, "merges_per_week": 1.6, "share_pct": 13.0,
                 "median_cycle_seconds": 1680.0, "first_pass_clean_rate": 85.7,
                 "median_human_touches": 1.0, "tokens_per_merge": 302000,
@@ -180,7 +180,7 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
                 "repos": ["customer-portal"],
             },
             {
-                "name": "Farid Hassan", "login": "farid", "open": 1, "stories_owned": 0,
+                "name": "Rohan Kulkarni", "login": "rohan", "open": 1, "stories_owned": 0,
                 "approved_count": 4, "shipped_6w": 6, "merges_per_week": 1.4, "share_pct": 11.0,
                 "median_cycle_seconds": 2040.0, "first_pass_clean_rate": 66.7,
                 "median_human_touches": 1.5, "tokens_per_merge": 348000,
@@ -188,7 +188,7 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
                 "repos": ["mobile-app"],
             },
             {
-                "name": "Grace Kim", "login": "grace", "open": 1, "stories_owned": 0,
+                "name": "Vikram Rao", "login": "vikram", "open": 1, "stories_owned": 0,
                 "approved_count": 3, "shipped_6w": 6, "merges_per_week": 1.4, "share_pct": 10.0,
                 "median_cycle_seconds": 1920.0, "first_pass_clean_rate": 66.7,
                 "median_human_touches": 1.0, "tokens_per_merge": 342000,
@@ -211,20 +211,20 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
         "weeks": weeks,
         "team": team_weeks,
         "people": [
-            {"name": "Ana Silva", "login": "ana", "weeks": [{"through": n} for n in (2, 2, 3, 3, 3, 4)]},
-            {"name": "Ben Ode", "login": "ben", "weeks": [{"through": n} for n in (2, 2, 2, 2, 3, 3)]},
+            {"name": "Aarav Mehta", "login": "aarav", "weeks": [{"through": n} for n in (2, 2, 3, 3, 3, 4)]},
+            {"name": "Ananya Nair", "login": "ananya", "weeks": [{"through": n} for n in (2, 2, 2, 2, 3, 3)]},
             {"name": "Cara Lin", "login": "cara", "weeks": [{"through": n} for n in (2, 2, 2, 2, 2, 3)]},
-            {"name": "Devon Patel", "login": "devon", "weeks": [{"through": n} for n in (1, 2, 2, 2, 2, 2)]},
-            {"name": "Elena Cruz", "login": "elena", "weeks": [{"through": n} for n in (1, 1, 1, 2, 2, 2)]},
-            {"name": "Farid Hassan", "login": "farid", "weeks": [{"through": n} for n in (1, 1, 1, 1, 1, 1)]},
-            {"name": "Grace Kim", "login": "grace", "weeks": [{"through": n} for n in (1, 1, 1, 1, 1, 1)]},
+            {"name": "Karthik Reddy", "login": "karthik", "weeks": [{"through": n} for n in (1, 2, 2, 2, 2, 2)]},
+            {"name": "Priya Sharma", "login": "priya", "weeks": [{"through": n} for n in (1, 1, 1, 2, 2, 2)]},
+            {"name": "Rohan Kulkarni", "login": "rohan", "weeks": [{"through": n} for n in (1, 1, 1, 1, 1, 1)]},
+            {"name": "Vikram Rao", "login": "vikram", "weeks": [{"through": n} for n in (1, 1, 1, 1, 1, 1)]},
         ],
     }
 
     snapshot = {
         "repo_root": "/demo/platform-suite",
         "repo_name": "platform-suite",
-        "viewer": "ana",
+        "viewer": "aarav",
         "snapshot": {"version": 1, "generated_at": iso},
         "signoff": {"line": "", "open": []},
         "daily_start_to_merge": {
@@ -242,7 +242,7 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
                     "id": "PAY-14/P2", "kind": "task", "reason": "owner question",
                     "title": "Keep prorated credits on annual downgrades",
                     "question": "Should unused annual balance apply automatically to the next monthly invoice?",
-                    "question_accepted": True, "recipient_login": "ana",
+                    "question_accepted": True, "recipient_login": "aarav",
                 },
                 {
                     "id": "sso-timeout", "kind": "fix", "reason": "merge",
@@ -276,27 +276,27 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
         },
         "items": [
             {
-                "id": "PAY-14", "kind": "story", "title": "Multi-currency billing reconciliation", "stage": "working", "owner": "ana",
+                "id": "PAY-14", "kind": "story", "title": "Multi-currency billing reconciliation", "stage": "working", "owner": "aarav",
                 "children": [
                     {"id": "PAY-14/P1", "kind": "task", "title": "Currency rounding helpers", "stage": "merged",
-                     "owner": "ana", "merged_at": recent_1, "total_seconds": 1560,
+                     "owner": "aarav", "merged_at": recent_1, "total_seconds": 1560,
                      "time_breakdown": {"waiting_for_owner": 220, "nothing_running": 0},
                      "part_position": "Part 1 of 4", "story_status": "In progress"},
                     {"id": "PAY-14/P2", "kind": "task", "title": "Prorated credit rules for annual downgrades", "stage": "reviewing",
-                     "owner": "ana"},
+                     "owner": "aarav"},
                     {"id": "PAY-14/P3", "kind": "task", "title": "Export reconciled ledger CSV for finance audits", "stage": "working",
-                     "owner": "devon"},
+                     "owner": "karthik"},
                     {"id": "PAY-14/P4", "kind": "task", "title": "Update invoice PDF tax breakdown layout", "stage": "Can start now",
                      "owner": "cara"},
                 ],
             },
             {
-                "id": "CHK-8", "kind": "story", "title": "Resilient checkout webhooks", "stage": "working", "owner": "ben",
+                "id": "CHK-8", "kind": "story", "title": "Resilient checkout webhooks", "stage": "working", "owner": "ananya",
                 "children": [
                     {"id": "CHK-8/P1", "kind": "task", "title": "Idempotency key store for webhook events", "stage": "ready",
-                     "owner": "ben"},
+                     "owner": "ananya"},
                     {"id": "CHK-8/P2", "kind": "task", "title": "Dead-letter alert digest for failed retries", "stage": "merged",
-                     "owner": "ben", "merged_at": recent_2, "total_seconds": 1820,
+                     "owner": "ananya", "merged_at": recent_2, "total_seconds": 1820,
                      "time_breakdown": {"waiting_for_owner": 260, "nothing_running": 0},
                      "part_position": "Part 1 of 2", "story_status": "In progress"},
                 ],
@@ -305,38 +305,38 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
                 "id": "MOB-11", "kind": "story", "title": "Offline sync queue for mobile app", "stage": "working", "owner": "cara",
                 "children": [
                     {"id": "MOB-11/P1", "kind": "task", "title": "Persist pending mutations across app restarts", "stage": "working",
-                     "owner": "farid"},
+                     "owner": "rohan"},
                     {"id": "MOB-11/P2", "kind": "task", "title": "Reconcile stale drafts on reconnect", "stage": "reviewing",
                      "owner": "cara"},
                     {"id": "MOB-11/P3", "kind": "task", "title": "Surface sync conflict banner in settings", "stage": "Can start now",
-                     "owner": "elena"},
+                     "owner": "priya"},
                 ],
             },
             {
-                "id": "API-19", "kind": "story", "title": "Usage metering webhook stream", "stage": "working", "owner": "devon",
+                "id": "API-19", "kind": "story", "title": "Usage metering webhook stream", "stage": "working", "owner": "karthik",
                 "children": [
                     {"id": "API-19/P1", "kind": "task", "title": "Batch meter events before Stripe sync", "stage": "working",
-                     "owner": "grace"},
+                     "owner": "vikram"},
                     {"id": "API-19/P2", "kind": "task", "title": "Verify signing key rotation window", "stage": "reviewing",
-                     "owner": "ben"},
+                     "owner": "ananya"},
                 ],
             },
             {
                 "id": "sso-timeout", "kind": "fix", "title": "Retry transient SSO metadata timeouts",
-                "stage": "ready", "owner": "elena", "children": [],
+                "stage": "ready", "owner": "priya", "children": [],
             },
             {
                 "id": "tax-rounding", "kind": "fix", "title": "Round regional VAT line items before invoice sum",
-                "stage": "Waiting", "owner": "grace", "children": [],
+                "stage": "Waiting", "owner": "vikram", "children": [],
             },
             {
                 "id": "flaky-lock", "kind": "fix", "title": "Fix duplicate lock acquisition on worker restart",
-                "stage": "merged", "owner": "devon", "merged_at": recent_3, "total_seconds": 1740,
+                "stage": "merged", "owner": "karthik", "merged_at": recent_3, "total_seconds": 1740,
                 "time_breakdown": {"waiting_for_owner": 240, "nothing_running": 0}, "children": [],
             },
             {
                 "id": "portal-search", "kind": "fix", "title": "Keep customer filter state across pagination",
-                "stage": "merged", "owner": "grace", "merged_at": recent_4, "total_seconds": 1680,
+                "stage": "merged", "owner": "vikram", "merged_at": recent_4, "total_seconds": 1680,
                 "time_breakdown": {"waiting_for_owner": 245, "nothing_running": 0}, "children": [],
             },
             *[
@@ -349,22 +349,22 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
                     "children": [],
                 }
                 for idx, (title, owner) in enumerate([
-                    ("Cache tax jurisdiction lookups per org", "ana"),
-                    ("Stream PDF receipts without buffering", "ben"),
+                    ("Cache tax jurisdiction lookups per org", "aarav"),
+                    ("Stream PDF receipts without buffering", "ananya"),
                     ("Guard webhook replay timestamp skew", "cara"),
-                    ("Trim trailing whitespace on billing emails", "devon"),
-                    ("Deduplicate nightly usage rollup rows", "elena"),
-                    ("Persist mobile session refresh tokens", "farid"),
-                    ("Emit structured audit log for plan changes", "grace"),
-                    ("Restore keyboard focus on modal close", "ana"),
-                    ("Compress invoice archive exports", "ben"),
+                    ("Trim trailing whitespace on billing emails", "karthik"),
+                    ("Deduplicate nightly usage rollup rows", "priya"),
+                    ("Persist mobile session refresh tokens", "rohan"),
+                    ("Emit structured audit log for plan changes", "vikram"),
+                    ("Restore keyboard focus on modal close", "aarav"),
+                    ("Compress invoice archive exports", "ananya"),
                     ("Validate currency codes on API upsert", "cara"),
                 ], start=1)
             ],
         ],
         "dependency_maps": [
             {
-                "id": "PAY-14", "title": "Multi-currency billing reconciliation", "stage": "working", "owner": "ana",
+                "id": "PAY-14", "title": "Multi-currency billing reconciliation", "stage": "working", "owner": "aarav",
                 "parts": [
                     {"id": "PAY-14/P1", "title": "Currency rounding", "status": "Merged"},
                     {"id": "PAY-14/P2", "title": "Prorated credits", "status": "Running"},
@@ -373,7 +373,7 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
                 ],
             },
             {
-                "id": "CHK-8", "title": "Resilient checkout webhooks", "stage": "working", "owner": "ben",
+                "id": "CHK-8", "title": "Resilient checkout webhooks", "stage": "working", "owner": "ananya",
                 "parts": [
                     {"id": "CHK-8/P1", "title": "Idempotency store", "status": "Running"},
                     {"id": "CHK-8/P2", "title": "Dead-letter digest", "status": "Merged"},
@@ -388,14 +388,14 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
                 ],
             },
             {
-                "id": "API-19", "title": "Usage metering webhook stream", "stage": "working", "owner": "devon",
+                "id": "API-19", "title": "Usage metering webhook stream", "stage": "working", "owner": "karthik",
                 "parts": [
                     {"id": "API-19/P1", "title": "Batch meter events", "status": "Running"},
                     {"id": "API-19/P2", "title": "Signing key rotation", "status": "Running"},
                 ],
             },
             {
-                "id": "OPS-5", "title": "Audit export retention controls", "stage": "planned", "owner": "elena",
+                "id": "OPS-5", "title": "Audit export retention controls", "stage": "planned", "owner": "priya",
                 "parts": [
                     {"id": "OPS-5/P1", "title": "Retention policy settings", "status": "Can start now"},
                     {"id": "OPS-5/P2", "title": "Archive verification job", "status": "Waiting"},
