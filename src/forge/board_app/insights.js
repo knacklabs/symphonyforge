@@ -46,9 +46,13 @@ const ACTIVITY_LABELS = {
 };
 
 let lastPeopleView = null;
+let lastTrendsView = null;
+let lastHeaviestView = null;
 
 const cto = {
   days: 30,
+  from: '',
+  to: '',
   status: 'idle', // 'idle' | 'loading' | 'ready' | 'error'
   data: null,
   error: '',
@@ -178,14 +182,29 @@ function trendBadge(delta, { lowerIsBetter = false, periodDays = null } = {}) {
     `${arrow} ${sign}${rounded}%`);
 }
 
-function formatReworkCost(ai) {
-  if (ai.rework_tax_pct == null) return null;
-  return `${formatPct(ai.rework_tax_pct)} of AI spend went to rework after review or CI.`;
+function reworkShare(ai, cost) {
+  const costPct = cost.isEquiv ? ai.equivalent_rework_cost_pct : ai.rework_cost_pct;
+  if (costPct != null) return { pct: costPct, kind: 'spend' };
+  if (ai.rework_tax_pct != null) return { pct: ai.rework_tax_pct, kind: 'tokens' };
+  return null;
+}
+
+function formatReworkCost(ai, cost) {
+  const share = reworkShare(ai, cost);
+  if (!share) return null;
+  const cov = ai.merge_token_coverage_pct ?? ai.rework_tax_coverage_pct;
+  if (share.kind === 'spend') {
+    const qualifier = cov != null && cov < 100 ? ` (${formatPct(cov)} of tokens round-tagged)` : '';
+    return `${formatPct(share.pct)} of round-tracked AI spend went to rework after review or CI${qualifier}.`;
+  }
+  const qualifier = cov != null ? ` (${formatPct(cov)} of tokens tagged)` : '';
+  return `${formatPct(share.pct)} of round-tracked tokens went to rework after round 1${qualifier}.`;
 }
 
 function blockingIssuesLabel(d) {
   const caught = d.blocking_findings_caught ?? 0;
-  return `${plural(caught, 'issue', 'issues')} caught before merge`;
+  const plus = d.blocking_findings_incomplete ? '+' : '';
+  return `${caught}${plus} ${caught === 1 && !plus ? 'issue' : 'issues'} caught before merge`;
 }
 
 function updateCtoPanels(Board) {
@@ -195,8 +214,18 @@ function updateCtoPanels(Board) {
   if (aiLive) Board.patch(aiLive, aiSpendAndEfficiency(Board));
   const qualityLive = document.querySelector('.insights .quality-rework');
   if (qualityLive) Board.patch(qualityLive, qualityAndRework(Board));
+  const weeklyLive = document.querySelector('.insights .merged-per-week');
+  if (weeklyLive && lastTrendsView !== undefined) {
+    Board.patch(weeklyLive, weekly(cto.status === 'ready' && cto.data?.weekly_trends ? cto.data.weekly_trends : lastTrendsView));
+  }
   const peopleLive = document.querySelector('.insights .people');
   if (peopleLive && lastPeopleView) Board.patch(peopleLive, people(lastPeopleView));
+  const heaviestLive = document.querySelector('.insights .merge-usage');
+  if (heaviestLive && lastHeaviestView !== undefined) {
+    const usage = lastHeaviestView && cto.status === 'ready' && cto.data?.heaviest_merges
+      ? cto.data.heaviest_merges : lastHeaviestView;
+    Board.patch(heaviestLive, heaviestMerges(usage));
+  }
 }
 
 async function fetchCto(Board, { background = false } = {}) {
@@ -214,7 +243,10 @@ async function fetchCto(Board, { background = false } = {}) {
     updateCtoPanels(Board);
   }
   try {
-    const answer = await Board.read('cto', `board.json${TOKEN}&page=cto&days=${cto.days}`);
+    const ctoUrl = cto.from && cto.to
+      ? `board.json${TOKEN}&page=cto&from=${encodeURIComponent(cto.from)}&to=${encodeURIComponent(cto.to)}`
+      : `board.json${TOKEN}&page=cto&days=${cto.days}`;
+    const answer = await Board.read('cto', ctoUrl);
     const text = await answer.text();
     if (mine !== cto.asked) return;
     if (!answer.ok) {
@@ -240,6 +272,13 @@ async function fetchCto(Board, { background = false } = {}) {
     cto.status = 'ready';
     cto.error = '';
     cto.refreshError = '';
+    if (cto.days === 90 && data.period_from && data.period_to
+        && (range.preset !== 'custom' || range.from !== data.period_from || range.to !== data.period_to)) {
+      range.preset = 'custom';
+      range.from = data.period_from;
+      range.to = data.period_to;
+      fetchRange(Board);
+    }
     updateCtoPanels(Board);
   } catch (error) {
     if (mine !== cto.asked) return;
@@ -286,19 +325,19 @@ function ctoErrorBox(Board, heading) {
 }
 
 function selectCtoPeriod(Board, days) {
-  if (cto.days === days && cto.status === 'ready') return;
+  if (!cto.from && !cto.to && cto.days === days && cto.status === 'ready') return;
   cto.days = days;
+  cto.from = '';
+  cto.to = '';
   fetchCto(Board);
   if (days === 7 && range.preset !== 'last-7-days') {
     selectPreset(Board, 'last-7-days', { syncCto: false });
   } else if (days === 30 && range.preset !== 'last-30-days') {
     selectPreset(Board, 'last-30-days', { syncCto: false });
-  } else if (days === 90) {
-    const end = new Date();
-    const start = new Date(end.getTime() - 89 * 86400 * 1000);
+  } else if (days === 90 && cto.data?.period_from && cto.data?.period_to) {
     range.preset = 'custom';
-    range.from = start.toISOString().slice(0, 10);
-    range.to = end.toISOString().slice(0, 10);
+    range.from = cto.data.period_from;
+    range.to = cto.data.period_to;
     fetchRange(Board);
   }
 }
@@ -333,7 +372,7 @@ function executiveSummary(Board) {
       const btn = h('button', {
         type: 'button',
         'data-cto-days': String(days),
-        'aria-pressed': String(cto.days === days),
+        'aria-pressed': String(!cto.from && !cto.to && cto.days === days),
       }, label);
       btn.addEventListener('click', () => selectCtoPeriod(Board, days));
       return btn;
@@ -359,7 +398,7 @@ function executiveSummary(Board) {
       ? plural(storiesDone, 'story shipped', 'stories shipped')
       : plural(prsMerged, 'PR merged', 'PRs merged');
     const deliveryTrend = trendBadge(
-      storiesDone > 0 ? (trends.stories_delta_pct ?? d.pace_delta_pct) : (trends.merges_delta_pct ?? d.pace_delta_pct),
+      storiesDone > 0 ? trends.stories_delta_pct : (trends.merges_delta_pct ?? d.pace_delta_pct),
       { periodDays: pDays },
     );
     const deliverySubParts = [
@@ -421,7 +460,7 @@ function executiveSummary(Board) {
           ? `${formatTokens(ai.tokens_per_merge)} tokens / PR`
           : 'No usage yet';
     const costTrend = trendBadge(
-      useStoryHero ? (trends.cost_per_story_delta_pct ?? trends.cost_per_pr_delta_pct) : trends.cost_per_pr_delta_pct,
+      useStoryHero ? trends.cost_per_story_delta_pct : trends.cost_per_pr_delta_pct,
       { lowerIsBetter: true, periodDays: pDays },
     );
     const costLine1 = [];
@@ -432,8 +471,13 @@ function executiveSummary(Board) {
     }
     const costLine2 = [];
     if (ai.total_tokens > 0) costLine2.push(`${formatTokens(ai.total_tokens)} tokens`);
-    if (ai.rework_tax_pct != null) costLine2.push(`${formatPct(ai.rework_tax_pct)} rework cost`);
-    const costSub = costLine1.length ? costLine1.join(' · ') : 'Add usage logs to see AI cost';
+    const rw = reworkShare(ai, cost);
+    if (rw) costLine2.push(`${formatPct(rw.pct)} rework ${rw.kind}`);
+    const costSub = costLine1.length
+      ? costLine1.join(' · ')
+      : ai.total_tokens > 0
+        ? 'Pricing unavailable for these models'
+        : 'Add usage logs to see AI cost';
     const costExtra = costLine2.length ? costLine2.join(' · ') : null;
     const costTone = cost.total == null ? 'waiting' : cost.isPartial ? 'needs-you' : 'ready';
 
@@ -483,7 +527,7 @@ function aiSpendAndEfficiency(Board) {
       body.push(h('p', { class: 'cto-summary' }, 'No AI spend recorded in this period.'));
     }
 
-    const reworkText = formatReworkCost(ai);
+    const reworkText = formatReworkCost(ai, cost);
     if (reworkText) body.push(h('p', { class: 'cto-rework-tax' }, reworkText));
 
     const activityMap = new Map((Array.isArray(ai.by_activity) ? ai.by_activity : []).map((row) => [row.activity, row]));
@@ -581,15 +625,15 @@ function qualityAndRework(Board) {
     const summaryParts = [];
     if (reviewed > 0) {
       const firstPct = Math.round((100 * cleanCount) / reviewed);
-      const fixedPct = 100 - firstPct;
+      const revisedPct = 100 - firstPct;
       summaryParts.push(`${firstPct}% merged on first pass`);
-      if (fixedPct > 0) summaryParts.push(`${fixedPct}% caught and auto-fixed before merge`);
+      if (revisedPct > 0) summaryParts.push(`${revisedPct}% revised before merge`);
     }
     summaryParts.push(plural(ciFailures, 'CI retry', 'CI retries'));
 
     body.push(ctoRefreshBanner(Board));
     body.push(h('p', { class: 'cto-summary' },
-      h('strong', {}, `${plural(caught, 'issue', 'issues')} caught and fixed before merge`),
+      h('strong', {}, blockingIssuesLabel(d)),
       summaryParts.length ? ` · ${summaryParts.join(' · ')}` : ''));
     if (d.partial_history || d.blocking_findings_incomplete) {
       body.push(h('p', { class: 'cto-footnote' },
@@ -704,6 +748,15 @@ async function fetchRange(Board, { background = false } = {}) {
       range.status = 'ready';
       range.error = '';
       range.refreshError = '';
+      const isPreset90 = cto.days === 90 && data.from === cto.data?.period_from && data.to === cto.data?.period_to;
+      if ((range.preset === 'custom' || range.preset === 'this-release')
+          && data.from && data.to && !isPreset90
+          && (cto.from !== data.from || cto.to !== data.to)) {
+        cto.from = data.from;
+        cto.to = data.to;
+        cto.days = null;
+        fetchCto(Board);
+      }
     }
     updateRangePanel(Board);
   } catch (error) {
@@ -736,11 +789,15 @@ async function fetchRange(Board, { background = false } = {}) {
 function selectPreset(Board, preset, { syncCto = true } = {}) {
   range.preset = preset;
   if (syncCto) {
-    if (preset === 'last-7-days' && cto.days !== 7) {
+    if (preset === 'last-7-days' && (cto.days !== 7 || cto.from || cto.to)) {
       cto.days = 7;
+      cto.from = '';
+      cto.to = '';
       fetchCto(Board);
-    } else if (preset === 'last-30-days' && cto.days !== 30) {
+    } else if (preset === 'last-30-days' && (cto.days !== 30 || cto.from || cto.to)) {
       cto.days = 30;
+      cto.from = '';
+      cto.to = '';
       fetchCto(Board);
     }
   }
@@ -898,7 +955,12 @@ function weekly(trends) {
   if (!trends) {
     body.push(h('p', {}, 'Merged work per week: unknown. The board could not read the merged pull requests.'));
   } else if (trends.team.every((week) => week && !merged(week))) {
-    body.push(h('p', {}, 'Nothing merged in the last six weeks. Merged work shows here by week and by person.'));
+    const emptySpan = cto.from && cto.to
+      ? `between ${fullDay(cto.from)} and ${fullDay(cto.to)}`
+      : cto.days
+        ? `in the last ${cto.days} days`
+        : 'in the last six weeks';
+    body.push(h('p', {}, `Nothing merged ${emptySpan}. Merged work shows here by week and by person.`));
   } else {
     const colour = (n) => `var(--person-${(n % COLOURS) + 1})`;
     const most = Math.max(1, ...trends.team.map(merged));
@@ -920,7 +982,7 @@ function weekly(trends) {
       })),
       h('div', { class: 'weeks', 'aria-hidden': 'true', '--count': trends.weeks.length }, trends.weeks.map((start) => h('span', {}, day(start))))));
   }
-  return h('section', { class: 'panel', 'aria-labelledby': 'merged-per-week' }, h('h2', { id: 'merged-per-week' }, 'Merged per week'), ...body);
+  return h('section', { class: 'panel merged-per-week', 'aria-labelledby': 'merged-per-week' }, h('h2', { id: 'merged-per-week' }, 'Merged per week'), ...body);
 }
 
 function ctoPersonIndex() {
@@ -1020,9 +1082,15 @@ function people(view) {
 }
 
 function heaviestMerges(usage) {
+  const hasCtoHeaviest = cto.status === 'ready' && Boolean(cto.data?.heaviest_merges);
+  const lead = hasCtoHeaviest && cto.from && cto.to
+    ? `Largest AI usage across merged pull requests between ${fullDay(cto.from)} and ${fullDay(cto.to)}.`
+    : hasCtoHeaviest && (cto.data.period_days ?? cto.days)
+      ? `Largest AI usage across merged pull requests in the last ${cto.data.period_days ?? cto.days} days.`
+      : 'Largest AI usage across merged pull requests in the last six weeks.';
   return h('section', { class: 'panel merge-usage', 'aria-labelledby': 'heaviest-merges' },
     h('h2', { id: 'heaviest-merges' }, 'Heaviest merges'),
-    h('p', {}, 'Largest AI usage across recent merged pull requests.'),
+    h('p', {}, lead),
     !usage && h('p', {}, 'The board could not read merged pull requests. Check the GitHub connection.'),
     usage?.partial && h('p', {}, 'Some merges may be missing. A weekly search reached its limit.'),
     usage && !usage.groups.length && h('p', {}, usage.partial
@@ -1048,6 +1116,8 @@ function heaviestMerges(usage) {
 
 export function install(Board) {
   Board.screens.insights = (main) => load(Board, 'insights', main, (view) => {
+    lastTrendsView = view.team.trends;
+    lastHeaviestView = view.team.heaviest_merges;
     const version = Board.snapshot?.snapshot?.version ?? null;
     if (cto.status === 'idle' || (cto.status === 'error' && !cto.inFlight)) {
       cto.snapshotVersion = version;
@@ -1063,8 +1133,12 @@ export function install(Board) {
       range.snapshotVersion = version;
       fetchRange(Board, { background: true });
     }
+    const activeTrends = view.team.trends && cto.status === 'ready' && cto.data?.weekly_trends
+      ? cto.data.weekly_trends : view.team.trends;
+    const activeHeaviest = view.team.heaviest_merges && cto.status === 'ready' && cto.data?.heaviest_merges
+      ? cto.data.heaviest_merges : view.team.heaviest_merges;
     return h('div', { class: 'insights' }, h('h1', { class: 'hidden' }, 'Insights'),
       executiveSummary(Board), aiSpendAndEfficiency(Board), qualityAndRework(Board),
-      whereTimeWent(Board), weekly(view.team.trends), people(view), heaviestMerges(view.team.heaviest_merges));
+      whereTimeWent(Board), weekly(activeTrends), people(view), heaviestMerges(activeHeaviest));
   });
 }

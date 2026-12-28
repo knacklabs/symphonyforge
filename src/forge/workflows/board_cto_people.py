@@ -109,13 +109,17 @@ def _format_person_row(
     period_days: int | None,
     total_period_shipped: int,
     trends_incomplete: bool,
+    period_incomplete: bool,
     weeks_counted: int | None,
     shipped_total: int | None,
 ) -> Item:
     if period_days is not None:
         shipped_6w = person["period_shipped"]
         merges_per_week = round(shipped_6w * 7.0 / period_days, 1) if period_days > 0 else None
-        share_pct = round(100.0 * shipped_6w / total_period_shipped, 1) if total_period_shipped > 0 else 0.0
+        if period_incomplete:
+            share_pct = None
+        else:
+            share_pct = round(100.0 * shipped_6w / total_period_shipped, 1) if total_period_shipped > 0 else 0.0
     else:
         shipped_6w = person["shipped_6w"]
         if shipped_6w is None and not trends_incomplete:
@@ -171,14 +175,35 @@ def _format_person_row(
 
 
 def _record_approver(pr: Item | None, people: dict[str, Item]) -> None:
-    merged_by = (pr or {}).get("mergedBy")
-    if not isinstance(merged_by, dict):
+    """Credit actual approving human reviewers from GitHub PR reviews (excluding self-reviews and bots)."""
+    if not isinstance(pr, dict):
         return
-    mb_login = merged_by.get("login")
-    mb_name = merged_by.get("name") or mb_login
-    mb_ident = _identity(mb_login, mb_name)
-    if mb_ident:
-        _person_entry(mb_ident, people, login=mb_login, name=mb_name)["approved_count"] += 1
+    raw_reviews = pr.get("reviews")
+    reviews = raw_reviews.get("nodes") if isinstance(raw_reviews, dict) else raw_reviews
+    if not isinstance(reviews, list):
+        return
+    pr_author = pr.get("author") if isinstance(pr.get("author"), dict) else {}
+    author_login = str(pr_author.get("login") or "").strip().casefold()
+    seen: set[str] = set()
+    for review in reviews:
+        if not isinstance(review, dict):
+            continue
+        if str(review.get("state") or "").upper() != "APPROVED":
+            continue
+        reviewer = review.get("author")
+        if not isinstance(reviewer, dict):
+            continue
+        if reviewer.get("__typename") == "Bot" or reviewer.get("is_bot") is True:
+            continue
+        rev_login = str(reviewer.get("login") or "").strip()
+        if not rev_login or rev_login.casefold().endswith("[bot]") or rev_login.casefold() == author_login:
+            continue
+        rev_name = reviewer.get("name") or rev_login
+        rev_ident = _identity(rev_login, rev_name)
+        if not rev_ident or rev_ident in seen:
+            continue
+        seen.add(rev_ident)
+        _person_entry(rev_ident, people, login=rev_login, name=rev_name)["approved_count"] += 1
 
 
 def _week_total(weeks: Any) -> int | None:
@@ -196,6 +221,7 @@ def build_people(
     shipped_total: int | None,
     row_authors: dict[str, tuple[str | None, str | None]] | None = None,
     period_days: int | None = None,
+    period_incomplete: bool = False,
 ) -> list[Item]:
     """Build alphabetical, unranked per-developer rows with author-first efficiency attribution.
 
@@ -334,6 +360,7 @@ def build_people(
             period_days=period_days,
             total_period_shipped=total_period_shipped,
             trends_incomplete=trends_incomplete,
+            period_incomplete=period_incomplete,
             weeks_counted=weeks_counted,
             shipped_total=shipped_total,
         )

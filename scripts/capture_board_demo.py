@@ -137,6 +137,8 @@ def _demo_payloads(now: datetime) -> tuple[dict, dict, dict]:
                  "cost_status": "complete", "attempts": 10, "reported_attempts": 10, "billing": "api_key"},
             ],
             "rework_tax_pct": 18.4,
+            "rework_cost_pct": 18.4,
+            "equivalent_rework_cost_pct": 18.4,
         },
         "people": [
             {

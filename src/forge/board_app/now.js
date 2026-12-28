@@ -84,9 +84,10 @@ function facts(snapshot) {
   const timed = recent.filter((row) => row.total_seconds != null);
   const timedWithWait = timed.filter((row) => row.time_breakdown?.waiting_for_owner != null
     || row.time_breakdown?.nothing_running != null);
-  const waited = timedWithWait.reduce((sum, row) => sum + (row.time_breakdown.waiting_for_owner || 0)
-    + (row.time_breakdown.nothing_running || 0), 0);
-  const total = timedWithWait.reduce((sum, row) => sum + row.total_seconds, 0);
+  const completeWait = timed.length > 0 && timedWithWait.length === timed.length;
+  const waited = completeWait ? timedWithWait.reduce((sum, row) => sum + (row.time_breakdown.waiting_for_owner || 0)
+    + (row.time_breakdown.nothing_running || 0), 0) : 0;
+  const total = completeWait ? timedWithWait.reduce((sum, row) => sum + row.total_seconds, 0) : 0;
   const ids = new Set([...stories.filter(mine), ...cards].map((row) => row.id));
   return {
     viewer, stages, queue, owners, signoff: snapshot.signoff || { line: '', open: [] },

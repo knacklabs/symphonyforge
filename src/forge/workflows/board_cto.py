@@ -13,6 +13,7 @@ from forge.workflows import (
     board_cto_metrics,
     board_cto_people,
     board_facts,
+    board_merge_usage,
     board_reads,
     board_trends,
     item_usage,
@@ -530,21 +531,59 @@ def _period_rows(
     ordered: list[Item],
     days: int | None,
     last: int,
+    *,
+    date_from: str | None = None,
+    date_to: str | None = None,
 ) -> tuple[list[Item], list[Item], tuple[datetime, datetime] | None, tuple[datetime, datetime] | None]:
-    if days is None:
+    if date_from and date_to:
+        start_day = datetime.fromisoformat(f"{date_from}T00:00:00+00:00").date()
+        end_day = datetime.fromisoformat(f"{date_to}T00:00:00+00:00").date()
+        span_days = (end_day - start_day).days + 1
+        cur_start = datetime(start_day.year, start_day.month, start_day.day, tzinfo=timezone.utc)
+        cur_end = datetime(end_day.year, end_day.month, end_day.day, tzinfo=timezone.utc) + timedelta(days=1)
+        prior_start = cur_start - timedelta(days=span_days)
+    elif days is not None:
+        now = board_reads._when(repo.now()) or datetime.now(timezone.utc)
+        end_day = now.astimezone(timezone.utc).date()
+        start_day = end_day - timedelta(days=days - 1)
+        cur_start = datetime(start_day.year, start_day.month, start_day.day, tzinfo=timezone.utc)
+        cur_end = datetime(end_day.year, end_day.month, end_day.day, tzinfo=timezone.utc) + timedelta(days=1)
+        prior_start = cur_start - timedelta(days=days)
+    else:
         return ordered[:last], [], None, None
-    now = board_reads._when(repo.now()) or datetime.now(timezone.utc)
-    start = now - timedelta(days=days)
-    prior_start = start - timedelta(days=days)
     current = [
         row for row in ordered
-        if (merged := board_reads._when(row.get("merged_at"))) is not None and start <= merged <= now
-    ][:last]
+        if (merged := board_reads._when(row.get("merged_at"))) is not None and cur_start <= merged < cur_end
+    ]
     prior = [
         row for row in ordered
-        if (merged := board_reads._when(row.get("merged_at"))) is not None and prior_start <= merged < start
-    ][:last]
-    return current, prior, (start, now), (prior_start, start)
+        if (merged := board_reads._when(row.get("merged_at"))) is not None and prior_start <= merged < cur_start
+    ]
+    return current, prior, (cur_start, cur_end), (prior_start, cur_start)
+
+
+def _inventory_covers_bounds(inventory: Item | None, start: datetime, end: datetime) -> tuple[bool, list[Item]]:
+    weeks = inventory.get("weeks") if isinstance(inventory, dict) else None
+    if not isinstance(weeks, list) or not weeks:
+        return False, []
+    parsed: list[tuple[datetime, datetime, Item]] = []
+    for week in weeks:
+        if not isinstance(week, dict):
+            continue
+        w_start = _utc_day(week.get("start"))
+        if w_start is None:
+            continue
+        parsed.append((w_start, w_start + timedelta(days=7), week))
+    if not parsed:
+        return False, []
+    overlapping = [entry for entry in parsed if entry[1] > start and entry[0] < end]
+    if not overlapping:
+        return False, []
+    if any(entry[2].get("complete") is not True for entry in overlapping):
+        return False, [entry[2] for entry in overlapping]
+    min_start = min(entry[0] for entry in overlapping)
+    max_end = max(entry[1] for entry in overlapping)
+    return (min_start <= start and max_end >= end), [entry[2] for entry in overlapping]
 
 
 def _period_pace(
@@ -553,34 +592,24 @@ def _period_pace(
     pr_records: dict[str, Item],
     cur_bounds: tuple[datetime, datetime] | None,
     pace: Item,
-) -> tuple[float | None, int | None, dict[str, int] | None]:
-    """Compute gated_pct, active_devs, and merge_mix for the unified period when days is set."""
+) -> tuple[int | None, float | None, int | None, dict[str, int] | None, bool]:
+    """Compute shipped PR count, gated_pct, active_devs, merge_mix, and completeness for one period."""
     if cur_bounds is None:
-        return pace["gated_pct"], pace["active_devs"], pace["merge_mix"]
+        return pace["shipped_total"], pace["gated_pct"], pace["active_devs"], pace["merge_mix"], bool(pace["trends_incomplete"])
     start, end = cur_bounds
-    weeks = inventory.get("weeks") if isinstance(inventory, dict) else None
-    complete_starts = [
-        parsed
-        for week in (weeks or [])
-        if isinstance(week, dict)
-        and week.get("complete") is True
-        and (parsed := _utc_day(week.get("start"))) is not None
-    ]
-    covered = bool(complete_starts) and min(complete_starts) <= start
+    covered, overlapping = _inventory_covers_bounds(inventory, start, end)
     if covered:
         seen: set[str] = set()
         mix = {"parts": 0, "fixes": 0, "stories": 0, "outside_forge": 0}
         authors: set[str] = set()
         through = 0
         total = 0
-        for week in weeks or []:
-            if not isinstance(week, dict) or week.get("complete") is not True:
-                continue
+        for week in overlapping:
             for pr in week.get("prs") or []:
                 if not isinstance(pr, dict) or pr.get("state", "MERGED") != "MERGED":
                     continue
                 merged_at = board_reads._when(pr.get("mergedAt"))
-                if merged_at is None or not (start <= merged_at <= end):
+                if merged_at is None or not (start <= merged_at < end):
                     continue
                 dedupe = str(pr.get("number") or pr.get("headRefName") or "")
                 if dedupe and dedupe in seen:
@@ -606,7 +635,8 @@ def _period_pace(
                 else:
                     mix["outside_forge"] += 1
         gated_pct = round(100.0 * through / total, 1) if total > 0 else None
-        return gated_pct, len(authors), mix
+        return total, gated_pct, len(authors), mix, False
+    has_incomplete_overlap = any(w.get("complete") is not True for w in overlapping)
     authors = set()
     for row in selected:
         branch = str(
@@ -626,7 +656,86 @@ def _period_pace(
         ).strip().casefold()
         if ident:
             authors.add(ident)
-    return None, (len(authors) if authors else pace["active_devs"]), None
+    return (
+        None if has_incomplete_overlap else len(selected),
+        None,
+        None if has_incomplete_overlap else (len(authors) if authors else pace["active_devs"]),
+        None,
+        has_incomplete_overlap,
+    )
+
+
+def _period_weekly_trends(
+    inventory: Item | None,
+    cur_bounds: tuple[datetime, datetime] | None,
+) -> Item | None:
+    """Build weekly stacked throughput buckets covering only the selected period."""
+    if cur_bounds is None or not isinstance(inventory, dict):
+        return None
+    start, end = cur_bounds
+    _, overlapping = _inventory_covers_bounds(inventory, start, end)
+    if not overlapping:
+        return None
+    ordered_weeks = sorted(
+        (w for w in overlapping if _utc_day(w.get("start")) is not None),
+        key=lambda w: str(w.get("start") or ""),
+    )
+    if not ordered_weeks:
+        return None
+    week_labels: list[str] = []
+    team_buckets: list[Item | None] = []
+    people_map: dict[str, Item] = {}
+    for idx, week in enumerate(ordered_weeks):
+        w_label = str(week.get("start") or "")[:10]
+        week_labels.append(w_label)
+        if week.get("complete") is not True:
+            team_buckets.append(None)
+            continue
+        through = 0
+        around = 0
+        seen: set[str] = set()
+        for pr in week.get("prs") or []:
+            if not isinstance(pr, dict) or pr.get("state", "MERGED") != "MERGED":
+                continue
+            merged_at = board_reads._when(pr.get("mergedAt"))
+            if merged_at is None or not (start <= merged_at < end):
+                continue
+            dedupe = str(pr.get("number") or pr.get("headRefName") or "")
+            if dedupe and dedupe in seen:
+                continue
+            if dedupe:
+                seen.add(dedupe)
+            is_forge = board_trends.through_forge(pr)
+            if is_forge:
+                through += 1
+            else:
+                around += 1
+            who = board_trends.person(pr.get("author"))
+            key = str(who.get("login") or who.get("name") or "").strip().casefold()
+            if key:
+                entry = people_map.setdefault(key, {
+                    "name": who.get("name") or who.get("login") or key,
+                    "login": who.get("login"),
+                    "through": {},
+                    "around": {},
+                })
+                bucket = entry["through"] if is_forge else entry["around"]
+                bucket[idx] = bucket.get(idx, 0) + 1
+        team_buckets.append({"through": through, "around": around})
+    people_rows: list[Item] = []
+    for entry in sorted(people_map.values(), key=lambda p: (str(p["name"]).casefold(), str(p["login"] or "").casefold())):
+        people_rows.append({
+            "name": entry["name"],
+            "login": entry["login"],
+            "weeks": [
+                None if team_buckets[i] is None else {
+                    "through": entry["through"].get(i, 0),
+                    "around": entry["around"].get(i, 0),
+                }
+                for i in range(len(week_labels))
+            ],
+        })
+    return {"weeks": week_labels, "team": team_buckets, "people": people_rows}
 
 
 def _period_trends(
@@ -675,10 +784,20 @@ def _period_trends(
         p_an["item_usages"], p_an["rework_receipts_by_item"], p_read_groups, p_reads_inc, p_reads_tok,
         len(prior_rows), stories_completed=p_stories,
     )
-    use_direct_pr = cur_ai["cost_per_merge_usd"] is not None and p_ai["cost_per_merge_usd"] is not None
+    use_direct_pr = (
+        cur_ai["status"] == "complete"
+        and p_ai["status"] == "complete"
+        and cur_ai["cost_per_merge_usd"] is not None
+        and p_ai["cost_per_merge_usd"] is not None
+    )
     cur_cost_pr = cur_ai["cost_per_merge_usd"] if use_direct_pr else cur_ai["equivalent_cost_per_merge_usd"]
     p_cost_pr = p_ai["cost_per_merge_usd"] if use_direct_pr else p_ai["equivalent_cost_per_merge_usd"]
-    use_direct_story = cur_ai["cost_per_story_usd"] is not None and p_ai["cost_per_story_usd"] is not None
+    use_direct_story = (
+        cur_ai["status"] == "complete"
+        and p_ai["status"] == "complete"
+        and cur_ai["cost_per_story_usd"] is not None
+        and p_ai["cost_per_story_usd"] is not None
+    )
     cur_cost_story = cur_ai["cost_per_story_usd"] if use_direct_story else cur_ai["equivalent_cost_per_story_usd"]
     p_cost_story = p_ai["cost_per_story_usd"] if use_direct_story else p_ai["equivalent_cost_per_story_usd"]
     return {
@@ -691,21 +810,61 @@ def _period_trends(
     }
 
 
+def _period_heaviest_merges(
+    inventory: Item | None,
+    cur_bounds: tuple[datetime, datetime] | None,
+) -> Item | None:
+    """Group heaviest merges strictly within [start, end) without relying on board_merge_usage.facts(start=...)."""
+    if not inventory or cur_bounds is None:
+        return None
+    start, end = cur_bounds
+    groups: dict[str | None, list] = {}
+    seen: set[int] = set()
+    partial = False
+    for week in inventory.get("weeks") or []:
+        if not week.get("complete") and (w_start := time_records.when(week.get("start"))):
+            partial |= w_start < end and start < w_start + timedelta(weeks=1)
+        for pr in week.get("prs") or []:
+            number = pr.get("number")
+            if (type(number) is not int or number in seen or pr.get("state") != "MERGED"
+                    or not (at := time_records.when(pr.get("mergedAt"))) or not (start <= at < end)):
+                continue
+            seen.add(number)
+            for model, index, row in board_merge_usage._reports(pr.get("body") or ""):
+                row.update(title=pr.get("title"), url=pr.get("url"))
+                groups.setdefault(model, []).append(((-row["tokens"], -at.timestamp(), -number, index), row))
+    return {"partial": partial, "groups": [
+        {"model": model, "rows": [row for _, row in sorted(groups[model], key=lambda entry: entry[0])[:10]]}
+        for model in sorted(groups, key=lambda name: (name is None, (name or "").casefold(), name or ""))
+    ]}
+
+
 def summary(
     top: Path,
     view: Item,
     *,
     last: int = 30,
     days: int | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
     history: Item | None = None,
     row_authors: dict[str, tuple[str | None, str | None]] | None = None,
 ) -> Item:
     """Build the CTO executive summary and deterministic quality retrospective."""
-    inventory = board_facts.prs(top, people=True)
+    merged_fields = (
+        board_facts.FIELDS
+        if "reviews" in board_facts.FIELDS.split(",")
+        else f"{board_facts.FIELDS},reviews"
+    )
+    inventory = board_facts.prs(top, people=True, merged_fields=merged_fields)
     pace = _throughput(view, inventory)
     cached_prs = _cached_prs(top, inventory)
     ordered = _merged_rows(view)
-    selected, prior_rows, cur_bounds, prior_bounds = _period_rows(ordered, days, last)
+    selected, prior_rows, cur_bounds, prior_bounds = _period_rows(
+        ordered, days, last, date_from=date_from, date_to=date_to,
+    )
+    effective_days = (cur_bounds[1] - cur_bounds[0]).days if cur_bounds is not None else days
+    has_period = cur_bounds is not None
 
     if history is None:
         history = board_reads._machine_history(top)
@@ -750,6 +909,9 @@ def summary(
         len(selected),
         stories_completed=completed_stories,
     )
+    period_shipped_total, period_gated_pct, period_active_devs, period_merge_mix, period_incomplete = _period_pace(
+        inventory, selected, pr_records, cur_bounds, pace,
+    )
     people = board_cto_people.build_people(
         view,
         analyzed["people_items"],
@@ -757,10 +919,8 @@ def summary(
         weeks_counted=pace["weeks_counted"],
         shipped_total=pace["shipped_total"],
         row_authors=row_authors,
-        period_days=days,
-    )
-    period_gated_pct, period_active_devs, period_merge_mix = _period_pace(
-        inventory, selected, pr_records, cur_bounds, pace,
+        period_days=effective_days,
+        period_incomplete=period_incomplete,
     )
     reviewed_items = analyzed["reviewed_items"]
     first_pass_clean = analyzed["first_pass_clean"]
@@ -774,27 +934,40 @@ def summary(
         top, view, prior_rows, prior_bounds, stories, states, best, history, cached_prs,
         events_by_item, timings_by_item,
         cur_stories=completed_stories,
-        cur_merges=len(selected),
+        cur_merges=period_shipped_total if (has_period and period_shipped_total is not None) else len(selected),
         cur_cycle=median_cycle,
         cur_autonomy=autonomy_pct,
         cur_ai=ai_cost,
     )
+    weekly_trends = _period_weekly_trends(inventory, cur_bounds) if has_period else None
+    heaviest_merges = _period_heaviest_merges(inventory, cur_bounds) if has_period else None
+    shipped_out = period_shipped_total if has_period else pace["shipped_total"]
+    period_from = cur_bounds[0].date().isoformat() if cur_bounds is not None else None
+    period_to = (cur_bounds[1] - timedelta(days=1)).date().isoformat() if cur_bounds is not None else None
 
     return {
-        "period_days": days,
-        "trends_incomplete": pace["trends_incomplete"],
-        "shipped_total": len(selected) if days is not None else pace["shipped_total"],
-        "weeks_counted": round(days / 7, 1) if days is not None else pace["weeks_counted"],
-        "merges_per_week": round(len(selected) * 7.0 / days, 1) if days is not None else pace["merges_per_week"],
+        "period_days": effective_days,
+        "period_from": period_from,
+        "period_to": period_to,
+        "trends_incomplete": period_incomplete if has_period else pace["trends_incomplete"],
+        "shipped_total": shipped_out,
+        "weeks_counted": round(effective_days / 7, 1) if effective_days is not None else pace["weeks_counted"],
+        "merges_per_week": (
+            round(shipped_out * 7.0 / effective_days, 1)
+            if effective_days is not None and shipped_out is not None
+            else (None if has_period else pace["merges_per_week"])
+        ),
         "gated_pct": period_gated_pct,
-        "pace_delta_pct": trends_out["merges_delta_pct"] if days is not None else pace["pace_delta_pct"],
+        "pace_delta_pct": trends_out["merges_delta_pct"] if has_period else pace["pace_delta_pct"],
         "active_devs": period_active_devs,
         "merges_per_active_dev_week": (
-            round(len(selected) * 7.0 / (period_active_devs * days), 1)
-            if days is not None and period_active_devs
-            else pace["merges_per_active_dev_week"]
+            round(shipped_out * 7.0 / (period_active_devs * effective_days), 1)
+            if effective_days is not None and shipped_out is not None and period_active_devs
+            else (None if has_period else pace["merges_per_active_dev_week"])
         ),
         "merge_mix": period_merge_mix,
+        "weekly_trends": weekly_trends,
+        "heaviest_merges": heaviest_merges,
         "completed_stories_6w": completed_stories,
         "stories_completed": completed_stories,
         "trends": trends_out,

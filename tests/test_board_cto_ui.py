@@ -90,7 +90,7 @@ with sync_playwright() as p:
         ])
         expect(ai_spend).to_contain_text('No AI spend recorded in this period.')
         expect(quality.locator('.cto-summary')).to_have_text(
-            '0 issues caught and fixed before merge · 0 CI retries'
+            '0 issues caught before merge · 0 CI retries'
         )
         assert_categories(quality, [(cat, 0) for cat in CATEGORIES])
         expect(quality).to_contain_text('No extra review passes or CI retries in this period.')
@@ -110,7 +110,7 @@ CTO_INSIGHTS_SCRIPT = CTO_HELPERS + r"""
 from pathlib import Path
 
 INITIAL_CARDS = [
-    ('Stories delivered', '5 PRs merged', '1.2/wk · 83.3% through Forge'),
+    ('Stories delivered', '6 PRs merged', '1.4/wk · 83.3% through Forge'),
     ('Start to merge', '25m median', re.compile(r'\d+% building · \d+% waiting')),
     ('Hands-off delivery', '66.7% hands-off', '≤1 human step per PR'),
     ('AI cost', 'No usage yet', 'Add usage logs to see AI cost'),
@@ -128,7 +128,7 @@ INITIAL_REWORK = [
 ]
 
 REFRESHED_CARDS = [
-    ('Stories delivered', '9 PRs merged', '1.2/wk · 100% through Forge'),
+    ('Stories delivered', '9 PRs merged', '1.4/wk · 100% through Forge'),
     ('Start to merge', '1h 5m median', re.compile(r'\d+% building · \d+% waiting')),
     ('Hands-off delivery', '66.7% hands-off', '≤1 human step per PR'),
     ('AI cost', 'No usage yet', 'Add usage logs to see AI cost'),
@@ -147,7 +147,7 @@ REFRESHED_REWORK = [
 ]
 
 RECOVERED_BG_CARDS = [
-    ('Stories delivered', '7 PRs merged', '1.2/wk · 83.3% through Forge'),
+    ('Stories delivered', '7 PRs merged', '1.4/wk · 83.3% through Forge'),
     ('Start to merge', '25m median', re.compile(r'\d+% building · \d+% waiting')),
     ('Hands-off delivery', '66.7% hands-off', '≤1 human step per PR'),
     ('AI cost', 'No usage yet', 'Add usage logs to see AI cost'),
@@ -189,7 +189,7 @@ with sync_playwright() as p:
 
             # Quality and safety net summary, per-category counts, and review activity details.
             expect(quality.locator('.cto-summary')).to_have_text(
-                '0 issues caught and fixed before merge · 67% merged on first pass · 33% caught and auto-fixed before merge · 1 CI retry'
+                '0+ issues caught before merge · 67% merged on first pass · 33% revised before merge · 1 CI retry'
             )
             expect(quality).to_contain_text('Older rounds recorded summary counts only')
             assert_categories(quality, INITIAL_CATS)
@@ -266,7 +266,7 @@ with sync_playwright() as p:
             first_bg.fulfill(response=resp, body=json.dumps(updated))
         assert_cards(summary, REFRESHED_CARDS)
         expect(quality.locator('.cto-summary')).to_have_text(
-            '0 issues caught and fixed before merge · 100% merged on first pass · 3 CI retries'
+            '0 issues caught before merge · 100% merged on first pass · 3 CI retries'
         )
         expect(quality).not_to_contain_text('Older rounds recorded summary counts only')
         assert_categories(quality, REFRESHED_CATS)
@@ -341,7 +341,7 @@ with sync_playwright() as p:
                 page.keyboard.press(init_key)
             assert_cards(summary, INITIAL_CARDS)
             expect(quality.locator('.cto-summary')).to_have_text(
-                '0 issues caught and fixed before merge · 67% merged on first pass · 33% caught and auto-fixed before merge · 1 CI retry'
+                '0+ issues caught before merge · 67% merged on first pass · 33% revised before merge · 1 CI retry'
             )
             assert_categories(quality, INITIAL_CATS)
             assert_rework(quality, INITIAL_REWORK)
@@ -372,7 +372,7 @@ with sync_playwright() as p:
                 page.keyboard.press(bg_key)
             assert_cards(summary, RECOVERED_BG_CARDS)
             expect(quality.locator('.cto-summary')).to_have_text(
-                '0 issues caught and fixed before merge · 67% merged on first pass · 33% caught and auto-fixed before merge · 1 CI retry'
+                '0+ issues caught before merge · 67% merged on first pass · 33% revised before merge · 1 CI retry'
             )
             assert_rework(quality, RECOVERED_BG_REWORK)
             expect(summary.locator('.range-refresh-alert')).to_have_count(0)

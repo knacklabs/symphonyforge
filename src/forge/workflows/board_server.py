@@ -30,7 +30,7 @@ import copy
 import functools
 import statistics
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from forge import __version__
 from forge.workflows import approval, board_cto, board_facts, board_graph, codex, item_time, lane_state as machine, native, plan_scope, review_cause, status_facts, task
 from forge.workflows import plan_records as story
@@ -362,16 +362,24 @@ class Snapshots:
         with repo.command_cache():
             return board_item_time.report(self.top, query, load_summary=load_summary)
 
-    def cto_report(self, last: int, days: int | None = None) -> dict[str, Any]:
+    def cto_report(
+        self,
+        last: int,
+        days: int | None = None,
+        date_from: str | None = None,
+        date_to: str | None = None,
+    ) -> dict[str, Any]:
         key, view, _, authors, history = self._untrimmed_entry(summary=True)
-        cache_key = (key, last, days)
+        cache_key = (key, last, days, date_from, date_to)
         with self.lock:
             cached = self.cto_cache.get(cache_key)
             if cached is not None:
                 return cached
             with repo.command_cache():
                 report = board_cto.summary(
-                    self.top, view, last=last, days=days, history=history, row_authors=authors,
+                    self.top, view, last=last, days=days,
+                    date_from=date_from, date_to=date_to,
+                    history=history, row_authors=authors,
                 )
             if any(k[0] != key for k in self.cto_cache):
                 self.cto_cache.clear()
@@ -482,26 +490,44 @@ def handler(snapshots: Snapshots, token: str) -> type[BaseHTTPRequestHandler]:
                 report = snapshots.item_time_report(query)
                 self.send(400 if "error" in report else 200, "application/json", json.dumps(report).encode("utf-8"))
             elif page == "cto":
-                raw_days = query.get("days", [""])[0].strip()
+                raw_from = query.get("from", [""])[0].strip()
+                raw_to = query.get("to", [""])[0].strip()
+                date_from: str | None = None
+                date_to: str | None = None
                 days: int | None = None
-                if raw_days:
+                if raw_from or raw_to:
                     try:
-                        days = int(raw_days)
+                        parsed_from = date.fromisoformat(raw_from)
+                        parsed_to = date.fromisoformat(raw_to)
                     except ValueError:
-                        days = -1
-                    if days not in (7, 30, 90):
-                        self.say(400, "Choose a period of 7, 30, or 90 days.")
+                        self.say(400, "Enter both dates in YYYY-MM-DD format.")
                         return
-                default_last = "200" if days is not None else "30"
-                raw_last = query.get("last", [default_last])[0]
-                try:
-                    last = int(raw_last)
-                except ValueError:
-                    last = 0
-                if not 1 <= last <= 200:
-                    self.say(400, "Choose a sample size between 1 and 200.")
-                    return
-                report = snapshots.cto_report(last, days=days)
+                    if (raw_from, raw_to) != (parsed_from.isoformat(), parsed_to.isoformat()) or parsed_from > parsed_to:
+                        self.say(400, "Enter dates in YYYY-MM-DD format with the earlier date first.")
+                        return
+                    date_from, date_to = raw_from, raw_to
+                else:
+                    raw_days = query.get("days", [""])[0].strip()
+                    if raw_days:
+                        try:
+                            days = int(raw_days)
+                        except ValueError:
+                            days = -1
+                        if days not in (7, 30, 90):
+                            self.say(400, "Choose a period of 7, 30, or 90 days.")
+                            return
+                if days is not None or (date_from and date_to):
+                    last = 30
+                else:
+                    raw_last = query.get("last", ["30"])[0]
+                    try:
+                        last = int(raw_last)
+                    except ValueError:
+                        last = 0
+                    if not 1 <= last <= 200:
+                        self.say(400, "Choose a sample size between 1 and 200.")
+                        return
+                report = snapshots.cto_report(last, days=days, date_from=date_from, date_to=date_to)
                 self.send(200, "application/json", json.dumps(report).encode("utf-8"))
             elif page in ("releases", "insights"):
                 self.send(200, "application/json", json.dumps(snapshots.untrimmed(summary=True)).encode("utf-8"))

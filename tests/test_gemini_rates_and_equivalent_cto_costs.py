@@ -398,7 +398,7 @@ with sync_playwright() as p:
         ai_spend = page.get_by_role('region', name='AI spend and efficiency')
         expect(ai_spend.locator('.cto-summary')).to_contain_text('$1.38 total spend')
         expect(ai_spend.locator('.cto-summary')).to_contain_text('includes $0.48 plan review')
-        expect(ai_spend.locator('.cto-rework-tax')).to_contain_text('of AI spend went to rework after review or CI.')
+        expect(ai_spend.locator('.cto-rework-tax')).to_contain_text('of round-tracked AI spend went to rework after review or CI.')
     finally:
         browser.close()
 """, url, {})

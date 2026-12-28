@@ -240,7 +240,7 @@ with sync_playwright() as p:
             cards = summary.locator('.cto-card')
             expect(cards.nth(0).locator('.cto-label')).to_have_text('Stories delivered')
             expect(cards.nth(0).locator('.cto-value')).to_have_text('1 story shipped')
-            expect(cards.nth(0).locator('.cto-trend')).to_have_text('↑ +50%')
+            expect(cards.nth(0).locator('.cto-trend')).to_have_count(0)
             expect(cards.nth(0).locator('.cto-sub').nth(0)).to_have_text('12 PRs merged · 2/wk · 83.3% through Forge')
             expect(cards.nth(0).locator('.cto-mix')).to_have_text('5 tasks · 3 fixes · 1 PRs/dev/wk')
 
@@ -253,17 +253,17 @@ with sync_playwright() as p:
             expect(cards.nth(2).locator('.cto-sub').nth(0)).to_have_text(
                 '≤1 human step per PR · 2 steps/story (target ≤ 3)'
             )
-            expect(cards.nth(2).locator('.cto-mix')).to_have_text('3 issues caught before merge')
+            expect(cards.nth(2).locator('.cto-mix')).to_have_text('3+ issues caught before merge')
 
             expect(cards.nth(3).locator('.cto-label')).to_have_text('AI cost')
             expect(cards.nth(3).locator('.cto-value')).to_have_text('$1.42 / PR')
             expect(cards.nth(3).locator('.cto-sub').nth(0)).to_have_text('$12.50 total · 3 of 5 PRs priced')
-            expect(cards.nth(3).locator('.cto-mix')).to_have_text('180K tokens · 22.5% rework cost')
+            expect(cards.nth(3).locator('.cto-mix')).to_have_text('180K tokens · 22.5% rework tokens')
 
             expect(ai_spend.locator('.cto-summary')).to_contain_text('$12.50 total spend')
             expect(ai_spend.locator('.cto-summary')).to_contain_text('includes $1.10 plan review')
             expect(ai_spend.locator('.cto-rework-tax')).to_have_text(
-                '22.5% of AI spend went to rework after review or CI.'
+                '22.5% of round-tracked tokens went to rework after round 1 (64% of tokens tagged).'
             )
             stage_items = ai_spend.locator('.cto-stages li')
             expect(stage_items).to_have_count(3)
@@ -285,7 +285,7 @@ with sync_playwright() as p:
             ]
 
             expect(quality.locator('.cto-summary')).to_have_text(
-                '3 issues caught and fixed before merge · 75% merged on first pass · 25% caught and auto-fixed before merge · 1 CI retry'
+                '3+ issues caught before merge · 75% merged on first pass · 25% revised before merge · 1 CI retry'
             )
 
             # Alphabetical People table with per-developer weekly pace and distinct efficiency cells.
@@ -425,7 +425,7 @@ with sync_playwright() as p:
                     '$14.05 total · 3 of 5 PRs priced'
                 )
                 expect(summary.locator('.cto-card').nth(3).locator('.cto-mix')).to_have_text(
-                    '205K tokens · 24% rework cost'
+                    '205K tokens · 24% rework tokens'
                 )
                 expect(ai_spend.locator('.cto-summary')).to_contain_text('$14.05 total spend')
                 expect(ai_spend.locator('.cto-stages li').nth(0).locator('.cto-stage-meta')).to_have_text(
@@ -488,6 +488,7 @@ with sync_playwright() as p:
         expect(page.locator('main')).to_have_attribute('aria-busy', 'false', timeout=60000)
         unpriced_card = page.get_by_role('region', name='Executive summary').locator('.cto-card').nth(3)
         expect(unpriced_card.locator('.cto-value')).to_have_text('20K tokens / PR', timeout=15000)
+        expect(unpriced_card.locator('.cto-sub').nth(0)).to_have_text('Pricing unavailable for these models')
         expect(unpriced_card.locator('.cto-mix')).to_have_text('40K tokens')
         expect(unpriced_card).not_to_contain_text('usage unavailable')
         page.close()
