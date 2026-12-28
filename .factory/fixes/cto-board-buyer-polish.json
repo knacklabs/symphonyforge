@@ -6,7 +6,7 @@
   "done_when": "Board Insights uses one unified period with previous-period trends, money-first plain-English copy, reconciled story/PR costs and 100%-sum time splits, approval counts in People, and clean Now cards without unknown/overflowing text; verified by unit, browser, and accessibility tests plus high-resolution team demo screenshots.",
   "fix_kind": "ui",
   "fix_kind_explicit": true,
-  "human_touches": 2,
+  "human_touches": 3,
   "kind": "fix",
   "known": [
     {
@@ -316,10 +316,11 @@
   },
   "touch_ids": [
     "9ceeeaf692c51eb75bb88fed",
-    "e368d54ab29c46a5538ed78d"
+    "e368d54ab29c46a5538ed78d",
+    "e43c450344bb729b73ad09cd"
   ],
   "touch_tracking": true,
-  "touches": 2,
+  "touches": 3,
   "why": "Polish CTO Insights and Now board UI for buyer clarity",
   "worker": "antigravity"
 }
