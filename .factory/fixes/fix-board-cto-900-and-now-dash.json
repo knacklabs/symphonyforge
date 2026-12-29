@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-29T06:20:45.159491+00:00",
+  "base": "fcac6be4e692f62f12a52d72565fe0238ce62113",
+  "branch": "fix/fix-board-cto-900-and-now-dash",
+  "done_when": "Extract period helpers out of board_cto.py into board_cto_period.py so board_cto.py stays under 900 lines, keep all board_cto seams intact, and update test_board_now_facts.py test_19 for the muted em-dash waiting display.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-29T06:20:45.124488+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Fix pre-release test failures on main: keep board_cto.py under 900 lines and align test_board_now_facts test_19 with the em-dash waiting display"
+}
