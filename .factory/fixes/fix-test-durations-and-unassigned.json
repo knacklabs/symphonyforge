@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-29T07:26:38.454566+00:00",
+  "base": "e6e01ffb890be797ae47a3c54222409899a34cb2",
+  "branch": "fix/fix-test-durations-and-unassigned",
+  "done_when": "Refresh .test_durations keys for test_19 em-dash parametrize IDs and update test_board_first_screen_reads_whole.py for the Unassigned story owner label.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-29T07:26:38.401604+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Update .test_durations for test_19 and align test_board_first_screen_reads_whole with Unassigned owner label"
+}
