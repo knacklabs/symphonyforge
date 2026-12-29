@@ -141,18 +141,11 @@ main:not([hidden]):has(> .now) {
   font-weight: 600;
 }
 
-/* A card, a Needs you card, a story in the rail or a merged line wraps cleanly, and long card titles clamp to two lines so raw paths never overflow. */
+/* A card, a Needs you card, a story in the rail or a merged line wraps cleanly so raw paths never overflow horizontally and whole titles remain readable. */
 .ask-title, .chip-title, .story-title, .merged-button {
   white-space: normal;
   overflow-wrap: anywhere;
   text-overflow: clip;
-}
-
-.chip-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
 }
 
 :scope .now-more {
