@@ -376,8 +376,6 @@ with sync_playwright() as p:
                     const cardRect = card.getBoundingClientRect();
                     const title = card.querySelector('.chip-title');
                     const meta = card.querySelector('.chip-meta');
-                    const tStyle = getComputedStyle(title);
-                    const lh = parseFloat(tStyle.lineHeight) || parseFloat(tStyle.fontSize) * 1.4;
                     const tRect = title.getBoundingClientRect();
                     const mRect = meta.getBoundingClientRect();
                     return {
@@ -385,16 +383,13 @@ with sync_playwright() as p:
                         titleClientW: title.clientWidth,
                         titleScrollH: title.scrollHeight,
                         titleClientH: title.clientHeight,
-                        titleHeight: tRect.height,
-                        maxTwoLines: lh * 2 + 2,
                         titleFitsX: tRect.left >= cardRect.left - 1 && tRect.right <= cardRect.right + 1,
                         metaFits: mRect.right <= cardRect.right + 1 && mRect.bottom <= cardRect.bottom + 1,
                         docNoOverflow: document.documentElement.scrollWidth <= window.innerWidth,
                     };
                 }''')
                 assert metrics['titleScrollW'] <= metrics['titleClientW'] + 1, (width_label, metrics)
-                assert metrics['titleScrollH'] > metrics['titleClientH'], (width_label, metrics)
-                assert metrics['titleHeight'] <= metrics['maxTwoLines'], (width_label, metrics)
+                assert metrics['titleScrollH'] <= metrics['titleClientH'] + 1, (width_label, metrics)
                 assert metrics['titleFitsX'] and metrics['metaFits'], (width_label, metrics)
                 assert metrics['docNoOverflow'], (width_label, metrics)
 
@@ -550,7 +545,7 @@ def test_2_insights_unified_period_money_first_ui_and_clean_now_cards_accessible
                 "children": [
                     {
                         "id": "DEMO-1/P1", "kind": "task",
-                        "title": "Refactor src/forge/workflows/really/deeply/nested/billing/reconciliation/module.py so long paths wrap and clamp cleanly to two lines",
+                        "title": "Refactor src/forge/workflows/really/deeply/nested/billing/reconciliation/module.py so long paths wrap cleanly inside cards",
                         "stage": "Can start now", "stalled": True, "idle_seconds": 7200, "owner": None,
                     },
                     {
