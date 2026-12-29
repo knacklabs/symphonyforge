@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "key": "bug\ttests/stubs/codex-app-server\tNot done: Hook-trust command tests model Codex's worktree hook source\tcodex-hook-trust",
+      "kind": "bug",
+      "path": "tests/stubs/codex-app-server",
+      "line": 101,
+      "text": "Not done: Hook-trust command tests model Codex's worktree hook source",
+      "from": "blocking",
+      "item": "codex-hook-trust",
+      "status": "done",
+      "closed_by": "fix-test-durations-and-unassigned"
+    },
+    {
+      "key": "edge\ttests/stubs/codex-app-server\tGate: proof list",
+      "kind": "edge",
+      "path": "tests/stubs/codex-app-server",
+      "line": 110,
+      "text": "Gate: proof list",
+      "from": "review",
+      "item": "fix-test-durations-and-unassigned",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

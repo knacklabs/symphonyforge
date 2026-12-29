@@ -14,11 +14,65 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "known": [
+    {
+      "area": "tests/stubs/codex-app-server",
+      "file": "tests/stubs/codex-app-server",
+      "gain": 3,
+      "harm": 3,
+      "line": 110,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "3e846d563fcb6bee952d2d54400cd8997603c7060f27f1a26ba4af25e7014c2a",
+    "changed": "08f5909e570d0483feba43b6459cc42f2dbcf7eb4ed17e0c58a47192217da8f9",
+    "commit": "168d65c0c2109a42cba5e296cdee7a453af76989",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1
+    },
+    "findings": [
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Gate\nCase: normal use - Under CI load, the SSH capacity test needs its slots held beyond the former 60-second deadline.\nThe stub deadline changes to 240 seconds, but the proof list names only the timing inventory and two board tests. All three could pass with the old deadline restored. Add the affected test from tests/test_ssh_capacity.py to the proof list so the capacity fix has a corresponding check.",
+        "file": "tests/stubs/codex-app-server",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 3,
+        "harm": 3,
+        "line": 110,
+        "priority": "P1",
+        "title": "Gate: proof list",
+        "work": 1
+      }
+    ],
+    "id": "0e244b8d-29ba-4a64-accf-faa1d38b964c",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "58ce472a5cd276a619f5b500bb99d40e35440fbafc36cd3d2acdf33e4916408e",
+      "product": "80d1d924252cec4d2b580608df992292d1c56b61186d2a401a8151959d42651c",
+      "proof": "b5400a8c09e7d470f008b09f4bec33b701e7ae71c3cb8896304c3a92f34a2e7b",
+      "requirements": "28f631269d90f70346be1eb750c0ef712435db2e6f85fc71f4ce6f1ee7982929",
+      "review_level": "P1",
+      "tests_workflows": "76c03f9409159d9e6d6a7a9aad2be69aee9bf69a1be80c86766b32813c9c53ff"
+    },
+    "status": "clean"
+  },
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-29T07:26:38.401604+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-29T07:44:13.199620+00:00",
+      "step": "review"
     }
   ],
   "touch_tracking": true,
