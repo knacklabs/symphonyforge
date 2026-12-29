@@ -1741,10 +1741,30 @@ def test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics(land, g
             repo_b.git("remote", "set-url", "origin", "git@server.example:project.git")
             ssh_rel_refused = land.close(item, "--resolve", "more", "--reason", "Abs vs home-rel SSH", verify=False)
             assert ssh_rel_refused.returncode == 1 and "Cannot verify owner's resolve choice" in ssh_rel_refused.stderr, ssh_rel_refused.stderr
+            # Generic SSH origins preserve .git suffix so /srv/project and /srv/project.git do not collide.
+            other.git("remote", "set-url", "origin", "ssh://git@server.example/srv/project")
+            repo_b.git("remote", "set-url", "origin", "git@server.example:/srv/project.git")
+            ssh_suffix_refused = land.close(item, "--resolve", "more", "--reason", "Suffix distinction SSH", verify=False)
+            assert ssh_suffix_refused.returncode == 1 and "Cannot verify owner's resolve choice" in ssh_suffix_refused.stderr, ssh_suffix_refused.stderr
             # ssh://git@server/project.git and git@server:/project.git identify the same absolute repository.
+            other.git("remote", "set-url", "origin", "ssh://git@server.example/project.git")
             repo_b.git("remote", "set-url", "origin", "git@server.example:/project.git")
             ssh_abs_ok = land.close(item, "--resolve", "more", "--reason", "Equivalent absolute SSH", verify=False)
             assert ssh_abs_ok.returncode == 0, ssh_abs_ok.stdout + ssh_abs_ok.stderr
+            # Mixed-transport GitHub clones (HTTPS vs SSH) match cleanly on a fresh exchange.
+            _set_stop(tree_b, f".factory/fixes/{item}.json", {"round": 2, "at": stop_iso})
+            other.git("remote", "set-url", "origin", "https://github.com/Acme/Project.git")
+            repo_b.git("remote", "set-url", "origin", "git@github.com:acme/project.git")
+            gh_hook = hook(other, {
+                "hook_event_name": "UserPromptSubmit",
+                "cwd": other_dir.as_posix(),
+                "session_id": "thr-cross",
+                "turn_id": "turn-gh-mixed",
+                "prompt": f"resolve {item} more",
+            })
+            assert gh_hook.returncode == 0 and "Recorded resolve confirmation" in gh_hook.stdout, gh_hook.stdout + gh_hook.stderr
+            gh_mixed_ok = land.close(item, "--resolve", "more", "--reason", "GitHub HTTPS vs SSH", verify=False)
+            assert gh_mixed_ok.returncode == 0, gh_mixed_ok.stdout + gh_mixed_ok.stderr
             # Reset stop for the remaining cross-clone and replay checks below.
             _set_stop(tree_b, f".factory/fixes/{item}.json", {"round": 2, "at": stop_iso})
     finally:

@@ -251,8 +251,22 @@ def _store_dir(top: Path) -> Path:
     return repo.forge_dir(top) / STORE_DIR
 
 
+_HOSTED_GIT_HOSTS = frozenset({"github.com", "gitlab.com", "bitbucket.org"})
+
+
+def _hosted_git_key(host: str, port: str, path_part: str) -> str:
+    if host not in _HOSTED_GIT_HOSTS or port:
+        return ""
+    slug = path_part.strip("/").removesuffix(".git").strip("/")
+    if not slug or slug.startswith("~") or "/" not in slug:
+        return ""
+    return f"hosted:{host}/{slug.lower()}"
+
+
 def _ssh_origin_key(user: str, host: str, port: str, path_part: str, *, scp: bool) -> str:
-    clean = path_part.rstrip("/").removesuffix(".git")
+    if user.lower() == "git" and (hosted := _hosted_git_key(host, port, path_part)):
+        return hosted
+    clean = path_part.rstrip("/")
     if scp:
         if clean.startswith("/"):
             return f"ssh:{user}@{host}{port}:/{clean.lstrip('/')}"
@@ -290,14 +304,16 @@ def _normalize_origin(raw: str, *, base: Path) -> str:
         if not host:
             return ""
         port = f":{parsed.port}" if parsed.port else ""
-        path_part = parsed.path.rstrip("/").removesuffix(".git")
         if scheme in ("https", "http"):
-            return f"http:{host}{port}/{path_part.lstrip('/')}"
+            default_port = (scheme == "https" and parsed.port == 443) or (scheme == "http" and parsed.port == 80)
+            if hosted := _hosted_git_key(host, "" if default_port else port, parsed.path):
+                return hosted
+            return f"http:{host}{port}/{parsed.path.strip('/')}"
         if scheme == "ssh":
             return _ssh_origin_key(parsed.username or "", host, port, parsed.path, scp=False)
         if scheme == "git":
-            return f"git:{host}{port}/{path_part.lstrip('/')}"
-        return f"{scheme}:{host}{port}{path_part}"
+            return f"git:{host}{port}/{parsed.path.strip('/')}"
+        return f"{scheme}:{host}{port}{parsed.path.rstrip('/')}"
     if match := re.match(r"^(?:(?P<user>[^/@:]+)@)?(?P<host>[^/:]+):(?P<path>.+)$", url):
         host = match.group("host").lower()
         if len(host) > 1:  # exclude Windows drive letters like C:\repo
