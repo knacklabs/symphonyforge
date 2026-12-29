@@ -27,7 +27,7 @@
       "gain": 3,
       "harm": 3,
       "line": 257,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -40,7 +40,7 @@
       "gain": 4,
       "harm": 3,
       "line": 350,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -66,7 +66,7 @@
       "gain": 3,
       "harm": 3,
       "line": 1668,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -93,98 +93,40 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "73d07e1b86245dcba8ffb15d9fc6ca98ba952853e5baba32688ed917e545ab90",
-    "changed": "f22f3f7f69b50f3584ca7ce5bd3adb4d9cfb6e93419bd677cf864dacd919dfee",
-    "commit": "221ed95b5b17298df1d7c64e6c8c51c2f02d419b",
+    "branch_diff": "a6715a05736ebb0d47517c503b8716554044d1e42601f824184f21000fdaf8f5",
+    "changed": "f29b0519d3882566ea9923a98f9c0b4cbe3f2636085712f254fddd235923c629",
+    "commit": "61ded026bdff03931b0cb9a3305fd3107e249984",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4,
-      "5": 5,
-      "6": 6
+      "1": 1
     },
     "findings": [
       {
-        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - Two remembered repositories have matching stop names and share a Codex session.\nThe origin comparison discards SSH usernames and leading slashes. For example, `alice@server:project.git` and `bob@server:project.git` both become `server/project`, although [Git resolves those paths relative to each user's home](https://git-scm.com/docs/gitprotocol-pack). Line 272 also resolves relative local origins against the verifier's working directory for every checkout. These collisions admit unrelated exchange stores into verification and can consume an answer intended for another repository. Preserve meaningful SSH path distinctions and resolve local origins relative to their owning checkout.",
+        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - Two remembered repositories share a Git SSH server, a Codex session and a stop name.\nLines 281\u2013282 and 290\u2013291 still normalize `ssh://git@server/project.git` and `git@server:project.git` to `remote:server/project`. [Git treats the first path as absolute and the second as relative to the SSH user's home](https://git-scm.com/docs/gitprotocol-pack). This allows an answer intended for one repository to authorize a stop in another. Conversely, `git@server:/project.git` identifies the same absolute repository as the SSH URL but produces a different key. Preserve absolute versus home-relative paths consistently across both SSH syntaxes, including for the `git` account, and cover both cases in the cross-clone test.",
         "file": "src/forge/workflows/ask_tool.py",
         "gain": 5,
         "harm": 4,
-        "line": 268,
+        "line": 282,
         "priority": "P1",
         "title": "Preserve repository identity when matching sibling origins",
         "work": 3
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Not done\nCase: normal use - One clone uses a local filesystem origin and another uses its equivalent file URL.\nThe URL regex requires a nonempty authority, so `file:///srv/project.git` misses the file-handling branch and is parsed as an SCP-style URL with key `file/srv/project`. The equivalent `/srv/project.git` produces `/srv/project.git`. [Git supports both forms for the same local repository](https://git-scm.com/docs/git-clone). The sibling lookup consequently excludes the owner's exchange. Normalize file URLs before matching SCP syntax and test verification across these two forms.",
-        "file": "src/forge/workflows/ask_tool.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 257,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: verify and consume across sibling clones of the same repo",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - The checkout has a custom UserPromptSubmit hook but lacks Forge's approval hook.\n`_codex_hooks_ok` accepts any nonempty UserPromptSubmit collection. A logging hook alone therefore passes the check even though it cannot record a resolve reply. The same check is used for remembered siblings. With otherwise valid configuration and pins, the refusal gives generic trust advice and misses the absent Forge handler. Check for the actual approval handler within the configured hook groups and cover a checkout containing only an unrelated hook.",
-        "file": "src/forge/workflows/ask_tool.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 350,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: report the missing hook prerequisite when no resolve exchange reaches the checkout",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Functional\nCase: normal use - A project has an unrelated Codex setting, or chat runs in a sibling with hooks explicitly disabled.\nLine 362 treats an existing config.toml without an explicit hooks setting as disabled, although [Codex enables hooks by default](https://developers.openai.com/codex/hooks/). This can mask a stale pin with an incorrect configuration refusal. Conversely, the sibling check at line 382 never examines hook enablement, so an explicit `hooks = false` in the chat checkout receives only generic advice. Distinguish an omitted setting from an explicit disable and check sibling configuration alongside its hook and pin.",
-        "file": "src/forge/workflows/ask_tool.py",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 3,
-        "harm": 3,
-        "line": 362,
-        "priority": "P1",
-        "title": "Diagnose Codex hook enablement consistently across checkouts",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - Resolve runs without an active Codex session identifier.\nThe new proof sets CODEX_THREAD_ID before every diagnostic check. Its only session failure substitutes another nonempty identifier after recording an answer. Both missing-session diagnostic branches could be removed while the test still passes. Exercise the command with the session identifier absent and assert that the refusal identifies the missing session and leaves the stop unresolved.",
-        "file": "tests/test_ask_tool.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 1668,
-        "priority": "P1",
-        "title": "Test: report the missing session prerequisite when no resolve exchange reaches the checkout",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 1, Harm 2\nRaise: Gate\nCase: normal use - Exchange storage changes while cross-clone verification and replay protection continue working.\nLines 1743\u20131746 require exactly one JSON file with an empty internal item field, and line 1757 requires a particular consumed flag. These assertions violate the supplied test-audit rule against testing internal record formats. The command-level verification and replay checks already exercise the relevant behavior. Remove the storage-format assertions and establish consumption through the subsequent refusal.",
-        "file": "tests/test_ask_tool.py",
-        "gain": 3,
-        "harm": 2,
-        "line": 1746,
-        "priority": "P1",
-        "title": "Gate: test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics",
-        "work": 1
       }
     ],
-    "id": "896c8d85-ea2f-479a-b678-3263a9e1c943",
+    "id": "0c6fe47d-ddd1-456d-a839-330c1b2a119b",
     "last_finding_number": 6,
     "review_inputs": {
-      "cited": "87d6c0722bfe210c6f7bb9fd064d5daa0df6dd1c3b66104c8bf21e93bda06e44",
-      "product": "bf5d838e2d6bc9b8b7ad41509091a21f57676e476e6752fdd404564619358e07",
-      "proof": "9c7268a41499e13c0794618bfeaa14c8db2c401b03f2c1fec2642852c701cee5",
+      "cited": "3c3a7f9a353b06148e9cc2099e5dfbda0990793e613074fc81c1f29a7034c3fa",
+      "product": "f91c8bd9110450f57484444b4b2cd6179ddc529ad4fa7d73ecd73ded6d298951",
+      "proof": "907975394267568c0c859695c3c9b8ffb1660c226c15786c03608cecb9c297f2",
       "requirements": "907ffaa21c2825bcd5d820d296b381f3a239129780d45ca61f0de767f5d0f5e5",
       "review_level": "P1",
-      "tests_workflows": "f115eb002b5298a8b90bfbe6b748401a8d154515302ca6593d5960187f1a98b9"
+      "tests_workflows": "f167b48edb2950194624f5a2727a1f79b444d58d92d73d7985365964c0230e6a"
     },
     "status": "blocked"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-29T03:13:07.563809+00:00",
@@ -203,8 +145,22 @@
     {
       "at": "2026-12-29T03:33:35.250622+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-29T03:38:06.634371+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-29T03:38:06.675940+00:00",
+      "round": 2,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-29T03:38:06.675940+00:00",
+    "file": "src/forge/workflows/ask_tool.py",
+    "wait_id": "31b47eca-2b31-40eb-91aa-71aee491deb5"
+  },
   "stuck": {
     "close": null,
     "head": "7f50d830d9f95fa02a1e94ad468c97695112b950",
