@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "key": "bug\tsrc/forge/workflows/ask_tool.py\tNot done: Verify and consume replies across GitHub clones using HTTPS and SSH\tcodex-resolve-cross-clone",
+      "kind": "bug",
+      "path": "src/forge/workflows/ask_tool.py",
+      "line": 295,
+      "text": "Not done: Verify and consume replies across GitHub clones using HTTPS and SSH",
+      "from": "blocking",
+      "item": "codex-resolve-cross-clone",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tsrc/forge/workflows/ask_tool.py\tNot done: report the missing hook prerequisite when no resolve exchange reaches the checkout\tcodex-resolve-cross-clone",
       "kind": "bug",
       "path": "src/forge/workflows/ask_tool.py",

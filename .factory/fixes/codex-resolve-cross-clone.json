@@ -85,6 +85,19 @@
       "security": false,
       "title": "Gate: test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics",
       "work": 1
+    },
+    {
+      "area": "_normalize_origin() in src/forge/workflows/ask_tool.py",
+      "file": "src/forge/workflows/ask_tool.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 295,
+      "outcome": "open",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Not done: Verify and consume replies across GitHub clones using HTTPS and SSH",
+      "work": 3
     }
   ],
   "land": {
@@ -93,40 +106,52 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "a6715a05736ebb0d47517c503b8716554044d1e42601f824184f21000fdaf8f5",
-    "changed": "f29b0519d3882566ea9923a98f9c0b4cbe3f2636085712f254fddd235923c629",
-    "commit": "61ded026bdff03931b0cb9a3305fd3107e249984",
+    "branch_diff": "3f206c53ddda4e7c768690670e3e48d0936ec8b2782d55755b65e055e7a2f2aa",
+    "changed": "c931f4206e49edb810ac5ed2575a176e110566c7844917b9056a26a0c4b70c20",
+    "commit": "8e96e4232e72c37a0c5171c8cf39a4bed1fc8923",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 1
+      "1": 1,
+      "2": 7
     },
     "findings": [
       {
-        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - Two remembered repositories share a Git SSH server, a Codex session and a stop name.\nLines 281\u2013282 and 290\u2013291 still normalize `ssh://git@server/project.git` and `git@server:project.git` to `remote:server/project`. [Git treats the first path as absolute and the second as relative to the SSH user's home](https://git-scm.com/docs/gitprotocol-pack). This allows an answer intended for one repository to authorize a stop in another. Conversely, `git@server:/project.git` identifies the same absolute repository as the SSH URL but produces a different key. Preserve absolute versus home-relative paths consistently across both SSH syntaxes, including for the `git` account, and cover both cases in the cross-clone test.",
+        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - Two remembered repositories on an SSH server share a Codex session and stop name.\nThe repair distinguishes absolute and home-relative paths, but stripping `.git` now makes `ssh://git@server/srv/project` and `git@server:/srv/project.git` share a key. These previously had distinct keys and can identify separate repositories. [Git's repository lookup](https://github.com/git/git/blob/master/setup.c#L1755-L1794) checks the requested directory before trying the `.git` suffix. An answer for one repository can therefore authorize a stop in the other. Preserve the suffix for generic SSH origins and extend the cross-clone test to cover this distinction.",
         "file": "src/forge/workflows/ask_tool.py",
         "gain": 5,
         "harm": 4,
-        "line": 282,
+        "line": 255,
         "priority": "P1",
         "title": "Preserve repository identity when matching sibling origins",
         "work": 3
+      },
+      {
+        "body": "Gain 4, Work 3, Harm 3\nRaise: Not done\nCase: normal use - One checkout was cloned over HTTPS and another over SSH from the same GitHub repository.\nThe new `http:` and `ssh:` keys separate `https://github.com/org/project.git` from `git@github.com:org/project.git`. The previous implementation matched these [standard GitHub remote forms](https://docs.github.com/en/get-started/git-basics/about-remote-repositories). The verifier now excludes the sibling containing the owner's reply. Preserve equivalence for recognized hosting services where the repository identity is established, while retaining the absolute versus home-relative distinction on generic SSH servers. Cover the mixed-transport case in the command-level test.",
+        "file": "src/forge/workflows/ask_tool.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 295,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: Verify and consume replies across GitHub clones using HTTPS and SSH",
+        "work": 3
       }
     ],
-    "id": "0c6fe47d-ddd1-456d-a839-330c1b2a119b",
-    "last_finding_number": 6,
+    "id": "b39f0ac7-30a9-4234-8a33-f1f3c190e414",
+    "last_finding_number": 7,
     "review_inputs": {
-      "cited": "3c3a7f9a353b06148e9cc2099e5dfbda0990793e613074fc81c1f29a7034c3fa",
-      "product": "f91c8bd9110450f57484444b4b2cd6179ddc529ad4fa7d73ecd73ded6d298951",
-      "proof": "907975394267568c0c859695c3c9b8ffb1660c226c15786c03608cecb9c297f2",
+      "cited": "db7978a0844309644a68957044e2581a212ad6ae843406692ba12b4699e37506",
+      "product": "776c338fd958bb8b4f7002c8dd283abd48cfa3f05c6fe1f4750d842f0aace9b3",
+      "proof": "29101af4f7d031bb4e5374b802f2f5ed6e0d778fc7ba34b6640816c0b756b587",
       "requirements": "907ffaa21c2825bcd5d820d296b381f3a239129780d45ca61f0de767f5d0f5e5",
       "review_level": "P1",
-      "tests_workflows": "f167b48edb2950194624f5a2727a1f79b444d58d92d73d7985365964c0230e6a"
+      "tests_workflows": "ee8a796963d34f4a9e160167759b31be98e64f50b0908fb4ef2ad71af291608b"
     },
     "status": "blocked"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-29T03:13:07.563809+00:00",
@@ -161,16 +186,21 @@
       "choice": "more",
       "round": 2,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-29T03:46:27.541500+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-29T03:46:27.612959+00:00",
+      "round": 2,
+      "step": "hold"
     }
   ],
   "stop": {
-    "at": "2026-12-29T03:38:06.675940+00:00",
-    "by": "owner",
-    "choice": "more",
+    "at": "2026-12-29T03:46:27.612959+00:00",
     "file": "src/forge/workflows/ask_tool.py",
-    "reason": "Owner chose One more round to preserve Git SSH absolute vs home-relative origin semantics",
-    "wait_id": "31b47eca-2b31-40eb-91aa-71aee491deb5",
-    "worker_round": 2
+    "wait_id": "1ea43c68-3238-4ec7-bb76-7f1d48fc7823"
   },
   "stuck": {
     "close": null,
