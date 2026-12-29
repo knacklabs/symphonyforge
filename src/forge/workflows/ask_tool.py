@@ -6,6 +6,7 @@ import json
 import os
 import re
 import sys
+import tomllib
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -349,6 +350,18 @@ def _codex_hooks_ok(top: Path) -> bool:
     return isinstance(hooks, dict) and bool(hooks.get("UserPromptSubmit"))
 
 
+def _codex_hooks_enabled(top: Path) -> bool:
+    cfg_path = top / ".codex" / "config.toml"
+    if not cfg_path.is_file():
+        return True
+    try:
+        data = tomllib.loads(cfg_path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return False
+    features = data.get("features")
+    return isinstance(features, dict) and features.get("hooks") is True
+
+
 def _missing_exchange_reason(top: Path, host: str, session: str) -> str:
     base = "no fresh, unconsumed owner answer matches this stop"
     if host and not session:
@@ -357,6 +370,8 @@ def _missing_exchange_reason(top: Path, host: str, session: str) -> str:
         return f"{base}."
     if not _codex_hooks_ok(top):
         return f"{base} (.codex/hooks.json is missing the UserPromptSubmit hook in this checkout; run forge sync)."
+    if not _codex_hooks_enabled(top):
+        return f"{base} (.codex/config.toml does not enable [features] hooks = true; run forge sync)."
     pin = _repo_pin(top)
     local_hook_pin = _hooks_pin(top)
     if pin and local_hook_pin != pin:

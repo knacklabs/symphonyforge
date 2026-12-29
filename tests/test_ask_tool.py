@@ -1678,6 +1678,15 @@ def test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics(land, g
     # 2. Stale .forge/hooks.sh pin vs forge.toml is diagnosed explicitly.
     codex_hooks.parent.mkdir(parents=True, exist_ok=True)
     codex_hooks.write_text(json.dumps({"hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "forge hook approval"}]}]}}), encoding="utf-8")
+    codex_cfg = tree_b / ".codex" / "config.toml"
+    saved_cfg = codex_cfg.read_text(encoding="utf-8") if codex_cfg.is_file() else None
+    codex_cfg.write_text("[features]\nhooks = false\n", encoding="utf-8")
+    disabled_hooks = land.close(item, "--resolve", "more", "--reason", "Disabled hooks", verify=False)
+    assert disabled_hooks.returncode == 1 and ".codex/config.toml" in disabled_hooks.stderr and "hooks = true" in disabled_hooks.stderr, disabled_hooks.stderr
+    if saved_cfg is not None:
+        codex_cfg.write_text(saved_cfg, encoding="utf-8")
+    else:
+        codex_cfg.unlink(missing_ok=True)
     hooks_sh = tree_b / ".forge" / "hooks.sh"
     saved_hooks_sh = hooks_sh.read_text(encoding="utf-8") if hooks_sh.is_file() else None
     hooks_sh.parent.mkdir(parents=True, exist_ok=True)
