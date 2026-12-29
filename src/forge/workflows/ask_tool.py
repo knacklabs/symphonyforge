@@ -10,7 +10,9 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
+from forge.workflows import lane_state as machine
 from forge.workflows import repo_runtime as repo
 from forge.workflows.ask_tool_matching import (
     REVIEW_OPTIONS as REVIEW_OPTIONS,
@@ -22,6 +24,7 @@ from forge.workflows.ask_tool_matching import (
     _clean_text as _clean_text,
     _is_fresh as _is_fresh,
     _is_multi_target_question as _is_multi_target_question,
+    _missing_prerequisite_note as _missing_prerequisite_note,
     _option_labels as _option_labels,
     _parse_at as _parse_at,
     _pending_stops as _pending_stops,
@@ -249,6 +252,64 @@ def _store_dir(top: Path) -> Path:
     return repo.forge_dir(top) / STORE_DIR
 
 
+def _normalize_origin(origin: str) -> str:
+    raw = origin.strip()
+    if not raw:
+        return ""
+    if raw.startswith("file://"):
+        raw = raw.removeprefix("file://")
+    if Path(raw).is_absolute() or re.match(r"^[A-Za-z]:[\\/]", raw):
+        try:
+            return Path(raw).resolve().as_posix().rstrip("/").removesuffix(".git").casefold()
+        except OSError:
+            return raw.replace("\\", "/").rstrip("/").removesuffix(".git").casefold()
+    if "://" not in raw:
+        host, colon, path = raw.partition(":")
+        if not colon or not host or "/" in host or "\\" in host:
+            return ""
+        user_host = host.split("@")[-1]
+        clean_path = "/".join(p for p in path.strip("/").removesuffix(".git").split("/") if p)
+        return f"{user_host.casefold()}/{clean_path.casefold()}" if clean_path else ""
+    parsed = urlsplit(raw)
+    if parsed.scheme not in ("https", "http", "ssh", "git") or not parsed.hostname:
+        return ""
+    clean_path = "/".join(p for p in parsed.path.strip("/").removesuffix(".git").split("/") if p)
+    return f"{parsed.hostname.casefold()}/{clean_path.casefold()}" if clean_path else ""
+
+
+def _origin_identity(top: Path) -> str:
+    done = repo.run("git", "remote", "get-url", "origin", cwd=top)
+    return _normalize_origin(done.stdout) if done.returncode == 0 else ""
+
+
+def _sibling_store_dirs(top: Path) -> list[Path]:
+    """Return this checkout's store plus existing stores of remembered clones sharing the same origin."""
+    own = _store_dir(top)
+    dirs: dict[Path, None] = {own.resolve(): None}
+    my_origin = _origin_identity(top)
+    if my_origin:
+        try:
+            main = machine.main_checkout(top).resolve()
+        except (repo.Refused, OSError):
+            main = top.resolve()
+        for other in machine.remembered():
+            try:
+                resolved = other.resolve()
+            except OSError:
+                continue
+            if resolved == main:
+                continue
+            if _origin_identity(resolved) != my_origin:
+                continue
+            try:
+                candidate = repo.forge_dir(resolved) / STORE_DIR
+            except (repo.Refused, OSError):
+                continue
+            if candidate.is_dir():
+                dirs.setdefault(candidate.resolve(), None)
+    return list(dirs)
+
+
 def _now_ts() -> float:
     return _parse_at(repo.now(), datetime.now(timezone.utc).timestamp())
 
@@ -300,10 +361,16 @@ def _write_exchange(top: Path, key: str, record: dict[str, Any]) -> Path | None:
     except (repo.Refused, OSError):
         pass
     try:
+        machine.remember(top)
         store = _store_dir(top)
         store.mkdir(parents=True, exist_ok=True)
     except (repo.Refused, OSError):
         return None
+    try:
+        if any((sibling / f"{key}.json").exists() for sibling in _sibling_store_dirs(top)):
+            return None
+    except (repo.Refused, OSError):
+        pass
     path = store / f"{key}.json"
     try:
         with path.open("x", encoding="utf-8") as handle:
@@ -324,10 +391,23 @@ def _is_antigravity_payload(payload: dict[str, Any]) -> bool:
     )
 
 
+def _has_agent_id(payload: dict[str, Any]) -> bool:
+    for key in ("agent_id", "agentId"):
+        value = payload.get(key)
+        if value is None:
+            continue
+        if isinstance(value, str):
+            if value.strip():
+                return True
+        elif value:
+            return True
+    return False
+
+
 def _is_non_owner_caller(payload: dict[str, Any] | None = None) -> bool:
     if os.environ.get("FORGE_WORKER") == "1" or os.environ.get("FORGE_RUNNER") == "1":
         return True
-    return bool(payload and ("agent_id" in payload or "agentId" in payload))
+    return bool(payload and _has_agent_id(payload))
 
 
 def _completed_payload(payload: dict[str, Any], response: dict[str, Any]) -> bool:
@@ -609,13 +689,20 @@ def verify_resolve(
     current_stop = {"target": target, "kind": kind, "title": title, "rel": rel, "identity": identity,
                     "can_split": can_split, "stop_tool": (stop_tool or "").lower(), "stop_at": stop_at}
     pending = _pending_stops(top, fallback_stop=current_stop)
-    store = _store_dir(top)
+    stores = _sibling_store_dirs(top)
     candidates: list[tuple[float, str, Path, dict[str, Any], bool]] = []
     ambiguous = False
     conflict_note = ""
     conflict_key: tuple[float, str] = (-1.0, "")
-    if store.is_dir():
+    seen_paths: set[Path] = set()
+    for store in stores:
+        if not store.is_dir():
+            continue
         for path in sorted(store.glob("*.json")):
+            resolved_path = path.resolve()
+            if resolved_path in seen_paths:
+                continue
+            seen_paths.add(resolved_path)
             try:
                 rec = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
@@ -657,7 +744,7 @@ def verify_resolve(
             candidates.append((_parse_at(rec.get("at"), 0.0), path.name, path, rec, eligible))
     if not candidates:
         msg = ("the recorded answer matches more than one open stop; identify this stop explicitly." if ambiguous
-               else conflict_note or "no fresh, unconsumed owner answer matches this stop.")
+               else conflict_note or _missing_prerequisite_note(top, host, session))
         repo.refuse(_refusal_message(target, kind, msg, can_split=can_split, stop_tool=stop_tool, title=title, tool=tool))
     candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
     _, _, path, latest, latest_eligible = candidates[0]

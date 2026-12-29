@@ -4,10 +4,12 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from forge import __version__
 from forge.workflows import repo_runtime as repo
 from forge.workflows.read_notes import _stop_instruction, resolve_id
 
@@ -510,6 +512,71 @@ def _tool_mismatch_reason(rec: dict[str, Any], stop: dict[str, Any], pending: li
         expected = f"How should Forge handle {stop.get('title') or target}?"
         return f"the recorded prompt '{rec_question}' does not match '{expected}'."
     return "no fresh, unconsumed owner answer matches this stop."
+
+
+def _has_approval_hook(path: Path, event: str | None = None) -> bool:
+    if not path.is_file():
+        return False
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(data, dict):
+        return False
+    hooks = data.get("hooks") if isinstance(data.get("hooks"), dict) else data
+    if not isinstance(hooks, dict):
+        return False
+    groups = hooks.get(event) if event is not None else [g for vals in hooks.values() if isinstance(vals, list) for g in vals]
+    if not isinstance(groups, list):
+        return False
+    for group in groups:
+        if not isinstance(group, dict):
+            continue
+        entries = group.get("hooks")
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if isinstance(entry, dict) and re.search(r"\bforge\s+hook\s+approval\b", _clean_text(entry.get("command"))):
+                return True
+    return False
+
+
+def _missing_prerequisite_note(top: Path, host: str, session: str) -> str:
+    """Report missing hook, session, or version-pin prerequisites when no resolve exchange arrives."""
+    base = "no fresh, unconsumed owner answer matches this stop"
+    issues: list[str] = []
+    if host == "codex":
+        if not session:
+            issues.append("no CODEX_THREAD_ID session is active")
+        hooks_path = top / ".codex" / "hooks.json"
+        if not hooks_path.is_file():
+            issues.append(".codex/hooks.json is missing (run forge sync and trust the hooks with /hooks in Codex)")
+        elif not _has_approval_hook(hooks_path, "UserPromptSubmit"):
+            issues.append(".codex/hooks.json is missing the UserPromptSubmit approval hook (run forge sync and trust it with /hooks in Codex)")
+        cfg_path = top / ".codex" / "config.toml"
+        try:
+            cfg_data = tomllib.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
+        except (OSError, tomllib.TOMLDecodeError):
+            cfg_data = {}
+        if not (isinstance(cfg_data.get("features"), dict) and cfg_data["features"].get("hooks") is True):
+            issues.append(".codex/config.toml does not enable [features] hooks = true (run forge sync)")
+    elif host == "claude":
+        if not session:
+            issues.append("no CLAUDE_CODE_SESSION_ID session is active")
+        if not _has_approval_hook(top / ".claude" / "settings.json", "PostToolUse"):
+            issues.append(".claude/settings.json is missing the PostToolUse approval hook (run forge sync)")
+    elif host == "antigravity":
+        if not session:
+            issues.append("no ANTIGRAVITY_CONVERSATION_ID session is active")
+        if not _has_approval_hook(top / ".agents" / "hooks.json"):
+            issues.append(".agents/hooks.json is missing the approval hook (run forge sync)")
+    try:
+        pinned = _clean_text(repo.config(top).get("version"))
+    except (repo.Refused, OSError):
+        pinned = ""
+    if pinned and pinned.removeprefix("v") != __version__:
+        issues.append(f"forge.toml pins Forge {pinned}, but v{__version__} is installed")
+    return f"{base} ({'; '.join(issues)})." if issues else f"{base}."
 
 
 def _refusal_message(target: str, kind: str, reason: str, *, can_split: bool, stop_tool: str = "", title: str = "", tool: str = "") -> tuple[str, str]:
