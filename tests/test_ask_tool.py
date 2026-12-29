@@ -1629,3 +1629,126 @@ def test_4_init_and_adoption_deliver_hooks_templates_and_verification(land, gh, 
         if line.startswith("worktree ") and Path(line[9:].strip()) != adopted_dir
     )
     _assert_client_delivery(adopt_tree, "adopt")
+
+
+def test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics(land, gh, tmp_path, monkeypatch):
+    """Codex typed resolve works with null agent_id, across sibling clones on other branches, and diagnoses missing prerequisites."""
+    repo_b = land.repo
+    origin_url = repo_b.git("config", "--get", "remote.origin.url").strip()
+    stop_iso = (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat()
+    item, tree_b = land.start(
+        "cross-clone-fix", "fix/cross-clone-fix", ".factory/fixes/cross-clone-fix.json",
+        {"kind": "fix", "why": "Cross clone stop", "done_when": "Cross clone done",
+         "review": {"findings": [], "dismissals": [], "status": "blocked"},
+         "stop": {"round": 2, "at": stop_iso}}, {"cross.txt": "c\n"})
+
+    # Clone A shares the same origin as Clone B, and sits on an unrelated fix branch.
+    clone_a_dir = tmp_path / "clone-a"
+    repo_b.git("clone", "-q", origin_url, str(clone_a_dir))
+    clone_a = Repo(clone_a_dir, repo_b.bin)
+    clone_a.git("config", "user.email", "owner@example.com")
+    clone_a.git("config", "user.name", "Owner")
+    clone_a.git("checkout", "-q", "-b", "fix/unrelated-work")
+
+    # Separate repo C has a different origin and must never verify Clone B's stop.
+    other_origin = tmp_path / "other-origin.git"
+    other_dir = tmp_path / "other-repo"
+    other_dir.mkdir()
+    other = Repo(other_dir, repo_b.bin)
+    other.git("init", "-q", "--bare", str(other_origin))
+    other.git("init", "-q", "-b", "main")
+    other.git("config", "user.email", "owner@example.com")
+    other.git("config", "user.name", "Owner")
+    other.git("remote", "add", "origin", str(other_origin))
+    (other_dir / "README.md").write_text("# Other\n", encoding="utf-8")
+    other.git("add", "README.md")
+    other.git("commit", "-qm", "Init other")
+    other.git("push", "-q", "-u", "origin", "main")
+
+    _set_host(monkeypatch, "codex")
+    monkeypatch.setenv("CODEX_THREAD_ID", "thr-cross")
+
+    # 1. Missing UserPromptSubmit hook in the active checkout is diagnosed explicitly.
+    codex_hooks = tree_b / ".codex" / "hooks.json"
+    saved_hooks = codex_hooks.read_text(encoding="utf-8") if codex_hooks.is_file() else None
+    codex_hooks.unlink(missing_ok=True)
+    missing_hook = land.close(item, "--resolve", "more", "--reason", "Missing hook", verify=False)
+    assert missing_hook.returncode == 1 and "UserPromptSubmit" in missing_hook.stderr and "forge sync" in missing_hook.stderr, missing_hook.stderr
+
+    # 2. Stale .forge/hooks.sh pin vs forge.toml is diagnosed explicitly.
+    codex_hooks.parent.mkdir(parents=True, exist_ok=True)
+    codex_hooks.write_text(json.dumps({"hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "forge hook approval"}]}]}}), encoding="utf-8")
+    hooks_sh = tree_b / ".forge" / "hooks.sh"
+    saved_hooks_sh = hooks_sh.read_text(encoding="utf-8") if hooks_sh.is_file() else None
+    hooks_sh.parent.mkdir(parents=True, exist_ok=True)
+    hooks_sh.write_text("forge_pin=1.2.66\n", encoding="utf-8")
+    stale_pin = land.close(item, "--resolve", "more", "--reason", "Stale pin", verify=False)
+    assert stale_pin.returncode == 1 and ".forge/hooks.sh" in stale_pin.stderr and "1.2.66" in stale_pin.stderr, stale_pin.stderr
+
+    # Restore valid hooks in Clone B; verify no-reply diagnostic when hooks are valid.
+    if saved_hooks is not None:
+        codex_hooks.write_text(saved_hooks, encoding="utf-8")
+    cfg_ver = re.search(r'version\s*=\s*"v?([^"]+)"', (tree_b / "forge.toml").read_text(encoding="utf-8"))
+    expected_pin = cfg_ver.group(1) if cfg_ver else "1.2.72"
+    if saved_hooks_sh is not None:
+        hooks_sh.write_text(saved_hooks_sh, encoding="utf-8")
+    else:
+        hooks_sh.write_text(f"forge_pin={expected_pin}\n", encoding="utf-8")
+    no_hook_fired = land.close(item, "--resolve", "more", "--reason", "No reply yet", verify=False)
+    assert no_hook_fired.returncode == 1 and "UserPromptSubmit" in no_hook_fired.stderr and "interactive terminal" in no_hook_fired.stderr, no_hook_fired.stderr
+
+    # 3. Unrelated repo C recording the same session + target must NOT verify Clone B.
+    res_other = hook(other, {
+        "hook_event_name": "UserPromptSubmit",
+        "cwd": other_dir.as_posix(),
+        "session_id": "thr-cross",
+        "turn_id": "turn-other-repo",
+        "prompt": f"resolve {item} more",
+    })
+    assert res_other.returncode == 0 and "Recorded resolve confirmation" in res_other.stdout, res_other.stdout + res_other.stderr
+    cross_repo_refused = land.close(item, "--resolve", "more", "--reason", "Other repo", verify=False)
+    assert cross_repo_refused.returncode == 1 and "Cannot verify owner's resolve choice" in cross_repo_refused.stderr, cross_repo_refused.stderr
+
+    # 4. Non-empty agent_id in Clone A is still blocked as non-owner.
+    sub_res = hook(clone_a, {
+        "hook_event_name": "UserPromptSubmit",
+        "cwd": clone_a_dir.as_posix(),
+        "session_id": "thr-cross",
+        "turn_id": "turn-subagent",
+        "agent_id": "subagent-123",
+        "prompt": f"resolve {item} more",
+    })
+    assert sub_res.returncode == 0 and sub_res.stdout == ""
+    assert land.close(item, "--resolve", "more", "--reason", "Subagent blocked", verify=False).returncode == 1
+
+    # 5. Top-level owner prompt in Clone A with null agent_id and empty agentId while on another branch records & verifies in Clone B.
+    owner_res = hook(clone_a, {
+        "hook_event_name": "UserPromptSubmit",
+        "cwd": clone_a_dir.as_posix(),
+        "session_id": "thr-cross",
+        "turn_id": "turn-owner-null-agent",
+        "agent_id": None,
+        "agentId": "",
+        "prompt": f"resolve {item} more",
+    })
+    assert owner_res.returncode == 0 and "Recorded resolve confirmation" in owner_res.stdout, owner_res.stdout + owner_res.stderr
+    store_a = clone_a_dir / ".git" / "forge" / "resolve-exchanges"
+    recorded_files = list(store_a.glob("*.json"))
+    assert len(recorded_files) == 1
+    assert json.loads(recorded_files[0].read_text(encoding="utf-8"))["item"] == ""
+
+    # Different session in Clone B still cannot consume Clone A's answer, and refusal explains another session.
+    with monkeypatch.context() as mp:
+        mp.setenv("CODEX_THREAD_ID", "thr-different")
+        diff_sess = land.close(item, "--resolve", "more", "--reason", "Wrong session", verify=False)
+        assert diff_sess.returncode == 1 and "another session" in diff_sess.stderr, diff_sess.stderr
+
+    # Matching session in Clone B verifies, resolves the stop, and consumes Clone A's file against replay.
+    resolved = land.close(item, "--resolve", "more", "--reason", "Owner requested one more round", verify=False)
+    assert resolved.returncode == 0, resolved.stdout + resolved.stderr
+    assert json.loads(recorded_files[0].read_text(encoding="utf-8")).get("consumed") is True
+    # Replaying the consumed cross-clone exchange on a fresh stop is refused.
+    _set_stop(tree_b, f".factory/fixes/{item}.json", {"round": 3, "at": stop_iso})
+    replay = land.close(item, "--resolve", "more", "--reason", "Replay blocked", verify=False)
+    assert replay.returncode == 1 and "Cannot verify owner's resolve choice" in replay.stderr, replay.stderr
+

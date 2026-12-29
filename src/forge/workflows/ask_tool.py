@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from forge.workflows import repo_runtime as repo
+from forge.workflows import lane_state, repo_runtime as repo
 from forge.workflows.ask_tool_matching import (
     REVIEW_OPTIONS as REVIEW_OPTIONS,
     STUCK_OPTIONS as STUCK_OPTIONS,
@@ -249,6 +249,129 @@ def _store_dir(top: Path) -> Path:
     return repo.forge_dir(top) / STORE_DIR
 
 
+def _normalize_origin(raw: str) -> str:
+    url = raw.strip()
+    if not url:
+        return ""
+    if match := re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://(?:[^/@]+@)?([^/]+)/(.+)$", url):
+        scheme = url.split("://", 1)[0].lower()
+        if scheme == "file":
+            path_part = url[len("file://"):]
+            try:
+                return Path(path_part).resolve().as_posix().rstrip("/")
+            except OSError:
+                return path_part.rstrip("/")
+        host, path_part = match.group(1).lower(), match.group(2).strip("/")
+        return f"{host}/{path_part.removesuffix('.git').rstrip('/')}"
+    if match := re.match(r"^(?:[^/@]+@)?([^/:]+):(.+)$", url):
+        host, path_part = match.group(1).lower(), match.group(2).strip("/")
+        if len(host) > 1:  # exclude Windows drive letters like C:\repo
+            return f"{host}/{path_part.removesuffix('.git').rstrip('/')}"
+    try:
+        return Path(url).resolve().as_posix().rstrip("/")
+    except OSError:
+        return url.rstrip("/")
+
+
+def _origin_key(top: Path) -> str:
+    try:
+        out = repo.run("git", "config", "--get", "remote.origin.url", cwd=top)
+    except (repo.Refused, OSError):
+        return ""
+    return _normalize_origin(out.stdout) if out.returncode == 0 else ""
+
+
+def _sibling_checkouts(top: Path) -> list[Path]:
+    origin = _origin_key(top)
+    if not origin:
+        return []
+    try:
+        own_store = _store_dir(top).resolve()
+    except (repo.Refused, OSError):
+        own_store = None
+    found: list[Path] = []
+    seen_stores: set[Path] = {own_store} if own_store is not None else set()
+    for candidate in lane_state.remembered():
+        if not candidate.is_dir():
+            continue
+        try:
+            cand_root = repo.root(candidate)
+            cand_store = _store_dir(cand_root).resolve()
+        except (repo.Refused, OSError):
+            continue
+        if cand_store in seen_stores:
+            continue
+        if _origin_key(cand_root) == origin:
+            seen_stores.add(cand_store)
+            found.append(cand_root)
+    return found
+
+
+def _resolve_stores(top: Path) -> list[Path]:
+    stores = [_store_dir(top)]
+    for sibling in _sibling_checkouts(top):
+        try:
+            stores.append(_store_dir(sibling))
+        except (repo.Refused, OSError):
+            continue
+    return stores
+
+
+def _hooks_pin(top: Path) -> str:
+    hooks_sh = top / ".forge" / "hooks.sh"
+    if not hooks_sh.is_file():
+        return ""
+    try:
+        text = hooks_sh.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    match = re.search(r"^forge_pin=([0-9][0-9A-Za-z.-]*)$", text, re.M)
+    return match.group(1) if match else ""
+
+
+def _repo_pin(top: Path) -> str:
+    try:
+        cfg = repo.config(top)
+    except (repo.Refused, OSError):
+        return ""
+    return _clean_text(cfg.get("version")).removeprefix("v")
+
+
+def _codex_hooks_ok(top: Path) -> bool:
+    hooks_json = top / ".codex" / "hooks.json"
+    if not hooks_json.is_file():
+        return False
+    try:
+        data = json.loads(hooks_json.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    hooks = data.get("hooks") if isinstance(data, dict) else None
+    return isinstance(hooks, dict) and bool(hooks.get("UserPromptSubmit"))
+
+
+def _missing_exchange_reason(top: Path, host: str, session: str) -> str:
+    base = "no fresh, unconsumed owner answer matches this stop"
+    if host and not session:
+        return f"{base} (no active {host} session id is set in this shell, so chat replies cannot be matched)."
+    if host != "codex":
+        return f"{base}."
+    if not _codex_hooks_ok(top):
+        return f"{base} (.codex/hooks.json is missing the UserPromptSubmit hook in this checkout; run forge sync)."
+    pin = _repo_pin(top)
+    local_hook_pin = _hooks_pin(top)
+    if pin and local_hook_pin != pin:
+        return (f"{base} (.forge/hooks.sh is missing or pins {local_hook_pin or 'none'} instead of "
+                f"forge.toml's v{pin}; run forge sync and install the pinned Forge release).")
+    for sibling in _sibling_checkouts(top):
+        sib_pin = _hooks_pin(sibling)
+        if not _codex_hooks_ok(sibling) or (pin and sib_pin != pin):
+            target_ver = f"v{pin}" if pin else "the repo's pinned release"
+            return (f"{base} (another local clone of this repo has missing or older Codex hooks; "
+                    f"pull and run forge sync there, or upgrade your installed Forge to {target_ver}).")
+    return (f"{base} (no Codex UserPromptSubmit hook reply reached this checkout; verify Codex hooks "
+            f"are enabled and trusted in the checkout where your chat is open, or use your own interactive terminal).")
+
+
 def _now_ts() -> float:
     return _parse_at(repo.now(), datetime.now(timezone.utc).timestamp())
 
@@ -313,6 +436,10 @@ def _write_exchange(top: Path, key: str, record: dict[str, Any]) -> Path | None:
     except OSError:
         return None
     _prune_store(store)
+    try:
+        lane_state.remember(top)
+    except (repo.Refused, OSError):
+        pass
     return path
 
 
@@ -327,7 +454,7 @@ def _is_antigravity_payload(payload: dict[str, Any]) -> bool:
 def _is_non_owner_caller(payload: dict[str, Any] | None = None) -> bool:
     if os.environ.get("FORGE_WORKER") == "1" or os.environ.get("FORGE_RUNNER") == "1":
         return True
-    return bool(payload and ("agent_id" in payload or "agentId" in payload))
+    return bool(payload and (_clean_text(payload.get("agent_id")) or _clean_text(payload.get("agentId"))))
 
 
 def _completed_payload(payload: dict[str, Any], response: dict[str, Any]) -> bool:
@@ -609,12 +736,13 @@ def verify_resolve(
     current_stop = {"target": target, "kind": kind, "title": title, "rel": rel, "identity": identity,
                     "can_split": can_split, "stop_tool": (stop_tool or "").lower(), "stop_at": stop_at}
     pending = _pending_stops(top, fallback_stop=current_stop)
-    store = _store_dir(top)
     candidates: list[tuple[float, str, Path, dict[str, Any], bool]] = []
     ambiguous = False
     conflict_note = ""
     conflict_key: tuple[float, str] = (-1.0, "")
-    if store.is_dir():
+    for store in _resolve_stores(top):
+        if not store.is_dir():
+            continue
         for path in sorted(store.glob("*.json")):
             try:
                 rec = json.loads(path.read_text(encoding="utf-8"))
@@ -657,13 +785,17 @@ def verify_resolve(
             candidates.append((_parse_at(rec.get("at"), 0.0), path.name, path, rec, eligible))
     if not candidates:
         msg = ("the recorded answer matches more than one open stop; identify this stop explicitly." if ambiguous
-               else conflict_note or "no fresh, unconsumed owner answer matches this stop.")
+               else conflict_note or _missing_exchange_reason(top, host, session))
         repo.refuse(_refusal_message(target, kind, msg, can_split=can_split, stop_tool=stop_tool, title=title, tool=tool))
     candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
     _, _, path, latest, latest_eligible = candidates[0]
     if not latest_eligible:
-        msg = ("a newer verified owner answer in another session supersedes the earlier choice; resolve from that session."
-               if any(item[4] for item in candidates[1:]) else "no fresh, unconsumed owner answer matches this stop.")
+        if any(item[4] for item in candidates[1:]):
+            msg = "a newer verified owner answer in another session supersedes the earlier choice; resolve from that session."
+        elif host and not session:
+            msg = f"a matching owner answer exists, but no active {host} session id is set in this shell to verify it."
+        else:
+            msg = "a matching owner answer was recorded in another session; reply in this session or resolve from that session."
         repo.refuse(_refusal_message(target, kind, msg, can_split=can_split, stop_tool=stop_tool, title=title, tool=tool))
     source = _clean_text(latest.get("source"))
     runtime = _clean_text(latest.get("runtime"))
