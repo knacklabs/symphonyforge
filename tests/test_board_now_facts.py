@@ -68,7 +68,7 @@ def look(url, mode, expected=""):
 
 
 @pytest.mark.parametrize("client, waits, expected", [
-    ("new", [None], "unknown"), ("new", [600, None], "unknown"), ("new", [0], "0%"),
+    ("new", [None], "—"), ("new", [600, None], "—"), ("new", [0], "0%"),
 ], indirect=["client"])
 def test_19_waiting_share_stays_unknown_when_a_timed_item_has_no_wait_record(client, tmp_path, waits, expected):
     """Missing wait observations cannot become zero, even beside a known wait; recorded zero can."""

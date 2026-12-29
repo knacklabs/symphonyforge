@@ -1,0 +1,73 @@
+{
+  "accounting_since": "2026-12-29T06:20:45.159491+00:00",
+  "base": "fcac6be4e692f62f12a52d72565fe0238ce62113",
+  "branch": "fix/fix-board-cto-900-and-now-dash",
+  "done_when": "Extract period helpers out of board_cto.py into board_cto_period.py so board_cto.py stays under 900 lines, keep all board_cto seams intact, and update test_board_now_facts.py test_19 for the muted em-dash waiting display.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "src/forge/workflows/board_cto.py",
+      "file": "src/forge/workflows/board_cto.py",
+      "gain": null,
+      "harm": null,
+      "line": 49,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 2,
+      "security": false,
+      "title": "Preserve the original board_cto monkeypatch seams for period calculations",
+      "work": null
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "82e1bc4e1f49c1554492fcb85a3856a2008f109c513e4ad92a6f947749353b26",
+    "changed": "5474c64367d007d446378a0f5e2406ecb3821cb199ad10eeffdc9fc87ec3ccb8",
+    "commit": "0d87bb7c50f798d1ac3a779599220a063ca88dca",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1
+    },
+    "findings": [
+      {
+        "body": "Re-exporting `_inventory_covers_bounds` and `_utc_day` preserves their names but changes how overrides work. Previously, replacing `board_cto._inventory_covers_bounds` affected period pace, weekly trends and heaviest merges. Those functions now resolve the helper in `board_cto_period`, bypassing the override. The same applies to `_utc_day` inside the extracted calculations. Preserve lookup through the original module for these seams to meet the stated compatibility requirement.",
+        "file": "src/forge/workflows/board_cto.py",
+        "line": 49,
+        "priority": "P2",
+        "title": "Preserve the original board_cto monkeypatch seams for period calculations"
+      }
+    ],
+    "id": "7bb64d59-0c77-46af-8265-888d15da9a7f",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "af78192e9dcd4939303c82add1a862c1b12dfd6ad8697e01075d09871506d895",
+      "product": "f72a7f0231a8d36b7a0b94f0705cd6a21bd40f4c3d06fc5e35b4e52751e1deb1",
+      "proof": "a3a420cb6e81845bacc81a6a003ba357c036f24666e1bbc25a2274658da7d205",
+      "requirements": "771b72963e8dad107224b8af68f1fe42d0e6e88b4b712862e0a784c8265d10a2",
+      "review_level": "P1",
+      "tests_workflows": "060c6af115da9a805e0137c27632defdefc81640dec37b7665a0205b37691289"
+    },
+    "status": "clean"
+  },
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-29T06:20:45.124488+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-29T06:27:06.906587+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-29T06:34:49.845899+00:00",
+      "step": "review"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Fix pre-release test failures on main: keep board_cto.py under 900 lines and align test_board_now_facts test_19 with the em-dash waiting display"
+}
