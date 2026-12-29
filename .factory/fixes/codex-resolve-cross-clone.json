@@ -92,7 +92,7 @@
       "gain": 4,
       "harm": 3,
       "line": 295,
-      "outcome": "open",
+      "outcome": "fixed in round 5",
       "reason": "",
       "round": 3,
       "security": false,
@@ -106,41 +106,27 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "0594762ff2b65874b919a08015c2a424c3036b6f461ac742fd81e98b1d8b7b75",
-    "changed": "eea4cb460253878062ba50fa36dbea4d043c1c493f4f0b538e1c6eca258e73d8",
-    "commit": "62f7a6a1626dc657b5e8f79bd73fcfceeac9647b",
+    "branch_diff": "33dfdfca00423cce8f152729ddfaf4514c98ae8e7df160272e0418397d341c8a",
+    "changed": "bd6aef8343b17a3df20478d518f999644b4529e80920ed1082a39ce44cc6f77a",
+    "commit": "934fca3ad3b2768fc3dbda96c724b5b3c391a22f",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 7
-    },
-    "findings": [
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Not done\nCase: normal use - A developer behind a corporate firewall uses HTTPS for one clone and [GitHub\u2019s documented SSH endpoint on port 443](https://docs.github.com/en/authentication/troubleshooting-ssh/using-ssh-over-the-https-port) for another.\nThe repair matches the standard GitHub URLs, but `_hosted_git_key` rejects every explicit SSH port and excludes `ssh.github.com`. Consequently, `ssh://git@ssh.github.com:443/acme/project.git` and `https://github.com/acme/project.git` still produce different keys, preventing verification of the owner's reply. Explicit default SSH port 22 also fails. Normalize the recognized SSH endpoint and default port while preserving unrelated server identities, and cover the documented alternate URL in the command-level test.",
-        "file": "src/forge/workflows/ask_tool.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 258,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: Verify and consume replies across GitHub clones using HTTPS and SSH",
-        "work": 2
-      }
-    ],
-    "id": "d0730cac-bc20-400e-9e60-fd0dd7c3c37c",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "9cf95183-619f-410f-9f0c-f6fabad16905",
     "last_finding_number": 7,
     "review_inputs": {
-      "cited": "05b5e5fa5358f03e1f9439683a2ca2b014b1fea8d24ae5079be53c130c52db04",
-      "product": "c1f2ebac130e825a9f663e34892aaea291a8c6e14bb6cf77d9c791e068352668",
-      "proof": "4cea484e11a2198f9379414b8cab7f84307d7ae0d2c3b2836f6ca5362f615b9a",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "fbea8a1fe86a98f2a43e7fd5bce9211143d9c3034668d852624d87c7843cab31",
+      "proof": "1d741db393529247619180f96feb4a353673b94b695e2af354cd49f766479330",
       "requirements": "907ffaa21c2825bcd5d820d296b381f3a239129780d45ca61f0de767f5d0f5e5",
       "review_level": "P1",
-      "tests_workflows": "4bc217e1cd1e15c82fa864dc8e7ebd9a8a470e779483db8f3f7ca1f1f45a2f14"
+      "tests_workflows": "342e879f22e0f0f538bcd59d0abb222d1cddac3b75e0ce652dec241dd80652f8"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-29T03:13:07.563809+00:00",
@@ -207,6 +193,10 @@
       "choice": "more",
       "round": 2,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-29T04:00:53.039063+00:00",
+      "step": "review"
     }
   ],
   "stop": {
