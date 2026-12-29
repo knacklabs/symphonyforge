@@ -1,0 +1,50 @@
+{
+  "accounting_since": "2026-12-29T04:35:57.308043+00:00",
+  "allow_large": "Release v1.2.73 updates the version pin consistently across release files with no interface change",
+  "base": "fcac6be4e692f62f12a52d72565fe0238ce62113",
+  "branch": "fix/release-v1-2-73",
+  "done_when": "Version bumped to v1.2.73 across repo files, release notes added at src/forge/release-notes/v1.2.73.md, synced files updated, and release-notes-check passes.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "c810136d83e27256e37b2a55b46ad921b9cc90a1085cbeff5e4aa94760bcd40c",
+    "changed": "03d2ad2c061d059a3f912c9b4903b0148eceb3ca6224f5a1d63bcc4df4d617c6",
+    "commit": "37e19d5d355f29a4c173e6cc08f44d645eccc174",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "10e9f14e-3278-4844-ae6e-52b708783a96",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "9b7ec3fa2322adfee9e9c319d99cd711b24c9b9fb8ce55b0080f44579c8a642c",
+      "proof": "5fc021d3a4529c68baac48f67dba861418c399b02dcf6609db2a0f34924668bc",
+      "requirements": "7aaf5cedec8a6108f471f1a6f9c4d237c425b4adae1b53ce08dffae88391dfec",
+      "review_level": "P1",
+      "tests_workflows": "b70086e4b1eb20870666d824e18263008e17f1795833c5efac36cb821789db6f"
+    },
+    "status": "clean"
+  },
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-29T04:35:57.273368+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-29T05:29:26.813403+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-29T08:17:36.411068+00:00",
+      "step": "review"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Release v1.2.73"
+}
