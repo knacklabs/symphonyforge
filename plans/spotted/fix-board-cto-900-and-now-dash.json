@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "edge\tsrc/forge/workflows/board_cto.py\tPreserve the original board_cto monkeypatch seams for period calculations",
+      "kind": "edge",
+      "path": "src/forge/workflows/board_cto.py",
+      "line": 49,
+      "text": "Preserve the original board_cto monkeypatch seams for period calculations",
+      "from": "review",
+      "item": "fix-board-cto-900-and-now-dash",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

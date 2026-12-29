@@ -7,22 +7,46 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "known": [],
+  "known": [
+    {
+      "area": "src/forge/workflows/board_cto.py",
+      "file": "src/forge/workflows/board_cto.py",
+      "gain": null,
+      "harm": null,
+      "line": 49,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 2,
+      "security": false,
+      "title": "Preserve the original board_cto monkeypatch seams for period calculations",
+      "work": null
+    }
+  ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "d9967bd25aab066dae72595708f3048be73f5e66db4e364956ef8c9f265544fb",
+    "branch_diff": "82e1bc4e1f49c1554492fcb85a3856a2008f109c513e4ad92a6f947749353b26",
     "changed": "5474c64367d007d446378a0f5e2406ecb3821cb199ad10eeffdc9fc87ec3ccb8",
-    "commit": "602389364f272cb123ff9012d4840959f3dc372e",
+    "commit": "0d87bb7c50f798d1ac3a779599220a063ca88dca",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {},
-    "findings": [],
-    "id": "cc04f3ef-a22e-4025-8147-f815851c6e53",
-    "last_finding_number": 0,
+    "finding_numbers": {
+      "1": 1
+    },
+    "findings": [
+      {
+        "body": "Re-exporting `_inventory_covers_bounds` and `_utc_day` preserves their names but changes how overrides work. Previously, replacing `board_cto._inventory_covers_bounds` affected period pace, weekly trends and heaviest merges. Those functions now resolve the helper in `board_cto_period`, bypassing the override. The same applies to `_utc_day` inside the extracted calculations. Preserve lookup through the original module for these seams to meet the stated compatibility requirement.",
+        "file": "src/forge/workflows/board_cto.py",
+        "line": 49,
+        "priority": "P2",
+        "title": "Preserve the original board_cto monkeypatch seams for period calculations"
+      }
+    ],
+    "id": "7bb64d59-0c77-46af-8265-888d15da9a7f",
+    "last_finding_number": 1,
     "review_inputs": {
-      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cited": "af78192e9dcd4939303c82add1a862c1b12dfd6ad8697e01075d09871506d895",
       "product": "f72a7f0231a8d36b7a0b94f0705cd6a21bd40f4c3d06fc5e35b4e52751e1deb1",
-      "proof": "718391f95a11ce848c5f05e0c266140ab7f056053c67f0b32da7ff20a6a88245",
+      "proof": "a3a420cb6e81845bacc81a6a003ba357c036f24666e1bbc25a2274658da7d205",
       "requirements": "771b72963e8dad107224b8af68f1fe42d0e6e88b4b712862e0a784c8265d10a2",
       "review_level": "P1",
       "tests_workflows": "060c6af115da9a805e0137c27632defdefc81640dec37b7665a0205b37691289"
@@ -37,6 +61,10 @@
     },
     {
       "at": "2026-12-29T06:27:06.906587+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-29T06:34:49.845899+00:00",
       "step": "review"
     }
   ],
