@@ -252,19 +252,33 @@ def _store_dir(top: Path) -> Path:
 
 
 _HOSTED_GIT_HOSTS = frozenset({"github.com", "gitlab.com", "bitbucket.org"})
+_HOSTED_SSH_ALT_HOSTS = {
+    "ssh.github.com": ("github.com", ":443"),
+    "altssh.gitlab.com": ("gitlab.com", ":443"),
+    "altssh.bitbucket.org": ("bitbucket.org", ":443"),
+}
 
 
-def _hosted_git_key(host: str, port: str, path_part: str) -> str:
-    if host not in _HOSTED_GIT_HOSTS or port:
+def _hosted_git_key(host: str, port: str, path_part: str, *, ssh: bool = False) -> str:
+    canonical = host
+    if ssh and host in _HOSTED_SSH_ALT_HOSTS:
+        alt_target, alt_port = _HOSTED_SSH_ALT_HOSTS[host]
+        if port not in ("", alt_port):
+            return ""
+        canonical = alt_target
+    elif host in _HOSTED_GIT_HOSTS:
+        if port not in (("", ":22") if ssh else ("",)):
+            return ""
+    else:
         return ""
     slug = path_part.strip("/").removesuffix(".git").strip("/")
     if not slug or slug.startswith("~") or "/" not in slug:
         return ""
-    return f"hosted:{host}/{slug.lower()}"
+    return f"hosted:{canonical}/{slug.lower()}"
 
 
 def _ssh_origin_key(user: str, host: str, port: str, path_part: str, *, scp: bool) -> str:
-    if user.lower() == "git" and (hosted := _hosted_git_key(host, port, path_part)):
+    if user.lower() == "git" and (hosted := _hosted_git_key(host, port, path_part, ssh=True)):
         return hosted
     clean = path_part.rstrip("/")
     if scp:
