@@ -3,7 +3,7 @@ at half a screen and at 1,100, 1,150, 1,280 and 1,440 pixels wide. Every card, a
 in the Stories rail too, shows its whole title, wrapped, with the full title on hover, and so does a merged fix
 in the Merged list, even at 97 characters. No other region covers any corner of a title, even when four cards have 60-character titles, and the 1,440 by 900 screen still fits
 without scrolling. A fix and a story part idle for days each say how long on their card. A story whose own
-record is gone shows the title of its plan file. The Stories rail says "No owner yet" where no owner is set,
+record is gone shows the title of its plan file. The Stories rail says "Unassigned" where no owner is set,
 and one plan note reads "1 note". The real command, server and browser run; only GitHub is a stub."""
 import json
 import os
@@ -105,7 +105,7 @@ with sync_playwright() as p:
             expect(page.get_by_role('button', name=re.compile(expected['fresh'])).first).not_to_contain_text('idle')
             # The story has no owner: the rail says so in words.
             story = page.get_by_role('region', name='Stories').get_by_role('button', name=re.compile('Shoppers can save a basket'))
-            expect(story).to_contain_text('No owner yet')
+            expect(story).to_contain_text('Unassigned')
             expect(story).not_to_contain_text('unknown')
             # The story that lost its own record shows its plan's title, and one plan note reads "1 note".
             page.goto(url + '#item/LOST')
