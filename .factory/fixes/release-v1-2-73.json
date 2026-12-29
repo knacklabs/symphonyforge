@@ -1,5 +1,6 @@
 {
   "accounting_since": "2026-12-29T04:35:57.308043+00:00",
+  "allow_large": "Release v1.2.73 updates the version pin consistently across release files with no interface change",
   "base": "fcac6be4e692f62f12a52d72565fe0238ce62113",
   "branch": "fix/release-v1-2-73",
   "done_when": "Version bumped to v1.2.73 across repo files, release notes added at src/forge/release-notes/v1.2.73.md, synced files updated, and release-notes-check passes.",
