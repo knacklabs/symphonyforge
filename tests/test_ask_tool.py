@@ -1631,6 +1631,7 @@ def test_4_init_and_adoption_deliver_hooks_templates_and_verification(land, gh, 
     _assert_client_delivery(adopt_tree, "adopt")
 
 
+@pytest.mark.platform
 def test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics(land, gh, tmp_path, monkeypatch):
     """Codex typed resolve works with null agent_id, across sibling clones on other branches, and diagnoses missing prerequisites."""
     repo_b = land.repo
