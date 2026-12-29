@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-29T03:13:07.607972+00:00",
+  "base": "5fa0c4bb1778ceacdbbd557a2e15a436049370c4",
+  "branch": "fix/codex-resolve-cross-clone",
+  "done_when": "Typed Codex resolve replies record cleanly even with null/empty agent_id or when another branch is checked out, verify and consume across sibling clones of the same repo with owner/session/replay checks intact, and report the missing hook/session/pin prerequisite when no resolve exchange reaches the checkout.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-29T03:13:07.563809+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Codex Default chat typed resolve replies can fail to verify across two clones of the same repo or when payloads carry null agent_id, and missing-hook refusals do not explain which prerequisite is missing (#877)"
+}
