@@ -5,7 +5,7 @@
   "done_when": "Typed Codex resolve replies record cleanly even with null/empty agent_id or when another branch is checked out, verify and consume across sibling clones of the same repo with owner/session/replay checks intact, and report the missing hook/session/pin prerequisite when no resolve exchange reaches the checkout.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "known": [
     {
@@ -126,7 +126,7 @@
     "status": "blocked"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-29T03:13:07.563809+00:00",
@@ -154,12 +154,23 @@
       "at": "2026-12-29T03:38:06.675940+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-29T03:40:41.683472+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-29T03:38:06.675940+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "src/forge/workflows/ask_tool.py",
-    "wait_id": "31b47eca-2b31-40eb-91aa-71aee491deb5"
+    "reason": "Owner chose One more round to preserve Git SSH absolute vs home-relative origin semantics",
+    "wait_id": "31b47eca-2b31-40eb-91aa-71aee491deb5",
+    "worker_round": 2
   },
   "stuck": {
     "close": null,
@@ -167,7 +178,11 @@
     "keys": {},
     "round": null
   },
+  "touch_ids": [
+    "aba9bedcf11caf3f4c6bf980"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Codex Default chat typed resolve replies can fail to verify across two clones of the same repo or when payloads carry null agent_id, and missing-hook refusals do not explain which prerequisite is missing (#877)",
   "worker": "antigravity"
 }
