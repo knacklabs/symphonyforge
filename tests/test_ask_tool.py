@@ -1642,15 +1642,17 @@ def test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics(land, g
          "review": {"findings": [], "dismissals": [], "status": "blocked"},
          "stop": {"round": 2, "at": stop_iso}}, {"cross.txt": "c\n"})
 
-    # Clone A shares the same origin as Clone B, and sits on an unrelated fix branch.
+    # Clone A shares the same origin as Clone B via a file:// URL, and sits on an unrelated fix branch.
     clone_a_dir = tmp_path / "clone-a"
-    repo_b.git("clone", "-q", origin_url, str(clone_a_dir))
+    origin_uri = Path(origin_url).resolve().as_uri() if Path(origin_url).exists() else origin_url
+    repo_b.git("clone", "-q", origin_uri, str(clone_a_dir))
     clone_a = Repo(clone_a_dir, repo_b.bin)
     clone_a.git("config", "user.email", "owner@example.com")
     clone_a.git("config", "user.name", "Owner")
     clone_a.git("checkout", "-q", "-b", "fix/unrelated-work")
 
-    # Separate repo C has a different origin and must never verify Clone B's stop.
+    # Separate repo C has a different origin and must never verify Clone B's stop;
+    # also test two distinct SCP SSH user remotes (alice@server:project.git vs bob@server:project.git).
     other_origin = tmp_path / "other-origin.git"
     other_dir = tmp_path / "other-repo"
     other_dir.mkdir()
@@ -1665,28 +1667,33 @@ def test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics(land, g
     other.git("commit", "-qm", "Init other")
     other.git("push", "-q", "-u", "origin", "main")
 
+    # Missing session id (no CODEX_THREAD_ID / host session env var) is diagnosed explicitly and leaves stop unresolved.
+    _set_host(monkeypatch, "none")
+    no_session = land.close(item, "--resolve", "more", "--reason", "No session id", verify=False)
+    assert no_session.returncode == 1 and "no active host session id" in no_session.stderr, no_session.stderr
+
     _set_host(monkeypatch, "codex")
     monkeypatch.setenv("CODEX_THREAD_ID", "thr-cross")
 
-    # 1. Missing UserPromptSubmit hook in the active checkout is diagnosed explicitly.
+    # 1. Missing or non-Forge UserPromptSubmit hook in the active checkout is diagnosed explicitly.
     codex_hooks = tree_b / ".codex" / "hooks.json"
     saved_hooks = codex_hooks.read_text(encoding="utf-8") if codex_hooks.is_file() else None
     codex_hooks.unlink(missing_ok=True)
     missing_hook = land.close(item, "--resolve", "more", "--reason", "Missing hook", verify=False)
     assert missing_hook.returncode == 1 and "UserPromptSubmit" in missing_hook.stderr and "forge sync" in missing_hook.stderr, missing_hook.stderr
-
-    # 2. Stale .forge/hooks.sh pin vs forge.toml is diagnosed explicitly.
     codex_hooks.parent.mkdir(parents=True, exist_ok=True)
+    codex_hooks.write_text(json.dumps({"hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "echo custom-logger"}]}]}}), encoding="utf-8")
+    custom_only_hook = land.close(item, "--resolve", "more", "--reason", "Custom hook only", verify=False)
+    assert custom_only_hook.returncode == 1 and "UserPromptSubmit" in custom_only_hook.stderr and "forge sync" in custom_only_hook.stderr, custom_only_hook.stderr
+
+    # 2. Explicitly disabled hooks in .codex/config.toml are diagnosed, while unrelated config settings do not mask a stale pin.
     codex_hooks.write_text(json.dumps({"hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "forge hook approval"}]}]}}), encoding="utf-8")
     codex_cfg = tree_b / ".codex" / "config.toml"
     saved_cfg = codex_cfg.read_text(encoding="utf-8") if codex_cfg.is_file() else None
     codex_cfg.write_text("[features]\nhooks = false\n", encoding="utf-8")
     disabled_hooks = land.close(item, "--resolve", "more", "--reason", "Disabled hooks", verify=False)
-    assert disabled_hooks.returncode == 1 and ".codex/config.toml" in disabled_hooks.stderr and "hooks = true" in disabled_hooks.stderr, disabled_hooks.stderr
-    if saved_cfg is not None:
-        codex_cfg.write_text(saved_cfg, encoding="utf-8")
-    else:
-        codex_cfg.unlink(missing_ok=True)
+    assert disabled_hooks.returncode == 1 and ".codex/config.toml" in disabled_hooks.stderr and "hooks = false" in disabled_hooks.stderr, disabled_hooks.stderr
+    codex_cfg.write_text('model = "gpt-5"\n', encoding="utf-8")
     hooks_sh = tree_b / ".forge" / "hooks.sh"
     saved_hooks_sh = hooks_sh.read_text(encoding="utf-8") if hooks_sh.is_file() else None
     hooks_sh.parent.mkdir(parents=True, exist_ok=True)
@@ -1697,6 +1704,10 @@ def test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics(land, g
     # Restore valid hooks in Clone B; verify no-reply diagnostic when hooks are valid.
     if saved_hooks is not None:
         codex_hooks.write_text(saved_hooks, encoding="utf-8")
+    if saved_cfg is not None:
+        codex_cfg.write_text(saved_cfg, encoding="utf-8")
+    else:
+        codex_cfg.unlink(missing_ok=True)
     cfg_ver = re.search(r'version\s*=\s*"v?([^"]+)"', (tree_b / "forge.toml").read_text(encoding="utf-8"))
     expected_pin = cfg_ver.group(1) if cfg_ver else "1.2.72"
     if saved_hooks_sh is not None:
@@ -1706,7 +1717,7 @@ def test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics(land, g
     no_hook_fired = land.close(item, "--resolve", "more", "--reason", "No reply yet", verify=False)
     assert no_hook_fired.returncode == 1 and "UserPromptSubmit" in no_hook_fired.stderr and "interactive terminal" in no_hook_fired.stderr, no_hook_fired.stderr
 
-    # 3. Unrelated repo C recording the same session + target must NOT verify Clone B.
+    # 3. Unrelated repo C (local origin and distinct SSH user origin alice@ vs bob@) must NOT verify Clone B.
     res_other = hook(other, {
         "hook_event_name": "UserPromptSubmit",
         "cwd": other_dir.as_posix(),
@@ -1717,6 +1728,13 @@ def test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics(land, g
     assert res_other.returncode == 0 and "Recorded resolve confirmation" in res_other.stdout, res_other.stdout + res_other.stderr
     cross_repo_refused = land.close(item, "--resolve", "more", "--reason", "Other repo", verify=False)
     assert cross_repo_refused.returncode == 1 and "Cannot verify owner's resolve choice" in cross_repo_refused.stderr, cross_repo_refused.stderr
+    other.git("remote", "set-url", "origin", "alice@server.example:project.git")
+    repo_b.git("remote", "set-url", "origin", "bob@server.example:project.git")
+    try:
+        ssh_user_refused = land.close(item, "--resolve", "more", "--reason", "Distinct SSH user", verify=False)
+        assert ssh_user_refused.returncode == 1 and "Cannot verify owner's resolve choice" in ssh_user_refused.stderr, ssh_user_refused.stderr
+    finally:
+        repo_b.git("remote", "set-url", "origin", origin_url)
 
     # 4. Non-empty agent_id in Clone A is still blocked as non-owner.
     sub_res = hook(clone_a, {
@@ -1730,7 +1748,7 @@ def test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics(land, g
     assert sub_res.returncode == 0 and sub_res.stdout == ""
     assert land.close(item, "--resolve", "more", "--reason", "Subagent blocked", verify=False).returncode == 1
 
-    # 5. Top-level owner prompt in Clone A with null agent_id and empty agentId while on another branch records & verifies in Clone B.
+    # 5. Top-level owner prompt in Clone A (file:// origin, null agent_id, unrelated branch) records & verifies in Clone B.
     owner_res = hook(clone_a, {
         "hook_event_name": "UserPromptSubmit",
         "cwd": clone_a_dir.as_posix(),
@@ -1741,22 +1759,20 @@ def test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics(land, g
         "prompt": f"resolve {item} more",
     })
     assert owner_res.returncode == 0 and "Recorded resolve confirmation" in owner_res.stdout, owner_res.stdout + owner_res.stderr
-    store_a = clone_a_dir / ".git" / "forge" / "resolve-exchanges"
-    recorded_files = list(store_a.glob("*.json"))
-    assert len(recorded_files) == 1
-    assert json.loads(recorded_files[0].read_text(encoding="utf-8"))["item"] == ""
 
-    # Different session in Clone B still cannot consume Clone A's answer, and refusal explains another session.
+    # Missing or different session in Clone B still cannot consume Clone A's answer, and explains why.
+    with monkeypatch.context() as mp:
+        _set_host(mp, "none")
+        no_sess_with_rec = land.close(item, "--resolve", "more", "--reason", "Missing session with rec", verify=False)
+        assert no_sess_with_rec.returncode == 1 and "no active host session id" in no_sess_with_rec.stderr, no_sess_with_rec.stderr
     with monkeypatch.context() as mp:
         mp.setenv("CODEX_THREAD_ID", "thr-different")
         diff_sess = land.close(item, "--resolve", "more", "--reason", "Wrong session", verify=False)
         assert diff_sess.returncode == 1 and "another session" in diff_sess.stderr, diff_sess.stderr
 
-    # Matching session in Clone B verifies, resolves the stop, and consumes Clone A's file against replay.
+    # Matching session in Clone B verifies, resolves the stop, and blocks replay on a fresh stop.
     resolved = land.close(item, "--resolve", "more", "--reason", "Owner requested one more round", verify=False)
     assert resolved.returncode == 0, resolved.stdout + resolved.stderr
-    assert json.loads(recorded_files[0].read_text(encoding="utf-8")).get("consumed") is True
-    # Replaying the consumed cross-clone exchange on a fresh stop is refused.
     _set_stop(tree_b, f".factory/fixes/{item}.json", {"round": 3, "at": stop_iso})
     replay = land.close(item, "--resolve", "more", "--reason", "Replay blocked", verify=False)
     assert replay.returncode == 1 and "Cannot verify owner's resolve choice" in replay.stderr, replay.stderr

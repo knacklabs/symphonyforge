@@ -11,6 +11,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlsplit
 
 from forge.workflows import lane_state, repo_runtime as repo
 from forge.workflows.ask_tool_matching import (
@@ -250,28 +251,52 @@ def _store_dir(top: Path) -> Path:
     return repo.forge_dir(top) / STORE_DIR
 
 
-def _normalize_origin(raw: str) -> str:
+def _normalize_origin(raw: str, *, base: Path) -> str:
     url = raw.strip()
     if not url:
         return ""
-    if match := re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://(?:[^/@]+@)?([^/]+)/(.+)$", url):
-        scheme = url.split("://", 1)[0].lower()
-        if scheme == "file":
-            path_part = url[len("file://"):]
-            try:
-                return Path(path_part).resolve().as_posix().rstrip("/")
-            except OSError:
-                return path_part.rstrip("/")
-        host, path_part = match.group(1).lower(), match.group(2).strip("/")
-        return f"{host}/{path_part.removesuffix('.git').rstrip('/')}"
-    if match := re.match(r"^(?:[^/@]+@)?([^/:]+):(.+)$", url):
-        host, path_part = match.group(1).lower(), match.group(2).strip("/")
+    if url.lower().startswith("file://"):
+        parsed = urlsplit(url)
+        if parsed.netloc and parsed.netloc.lower() != "localhost":
+            return f"file://{parsed.netloc.lower()}{unquote(parsed.path).rstrip('/')}"
+        local_path = unquote(parsed.path)
+        if re.match(r"^/[A-Za-z]:", local_path):
+            local_path = local_path[1:]
+        try:
+            return f"local:{Path(local_path).resolve().as_posix().rstrip('/')}"
+        except OSError:
+            return f"local:{local_path.rstrip('/')}"
+    if "://" in url:
+        parsed = urlsplit(url)
+        scheme = parsed.scheme.lower()
+        host = (parsed.hostname or "").lower()
+        if not host:
+            return ""
+        port = f":{parsed.port}" if parsed.port else ""
+        path_part = parsed.path.rstrip("/").removesuffix(".git")
+        if scheme in ("https", "http"):
+            return f"remote:{host}{port}/{path_part.lstrip('/')}"
+        if scheme in ("ssh", "git"):
+            user = parsed.username or ""
+            if (not user or user.lower() == "git") and not parsed.path.startswith("/~"):
+                return f"remote:{host}{port}/{path_part.lstrip('/')}"
+            return f"ssh:{user}@{host}{port}:{path_part}"
+        return f"{scheme}:{host}{port}{path_part}"
+    if match := re.match(r"^(?:(?P<user>[^/@:]+)@)?(?P<host>[^/:]+):(?P<path>.+)$", url):
+        host = match.group("host").lower()
         if len(host) > 1:  # exclude Windows drive letters like C:\repo
-            return f"{host}/{path_part.removesuffix('.git').rstrip('/')}"
+            user = match.group("user") or ""
+            path_raw = match.group("path").rstrip("/").removesuffix(".git")
+            if user.lower() == "git" and not path_raw.startswith(("/", "~")):
+                return f"remote:{host}/{path_raw}"
+            return f"ssh:{user}@{host}:{path_raw}"
+    candidate = Path(url)
+    if not candidate.is_absolute():
+        candidate = base / candidate
     try:
-        return Path(url).resolve().as_posix().rstrip("/")
+        return f"local:{candidate.resolve().as_posix().rstrip('/')}"
     except OSError:
-        return url.rstrip("/")
+        return f"local:{candidate.as_posix().rstrip('/')}"
 
 
 def _origin_key(top: Path) -> str:
@@ -279,7 +304,7 @@ def _origin_key(top: Path) -> str:
         out = repo.run("git", "config", "--get", "remote.origin.url", cwd=top)
     except (repo.Refused, OSError):
         return ""
-    return _normalize_origin(out.stdout) if out.returncode == 0 else ""
+    return _normalize_origin(out.stdout, base=top) if out.returncode == 0 else ""
 
 
 def _sibling_checkouts(top: Path) -> list[Path]:
@@ -347,7 +372,19 @@ def _codex_hooks_ok(top: Path) -> bool:
     except (OSError, ValueError):
         return False
     hooks = data.get("hooks") if isinstance(data, dict) else None
-    return isinstance(hooks, dict) and bool(hooks.get("UserPromptSubmit"))
+    groups = hooks.get("UserPromptSubmit") if isinstance(hooks, dict) else None
+    if not isinstance(groups, list):
+        return False
+    for group in groups:
+        if not isinstance(group, dict):
+            continue
+        entries = group.get("hooks")
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if isinstance(entry, dict) and re.search(r"\bforge\s+hook\s+approval\b", _clean_text(entry.get("command"))):
+                return True
+    return False
 
 
 def _codex_hooks_enabled(top: Path) -> bool:
@@ -359,19 +396,22 @@ def _codex_hooks_enabled(top: Path) -> bool:
     except (OSError, tomllib.TOMLDecodeError):
         return False
     features = data.get("features")
-    return isinstance(features, dict) and features.get("hooks") is True
+    if not isinstance(features, dict) or "hooks" not in features:
+        return True
+    return features.get("hooks") is not False
 
 
 def _missing_exchange_reason(top: Path, host: str, session: str) -> str:
     base = "no fresh, unconsumed owner answer matches this stop"
-    if host and not session:
-        return f"{base} (no active {host} session id is set in this shell, so chat replies cannot be matched)."
+    if not session:
+        label = host or "host"
+        return f"{base} (no active {label} session id is set in this shell, so chat replies cannot be matched)."
     if host != "codex":
         return f"{base}."
     if not _codex_hooks_ok(top):
-        return f"{base} (.codex/hooks.json is missing the UserPromptSubmit hook in this checkout; run forge sync)."
+        return f"{base} (.codex/hooks.json is missing Forge's UserPromptSubmit approval hook in this checkout; run forge sync)."
     if not _codex_hooks_enabled(top):
-        return f"{base} (.codex/config.toml does not enable [features] hooks = true; run forge sync)."
+        return f"{base} (.codex/config.toml disables hooks with [features] hooks = false; enable hooks or run forge sync)."
     pin = _repo_pin(top)
     local_hook_pin = _hooks_pin(top)
     if pin and local_hook_pin != pin:
@@ -379,9 +419,9 @@ def _missing_exchange_reason(top: Path, host: str, session: str) -> str:
                 f"forge.toml's v{pin}; run forge sync and install the pinned Forge release).")
     for sibling in _sibling_checkouts(top):
         sib_pin = _hooks_pin(sibling)
-        if not _codex_hooks_ok(sibling) or (pin and sib_pin != pin):
+        if not _codex_hooks_ok(sibling) or not _codex_hooks_enabled(sibling) or (pin and sib_pin != pin):
             target_ver = f"v{pin}" if pin else "the repo's pinned release"
-            return (f"{base} (another local clone of this repo has missing or older Codex hooks; "
+            return (f"{base} (another local clone of this repo has missing, disabled, or older Codex hooks; "
                     f"pull and run forge sync there, or upgrade your installed Forge to {target_ver}).")
     return (f"{base} (no Codex UserPromptSubmit hook reply reached this checkout; verify Codex hooks "
             f"are enabled and trusted in the checkout where your chat is open, or use your own interactive terminal).")
@@ -807,8 +847,9 @@ def verify_resolve(
     if not latest_eligible:
         if any(item[4] for item in candidates[1:]):
             msg = "a newer verified owner answer in another session supersedes the earlier choice; resolve from that session."
-        elif host and not session:
-            msg = f"a matching owner answer exists, but no active {host} session id is set in this shell to verify it."
+        elif not session:
+            label = host or "host"
+            msg = f"a matching owner answer exists, but no active {label} session id is set in this shell to verify it."
         else:
             msg = "a matching owner answer was recorded in another session; reply in this session or resolve from that session."
         repo.refuse(_refusal_message(target, kind, msg, can_split=can_split, stop_tool=stop_tool, title=title, tool=tool))
