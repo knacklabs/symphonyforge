@@ -251,6 +251,23 @@ def _store_dir(top: Path) -> Path:
     return repo.forge_dir(top) / STORE_DIR
 
 
+def _ssh_origin_key(user: str, host: str, port: str, path_part: str, *, scp: bool) -> str:
+    clean = path_part.rstrip("/").removesuffix(".git")
+    if scp:
+        if clean.startswith("/"):
+            return f"ssh:{user}@{host}{port}:/{clean.lstrip('/')}"
+        if clean.startswith("~/"):
+            return f"ssh:{user}@{host}{port}:~/{clean[2:].lstrip('/')}"
+        if clean.startswith("~"):
+            return f"ssh:{host}{port}:{clean}"
+        return f"ssh:{user}@{host}{port}:~/{clean}"
+    if clean.startswith("/~/"):
+        return f"ssh:{user}@{host}{port}:~/{clean[3:].lstrip('/')}"
+    if clean.startswith("/~"):
+        return f"ssh:{host}{port}:{clean[1:]}"
+    return f"ssh:{user}@{host}{port}:/{clean.lstrip('/')}"
+
+
 def _normalize_origin(raw: str, *, base: Path) -> str:
     url = raw.strip()
     if not url:
@@ -275,21 +292,16 @@ def _normalize_origin(raw: str, *, base: Path) -> str:
         port = f":{parsed.port}" if parsed.port else ""
         path_part = parsed.path.rstrip("/").removesuffix(".git")
         if scheme in ("https", "http"):
-            return f"remote:{host}{port}/{path_part.lstrip('/')}"
-        if scheme in ("ssh", "git"):
-            user = parsed.username or ""
-            if (not user or user.lower() == "git") and not parsed.path.startswith("/~"):
-                return f"remote:{host}{port}/{path_part.lstrip('/')}"
-            return f"ssh:{user}@{host}{port}:{path_part}"
+            return f"http:{host}{port}/{path_part.lstrip('/')}"
+        if scheme == "ssh":
+            return _ssh_origin_key(parsed.username or "", host, port, parsed.path, scp=False)
+        if scheme == "git":
+            return f"git:{host}{port}/{path_part.lstrip('/')}"
         return f"{scheme}:{host}{port}{path_part}"
     if match := re.match(r"^(?:(?P<user>[^/@:]+)@)?(?P<host>[^/:]+):(?P<path>.+)$", url):
         host = match.group("host").lower()
         if len(host) > 1:  # exclude Windows drive letters like C:\repo
-            user = match.group("user") or ""
-            path_raw = match.group("path").rstrip("/").removesuffix(".git")
-            if user.lower() == "git" and not path_raw.startswith(("/", "~")):
-                return f"remote:{host}/{path_raw}"
-            return f"ssh:{user}@{host}:{path_raw}"
+            return _ssh_origin_key(match.group("user") or "", host, "", match.group("path"), scp=True)
     candidate = Path(url)
     if not candidate.is_absolute():
         candidate = base / candidate

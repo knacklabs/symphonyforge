@@ -1663,7 +1663,8 @@ def test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics(land, g
     other.git("config", "user.name", "Owner")
     other.git("remote", "add", "origin", str(other_origin))
     (other_dir / "README.md").write_text("# Other\n", encoding="utf-8")
-    other.git("add", "README.md")
+    (other_dir / "forge.toml").write_text((repo_b.path / "forge.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    other.git("add", "README.md", "forge.toml")
     other.git("commit", "-qm", "Init other")
     other.git("push", "-q", "-u", "origin", "main")
 
@@ -1731,9 +1732,23 @@ def test_5_codex_typed_resolve_cross_clone_null_agent_id_and_diagnostics(land, g
     other.git("remote", "set-url", "origin", "alice@server.example:project.git")
     repo_b.git("remote", "set-url", "origin", "bob@server.example:project.git")
     try:
-        ssh_user_refused = land.close(item, "--resolve", "more", "--reason", "Distinct SSH user", verify=False)
-        assert ssh_user_refused.returncode == 1 and "Cannot verify owner's resolve choice" in ssh_user_refused.stderr, ssh_user_refused.stderr
+        with monkeypatch.context() as mp:
+            mp.setenv("GIT_SSH_COMMAND", "false")
+            ssh_user_refused = land.close(item, "--resolve", "more", "--reason", "Distinct SSH user", verify=False)
+            assert ssh_user_refused.returncode == 1 and "Cannot verify owner's resolve choice" in ssh_user_refused.stderr, ssh_user_refused.stderr
+            # ssh://git@server/project.git (absolute) and git@server:project.git (home-relative) are distinct repositories.
+            other.git("remote", "set-url", "origin", "ssh://git@server.example/project.git")
+            repo_b.git("remote", "set-url", "origin", "git@server.example:project.git")
+            ssh_rel_refused = land.close(item, "--resolve", "more", "--reason", "Abs vs home-rel SSH", verify=False)
+            assert ssh_rel_refused.returncode == 1 and "Cannot verify owner's resolve choice" in ssh_rel_refused.stderr, ssh_rel_refused.stderr
+            # ssh://git@server/project.git and git@server:/project.git identify the same absolute repository.
+            repo_b.git("remote", "set-url", "origin", "git@server.example:/project.git")
+            ssh_abs_ok = land.close(item, "--resolve", "more", "--reason", "Equivalent absolute SSH", verify=False)
+            assert ssh_abs_ok.returncode == 0, ssh_abs_ok.stdout + ssh_abs_ok.stderr
+            # Reset stop for the remaining cross-clone and replay checks below.
+            _set_stop(tree_b, f".factory/fixes/{item}.json", {"round": 2, "at": stop_iso})
     finally:
+        other.git("remote", "set-url", "origin", str(other_origin))
         repo_b.git("remote", "set-url", "origin", origin_url)
 
     # 4. Non-empty agent_id in Clone A is still blocked as non-owner.
