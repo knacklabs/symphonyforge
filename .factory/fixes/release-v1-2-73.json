@@ -30,7 +30,8 @@
     },
     "status": "clean"
   },
-  "status": "waiting for checks",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-29T04:35:57.273368+00:00",
@@ -39,8 +40,20 @@
     {
       "at": "2026-12-29T05:29:26.813403+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-29T08:17:18.478881+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": "30936318-ce50-45b2-a208-ca6127bf3897",
+    "head": "37e19d5d355f29a4c173e6cc08f44d645eccc174",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Release v1.2.73"
+  "why": "Release v1.2.73",
+  "worker": "antigravity"
 }
