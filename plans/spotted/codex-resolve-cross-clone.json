@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/ask_tool.py\tNot done: Verify and consume replies across GitHub clones using HTTPS and SSH\tcodex-resolve-cross-clone",
+      "kind": "bug",
+      "path": "src/forge/workflows/ask_tool.py",
+      "line": 295,
+      "text": "Not done: Verify and consume replies across GitHub clones using HTTPS and SSH",
+      "from": "blocking",
+      "item": "codex-resolve-cross-clone",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/ask_tool.py\tNot done: report the missing hook prerequisite when no resolve exchange reaches the checkout\tcodex-resolve-cross-clone",
+      "kind": "bug",
+      "path": "src/forge/workflows/ask_tool.py",
+      "line": 350,
+      "text": "Not done: report the missing hook prerequisite when no resolve exchange reaches the checkout",
+      "from": "blocking",
+      "item": "codex-resolve-cross-clone",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/ask_tool.py\tNot done: verify and consume across sibling clones of the same repo\tcodex-resolve-cross-clone",
+      "kind": "bug",
+      "path": "src/forge/workflows/ask_tool.py",
+      "line": 257,
+      "text": "Not done: verify and consume across sibling clones of the same repo",
+      "from": "blocking",
+      "item": "codex-resolve-cross-clone",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/ask_tool.py\tPreserve repository identity when matching sibling origins\tcodex-resolve-cross-clone",
+      "kind": "bug",
+      "path": "src/forge/workflows/ask_tool.py",
+      "line": 268,
+      "text": "Preserve repository identity when matching sibling origins",
+      "from": "blocking",
+      "item": "codex-resolve-cross-clone",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_ask_tool.py\tTest: report the missing session prerequisite when no resolve exchange reaches the checkout\tcodex-resolve-cross-clone",
+      "kind": "bug",
+      "path": "tests/test_ask_tool.py",
+      "line": 1668,
+      "text": "Test: report the missing session prerequisite when no resolve exchange reaches the checkout",
+      "from": "blocking",
+      "item": "codex-resolve-cross-clone",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/ask_tool.py\tDiagnose Codex hook enablement consistently across checkouts",
+      "kind": "edge",
+      "path": "src/forge/workflows/ask_tool.py",
+      "line": 362,
+      "text": "Diagnose Codex hook enablement consistently across checkouts",
+      "from": "review",
+      "item": "codex-resolve-cross-clone",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

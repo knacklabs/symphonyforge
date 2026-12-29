@@ -293,21 +293,21 @@ def _typed(payload: dict[str, Any]) -> int:
         parsed = ask_tool.parse_codex_typed_resolve(payload.get("prompt"))
         if not parsed:
             return 0
-        if (os.environ.get("FORGE_RUNNER") == "1" or "agent_id" in payload
-                or "agentId" in payload or _antigravity_input(payload)):
+        if (os.environ.get("FORGE_RUNNER") == "1" or _text(payload.get("agent_id"))
+                or _text(payload.get("agentId")) or _antigravity_input(payload)):
             return 0
         cwd = payload.get("cwd")
         try:
             top = repo.root(cwd if isinstance(cwd, str) and Path(cwd).is_dir() else None)
         except repo.Refused:
             return 0
-        if ask_tool.record_codex_typed_resolve(top, payload, item=_item_here(top)) is not None:
+        if ask_tool.record_codex_typed_resolve(top, payload) is not None:
             tool = f" {parsed['tool']}" if parsed["tool"] else ""
             print(f"Recorded resolve confirmation: {parsed['target']} {parsed['choice']}{tool}.")
         return 0
     top, key, code = line
     try:
-        if "agent_id" in payload:
+        if _text(payload.get("agent_id")) or _text(payload.get("agentId")):
             repo.refuse(REFUSALS["not_owner"])
         if not code:
             repo.refuse(REFUSALS["bad_line"])
