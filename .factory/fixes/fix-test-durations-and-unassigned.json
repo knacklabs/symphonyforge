@@ -1,8 +1,15 @@
 {
   "accounting_since": "2026-12-29T07:26:38.454566+00:00",
+  "amendments": [
+    {
+      "at": "2026-12-29T07:37:53.094706+00:00",
+      "because": "Full-suite CI on PR #880 also caught .chip-title clipping 60-character titles at 768px and test_ssh_capacity hitting the 60s stub gate timeout under load.",
+      "done_when": "Refresh .test_durations keys for test_19 em-dash parametrize IDs and update test_board_first_screen_reads_whole.py for the Unassigned story owner label."
+    }
+  ],
   "base": "e6e01ffb890be797ae47a3c54222409899a34cb2",
   "branch": "fix/fix-test-durations-and-unassigned",
-  "done_when": "Refresh .test_durations keys for test_19 em-dash parametrize IDs and update test_board_first_screen_reads_whole.py for the Unassigned story owner label.",
+  "done_when": "Refresh .test_durations keys for test_19 em-dash parametrize IDs, remove the .chip-title two-line clamp so whole card titles render cleanly while long paths wrap inside cards, update test_board_first_screen_reads_whole.py for the Unassigned story owner label, and raise STUB_CODEX_WAIT_FOR timeout in tests/stubs/codex-app-server so test_ssh_capacity.py does not prematurely release held slots under load.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
   "human_touches": 0,
