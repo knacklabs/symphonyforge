@@ -749,7 +749,7 @@ fix's folder:
 ## Planning a story
 
 Open [Planning a story](plan-reference.md#planning-a-story) to write, repair or split a plan
-and offer approval. In Antigravity, offer a tap or the exact approval line.
+and offer approval (Antigravity tap/line; Slack owner `approve <KEY> <code>`).
 
 
 ## Cold read findings

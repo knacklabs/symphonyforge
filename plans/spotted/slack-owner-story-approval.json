@@ -1,0 +1,59 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/approval.py\tNot done: Posts confirmation or rejection in the Slack thread when the approval cannot be pushed\tslack-owner-story-approval",
+      "kind": "bug",
+      "path": "src/forge/workflows/approval.py",
+      "line": 665,
+      "text": "Not done: Posts confirmation or rejection in the Slack thread when the approval cannot be pushed",
+      "from": "blocking",
+      "item": "slack-owner-story-approval",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/slack_routing.py\tNot done: Sending approve <KEY> <6-hex-digest> from the configured Slack owner in the project channel\tslack-owner-story-approval",
+      "kind": "bug",
+      "path": "src/forge/workflows/slack_routing.py",
+      "line": 578,
+      "text": "Not done: Sending approve <KEY> <6-hex-digest> from the configured Slack owner in the project channel",
+      "from": "blocking",
+      "item": "slack-owner-story-approval",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_slack_owner_story_approval.py\tTest: Rejects bots and teammates on routed Slack approval commands\tslack-owner-story-approval",
+      "kind": "bug",
+      "path": "tests/test_slack_owner_story_approval.py",
+      "line": 261,
+      "text": "Test: Rejects bots and teammates on routed Slack approval commands",
+      "from": "blocking",
+      "item": "slack-owner-story-approval",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_slack_owner_story_approval.py\tTest: Rejects history, changed and ineligible plans, and posts each rejection in its Slack thread\tslack-owner-story-approval",
+      "kind": "bug",
+      "path": "tests/test_slack_owner_story_approval.py",
+      "line": 364,
+      "text": "Test: Rejects history, changed and ineligible plans, and posts each rejection in its Slack thread",
+      "from": "blocking",
+      "item": "slack-owner-story-approval",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_slack_owner_story_approval.py\tTest: Rejects wrong repos and approves only the intended project\tslack-owner-story-approval",
+      "kind": "bug",
+      "path": "tests/test_slack_owner_story_approval.py",
+      "line": 257,
+      "text": "Test: Rejects wrong repos and approves only the intended project",
+      "from": "blocking",
+      "item": "slack-owner-story-approval",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

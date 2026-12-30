@@ -415,13 +415,14 @@ class _ListenerState:
         if parsed_ts is not None and startup_floor is not None and parsed_ts <= startup_floor:
             return
         try:
-            self._route_message(message, channel, text, timestamp, event_id, rt)
+            self._route_message(message, channel, text, timestamp, event_id, rt, from_history=from_history)
         finally:
             if not from_history and isinstance(timestamp, str) and timestamp:
                 self.record_live_ts(channel, timestamp, event_id)
 
     def _route_message(
         self, message: dict, channel: str, text: object, timestamp: object, event_id: str, rt: dict,
+        *, from_history: bool = False,
     ) -> None:
         raw_thread = message.get("thread_ts")
         if raw_thread is None:
@@ -452,7 +453,8 @@ class _ListenerState:
             return
         slack_routing.deliver_routed_message(
             self, message, channel, text, timestamp, thread, ts_key, event_id, rt, routed,
-            is_bot=is_bot, is_thread_reply=is_thread_reply, is_file_share=is_file_share, has_files=has_files,
+            is_bot=is_bot, is_thread_reply=is_thread_reply, is_file_share=is_file_share,
+            has_files=has_files, from_history=from_history,
         )
 
     def on_event(self, client, request) -> None:

@@ -480,13 +480,27 @@ def route_human_message(
             return None
         else:
             body = text
-            deliveries = _ordinary_deliveries(
-                state, channel, rt, authorized_projects, tracked, is_thread_reply=is_thread_reply,
-                owner_of=lambda _p: sender, sender_session=None, skip_bot_self=False,
-            )
-            if not deliveries:
-                return None
-            sessions = [d[0] for d in deliveries]
+            only_project = next(iter(ch_projects)) if len(ch_projects) == 1 else None
+            if only_project is not None and sender == state.user and tracked is None:
+                from forge.workflows import approval
+
+                is_approve = approval.is_slack_approve(text, Path(only_project))
+            else:
+                is_approve = False
+            if is_approve and only_project is not None:
+                target = channel_main[channel] or project_auth[only_project]["primary"]
+                if target is None or session_checkouts.get((channel, target)) != only_project:
+                    return None
+                sessions = [target]
+                deliveries = [(target, None, True, True, sender)]
+            else:
+                deliveries = _ordinary_deliveries(
+                    state, channel, rt, authorized_projects, tracked, is_thread_reply=is_thread_reply,
+                    owner_of=lambda _p: sender, sender_session=None, skip_bot_self=False,
+                )
+                if not deliveries:
+                    return None
+                sessions = [d[0] for d in deliveries]
     return {
         "sender": sender, "sender_session": None, "body": body,
         "sessions": sessions, "deliveries": deliveries, "via": via,
@@ -511,6 +525,7 @@ def deliver_routed_message(
     is_thread_reply: bool,
     is_file_share: bool,
     has_files: bool,
+    from_history: bool = False,
 ) -> None:
     """Download any attachments and deliver a routed Slack message to each target session."""
     sender = routed["sender"]
@@ -566,17 +581,39 @@ def deliver_routed_message(
             receipt["attachment_tip"] = attachment_tip
         state.maybe_reload_config()
     saw_unarmed_warning = False
+    approval_outcomes: dict[str, dict[str, Any] | None] = {}
     for name, item_via, buffer_unarmed, react, item_sender in deliveries:
         item_receipt = {**receipt, "sender": item_sender}
         if item_via is not None:
             item_receipt["via"] = item_via
         else:
             item_receipt.pop("via", None)
+        checkout = expected_checkouts.get(name)
+        if (not is_bot and item_sender == state.user and not is_broadcast
+                and item_via != "channel_all" and checkout):
+            if checkout not in approval_outcomes:
+                from forge.workflows import approval
+
+                outcome = approval.record_slack_approval(
+                    Path(checkout), item_receipt, from_history=from_history,
+                )
+                approval_outcomes[checkout] = outcome
+                if outcome is not None:
+                    try:
+                        state.web_client.chat_postMessage(
+                            channel=channel, thread_ts=thread, text=outcome["message"],
+                        )
+                    except Exception:
+                        state.logger.warning(
+                            "Could not post Slack approval reply for %s on channel %s.",
+                            outcome.get("key") or "story", channel,
+                        )
+            if approval_outcomes[checkout] is not None:
+                item_receipt["approval"] = approval_outcomes[checkout]
         status, codex_thread = state.local.deliver(
             channel, name, item_receipt, buffer_unarmed=buffer_unarmed,
-            expected_checkout=expected_checkouts.get(name),
+            expected_checkout=checkout,
         )
-        checkout = expected_checkouts.get(name)
         if (not is_bot and item_sender == state.user and not is_broadcast and checkout
                 and status in (
                     "delivered", "buffered", "overflow",

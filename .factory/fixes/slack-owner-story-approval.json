@@ -1,0 +1,173 @@
+{
+  "accounting_since": "2026-12-30T09:17:27.919946+00:00",
+  "base": "e66944b9139cf977b8fce043cd7583618bee211c",
+  "branch": "fix/slack-owner-story-approval",
+  "done_when": "Sending approve <KEY> <6-hex-digest> from the configured Slack owner in the project channel records and pushes native story approval even when forge-slack listen runs outside a Git checkout, posts confirmation or rejection in the Slack thread, rejects bots, teammates, broadcasts, stale/replayed events, wrong repos, and changed/ineligible plans, and updates coordinator guides.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 1,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "deliver_routed_message() in src/forge/workflows/slack_routing.py",
+      "file": "src/forge/workflows/slack_routing.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 578,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Not done: Sending approve <KEY> <6-hex-digest> from the configured Slack owner in the project channel",
+      "work": 3
+    },
+    {
+      "area": "_save_approval() in src/forge/workflows/approval.py",
+      "file": "src/forge/workflows/approval.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 665,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Posts confirmation or rejection in the Slack thread when the approval cannot be pushed",
+      "work": 2
+    },
+    {
+      "area": "test_1_owner_slack_approve_records_and_pushes_outside_git_checkout() in tests/test_slack_owner_story_approval.py",
+      "file": "tests/test_slack_owner_story_approval.py",
+      "gain": 4,
+      "harm": 4,
+      "line": 257,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Rejects wrong repos and approves only the intended project",
+      "work": 3
+    },
+    {
+      "area": "test_2_owner_slack_approve_rejects_history_and_changed_plan() in tests/test_slack_owner_story_approval.py",
+      "file": "tests/test_slack_owner_story_approval.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 364,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Rejects history, changed and ineligible plans, and posts each rejection in its Slack thread",
+      "work": 2
+    },
+    {
+      "area": "test_1_owner_slack_approve_records_and_pushes_outside_git_checkout() in tests/test_slack_owner_story_approval.py",
+      "file": "tests/test_slack_owner_story_approval.py",
+      "gain": 4,
+      "harm": 4,
+      "line": 261,
+      "outcome": "fixed in round 4",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Test: Rejects bots and teammates on routed Slack approval commands",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "90d4aad6f161b854034c8b607a385c422b3edae11f0a335cf025d4eabd91c261",
+    "changed": "ebf824bc9bd3ac24379879498637ecfec4883b92b8cabd2f8ec7226add05d939",
+    "commit": "a5e514d7de782c9a563574c347ca1d7b03331f89",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "4c90663c-2b38-44b7-aeb8-e0604b169b73",
+    "last_finding_number": 5,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "551fe75a3e04445064d58405e7c280be3b73ca6786cd1bb22e7b85af68ea6afa",
+      "proof": "97eedc4649fae76db1e838e802153d0d82739e936b905b8feaf46545753ef56a",
+      "requirements": "07977cfc11b6e7a4fa8226d01f9efbd492fa5c6a019ea560aa08056ab1a2b242",
+      "review_level": "P1",
+      "tests_workflows": "c960b60dc4815068bc23ce3eef399c0348baf92d86d3361211cd4df85cc09fe6"
+    },
+    "status": "clean"
+  },
+  "round": 3,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-30T09:17:27.905583+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-30T09:20:05.140686+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-30T09:31:14.183387+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-30T09:31:22.670467+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-30T09:39:11.445720+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-30T10:06:02.141801+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-30T10:06:02.157093+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-30T10:10:36.967849+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-30T10:15:05.500594+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-30T10:16:00.595657+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-30T10:06:02.157093+00:00",
+    "by": "owner",
+    "choice": "more",
+    "file": "tests/test_slack_owner_story_approval.py",
+    "reason": "Owner chose One more round to strengthen addressed teammate, routable bot, and broadcast authorization proof in tests/test_slack_owner_story_approval.py",
+    "wait_id": "5c432ca9-f029-4747-b872-7bb6bf71dfee",
+    "worker_round": 2
+  },
+  "stuck": {
+    "close": "e8a7cb92-7879-44d7-8a52-5d30f8380660",
+    "head": "254842cee257d4b49bb9ff04126b050433d08c01",
+    "keys": {
+      "the open P0 test: rejects bots and teammates on routed slack approval commands in tests/test_slack_owner_story_approval.py": 1
+    },
+    "round": 2
+  },
+  "touch_ids": [
+    "8f3160da765f43f1fe4d93e4"
+  ],
+  "touch_tracking": true,
+  "touches": 1,
+  "why": "Allow configured Slack owners to approve a reviewed story plan via approve <KEY> <digest> in Slack (#876)",
+  "worker": "antigravity"
+}
