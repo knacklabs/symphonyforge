@@ -251,21 +251,35 @@ def test_1_owner_slack_approve_records_and_pushes_outside_git_checkout(repo, mon
         ch_procs: list = []
         ch_readers: list = []
         try:
-            _open_channel(repo.path, ch_env, "main", ch_procs, ch_readers)
+            _, inbox_q, _ = _open_channel(repo.path, ch_env, "main", ch_procs, ch_readers)
             ts_bot = f"{now_epoch + 1}.000101"
             ts_mate = f"{now_epoch + 2}.000102"
             ts_bcast = f"{now_epoch + 3}.000103"
             ts_stale = f"{now_epoch - 1200}.000104"
             ts_wrong = f"{now_epoch + 4}.000105"
             ts_prose = f"{now_epoch + 5}.000106"
-            _send_event(proc, "101", text=f"approve SHOP {shop_code}", ts=ts_bot, user="U1",
-                        bot_id="B2", subtype="bot_message")
-            _send_event(proc, "102", text=f"approve SHOP {shop_code}", ts=ts_mate, user="U3")
-            _send_event(proc, "103", text=f"<@U1> forge-all: approve SHOP {shop_code}", ts=ts_bcast, user="U1")
+            # Routable listed-bot, addressed listed-teammate, and owner broadcast deliveries all
+            # reach deliver_routed_message and must be rejected by the approval guard itself.
+            _send_event(
+                proc, "101",
+                text=f"<@U1> main:\nFrom U1 helper\n[ask] approve SHOP {shop_code}",
+                ts=ts_bot, user="U1", bot_id="B1", subtype="bot_message",
+            )
+            _send_event(proc, "102", text=f"<@U1> main: approve SHOP {shop_code}", ts=ts_mate, user="U3")
+            _send_event(proc, "103", text=f"forge-all approve SHOP {shop_code}", ts=ts_bcast, user="U1")
             _send_event(proc, "104", text=f"approve SHOP {shop_code}", ts=ts_stale, user="U1")
             _send_event(proc, "105", text=f"approve SHOP {wrong_code}", ts=ts_wrong, user="U1")
             _send_event(proc, "106", text="approve the plan please", ts=ts_prose, user="U1")
             _wait_processed(processed_log, "101", "102", "103", "104", "105", "106")
+            delivered_meta: dict[str, dict] = {}
+            while len(delivered_meta) < 5:
+                note = inbox_q.get(timeout=5)
+                meta = (note.get("params") or {}).get("meta") or {}
+                if meta.get("ts"):
+                    delivered_meta[meta["ts"]] = meta
+            for routed_ts in (ts_bot, ts_mate, ts_bcast):
+                assert routed_ts in delivered_meta, (routed_ts, delivered_meta)
+                assert "approval" not in delivered_meta[routed_ts], delivered_meta[routed_ts]
             assert repo.git("rev-parse", "story/SHOP") == head_before
             for ignored in (ts_bot, ts_mate, ts_bcast, ts_prose):
                 assert _thread_texts(posts_log, ignored) == [], ignored
