@@ -66,7 +66,7 @@
       "gain": 4,
       "harm": 4,
       "line": 261,
-      "outcome": "open",
+      "outcome": "fixed in round 4",
       "reason": "",
       "round": 3,
       "security": false,
@@ -76,40 +76,27 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "f096cca2e8a374f45bb2fe39fcc5021b4ebafba2d8cb0f0c29ced81f16eb5424",
-    "changed": "395083ab7f1862c5180462cd82cfff7597a72b2e36960829e267077fbc5954d9",
-    "commit": "17a5ced2001ccc6d23e8616abc5fe43a6ba60385",
+    "branch_diff": "90d4aad6f161b854034c8b607a385c422b3edae11f0a335cf025d4eabd91c261",
+    "changed": "ebf824bc9bd3ac24379879498637ecfec4883b92b8cabd2f8ec7226add05d939",
+    "commit": "a5e514d7de782c9a563574c347ca1d7b03331f89",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 5
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 2, Harm 4\nRaise: Test\nCase: normal use - A listed teammate addresses an approval command to the project's main session.\nEvents 101 and 102 send bare commands in default addressed mode. The new bare-command route at slack_routing.py:484 already requires the owner, so the teammate never reaches the approval authorization check at line 592. The bot event likewise does not demonstrate an authorized delivery. Removing the sender check at line 592 would allow an addressed teammate to approve a story while these assertions still pass. Exercise a listed teammate and a routable bot through addressed deliveries, then verify that neither changes the story branch or receives an approval confirmation.",
-        "file": "tests/test_slack_owner_story_approval.py",
-        "gain": 4,
-        "harm": 4,
-        "line": 261,
-        "priority": "P1",
-        "title": "Test: Rejects bots and teammates on routed Slack approval commands",
-        "work": 2
-      }
-    ],
-    "id": "4c83792e-b2f4-43fc-90c4-70ef63be06c8",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "4c90663c-2b38-44b7-aeb8-e0604b169b73",
     "last_finding_number": 5,
     "review_inputs": {
-      "cited": "cd903dcbe455483d5535c8045c7603ea7b0ed0ab5fe5fe142b8c0852c4245475",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "product": "551fe75a3e04445064d58405e7c280be3b73ca6786cd1bb22e7b85af68ea6afa",
-      "proof": "aba7fbbb2275752bdb4fe5830d2a03c53756c3d222898b2c70d54301930a35de",
+      "proof": "97eedc4649fae76db1e838e802153d0d82739e936b905b8feaf46545753ef56a",
       "requirements": "07977cfc11b6e7a4fa8226d01f9efbd492fa5c6a019ea560aa08056ab1a2b242",
       "review_level": "P1",
-      "tests_workflows": "2fcb66e0c363869fc8d1fdec667562bbe670a2e4cb2c5ea3847c3ccdb18090d9"
+      "tests_workflows": "c960b60dc4815068bc23ce3eef399c0348baf92d86d3361211cd4df85cc09fe6"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 3,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-30T09:17:27.905583+00:00",
@@ -153,6 +140,10 @@
       "at": "2026-12-30T10:15:05.500594+00:00",
       "round": 3,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-30T10:16:00.595657+00:00",
+      "step": "review"
     }
   ],
   "stop": {
