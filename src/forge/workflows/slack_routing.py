@@ -511,6 +511,7 @@ def deliver_routed_message(
     is_thread_reply: bool,
     is_file_share: bool,
     has_files: bool,
+    from_history: bool = False,
 ) -> None:
     """Download any attachments and deliver a routed Slack message to each target session."""
     sender = routed["sender"]
@@ -566,17 +567,38 @@ def deliver_routed_message(
             receipt["attachment_tip"] = attachment_tip
         state.maybe_reload_config()
     saw_unarmed_warning = False
+    approval_outcomes: dict[str, dict[str, Any] | None] = {}
     for name, item_via, buffer_unarmed, react, item_sender in deliveries:
         item_receipt = {**receipt, "sender": item_sender}
         if item_via is not None:
             item_receipt["via"] = item_via
         else:
             item_receipt.pop("via", None)
+        checkout = expected_checkouts.get(name)
+        if not is_bot and item_sender == state.user and not is_broadcast and checkout:
+            if checkout not in approval_outcomes:
+                from forge.workflows import approval
+
+                outcome = approval.record_slack_approval(
+                    Path(checkout), item_receipt, from_history=from_history,
+                )
+                approval_outcomes[checkout] = outcome
+                if outcome is not None:
+                    try:
+                        state.web_client.chat_postMessage(
+                            channel=channel, thread_ts=thread, text=outcome["message"],
+                        )
+                    except Exception:
+                        state.logger.warning(
+                            "Could not post Slack approval reply for %s on channel %s.",
+                            outcome.get("key") or "story", channel,
+                        )
+            if approval_outcomes[checkout] is not None:
+                item_receipt["approval"] = approval_outcomes[checkout]
         status, codex_thread = state.local.deliver(
             channel, name, item_receipt, buffer_unarmed=buffer_unarmed,
-            expected_checkout=expected_checkouts.get(name),
+            expected_checkout=checkout,
         )
-        checkout = expected_checkouts.get(name)
         if (not is_bot and item_sender == state.user and not is_broadcast and checkout
                 and status in (
                     "delivered", "buffered", "overflow",

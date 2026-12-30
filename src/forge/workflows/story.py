@@ -437,7 +437,7 @@ def _read(args: Any, top: Path, doc: Path, notes: Path, is_story: bool, config: 
     later = bool(record.get("read_hash"))
     if is_story:
         text = _text(doc)
-        parsed = _parsed(text, rel, warn=lambda problem: print(f"Warning: {rel}: {problem}.", file=sys.stderr))
+        parsed = _parsed(text, rel, top=top, warn=lambda problem: print(f"Warning: {rel}: {problem}.", file=sys.stderr))
         approval = (repo.read_state(target, top) or {}).get("approval") or {}
         if approval.get("hash") != approval_hash(text):
             plan_scope.check(parsed["tasks"], target)
@@ -672,7 +672,7 @@ def done(args: Any) -> int:
     text = show(top, ref, doc)
     if text is None:
         repo.refuse(REFUSALS["not_finished"], key=key, problem="its story doc isn't on the default branch yet")
-    tasks = _parsed(text, doc)["tasks"]
+    tasks = _parsed(text, doc, top=top)["tasks"]
     dates = {task["id"]: merged_at(top, ref, repo.state_path(f"{key}/{task['id']}")) for task in tasks}
     waiting = [task for task, date in dates.items() if not date]
     if not tasks or waiting:
@@ -706,7 +706,7 @@ def check_read(target: str, top: Path | None = None) -> None:
     top, doc, notes, is_story = _paths(target, top)
     rel = _rel(top, doc)
     if is_story:
-        parsed = _parsed(_text(doc), rel)
+        parsed = _parsed(_text(doc), rel, top=top)
         approval = (repo.read_state(target, top) or {}).get("approval") or {}
         if approval.get("hash") != approval_hash(_text(doc)):
             plan_scope.check(parsed["tasks"], target)
