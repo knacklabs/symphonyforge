@@ -23,6 +23,17 @@
       "closed_by": null
     },
     {
+      "key": "bug\ttests/test_slack_owner_story_approval.py\tTest: Rejects bots and teammates on routed Slack approval commands\tslack-owner-story-approval",
+      "kind": "bug",
+      "path": "tests/test_slack_owner_story_approval.py",
+      "line": 261,
+      "text": "Test: Rejects bots and teammates on routed Slack approval commands",
+      "from": "blocking",
+      "item": "slack-owner-story-approval",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\ttests/test_slack_owner_story_approval.py\tTest: Rejects history, changed and ineligible plans, and posts each rejection in its Slack thread\tslack-owner-story-approval",
       "kind": "bug",
       "path": "tests/test_slack_owner_story_approval.py",
