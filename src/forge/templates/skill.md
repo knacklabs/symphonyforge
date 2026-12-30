@@ -751,8 +751,8 @@ fix's folder:
 Open [Planning a story](plan-reference.md#planning-a-story) to write, repair or split a plan
 and offer approval. In Antigravity, offer a tap or the exact approval line. On Slack, the
 configured owner can also send the exact `approve <KEY> <6-char code>` line in the project
-channel (addressed or in a tracked thread) and `forge-slack listen` records and pushes the
-approval natively before waking the coordinator.
+channel (addressed, in a tracked thread, or bare in a single-project channel) and
+`forge-slack listen` records and pushes the approval natively before waking the coordinator.
 
 
 ## Cold read findings

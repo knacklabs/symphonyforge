@@ -524,6 +524,17 @@ def _parse_slack_approve(text: object, top: Path) -> tuple[str, str | None] | No
     return key, line[2].lower() if line else None
 
 
+def is_slack_approve(text: object, checkout: Path) -> bool:
+    """Return True when `text` looks like an owner Slack `approve <KEY> ...` command for `checkout`."""
+    if not isinstance(checkout, Path) or not checkout.is_dir():
+        return False
+    try:
+        top = repo.root(checkout)
+    except repo.Refused:
+        return False
+    return _parse_slack_approve(text, top) is not None
+
+
 def record_slack_approval(
     checkout: Path,
     receipt: dict[str, Any],
@@ -662,12 +673,13 @@ def _save_approval(key: str, path: Path, doc: str, digest: str, state: dict[str,
         print(OTHER_VERSION.format(repo=checkout, pinned=pinned, installed=installed,
                                    advice=advice), file=sys.stderr)
     # Tasks start from origin, so the approval must reach it; a failed push never undoes the approval.
-    pushed = True
-    if repo.run("git", "remote", "get-url", "origin", cwd=path).returncode == 0 and repo.run(
-            "git", "push", "-q", "origin", f"story/{key}", cwd=path).returncode:
-        pushed = False
-        print(f"Forge couldn't push story/{key}; run git push origin story/{key} so tasks see "
-              "this approval.")
+    pushed = False
+    if repo.run("git", "remote", "get-url", "origin", cwd=path).returncode == 0:
+        if repo.run("git", "push", "-q", "origin", f"story/{key}", cwd=path).returncode == 0:
+            pushed = True
+        else:
+            print(f"Forge couldn't push story/{key}; run git push origin story/{key} so tasks see "
+                  "this approval.")
     from forge.workflows import file_queue
     for wait in file_queue.check_story_approval(path, key, doc):
         print(wait.message)

@@ -480,13 +480,27 @@ def route_human_message(
             return None
         else:
             body = text
-            deliveries = _ordinary_deliveries(
-                state, channel, rt, authorized_projects, tracked, is_thread_reply=is_thread_reply,
-                owner_of=lambda _p: sender, sender_session=None, skip_bot_self=False,
-            )
-            if not deliveries:
-                return None
-            sessions = [d[0] for d in deliveries]
+            only_project = next(iter(ch_projects)) if len(ch_projects) == 1 else None
+            if only_project is not None and sender == state.user and tracked is None:
+                from forge.workflows import approval
+
+                is_approve = approval.is_slack_approve(text, Path(only_project))
+            else:
+                is_approve = False
+            if is_approve and only_project is not None:
+                target = channel_main[channel] or project_auth[only_project]["primary"]
+                if target is None or session_checkouts.get((channel, target)) != only_project:
+                    return None
+                sessions = [target]
+                deliveries = [(target, None, True, True, sender)]
+            else:
+                deliveries = _ordinary_deliveries(
+                    state, channel, rt, authorized_projects, tracked, is_thread_reply=is_thread_reply,
+                    owner_of=lambda _p: sender, sender_session=None, skip_bot_self=False,
+                )
+                if not deliveries:
+                    return None
+                sessions = [d[0] for d in deliveries]
     return {
         "sender": sender, "sender_session": None, "body": body,
         "sessions": sessions, "deliveries": deliveries, "via": via,
@@ -575,7 +589,8 @@ def deliver_routed_message(
         else:
             item_receipt.pop("via", None)
         checkout = expected_checkouts.get(name)
-        if not is_bot and item_sender == state.user and not is_broadcast and checkout:
+        if (not is_bot and item_sender == state.user and not is_broadcast
+                and item_via != "channel_all" and checkout):
             if checkout not in approval_outcomes:
                 from forge.workflows import approval
 
