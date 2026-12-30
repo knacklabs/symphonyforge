@@ -362,7 +362,6 @@ def test_2_owner_slack_approve_rejects_history_and_ineligible_plan(repo, monkeyp
                 timeout=8.0,
                 message="expected history catch-up approval rejection in Slack thread",
             )
-            _open_channel(repo.path, ch_env, "main", ch_procs, ch_readers)
             # Edit plan after cold read and send its MATCHING current digest so only cold-read gate rejects.
             edited_doc = DOC.replace("can save a basket", "can save two baskets")
             (shop_folder / "plans" / "SHOP.md").write_text(edited_doc, encoding="utf-8")
