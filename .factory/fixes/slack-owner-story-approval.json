@@ -7,8 +7,130 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
+  "known": [
+    {
+      "area": "deliver_routed_message() in src/forge/workflows/slack_routing.py",
+      "file": "src/forge/workflows/slack_routing.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 578,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Not done: Sending approve <KEY> <6-hex-digest> from the configured Slack owner in the project channel",
+      "work": 3
+    },
+    {
+      "area": "_save_approval() in src/forge/workflows/approval.py",
+      "file": "src/forge/workflows/approval.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 665,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Posts confirmation or rejection in the Slack thread when the approval cannot be pushed",
+      "work": 2
+    },
+    {
+      "area": "test_1_owner_slack_approve_records_and_pushes_outside_git_checkout() in tests/test_slack_owner_story_approval.py",
+      "file": "tests/test_slack_owner_story_approval.py",
+      "gain": 4,
+      "harm": 4,
+      "line": 257,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Rejects wrong repos and approves only the intended project",
+      "work": 3
+    },
+    {
+      "area": "test_2_owner_slack_approve_rejects_history_and_changed_plan() in tests/test_slack_owner_story_approval.py",
+      "file": "tests/test_slack_owner_story_approval.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 364,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Rejects history, changed and ineligible plans, and posts each rejection in its Slack thread",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "f97c16ca2a9e02002947347490f58a9771f48ae79750a8aed375af5757e4ae58",
+    "changed": "3a7ae7d4b8dda33b9368e7473e9795f7d358973077e6606bd6ea5aae1f1dcb2d",
+    "commit": "62da732c200a4e56176ee2e949ac152e11ce5ec5",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 4
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 3, Harm 4\nRaise: Security\nCase: normal use - Two projects share a Slack channel and one enables deliver = \"all\".\nApproval runs for every owner delivery with a checkout, regardless of item_via. The routing contract in src/forge/templates/run-reference.md:96 explicitly delivers tracked replies for one project to other projects as channel_all. A reply intended for project A can therefore approve a matching plan in project B. Conversely, the default addressed mode never routes a bare approval posted directly in the project channel. Resolve the intended project before authorizing approval, support bare commands in an unambiguous project channel, and exclude passive copies from other projects.",
+        "file": "src/forge/workflows/slack_routing.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 578,
+        "priority": "P1",
+        "title": "Not done: Sending approve <KEY> <6-hex-digest> from the configured Slack owner in the project channel",
+        "work": 3
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Functional\nCase: normal use - The configured checkout has no origin remote.\n_save_approval initializes pushed to True and only clears it when git push runs and fails. If git remote get-url origin fails, the push is skipped and Slack still tells the owner that Forge recorded and pushed the approval. Return a successful push result only when the push actually succeeds, and report the local-only outcome otherwise.",
+        "file": "src/forge/workflows/approval.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 665,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: Posts confirmation or rejection in the Slack thread when the approval cannot be pushed",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 3, Harm 4\nRaise: Test\nCase: normal use - An owner has multiple reviewed projects available to the listener.\nThe second repository created at lines 216\u2013225 has no reviewed story branch, is never registered with the listener, and contributes no approval digest. Event 106 sends OTHER with SHOP's digest. This only proves rejection of an unknown key and would pass if approval searched other checkouts. The test also only sends addressed commands. Exercise a valid key and digest belonging to another configured project, including a passive shared-channel delivery, and verify that its branch stays unchanged. Cover the bare command in a single-project channel as well.",
+        "file": "tests/test_slack_owner_story_approval.py",
+        "gain": 4,
+        "harm": 4,
+        "line": 257,
+        "priority": "P1",
+        "title": "Test: Rejects wrong repos and approves only the intended project",
+        "work": 3
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - A listener catches up on history and then receives an approval for an edited plan.\nThe second test accepts any single 'Could not approve SHOP' post across both events. It passes if history is silently skipped or if the changed-plan request receives no reply. It also sends the old digest after editing, so digest mismatch alone satisfies the test even if eligibility checks are bypassed. Assert each refusal reason against its own thread timestamp and exercise an ineligible plan with a matching current digest. The first test's aggregate rejection count at line 272 and branch-only replay assertion at line 307 likewise fail to establish the individual refusal outcomes.",
+        "file": "tests/test_slack_owner_story_approval.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 364,
+        "priority": "P1",
+        "title": "Test: Rejects history, changed and ineligible plans, and posts each rejection in its Slack thread",
+        "work": 2
+      }
+    ],
+    "id": "61c98e28-dd38-4a47-a3aa-7d192f8768f5",
+    "last_finding_number": 4,
+    "review_inputs": {
+      "cited": "fdee1d70a28b38aada1c22f7e5b66cf7d7d24fca8759a94d94c617f1d98da687",
+      "product": "3852e8d7b575b2b43cd3c17f00089ec7c9825abc151f20aff5d14a99aca08547",
+      "proof": "79ce52df618056e959bfdcc81c0354a2f12439238c263a51ad86dc27d49c8df3",
+      "requirements": "07977cfc11b6e7a4fa8226d01f9efbd492fa5c6a019ea560aa08056ab1a2b242",
+      "review_level": "P1",
+      "tests_workflows": "fa342af36a4aa9d14fa7d41a9ccf934b164e3506dd90534419a778665dffa9c1"
+    },
+    "status": "blocked"
+  },
   "round": 1,
-  "status": "working",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-30T09:17:27.905583+00:00",
@@ -18,6 +140,10 @@
       "at": "2026-12-30T09:20:05.140686+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-30T09:31:14.183387+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
