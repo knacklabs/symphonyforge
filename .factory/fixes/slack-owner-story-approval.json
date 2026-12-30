@@ -5,7 +5,7 @@
   "done_when": "Sending approve <KEY> <6-hex-digest> from the configured Slack owner in the project channel records and pushes native story approval even when forge-slack listen runs outside a Git checkout, posts confirmation or rejection in the Slack thread, rejects bots, teammates, broadcasts, stale/replayed events, wrong repos, and changed/ineligible plans, and updates coordinator guides.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "known": [
     {
@@ -109,7 +109,7 @@
     "status": "blocked"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-30T09:17:27.905583+00:00",
@@ -141,12 +141,23 @@
       "at": "2026-12-30T10:06:02.157093+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-30T10:10:36.967849+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-30T10:06:02.157093+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "tests/test_slack_owner_story_approval.py",
-    "wait_id": "5c432ca9-f029-4747-b872-7bb6bf71dfee"
+    "reason": "Owner chose One more round to strengthen addressed teammate, routable bot, and broadcast authorization proof in tests/test_slack_owner_story_approval.py",
+    "wait_id": "5c432ca9-f029-4747-b872-7bb6bf71dfee",
+    "worker_round": 2
   },
   "stuck": {
     "close": "57f41088-d341-4d75-ab48-f7c32098d038",
@@ -157,7 +168,11 @@
     },
     "round": 1
   },
+  "touch_ids": [
+    "8f3160da765f43f1fe4d93e4"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Allow configured Slack owners to approve a reviewed story plan via approve <KEY> <digest> in Slack (#876)",
   "worker": "antigravity"
 }
