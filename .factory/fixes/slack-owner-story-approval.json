@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-30T09:17:27.919946+00:00",
+  "base": "e66944b9139cf977b8fce043cd7583618bee211c",
+  "branch": "fix/slack-owner-story-approval",
+  "done_when": "Sending approve <KEY> <6-hex-digest> from the configured Slack owner in the project channel records and pushes native story approval even when forge-slack listen runs outside a Git checkout, posts confirmation or rejection in the Slack thread, rejects bots, teammates, broadcasts, stale/replayed events, wrong repos, and changed/ineligible plans, and updates coordinator guides.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-30T09:17:27.905583+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Allow configured Slack owners to approve a reviewed story plan via approve <KEY> <digest> in Slack (#876)"
+}
