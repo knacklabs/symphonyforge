@@ -42,6 +42,7 @@ _WAIT_REASONS = {
 }
 
 LOAD_LIMIT = 1.5
+LANE_WAIT_NOTED = 5.0  # seconds in line before the wait and its reason are recorded
 MEMORY_FLOOR = 1_500_000_000
 
 
@@ -371,7 +372,7 @@ def update_wait_state(mine: dict[str, Any], entry: dict[str, Any], *, kind: str,
                       low_memory: bool, high_load: bool, backlog: bool, remote_wait: Any) -> None:
     """Record or clear the shared destination and reason on a waiting lane entry."""
     if admitted:
-        for key in ("remote_host", "wait_destination", "wait_reason"):
+        for key in ("remote_host", "wait_destination", "wait_reason", "wait_code"):
             mine.pop(key, None)
             entry.pop(key, None)
         return
@@ -380,6 +381,12 @@ def update_wait_state(mine: dict[str, Any], entry: dict[str, Any], *, kind: str,
     mine["wait_destination"], mine["wait_reason"] = wait_details(
         kind, low_memory=low_memory, high_load=high_load, backlog=backlog,
         remote_host=remote_host, remote_reason=remote_reason)
+    # A fixed code from the same facts. The sentence can name a build host, so nothing reads it back.
+    local = wait_details(kind, low_memory=low_memory, high_load=high_load, backlog=backlog)[1]
+    mine["wait_code"] = ("other" if remote_host and mine["wait_reason"] != local else
+                         "memory_low" if low_memory else "load_high" if high_load else
+                         "test_line_full" if backlog else
+                         "test_places_full" if kind == "test" else "worker_places_full")
 
 
 def _lane_event(entry: dict[str, Any], event: str, **fields: Any) -> None:
@@ -588,6 +595,7 @@ def _wait(entry: dict[str, Any], *, remote_wait: Any = None) -> dict[str, Any]:
     notified = False
     queue_path = _repos_file().parent / "agent-runs.json"
     waiter: Any = None
+    waited_for = recorded_wait = None
     try:
         said: int | str | tuple = 0
         while True:
@@ -636,11 +644,16 @@ def _wait(entry: dict[str, Any], *, remote_wait: Any = None) -> dict[str, Any]:
                 update_wait_state(mine, entry, kind=kind, admitted=local_ready or remote_admit is not None,
                                   low_memory=low_memory, high_load=busy is not None, backlog=backlog,
                                   remote_wait=remote_wait)
+                waited_for = mine.get("wait_code") or waited_for
             if local_ready or remote_admit is not None:
-                _lane_event(entry, "lane admitted")
+                _lane_event(entry, "lane admitted", **({"wait_reason": waited_for} if waited_for else {}))
                 if notified:
                     event_log._notify("Forge", f"{entry.get('item') or 'This run'} starts.")
                 return entry
+            if waited_for != recorded_wait and time.monotonic() - waiting_since >= LANE_WAIT_NOTED:
+                # Median waits are a fraction of a second, so only a real wait gets its own event.
+                _lane_event(entry, "lane waiting", wait_reason=waited_for)
+                recorded_wait = waited_for
             if not low_memory and busy is None:
                 pressure_since = None
             if low_memory or busy is not None:
@@ -695,6 +708,8 @@ def _wait(entry: dict[str, Any], *, remote_wait: Any = None) -> dict[str, Any]:
             pressure_blocked = low_memory or busy is not None or runner_blocked or waiter.degraded
             deadline = (time.monotonic() + (1.0 if time.monotonic() - waiting_since < 60 else 2.0)
                         if pressure_blocked else None)
+            if waited_for != recorded_wait:  # wake once, to record a wait that reaches the floor
+                deadline = min(deadline or float("inf"), waiting_since + LANE_WAIT_NOTED)
             waiter.wait(deadline=deadline)
     except BaseException:
         leave(entry)

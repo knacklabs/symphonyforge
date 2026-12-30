@@ -570,6 +570,12 @@ _pull_request = owner_choices._pull_request
 _refresh_record = owner_choices._refresh_record
 
 
+def _opened_in(url: str) -> dict[str, str]:
+    """The repository gh opened the pull request in, which Forge does not choose."""
+    found = re.fullmatch(r"https://[^/\s]+/([^/\s]+/[^/\s]+)/pull/\d+", url.strip())
+    return {"repo": found[1]} if found else {}
+
+
 def _publish(top: Path, item: str, state: dict[str, Any], branch: str, default: str,
              pr: dict[str, Any] | None, result: dict[str, Any],
              evidence: tuple[str, str], *, ready: dict[str, Any] | None = None,
@@ -618,7 +624,7 @@ def _publish(top: Path, item: str, state: dict[str, Any], branch: str, default: 
         url = url or _gh(top, "pr", "create", *create, item=item)
         print(f"Opened the pull request: {url.strip()}")
         number = int(url.strip().rsplit("/", 1)[1])
-        repo.record_event(top, item, "pull request published", number=number)
+        repo.record_event(top, item, "pull request published", number=number, **_opened_in(url))
         # Share the publication event, which did not exist when the initial body was rendered.
         return _publish(top, item, state, branch, default,
                         {"number": number, "state": "OPEN",
@@ -626,7 +632,8 @@ def _publish(top: Path, item: str, state: dict[str, Any], branch: str, default: 
                         result, evidence, ready=ready, lead=lead, verification=verification)
     if not any(event.get("item") == item and event.get("event") == "pull request published"
                and event.get("number") == pr["number"] for event in time_records.read(top, "events")):
-        repo.record_event(top, item, "pull request published", number=pr["number"])
+        repo.record_event(top, item, "pull request published", number=pr["number"],
+                          **_opened_in(pr.get("url") or ""))
     if draft and not pr.get("isDraft"):
         _draft(top, "pr", "ready", str(pr["number"]), "--undo", item=item)
     body = pr.get("body") or ""
