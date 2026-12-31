@@ -5,7 +5,7 @@ Test-audit:
    question delivery (Loop 2), and PR stop sharing (Loop 3), confirms error details are logged
    alongside each failing item (including `CalledProcessError` stderr), and confirms
    `runner_dispatch._scan_repo()` continues delivering subsequent questions, sharing healthy
-   stops, and dispatching unrelated work after those failures.
+   stops, and dispatching unrelated story, task, and fix work after those failures.
 2. Credible regressions that fail this test:
    - unisolated `story._plan()` `Refused` in `stops.maintain()` Loop 1 (pre-fix bug);
    - removing `subprocess.CalledProcessError` from Loop 1, Loop 2, or Loop 3 handlers;
@@ -38,6 +38,7 @@ from test_land import _agent, land  # noqa: F401 -- pytest fixture import
 from test_lanes_agents import make_work
 from test_runner_moves_approved_work_to_merge import (  # noqa: F401 -- pytest fixture import
     TWO_PART_PLAN,
+    _approve,
     _install_multi_gh,
     _runner_log,
     _setup_two_part_story,
@@ -97,7 +98,6 @@ def _install_deliver_git_failure(land, tmp_path: Path, story_key: str, story_tre
     """Fail `git branch --show-current` inside Loop 2 (`notify_stop`) on every pass for `story_key`."""
     real_git = shutil.which("git")
     assert real_git, "git must be available on PATH"
-    counter = tmp_path / "qfail-log-count"
     deliver_flag = tmp_path / "qfail-in-deliver"
     script = f"""#!{sys.executable}
 import pathlib, subprocess, sys
@@ -105,16 +105,16 @@ import pathlib, subprocess, sys
 args = sys.argv[1:]
 target = pathlib.Path({json.dumps(story_tree.resolve().as_posix())})
 cwd = pathlib.Path.cwd().resolve()
-counter = pathlib.Path({json.dumps(counter.as_posix())})
 deliver_flag = pathlib.Path({json.dumps(deliver_flag.as_posix())})
 
-# `_sig()` calls `git log -1 --format=%H` once in Loop 1 and again at the start of Loop 2 (`deliver()`).
-# Arm the failure on the second call so `branch --show-current` fails inside Loop 2 on every pass.
-if cwd == target and args[:3] == ["log", "-1", "--format=%H"]:
-    count = int(counter.read_text("utf-8")) if counter.exists() else 0
-    counter.write_text(str(count + 1), "utf-8")
-    if count % 2 == 1:
-        deliver_flag.write_text("1", "utf-8")
+# `runner_questions.source()` finishes with `git cat-file blob HEAD:plans/{story_key}.md`.
+# Loop 1 follows `source()` with `git rev-parse HEAD`, which disarms the flag;
+# Loop 2 (`deliver()`) follows `source()` with `notify_stop()` -> `git branch --show-current`.
+# `stops.open_list()` never calls `git cat-file blob HEAD:plans/{story_key}.md`, so start eligibility is unaffected.
+if cwd == target and args == ["cat-file", "blob", "HEAD:plans/{story_key}.md"]:
+    deliver_flag.write_text("1", "utf-8")
+elif cwd == target and args[:2] == ["rev-parse", "HEAD"] and deliver_flag.exists():
+    deliver_flag.unlink()
 elif cwd == target and args == ["branch", "--show-current"] and deliver_flag.exists():
     deliver_flag.unlink()
     sys.stderr.write("simulated git error delivering {story_key}\\n")
@@ -125,7 +125,7 @@ raise SystemExit(subprocess.call([{json.dumps(real_git)}, *args]))
     _install(land.repo.bin, "git", script)
 
 
-def test_1_stops_maintain_isolates_conflicted_story_and_failed_pr_share(land, tmp_path, monkeypatch):
+def test_1_stops_maintain_isolates_conflicted_story_and_failed_pr_share(land, tmp_path, monkeypatch, claude_payload):
     _install_multi_gh(land, tmp_path)
     notice_log = _install_notifier(land)
     _agent(land)
@@ -138,17 +138,32 @@ def test_1_stops_maintain_isolates_conflicted_story_and_failed_pr_share(land, tm
     #    (CalledProcessError in notify_stop -> repo.current_branch).
     broken_q_story = "Q-FAIL-1"
     qfail_tree = _setup_two_part_story(land, key=broken_q_story, plan=TWO_PART_PLAN)
-    # Keep both stories in plans/roadmap.json so _setup_two_part_story's second write does not drop BROKEN-1.
+
+    # 2b) Healthy story waiting for planning dispatch (_dispatch_plans -> planrun).
+    ready_story = "READY-PLAN-1"
+    _setup_two_part_story(land, key=ready_story, plan=TWO_PART_PLAN)
+
+    # 2c) Healthy approved story whose first task is unstarted and runnable (_dispatch_ordered -> task start).
+    ready_task_story = "READY-TASK-1"
+    ready_task = f"{ready_task_story}/ONE"
+    ready_task_plan = TWO_PART_PLAN.replace("First part lands", "Task story first part lands")
+    ready_task_tree = _setup_two_part_story(land, key=ready_task_story, plan=ready_task_plan)
+
+    # Keep all stories in plans/roadmap.json so later _setup_two_part_story writes do not drop earlier ones.
     land.commit(
         land.repo.path,
         "plans/roadmap.json",
         json.dumps({"items": [
             {"key": broken_story, "title": "Two-part story"},
             {"key": broken_q_story, "title": "Two-part story"},
+            {"key": ready_story, "title": "Two-part story"},
+            {"key": ready_task_story, "title": "Two-part story"},
         ]}),
-        "Keep both stories on roadmap",
+        "Keep all stories on roadmap",
     )
     land.repo.git("push", "-q", "origin", "main")
+    with monkeypatch.context() as approve_env:
+        _approve(land, ready_task_tree, ready_task_plan, claude_payload, approve_env)
 
     # 3) Stopped fix on an unborn branch (Loop 1 hits real CalledProcessError in `git rev-parse HEAD`).
     broken_git_item, broken_git_name = make_work(land.repo, "Broken git fix")
@@ -242,14 +257,24 @@ def test_1_stops_maintain_isolates_conflicted_story_and_failed_pr_share(land, tm
     # Install the git edge failure after all setup git commands have completed.
     _install_deliver_git_failure(land, tmp_path, broken_q_story, qfail_tree)
 
-    # Record when the runner dispatches ready_item.
+    # Record when the runner dispatches ready_item, ready_story, and ready_task.
     dispatched = tmp_path / "dispatched-ready-fix"
+    dispatched_story = tmp_path / "dispatched-ready-story"
+    dispatched_task = tmp_path / "dispatched-ready-task"
     shim = land.repo.bin / "sitecustomize.py"
     with shim.open("a", encoding="utf-8") as out:
         out.write(f"""
 if _s.argv[1:] == ['land', {ready_item!r}] and _o.environ.get('FORGE_RUNNER'):
     _p.Path({json.dumps(dispatched.as_posix())}).write_text('dispatched', encoding='utf-8')
     print('Stopped: {ready_item} test dispatch complete.', flush=True)
+    _o._exit(1)
+if _s.argv[1:2] == [{ready_story!r}] and any('planrun' in _a for _a in getattr(_s, 'orig_argv', ())) and _o.environ.get('FORGE_RUNNER'):
+    _p.Path({json.dumps(dispatched_story.as_posix())}).write_text('dispatched', encoding='utf-8')
+    print('Stopped: {ready_story} test dispatch complete.', flush=True)
+    _o._exit(1)
+if _s.argv[1:] == ['task', 'start', {ready_task!r}] and _o.environ.get('FORGE_RUNNER'):
+    _p.Path({json.dumps(dispatched_task.as_posix())}).write_text('dispatched', encoding='utf-8')
+    print('Stopped: {ready_task} test dispatch complete.', flush=True)
     _o._exit(1)
 """)
 
@@ -281,7 +306,11 @@ if _s.argv[1:] == ['land', {ready_item!r}] and _o.environ.get('FORGE_RUNNER'):
     _wait_for(
         lambda: (
             dispatched.exists()
+            and dispatched_story.exists()
+            and dispatched_task.exists()
             and f"[{ready_item}] " in log_text()
+            and f"[{ready_story}] " in log_text()
+            and f"[task start {ready_task}] " in log_text()
             and healthy_shared()
             and healthy_q_delivered()
             and f"stop maintenance failed for {broken_story}:" in log_text()
@@ -292,7 +321,8 @@ if _s.argv[1:] == ['land', {ready_item!r}] and _o.environ.get('FORGE_RUNNER'):
         ),
         timeout=60,
         detail=lambda: (
-            f"dispatched={dispatched.exists()} healthy_shared={healthy_shared()} "
+            f"dispatched={dispatched.exists()} dispatched_story={dispatched_story.exists()} "
+            f"dispatched_task={dispatched_task.exists()} healthy_shared={healthy_shared()} "
             f"healthy_q_delivered={healthy_q_delivered()}\n{log_text()}\n{state()}"
         ),
     )
@@ -319,7 +349,7 @@ if _s.argv[1:] == ['land', {ready_item!r}] and _o.environ.get('FORGE_RUNNER'):
     assert saved["runner_stops"][broken_pr_item]["kind"] == "manual"
     assert broken_pr_item not in saved.get("shared_stops", {})
     # Runner log recorded every isolated failure with its item and corresponding error detail,
-    # before ready_item was dispatched, and never aborted repo stop sharing.
+    # before ready_item, ready_story, and ready_task were dispatched, and never aborted repo stop sharing.
     log = log_text()
     lines = log.splitlines()
     expected_errors = {
@@ -329,10 +359,16 @@ if _s.argv[1:] == ['land', {ready_item!r}] and _o.environ.get('FORGE_RUNNER'):
         broken_q_item: f"simulated GitHub error on {broken_q_item}",
         broken_pr_item: "simulated GitHub error on broken-pr-fix",
     }
-    dispatch_pos = log.index(f"[{ready_item}] ")
+    dispatch_positions = {
+        ready_item: log.index(f"[{ready_item}] "),
+        ready_story: log.index(f"[{ready_story}] "),
+        ready_task: log.index(f"[task start {ready_task}] "),
+    }
     for item, detail in expected_errors.items():
         prefix = f"[runner] stop maintenance failed for {item}:"
         matching = [line for line in lines if prefix in line and detail in line]
         assert matching, f"missing log line with {prefix!r} and {detail!r}\n{log}"
-        assert log.index(matching[0]) < dispatch_pos, f"{item} failed after {ready_item} dispatched\n{log}"
+        error_pos = log.index(matching[0])
+        for target, dispatch_pos in dispatch_positions.items():
+            assert error_pos < dispatch_pos, f"{item} failed after {target} dispatched\n{log}"
     assert "Forge could not share a saved stop." not in log
