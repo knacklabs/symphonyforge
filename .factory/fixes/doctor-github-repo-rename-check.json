@@ -5,7 +5,7 @@
   "done_when": "forge doctor detects when origin redirects to a renamed GitHub repository slug and reports the exact git remote set-url origin command to update to the canonical repository URL, stays quiet when origin matches canonical or GitHub is unreachable, and regression tests prove both.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "known": [
     {
@@ -106,7 +106,7 @@
     },
     "status": "blocked"
   },
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-31T12:51:14.747836+00:00",
@@ -128,13 +128,28 @@
       "at": "2026-12-31T14:44:22.714153+00:00",
       "round": null,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-31T14:45:28.752768+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": null,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-31T14:44:22.714153+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "src/forge/workflows/doctor_checks.py",
-    "wait_id": "4c197218-1617-40c8-8689-90a4bc844db7"
+    "reason": "Fix Security finding #3 (always emit git@ for GitHub SSH URLs) and #4 (isolate gh-missing PATH)",
+    "wait_id": "4c197218-1617-40c8-8689-90a4bc844db7",
+    "worker_round": null
   },
+  "touch_ids": [
+    "0d973f5802e84ead7506a828"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "forge doctor does not detect when origin points to a renamed GitHub repository URL, leaving API calls and caches hitting redirects."
 }
