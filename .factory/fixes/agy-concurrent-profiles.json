@@ -5,7 +5,7 @@
   "done_when": "Multiple concurrent Antigravity builds, plans, cold reads, reviews, and sign-in probes run simultaneously on forge-box and locally with one signed-in profile, using isolated per-run --gemini-dir folders seeded from FORGE_BOX_AGY_PROFILE without taking a whole-run profile lock or refusing with 'Antigravity'\\''s profile is busy.', cleaning up per-run directories on completion, and regression tests prove concurrent execution on forge-box and locally.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 1,
+  "human_touches": 2,
   "kind": "fix",
   "known": [
     {
@@ -145,7 +145,7 @@
     "status": "blocked"
   },
   "round": 1,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-31T07:24:55.427591+00:00",
@@ -172,12 +172,23 @@
       "at": "2026-12-31T10:42:50.239406+00:00",
       "round": 1,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-31T11:07:10.533870+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 1,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-31T10:42:50.239406+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "src/forge/workflows/antigravity.py",
-    "wait_id": "bfd4e826-b3ce-4993-bbd5-90b57c0b7344"
+    "reason": "Owner chose one more round to fix seed-profile precedence, resumable conversations, and auth-file allowlist",
+    "wait_id": "bfd4e826-b3ce-4993-bbd5-90b57c0b7344",
+    "worker_round": 1
   },
   "stuck": {
     "close": "01d9c25f-8ce0-4426-8f94-cb09a5de8c0d",
@@ -188,10 +199,11 @@
     "round": null
   },
   "touch_ids": [
+    "426732a3b6b49a71b0c86aa5",
     "f030e6c317fab81499f0c9c2"
   ],
   "touch_tracking": true,
-  "touches": 1,
+  "touches": 2,
   "why": "Remove Antigravity's single-run profile lock by isolating per-run profiles everywhere (forge-box and laptop)",
   "worker": "antigravity"
 }
