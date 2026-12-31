@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-31T18:28:39.186811+00:00",
+  "base": "a284f0cfde4bbfff805f4c81ed3c43da6a4895d9",
+  "branch": "fix/fix-post-merge-integration-regressions-b",
+  "done_when": "full_branch_review triggers only after a scoped test-only review or mixed test+production edit so conflict and repair reviews keep their narrow prompts, github._wait_for_shared_cooldown skips user resolution when no cooldown file exists, skill.md stays under 61500 bytes, .test_durations matches fix drop help, and SSH Antigravity tests assert isolated profiles.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-31T18:28:39.171862+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Fix post-merge integration regressions before v1.2.74"
+}
