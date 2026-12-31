@@ -513,6 +513,12 @@ def check(top: Path, item: str, base: str, results: str, *, ran: bool = True,
 
         if not ran and "/" not in item and _missing_docs_fix_proof(top, base, commit, proof):
             return False, [DOCS_FIX_PROOF]
+    elif not ran and "/" not in item and _missing_docs_fix_proof(top, base, commit, proof):
+        from forge.git.item_records import fix_base
+
+        exempt_base = fix_base(top, state, base, commit)
+        if not repo.sample_data(top, ref=commit) and not _generated_only(top, exempt_base, commit):
+            return False, [DOCS_FIX_PROOF]
 
     non_note_messages: list[str] = []
     names: list[str] = []
