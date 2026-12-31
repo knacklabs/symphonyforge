@@ -49,9 +49,10 @@ def _normalize_rest_pr(pr: dict) -> dict:
         return pr
     head = pr.get("head") if isinstance(pr.get("head"), dict) else {}
     base = pr.get("base") if isinstance(pr.get("base"), dict) else {}
+    user = pr.get("user") if isinstance(pr.get("user"), dict) else {}
     head_repo = (head.get("repo") or {}).get("full_name") if isinstance(head.get("repo"), dict) else None
     base_repo = (base.get("repo") or {}).get("full_name") if isinstance(base.get("repo"), dict) else None
-    return {
+    normalized = {
         "number": pr.get("number"),
         "headRefName": head.get("ref", ""),
         "headRefOid": head.get("sha", ""),
@@ -64,6 +65,9 @@ def _normalize_rest_pr(pr: dict) -> dict:
         "createdAt": pr.get("created_at", ""),
         "updatedAt": pr.get("updated_at", ""),
     }
+    if isinstance(user.get("login"), str) and user["login"].strip():
+        normalized["author"] = {"login": user["login"].strip()}
+    return normalized
 
 
 def rest_fetch(sub: Any, field, endpoint, *options, paginate: bool = True):
