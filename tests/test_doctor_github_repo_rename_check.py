@@ -15,6 +15,7 @@ import pytest
 from test_doctor_fix import _client
 
 STORY = "doctor-github-repo-rename-check"
+pytestmark = pytest.mark.platform
 
 
 @pytest.mark.parametrize(
