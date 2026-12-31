@@ -501,6 +501,7 @@ When a run is waiting or stopped, read the [run reference](run-reference.md) for
 machine queues, board JSON fields and the Claude Code pane. Use `forge next` for
 the current next step. Only a person can stop a run, after host confirmation;
 workers never run `forge stop`.
+`forge-cloud` is run by a person, never by an agent.
 
 Ask owner decisions via the host tool (`ask_question` Antigravity, `AskUserQuestion` Claude,
 `request_user_input` Codex Plan) or `resolve <target> <choice>` (Codex Default / `forge-slack`, or

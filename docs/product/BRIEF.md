@@ -31,6 +31,6 @@ A team can move from an approved story or small fix to a tested, reviewed pull r
 
 ## Out of scope
 
-- A hosted project management service or a database for workflow state.
+- A hosted project management service or a database for workflow state. Forge needs no hosted service, and git stays the database. An optional connection to Symphony Cloud, a separate closed-source KnackLabs product, exists. It is off until a person runs `forge-cloud connect`, and it is write-only: Forge sends numbers, times, and statuses for work in progress and reads nothing back.
 - Replacing a team's application stack, CI provider, or deployment system.
 - Automatically approving plans or merging pull requests.

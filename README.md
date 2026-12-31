@@ -160,6 +160,7 @@ SymphonyForge runs coding agents locally in isolated Git worktrees using **auto 
 - **Worker environment isolation:** Workers receive an allowlisted shell environment — host cloud credentials, PyPI/publish tokens, GitHub tokens, and Slack tokens are stripped, and provider API keys are scoped to their own worker family.
 - **Explicit Slack trust:** `forge-slack listen` accepts wakes only from explicitly configured users and bots; unlisted channel members and Slack guests are ignored.
 - **Loopback-only board:** `forge board` listens only on `127.0.0.1` with a per-run random token and strict Content Security Policy.
+- **Optional Symphony Cloud connection:** Forge needs no hosted service, and git stays the database. An optional connection to Symphony Cloud, a separate closed-source KnackLabs product, exists. It is off until a person runs `forge-cloud connect`, and it is write-only: Forge sends numbers, times, and statuses for work in progress and reads nothing back. `forge-cloud show --preview` prints exactly what would be sent, and `forge-cloud disconnect` stops it.
 - **Command guard scope:** Forge's hook guard blocks common accidental destructive commands (`rm -rf`, `--no-verify`, force-push to default branch); it is a guardrail against mistakes, not a security sandbox.
 
 Read [SECURITY.md](SECURITY.md) for the full trust model and vulnerability reporting instructions.

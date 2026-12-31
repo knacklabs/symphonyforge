@@ -27,6 +27,8 @@ state  -->  git  -->  adapters  -->  workflows
 
 Forge stores active workflow state in `.factory/` and `plans/`, durable history in Git commits and pull requests, and coordination/recovery metadata in Git refs and tags — with **no external database or hosted control plane**.
 
+Forge needs no hosted service, and git stays the database. An optional connection to Symphony Cloud, a separate closed-source KnackLabs product, exists. It is off until a person runs `forge-cloud connect`, and it is write-only: Forge sends numbers, times, and statuses for work in progress and reads nothing back. See [SECURITY.md](SECURITY.md#optional-connection-to-symphony-cloud).
+
 - **Why:** Any developer or CI job with Git access sees the exact state of every story, fix, approval, and review. Crash recovery works from the repository alone, and every state transition is auditable and reversible with `git revert`.
 - **Tradeoff:** Long-lived active repositories accumulate `.factory/` records, `plans/` files, and ownership tags (`forge-start/*`, `forge-plan/*`). Forge relies on git object compression and explicit cleanup paths rather than a separate state service.
 

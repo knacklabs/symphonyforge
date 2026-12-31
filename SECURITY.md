@@ -22,6 +22,57 @@ Forge treats coding agents as **cooperative developers**, not untrusted code ins
 4. **Trusted-base PR review check:** `.github/workflows/forge-review.yml` runs workflow code from the repository's default branch and treats pull-request diffs as untrusted input. Note that local review verdicts are stored in `.factory/` and verified by hash rather than cryptographic signature; on public repositories, enforce GitHub branch protection with required CI tests and maintainer review before merging external pull requests.
 5. **Untrusted input boundaries:** PR comments and GitHub issue bodies are not automatically fed into unattended workers. CI test logs do reach workers during failure-repair rounds, so treat third-party test output with care when running unattended builds on untrusted dependencies.
 
+## Optional connection to Symphony Cloud
+
+Forge needs no hosted service, and git stays the database. An optional connection to Symphony Cloud, a separate closed-source KnackLabs product, exists. It is off until a person runs `forge-cloud connect`, and it is write-only: Forge sends numbers, times, and statuses for work in progress and reads nothing back.
+
+- **Off by default, per machine.** The only switch is the token file `forge-cloud connect` writes after a person approves the request in a browser (`cloud.json` in Forge's config directory, mode `0600`). No setting in `forge.toml` and no environment variable turns it on, and `connect` and `disconnect` refuse to run inside a worker.
+- **Only repositories your workspace added.** A checkout reports only when its `origin` remote is a github.com repository that Symphony Cloud holds for you. Forge matches it locally against a list of salted hashes, so the name of a repository Cloud does not hold never leaves the machine. Nothing at all is sent about any other checkout.
+- **Never in the way.** A run only appends a line to a local file. A separate short-lived process sends it over HTTPS with a five-second timeout, follows no redirect, and gives up quietly. Workers never send.
+- **See and stop.** `forge-cloud show --preview` prints what recent local events would become, connected or not. `forge-cloud show` prints the exact rows that wait. `forge-cloud disconnect` revokes the token and deletes every file the connection wrote.
+
+Every row is rebuilt from an allow-list, so a field not listed here cannot be sent. Every row has:
+
+| Field | What it holds |
+|---|---|
+| `id` | A random id for the row |
+| `type` | `lane`, `run`, `beat`, `phase`, `review`, `pr`, `wait`, or `finished` |
+| `at` | When it happened |
+| `item`, `story` | A hash of the item's name and of its story's name |
+| `kind` | `story`, `task`, or `fix` |
+| `round` | The round number |
+
+Each type adds:
+
+| Type | Fields |
+|---|---|
+| `lane` (waiting in line) | `lane_id`; `phase` (`joined`, `waiting`, `admitted`, `left`); `lane` (`agents`, `tests`); `run_kind`; `wait_reason` (`memory_low`, `load_high`, `test_line_full`, `test_places_full`, `worker_places_full`, `other`) |
+| `run` (one agent, test, review, or CI run) | `run_id`; `phase` (`start`, `end`); `run_kind`; `family`, `model`, `effort` (short checked names); `outcome` (from a fixed list); `input_tokens`, `cached_input_tokens`, `output_tokens` |
+| `beat` (a run is still alive) | `run_id`; `model`; the three token counts so far; `done`, `total` |
+| `phase` | `phase` (`building`, `fixing_findings`) |
+| `review` | `review_round`; `outcome` (`clean`, `blocked`, `failed`); `findings` (a count) |
+| `pr` | `number` |
+| `wait` (waiting for a person or other work) | `wait_id`; `phase` (`start`, `end`); `wait_kind` (`owner`, `dependency`); `reason` (`merge`, `review_loop`, `size`, `stuck`, `merge_conflict`, `approval`, `question`, `dependency`, `other`) |
+| `finished` | Nothing more |
+
+Each batch also carries the repository's numeric id in Symphony Cloud, the Forge version, and the send time. Item and story names are sent as an unsalted hash of the name. Fix names are short slugs and can be guessed from the hash.
+
+Forge never sends:
+
+- Source code, diffs, commit messages, commit hashes, branch names, and file paths.
+- Prompts, agent output, transcripts, and any log under the Forge directory.
+- Plan text: titles, "why", "done when", scope, notes, and item names in clear.
+- Finding titles, files, and reasons. Question text. Answers.
+- Error messages and the reason text on a run's end or a CI result.
+- The progress step text, command lines, process ids, working directories, and environment values.
+- Provider session and thread ids.
+- The git user name, any email address, and the GitHub login (Symphony Cloud knows the login from the token).
+- Repository names, owner names, remote URLs, and host names, including a build host's name.
+- CPU, memory, and load figures. Only the fixed reason code for a wait.
+- Any other local event or timing row.
+
+The one value that is not a number, a time, a list member, or a checked identifier is the machine name: derived from the host name, held to letters, digits, spaces, dots, underscores, and hyphens, sent once at connect, and shown to you before you approve.
+
 ## Recommendations for public and production repositories
 
 - Keep `merge = "human"` (the default) on repositories that deploy to production or accept external contributions.
