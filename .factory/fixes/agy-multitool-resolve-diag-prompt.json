@@ -14,7 +14,7 @@
       "gain": 4,
       "harm": 4,
       "line": 226,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": true,
@@ -27,7 +27,7 @@
       "gain": 3,
       "harm": 3,
       "line": 168,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -40,7 +40,7 @@
       "gain": 3,
       "harm": 3,
       "line": 186,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -54,62 +54,27 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "f4a0ee69e9a0c32a3c43f395ecd737260f7752d90ffc07b1e0ccfea9573e5639",
-    "changed": "317652cbf3290dab67400dc8266a0e03c0ee5ec628390328c168539989a9dbc7",
-    "commit": "885d0a4a8283fb50247d2318c6cd67e354abfd91",
+    "branch_diff": "b89da33741026df7ef409cc94f6c339ce1f849d64b13fba99df9631853b379d3",
+    "changed": "daf676b196be8da2f4024719c8ee445cdc95f0babc22586dc46dbe5028086695",
+    "commit": "af7d1fa9961b3acf091a18974139addbf8f06a9b",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 2, Harm 4\nRaise: Security\nCase: rare - two planner calls share an ID and only one result carries that ID.\nThe matcher checks that exactly one result has the question's ID, but never checks that exactly one planner call owns it. A sibling tool can therefore share the ID of ask_question, and its GENERIC result containing a valid A1 answer can be recorded as the owner's decision. Reject duplicate ownership of the question ID before accepting the result and cover that ambiguous exchange in the negative controls.\nAdds work: reject duplicate question call IDs; F 1 x H 3 = 3; 2 x C 1 = 2",
-        "file": "src/forge/adapters/agy_approval.py",
-        "gain": 4,
-        "harm": 4,
-        "line": 226,
-        "priority": "P1",
-        "title": "Reject ambiguous call IDs before recording an owner approval",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - resolving a stopped standalone fix.\nThe new prompt-parity test starts only an approved story task. It never exercises the separate standalone-fix branch in stop_name or verifies the prompt used to resolve a fix. Changing the fix title back to a different representation in close would leave both new tests passing. Exercise a stopped fix through land and close --resolve and verify that the exact displayed prompt accepts the recorded answer.",
-        "file": "tests/test_agy_multitool_resolve_diag_prompt.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 168,
-        "priority": "P1",
-        "title": "Test: forge land and forge close --resolve emit the exact same stop prompt string for tasks and fixes",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - a client initializes, adopts, upgrades or syncs Forge.\nThe supplied proof checks the own-turn instruction in command stderr only. Neither new test exercises guide installation or refresh, and the other listed proofs concern rule labels and repository size. The tests would still pass if the changed templates stopped reaching clients. Verify the installed coordinator guidance through the promised initialization, adoption, upgrade and sync paths, reusing the existing lifecycle tests where possible.",
-        "file": "tests/test_agy_multitool_resolve_diag_prompt.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 186,
-        "priority": "P1",
-        "title": "Test: coordinator guides deliver the own-turn instruction to new and existing clients",
-        "work": 2
-      }
-    ],
-    "id": "5c1537db-abb3-4a5a-a1fe-8c4a65cd6b97",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "1384dc9f-978d-421e-9ba7-8ed5a21aa0a3",
     "last_finding_number": 3,
     "review_inputs": {
-      "cited": "7dd2f60c97ee357f21dbd9dd653d2c3c1d8bb8c04f2ba99b830bfbaf22b6257d",
-      "product": "1a248c6f0ce1ea7e6fed2b89e161cd41a38f8b39324fbedece420139e1ed5799",
-      "proof": "bb98f503950a05728a04fa3098507452d280dd7ce9feb071d2441cb1869d76bc",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "1de7e3542ce56f9721d190cfdea86431f51c3f6c5481884f20f76dfe89bc6c1a",
+      "proof": "7d2b6f68a11d20661142d248b9b22fc106ad1204aa2eb3aaee7727dc29f47778",
       "requirements": "0a77412542dd82929c384aaed95fe27600cb10ecaf03c7b11330e86c9b031dd5",
       "review_level": "P1",
-      "tests_workflows": "fd47b2299c6e70f3464002a68d67fb096fa39be73344d2f7dcf6056ccd8f38fc"
+      "tests_workflows": "88444eca596c4787e40b2a0039050ed3f93069cc69dad46323ff1ea8ce6ba32d"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 1,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-31T07:01:02.806847+00:00",
@@ -123,6 +88,10 @@
       "at": "2026-12-31T08:12:11.339595+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-31T08:19:52.056213+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
