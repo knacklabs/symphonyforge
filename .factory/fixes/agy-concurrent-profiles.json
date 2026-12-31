@@ -5,7 +5,7 @@
   "done_when": "Multiple concurrent Antigravity builds, plans, cold reads, reviews, and sign-in probes run simultaneously on forge-box and locally with one signed-in profile, using isolated per-run --gemini-dir folders seeded from FORGE_BOX_AGY_PROFILE without taking a whole-run profile lock or refusing with 'Antigravity'\\''s profile is busy.', cleaning up per-run directories on completion, and regression tests prove concurrent execution on forge-box and locally.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "status": "started",
   "steps": [
@@ -14,6 +14,10 @@
       "step": "start"
     }
   ],
+  "touch_ids": [
+    "f030e6c317fab81499f0c9c2"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Remove Antigravity's single-run profile lock by isolating per-run profiles everywhere (forge-box and laptop)"
 }
