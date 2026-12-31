@@ -21,6 +21,7 @@ dev = ["pytest", "pytest-xdist", "pytest-split", "pytest-timeout"]
 [project.scripts]
 forge = "forge.cli:main"
 forge-slack = "forge.slack:main"
+forge-cloud = "forge.cloud:main"
 
 [tool.hatch.version]
 path = "src/forge/__init__.py"

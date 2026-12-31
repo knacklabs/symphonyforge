@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from forge.state import cloud_spool
 from forge.state.item_records import ITEM, now
 from forge.state.locks import _one_at_a_time
 from forge.state.retention import complete_end
@@ -235,6 +236,7 @@ def append(folder: Path, event: dict[str, Any]) -> bool:
             _append(history, event)
         if event["event"] == "run start":
             write_record(_live(folder, event["id"]), round=event.get("round"))
+    cloud_spool.note(folder, [event])  # after the lock: an optional report never holds history up
     return True
 
 
@@ -308,6 +310,7 @@ def record_progress(folder: Path, item: str, run_id: str, **fields: Any) -> None
         if not same:
             event.update(recorded_at=stamp, _position=[history.stat().st_size, time.time_ns()])
         write_record(live, round=saved["round"], progress=event)
+    cloud_spool.note(folder, [event])
 
 
 def _read(folder: Path) -> list[dict[str, Any]]:
@@ -342,6 +345,7 @@ def read(
     folder: Path, interrupted: Callable[[list[dict[str, Any]]], Iterable[dict[str, Any]]],
     snapshot: dict | None = None,
 ) -> list[dict[str, Any]]:
+    synthesised = []
     # Check the processes while the lock still protects this snapshot.
     with _one_at_a_time(folder / "events.lock"):
         # Consume the scan once, only if no writer appended or replaced the file.
@@ -363,4 +367,7 @@ def read(
                        at=now(), outcome="interrupted", end_known=False)
             _end(folder, end)
             rows.append(end)
-        return rows
+            synthesised.append(end)
+    if synthesised:
+        cloud_spool.note(folder, synthesised)
+    return rows

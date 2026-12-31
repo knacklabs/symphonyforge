@@ -15,6 +15,8 @@ from forge.workflows import checks, review
 from forge.workflows import (
     agent_tools,
     antigravity,
+    cloud_notices,
+    cloud_send,
     codex,
     design_skills,
     init,
@@ -299,6 +301,10 @@ def print_doctor_report(
                for name, entry in entries]) + ".")
     if plan_note:
         print(f"- Note: {plan_note}")
+    if cloud_send.ended():
+        print(f"- Note: {cloud_send.ENDED}")
+    if cloud_note := cloud_notices.doctor_note(top):
+        print(f"- Note: {cloud_note}")
     quicktest.combined_note(top, cfg)
     quicktest.suggest(top, cfg)
     quicktest.faster_checks(top)

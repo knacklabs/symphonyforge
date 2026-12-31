@@ -34,10 +34,10 @@ ROUTES = {
     "spec save": "records", "spec confirm": "records", "spec measure": "records",
     "spec payback": "payback", "decision new": "records", "decision accept": "records",
     "decision open": "open_decisions", "decision answer": "open_decisions",
-    "roadmap add": "records", "roadmap retire": "records",
+    "roadmap add": "records", "roadmap retire": "records", "roadmap release": "planned_releases",
     "hook context": "nextstep", "hook handoff": "nextstep", "hook approval": "approval",
     "hook deny": "deny", "hook usage": "native_usage", "hook pre-commit": "githooks", "hook pre-push": "githooks",
-    "hook merge-roadmap": "sync", "hook pr-check": "prcheck",
+    "hook merge-roadmap": "sync", "hook pr-check": "prcheck", "hook cloud-flush": "cloud_send",
 }
 GROUP_OWNERS = {"story": "story", "task": "task", "fix": "task", "spec": "records",
                 "decision": "records", "roadmap": "records", "hook": "nextstep"}
@@ -317,6 +317,13 @@ def _run(argv: list[str] | None, holding: contextlib.ExitStack) -> int:
             if runner_mod is None:
                 from forge import runner as runner_mod
             runner_mod.wake(Path.cwd())
+        if result == 0 and top and not args.words.startswith("hook "):
+            from forge.state import cloud_spool
+
+            if cloud_spool.connected():  # only after a person ran forge-cloud connect
+                from forge.workflows import cloud_send
+
+                cloud_send.after_command(Path(top))
         return result
     except Refused as refusal:
         # A held part: start the runner, which waits for a passing full run and carries the part on.

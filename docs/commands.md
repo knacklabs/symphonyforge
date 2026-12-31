@@ -48,6 +48,7 @@
 | `forge decision answer --from <file> --by "<name>"` or `forge decision answer --defaults` | Records client answers or past-due defaults and marks each source |
 | `forge roadmap add <spec>` | Adds roadmap items from a confirmed spec |
 | `forge roadmap retire <KEY> --by <spec>` | Marks a pending roadmap item superseded by the spec that replaces it; `forge next` and the board stop showing it |
+| `forge roadmap release "<name>"` | On the owner's instruction, plans a release, a named group of stories: `--target <YYYY-MM-DD>` or `--no-target` sets its date, `--add <KEY> ...` adds stories (`"Ongoing"` takes them out), and `--close` closes it, with `--rest-to "<other>"` for unfinished stories and `--version <tag>` for the tag it shipped as. It publishes nothing |
 | `forge hook context` | Session start: prints `forge next` and the story's state |
 | `forge hook handoff` | Saves current state before context compaction |
 | `forge hook approval` | After the plan and question tools: records approvals and counts human touches |
@@ -57,3 +58,9 @@
 | `forge hook pre-push` | The git pre-push rules |
 | `forge hook merge-roadmap` | Git's merge rule for the roadmap and spotted list |
 | `forge hook pr-check` | The required `forge-pr-check`, run in CI from the base branch |
+| `forge hook cloud-flush` | Sends rows that wait for Symphony Cloud, after a person ran `forge-cloud connect` |
+| `forge-cloud connect` | Person only: connects this machine to Symphony Cloud after you approve it in the browser (`--no-browser` only prints the page address) |
+| `forge-cloud status` | Says whether this machine is connected, whether this repository reports, and how many rows wait |
+| `forge-cloud show` | Prints the exact rows that wait to be sent; `--preview` prints what recent local events would become, connected or not (`--tail <n>`) |
+| `forge-cloud enable` | Person only: commits `plans/cloud.json` on this fix or story branch, which tells this repository's developers they can connect |
+| `forge-cloud disconnect` | Person only: revokes the connection and deletes its files from this machine |

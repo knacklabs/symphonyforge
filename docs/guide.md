@@ -65,6 +65,35 @@ or use `forge stop --id <id>` for one board entry. The host's stop key asks firs
 trees end before a place is freed; waiting runs leave the line and never start. If Forge cannot
 verify the recorded process, it refuses and terminates nothing. Workers never run this command.
 
+## Symphony Cloud (optional)
+
+Forge needs no hosted service, and git stays the database. An optional connection to Symphony Cloud, a separate closed-source KnackLabs product, exists. It is off until a person runs `forge-cloud connect`, and it is write-only: Forge sends numbers, times, and statuses for work in progress and reads nothing back.
+
+- **Connect:** a person runs `forge-cloud connect` once per machine and approves the request in the
+  browser. Agents never run it. From then on, work in a repository reports only if your workspace
+  has added that repository to Symphony Cloud, matched by the checkout's `origin` remote on
+  github.com. Work in every other repository stays on this machine.
+- **What is sent:** which step an item is in, how long it has waited and a fixed reason code, review
+  rounds and counts, token counts, the model name, and the pull request number. Item names go only
+  as an unsalted hash, and a short name could be guessed from it. At connect, once: the name and
+  email address from your git settings, shown to you before you approve and then to the members of
+  your workspaces.
+- **What is never sent:** code, prompts, plan text, findings, questions, or file paths.
+  [SECURITY.md](../SECURITY.md#optional-connection-to-symphony-cloud) lists every field.
+- **See it:** `forge-cloud show --preview` prints what your recent work would become and sends
+  nothing. `forge-cloud show` prints the exact rows that wait. `forge-cloud status` says whether
+  this machine is connected and whether this repository reports.
+- **Tell your team:** on a fix branch, a connected person runs `forge-cloud enable`. It commits
+  `plans/cloud.json`, which anyone who can read the repository can see.
+- **When your team uses it:** once `plans/cloud.json` is on the default branch, `forge next` tells
+  each person who is not connected about it once per checkout, and `forge doctor` keeps a note.
+  The file holds no address and sends nothing. To hear no more of it, run `forge-cloud disconnect`.
+- **Stop:** `forge-cloud disconnect` revokes the connection and deletes its files from this machine.
+  Rows already in Symphony Cloud are deleted after 30 days, or at once from your account page there.
+
+Forge never waits on Symphony Cloud. A run only appends to a local file; a separate process sends
+it, and when Symphony Cloud is down the rows wait. Past 2 MiB of waiting rows, new ones are dropped.
+
 ## Where to start
 
 Run `forge next` whenever you're unsure. It says where things stand in one sentence and prints the
@@ -210,7 +239,9 @@ settled findings stay settled. New and earlier-adopted clients get the brief rul
 Forge reuses each passed result while what it checked stays unchanged.
 
 Only after accepted client sign-off, create stories with `forge story new`. Specs are optional;
-use `forge roadmap add` when planning from a confirmed spec. Promotion from a fix keeps its
+use `forge roadmap add` when planning from a confirmed spec. To group stories under a name and a target
+date, use `forge roadmap release "<name>" --target <YYYY-MM-DD>` in a fix; new stories then go into the open
+release planned first. Releases are optional, and without one all work sits in Ongoing. Promotion from a fix keeps its
 existing route: its roadmap entry must already be committed in the fix's branch. In a client
 repo, trying either command early tells you to build and demo the prototype and run `forge next`.
 Every new story carries forward the available canvas, Proof and Decisions into

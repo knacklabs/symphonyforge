@@ -201,8 +201,11 @@ def test_1_machine_views_omit_old_finished_items_without_more_git_calls(
     second, more_count = traced(repo, monkeypatch, "board", tmp_path / "trace.jsonl")
     # Active rows and advice still ignore archived inventory. Maps and counts now
     # retain that history; verify their additions separately from the live OS load.
-    changing = {"machine", "dependency_maps", "team", "escapes"}
+    changing = {"machine", "dependency_maps", "team", "escapes", "planned_releases"}
     assert second["queue"] == first["queue"]
+    # Releases count every story, so the 12 archived ones add to Ongoing in this view too.
+    ongoing = [view["planned_releases"][0]["stories"] for view in (first, second)]
+    assert ongoing[1] == {**ongoing[0], "total": ongoing[0]["total"] + 12, "done": ongoing[0]["done"] + 12}
     assert second["escapes"] == {**first["escapes"], "merged_changes": first["escapes"]["merged_changes"] + 1}
     assert rows["LIVE"]["status"] == "In progress: 2 of 3 parts finished"
     # The progress and part position both count all parts in the current plan.

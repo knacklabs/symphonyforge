@@ -62,6 +62,7 @@ $delegation
   may commit the incoming side unchanged. Initial adoption keeps its settings until its first PR merges.
 - A subagent never runs `forge handback`, `forge work` or `forge stop` itself.
 - Never run `forge stop`: only a person can stop a run, after confirmation in the host.
+- `forge-cloud` is run by a person, never by an agent.
 - Antigravity reviews, cold reads and asks run in a throwaway clone with a full shell.
   Forge still blocks destructive commands. If a blocked tool ends the turn, Forge tries
   one continuation in the same session.
