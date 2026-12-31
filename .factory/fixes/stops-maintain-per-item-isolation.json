@@ -14,7 +14,7 @@
       "gain": 3,
       "harm": 3,
       "line": 79,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -40,7 +40,7 @@
       "gain": 3,
       "harm": 3,
       "line": 206,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -80,85 +80,40 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "561493cac82a844bad584999944218571afcb99ac42339a93421322476665f43",
-    "changed": "13c59bb9e991e783d280535ddb01accbe39eca39d750c9999ad808b6fa29189c",
-    "commit": "fafe98f742a15dd29432d6f01e75d1e0b48ddcca",
+    "branch_diff": "a130445ff051ba7cdf1344e34967a7cd356c222f950c617045ccf38506fae038",
+    "changed": "86529123262e1a95cce242ec2397776c6a1e8a0c5eb9655c3a9bd9764491670e",
+    "commit": "f7996c8e19bb88b6fd3af47eabf8283d41f013a3",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4,
-      "5": 5
+      "1": 2
     },
     "findings": [
       {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - a Git command fails in one item's worktree while other items await dispatch.\nThe regression test identifies all three injected failures as `repo.Refused` at lines 79, 83 and 110. Removing `subprocess.CalledProcessError` from all three new handlers would leave these cases passing. Exercise an actual nonzero Git command that reaches maintenance as `CalledProcessError` and verify that the runner logs the failure and continues processing unrelated work.",
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - a repository has runnable stories, tasks and fixes when an owner question fails delivery.\nThe revised test proves that a subsequent healthy question is delivered and that a ready fix is dispatched after all five failures. However, `dispatch_pos` still checks only `ready_item`, the fix created at line 209. Both stories are failing fixtures, and no runnable task is exercised. A regression that leaves fix dispatch working while blocking stories or tasks would still pass. Extend this scenario to verify post-failure dispatch of a healthy story and task as promised by the Done-when item.",
         "file": "tests/test_stops_maintain_isolation.py",
         "gain": 3,
         "harm": 3,
-        "line": 79,
-        "priority": "P1",
-        "title": "Test: Per-item git errors are isolated during stop maintenance",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - two stopped items need owner questions and the first PR lookup fails.\nThe test creates only one question. Replacing the delivery handler's `continue` with `break` would still allow the healthy manual stop to be shared and satisfy all the assertions. The dispatch marker also records only a fix and can be written before the broken question is parked. The test therefore cannot establish continued delivery or dispatch after that failure for the promised stories, tasks and fixes. Exercise a subsequent healthy question and verify unrelated work progresses after the failure.",
-        "file": "tests/test_stops_maintain_isolation.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 178,
+        "line": 332,
         "priority": "P1",
         "title": "Test: A failed question delivery must leave subsequent deliveries and runner dispatch working",
         "work": 2
-      },
-      {
-        "body": "Gain 3, Work 1, Harm 3\nRaise: Test\nCase: normal use - a GitHub lookup or PR edit fails during maintenance.\nLines 206\u2013207 check only the item-specific log prefixes. Both assertions would pass if delivery and sharing discarded the exception details entirely. The GitHub stub already supplies distinct error messages at lines 99 and 105. Assert that each failure's log entry contains its item and corresponding error detail.",
-        "file": "tests/test_stops_maintain_isolation.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 206,
-        "priority": "P1",
-        "title": "Test: Delivery and sharing failures must log the error alongside the failing item",
-        "work": 1
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Gate\nCase: normal use - the runner launches Forge's own land command for a ready fix or an owner question.\nThe rule says \u201cFake only third-party services at their edge.\u201d The `sitecustomize.py` hook intercepts both internal `forge land` invocations, fabricates the private `_FORGE_LAND_RESULT` payload for one and exits before either command runs. The test can consequently report successful dispatch even if the real child command cannot process the work. Drive the real land command with the existing external agent and GitHub fixtures and assert its observable outcomes.",
-        "file": "tests/test_stops_maintain_isolation.py",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 3,
-        "harm": 3,
-        "line": 150,
-        "priority": "P1",
-        "title": "Standard: Fake only third-party services at their edge",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 1, Harm 2\nRaise: Gate\nCase: normal use - close reviews the new regression test's proof mapping.\nThe supplied proof-list entry ends with `(new)` and omits the closest existing test and the outcome it does not prove. Lines 14\u201317 of the new test already identify those comparisons. Include the closest test and the distinct maintenance-isolation outcome on the proof-list entry as required.",
-        "file": "tests/test_stops_maintain_isolation.py",
-        "gain": 3,
-        "harm": 2,
-        "line": 14,
-        "priority": "P1",
-        "title": "Gate: proof list",
-        "work": 1
       }
     ],
-    "id": "b8a63413-d361-4387-a3a7-b606398b6769",
+    "id": "eae1c413-a8bb-4ed5-b78c-ed3e4d633748",
     "last_finding_number": 5,
     "review_inputs": {
-      "cited": "55016e2a7b80d3d36b16f9c6ef71db464428ee66cd0e6b49efd52f19ce16b37c",
-      "product": "a0b8bade972bffeb60439456cdc5594837ac35cfe44f658c6df0d2834a4d0a0b",
-      "proof": "44b118b8f966a36319e15dc0c694855ba1784244c06eeefe47af8b460f6a246e",
+      "cited": "48c29daf2d29d7c08a024f535c1e86cd68a5296c23ca0598df18ed0f941e6f15",
+      "product": "93014679a305db3995b38604b41df34e376438b1cbdebbc71f3811dbf794f529",
+      "proof": "94ccfcf5b4af3378c592cfde73673cf02e4b31ff5bab72453474a6946d3e13a4",
       "requirements": "001d684bb3db5e1cdc891c68b8d7a40071298b19b8d493308a63efda30b5fc30",
       "review_level": "P1",
-      "tests_workflows": "18a25e03116e421c3fb63a02614f26aabf6db8c354501ed0b618c7e23f370967"
+      "tests_workflows": "bf954c2309730e3b6a66ae718bf3cfc294e1a7d42c114adcbc12dc2c8d1d588e"
     },
     "status": "blocked"
   },
   "round": 1,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-31T07:25:08.272312+00:00",
@@ -172,8 +127,22 @@
       "at": "2026-12-31T07:56:40.805704+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-31T08:10:56.911002+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T08:10:56.932888+00:00",
+      "round": 1,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-31T08:10:56.932888+00:00",
+    "file": "tests/test_stops_maintain_isolation.py",
+    "wait_id": "fceb2f9e-fdb7-4ee3-8354-2297990b664f"
+  },
   "stuck": {
     "close": "6c8cbb3a-e078-4740-b714-393500ed8f2f",
     "head": "744a1ee347e9b8b4b7967e318d349e5c9c011965",

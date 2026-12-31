@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "key": "bug\tsrc/forge/workflows/stop_records.py\tstop_records.KEY requires two hyphens so single-hyphen story keys like BROKEN-1 miss the plan-log signature path in _sig().",
+      "kind": "bug",
+      "path": "src/forge/workflows/stop_records.py",
+      "line": 24,
+      "text": "stop_records.KEY requires two hyphens so single-hyphen story keys like BROKEN-1 miss the plan-log signature path in _sig().",
+      "from": "worker",
+      "item": "stops-maintain-per-item-isolation",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\ttests/test_stops_maintain_isolation.py\tTest: A failed question delivery must leave subsequent deliveries and runner dispatch working\tstops-maintain-per-item-isolation",
       "kind": "bug",
       "path": "tests/test_stops_maintain_isolation.py",
