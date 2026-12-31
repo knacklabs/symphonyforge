@@ -253,6 +253,10 @@ column and say so in `note`. Finished parts have a null `column`. When fixes are
 with `kind: "fixes"` lists them in column 0 with `running` and `started_on` (the story part a
 stacked fix was started on). Startability and scope
 blockers come from the same rules as `forge next`, including approval and required rereads.
+Both views add `planned_releases`: each named release in the order it was planned, then `ongoing`, with its
+`stories`, `parts`, `target`, `target_state` and `forecast`, whose `words` say when all its work is likely
+merged. `planned_release_note` names a release file that could not be read, else null, and each story row
+carries `planned_release`, its release's slug. These are not `releases`, which are version tags.
 Both views add `team`: `sentence`, `counts`, `needs_you`, `in_progress`, `blocked`, `pace`,
 `go_live`, `trends` and `around_forge`; a key not worked out yet is null. Every story, part and
 fix row has one `state`, and `team.counts` counts each kind apart, finished ones included:
@@ -893,6 +897,13 @@ queue until both recorded paths are gone and the saved copy still verifies. Retr
 state matches the verified copy or clean head. If Git already unregistered the checkout and
 left a folder behind, Forge keeps that folder, its pending row naming the location, and the
 verified copy so the owner can inspect and remove the leftover folder manually.
+
+## Reminders in forge next
+
+`forge next` may print, once, that no release is planned or that this repo's team uses Symphony
+Cloud. Pass the line on to the owner in your next message. Do not start work because of it, do not
+choose a release name or date yourself, and do not run `forge-cloud`: a person runs it in their own
+terminal.
 
 ## Confirmed regressions
 

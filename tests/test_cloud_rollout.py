@@ -14,6 +14,7 @@ from cloud_fake import AGENT_MARKS, cloud, connect, forge_cloud, github_origin  
 from test_close import env  # noqa: F401 (pytest fixture)
 
 STORY = "CLOUD-CONNECT"
+pytestmark = pytest.mark.platform
 MARKER = "plans/cloud.json"
 MARKER_TEXT = '{\n  "version": 1\n}\n'
 REMINDER = [

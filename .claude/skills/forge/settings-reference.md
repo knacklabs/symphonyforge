@@ -43,6 +43,7 @@ In a prototype repo, `--kind <kind>` means `--kind ui`, `--kind backend`, or `--
 | "What does the client still need to decide?" | `forge decision open` |
 | "Record the client's answers" | In a fix: `forge decision answer --from <file> --by "<name>"` |
 | "Add it to the roadmap" | `forge roadmap add <spec>` |
+| "Plan a release" | In a fix: `forge roadmap release "<name>" --target <YYYY-MM-DD>`, with the name and date the owner gave |
 | "The new spec replaces this roadmap item" | In a fix: `forge roadmap retire <KEY> --by <spec>` |
 | "Change a finished story's outcome" | On an existing work branch: `forge story done <KEY> "<outcome>"` |
 

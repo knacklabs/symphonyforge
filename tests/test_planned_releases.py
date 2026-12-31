@@ -243,6 +243,7 @@ def test_9_anyone_else_reads_nothing(env, monkeypatch, answer):  # noqa: F811
     assert reminded(repo) == [] and len(env.gh.calls(*ADMIN)) == (1 if known else 2)
 
 
+@pytest.mark.platform
 @pytest.mark.skipif(os.name == "nt", reason="the slow gh is a shell script")
 def test_10_a_slow_gh_costs_three_seconds_once_a_day(env):  # noqa: F811
     repo = env.repo
