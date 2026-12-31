@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/slack.py\tNot done: --actionable wakes on messages outside the four requested kinds\tslack-wait-actionable-and-scope",
+      "kind": "bug",
+      "path": "src/forge/workflows/slack.py",
+      "line": 345,
+      "text": "Not done: --actionable wakes on messages outside the four requested kinds",
+      "from": "blocking",
+      "item": "slack-wait-actionable-and-scope",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_slack_wait_actionable_and_scope.py\tTest: prove all four actionable kinds and multi-kind selection\tslack-wait-actionable-and-scope",
+      "kind": "bug",
+      "path": "tests/test_slack_wait_actionable_and_scope.py",
+      "line": 142,
+      "text": "Test: prove all four actionable kinds and multi-kind selection",
+      "from": "blocking",
+      "item": "slack-wait-actionable-and-scope",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/slack_process.py\tFollow-up: tell users to restart the listener after restoring files:read",
+      "kind": "edge",
+      "path": "src/forge/workflows/slack_process.py",
+      "line": 165,
+      "text": "Follow-up: tell users to restart the listener after restoring files:read",
+      "from": "review",
+      "item": "slack-wait-actionable-and-scope",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_slack_wait_actionable_and_scope.py\tFollow-up: the restart test cannot detect replayed filtered receipts",
+      "kind": "edge",
+      "path": "tests/test_slack_wait_actionable_and_scope.py",
+      "line": 129,
+      "text": "Follow-up: the restart test cannot detect replayed filtered receipts",
+      "from": "review",
+      "item": "slack-wait-actionable-and-scope",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
