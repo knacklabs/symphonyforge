@@ -552,6 +552,17 @@ Review only the conflict repairs and later worker edits in this diff; read other
 A P1 or worse problem in these lines is a finding. Keep earlier findings and their answers:
 $findings
 
+<!-- test-only-repair -->
+## Test-only repair review
+This change's production code was already reviewed or accepted at $reviewed. Only test files
+changed since then:
+$test_files
+
+Review strictly the changed test diff against $reviewed. Do not re-review unchanged production
+files or raise new findings against them. Read unchanged code only as context for the changed
+tests. Report only concrete defects in the changed test files (such as hollow, weakened, skipped,
+or failing tests).
+
 <!-- repair-review -->
 ## Repair review
 The previous review checked commit $reviewed. From this second or later round, recheck only the
