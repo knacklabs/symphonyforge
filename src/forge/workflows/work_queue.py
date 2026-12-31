@@ -995,9 +995,12 @@ def _wait_item_ownership(
     ref = (f"origin/{branch}" if (entry and entry.remote_ref)
            else (branch if (entry and entry.local_ref) else ((pr or {}).get("headRefOid") or "")))
     if ref:
-        from forge.workflows import runner_recovery
-
-        if (start_email := runner_recovery._start_author_email(top, ref, item)) and email:
+        done = repo.run(
+            "git", "log", "-1", "--diff-filter=A", "--no-renames",
+            "--format=%ae", ref, "--", repo.state_path(item), cwd=top,
+        )
+        start_email = done.stdout.strip() if done.returncode == 0 else ""
+        if start_email and email:
             return "viewer" if start_email.casefold() == email.casefold() else "other"
     return "unknown"
 
