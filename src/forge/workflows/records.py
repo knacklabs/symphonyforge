@@ -37,6 +37,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
+from forge.state import release_records
 from forge.workflows import repo_runtime as repo
 from forge.workflows import plan_records, read_notes
 from forge.workflows.plan_records import (
@@ -745,7 +746,8 @@ def roadmap_add(args: argparse.Namespace) -> None:
     if not new:
         print(f"{ROADMAP} already has every item in {rel}.")
         return
-    plan_records.add_to_roadmap(top, [{"key": key, "title": wanted[key], "spec": rel} for key in new])
+    label = release_records.label(top)
+    plan_records.add_to_roadmap(top, [{"key": key, "title": wanted[key], "spec": rel, **label} for key in new])
     repo.commit_state(f"Add {', '.join(new)} to the roadmap from the {slug} spec", ROADMAP, top=top)
     print(f"Added {', '.join(new)} to {ROADMAP} from {rel}.")
 
@@ -923,5 +925,5 @@ COMMANDS = [
 GROUP_HELP = {
     "spec": "Save and confirm specs, weigh whether a build pays back, and record its result",
     "decision": "Write, accept, list and answer decisions",
-    "roadmap": "Add and retire roadmap items",
+    "roadmap": "Add and retire roadmap items, and plan releases",
 }

@@ -32,7 +32,7 @@ from forge.adapters import claude_sdk
 from forge.workflows import agent_tools, codex
 from forge.workflows import repo_runtime as repo
 from forge.git.transport import landed_ref as landed_ref
-from forge.state import score
+from forge.state import release_records, score
 from forge.workflows import design, lane_state as machine, plan_records, plan_scope, read_notes
 from forge.workflows.plan_records import (
     APPROVED as APPROVED,
@@ -165,7 +165,7 @@ def new(args: Any, render: Callable[[str], str] = str) -> int:
             title=title, why=why if fix else title, done=done, tasks=row, **design.handoff(path))))
         changed = [doc]
         if not fix and key not in {item["key"] for item in repo.roadmap(path)}:
-            changed += add_to_roadmap(path, [{"key": key, "title": title}])
+            changed += add_to_roadmap(path, [{"key": key, "title": title, **release_records.label(path)}])
         state = owner_touches.begin(
             repo.add_step({"title": title, "doc": doc, "status": "planning", "touches": 0}, "start"))
         changed.append(repo.write_state(key, state, path))

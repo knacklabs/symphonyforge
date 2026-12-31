@@ -48,6 +48,7 @@
 | `forge decision answer --from <file> --by "<name>"` or `forge decision answer --defaults` | Records client answers or past-due defaults and marks each source |
 | `forge roadmap add <spec>` | Adds roadmap items from a confirmed spec |
 | `forge roadmap retire <KEY> --by <spec>` | Marks a pending roadmap item superseded by the spec that replaces it; `forge next` and the board stop showing it |
+| `forge roadmap release "<name>"` | On the owner's instruction, plans a release, a named group of stories: `--target <YYYY-MM-DD>` or `--no-target` sets its date, `--add <KEY> ...` adds stories (`"Ongoing"` takes them out), and `--close` closes it, with `--rest-to "<other>"` for unfinished stories and `--version <tag>` for the tag it shipped as. It publishes nothing |
 | `forge hook context` | Session start: prints `forge next` and the story's state |
 | `forge hook handoff` | Saves current state before context compaction |
 | `forge hook approval` | After the plan and question tools: records approvals and counts human touches |
