@@ -24,38 +24,19 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "a987fd036217a90d90d8d9d1527b92c20bcce7194660682a4efd810ce388463c",
+    "branch_diff": "641f79efd1feb270989966a44c816cf64e2496ea28c7d1be1fd1d2756655ae9e",
     "changed": "d93a6e61ee967428b1f4cbbd8535745cf674c26e5528ea9d20b4c3fe3cdc7c69",
-    "commit": "5af260555f9831bf37307e62618b64073cd79f9e",
-    "dismissals": [
-      {
-        "accepted": true,
-        "because": "Human accepted the remaining finding: Multi-job SSH Antigravity profile isolation is already proven by tests/test_agy_concurrent_profiles.py (PR #886); these two legacy single-item SSH tests only need to assert the per-item+operation isolated profiles instead of the removed shared antigravity folder.",
-        "finding": 1
-      }
-    ],
+    "commit": "3b6b5bbe3da0b4e28eee22dfe9e7e9302152baac",
+    "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1
-    },
-    "findings": [
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - independent SSH jobs run on the same host.\nThe assertion at line 70 compares three paths calculated entirely by the test. Both observed readers use the same READ key, and tests/test_ssh_build_round.py:284\u2013287 checks only BOARD/PAGE. An implementation that reuses the first profile allocated for subsequent jobs of the same kind would still pass. Run two distinct read jobs and two distinct build jobs on the same host and compare their observed profile paths, allowing reuse within a job and excluding the legacy directory. This also avoids coupling the tests to the private hashing formula.",
-        "file": "tests/test_ssh_read_round.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 70,
-        "priority": "P1",
-        "title": "Test: SSH Antigravity tests assert isolated profiles",
-        "work": 2
-      }
-    ],
-    "id": "fb3e60ac-f907-44fd-b3ac-60f6b6b03342",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "811cd134-b8c3-468b-9954-4b6fe3eb04d5",
     "last_finding_number": 1,
     "review_inputs": {
-      "cited": "8f3ed06ccd435ce91b9d6434091e3faaab0eb1628b586addc5d6e6fc645c06e8",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "product": "5c8c02cf4e005eadab9b4aeace71004780f8a658271b8e02039fccf685b93619",
-      "proof": "0670b9025d1ac5c1cd3102b1f9c2254378583d1878b687789eb8b5956ab905be",
+      "proof": "e0436985a1b472beb4882834f278812b9b79711f987f8e54178787ad2898e2d7",
       "requirements": "3eb84f753a1aa94c695bfda47505a25d39467b27187d9e166612d9fdbabaf8f1",
       "review_level": "P1",
       "tests_workflows": "34f431133e51126b6c79aa4321faebcb444cd99b0e87f850da221a8d0bb6c667"
@@ -87,6 +68,10 @@
       "choice": "accept",
       "round": null,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-31T19:31:51.884652+00:00",
+      "step": "review"
     }
   ],
   "stop": {
