@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/doctor_checks.py\tRemove embedded credentials from the suggested remote URL\tdoctor-github-repo-rename-check",
+      "kind": "bug",
+      "path": "src/forge/workflows/doctor_checks.py",
+      "line": 110,
+      "text": "Remove embedded credentials from the suggested remote URL",
+      "from": "blocking",
+      "item": "doctor-github-repo-rename-check",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/doctor_checks.py\tFollow-up: Query GitHub.com explicitly when checking public GitHub origins",
+      "kind": "edge",
+      "path": "src/forge/workflows/doctor_checks.py",
+      "line": 102,
+      "text": "Follow-up: Query GitHub.com explicitly when checking public GitHub origins",
+      "from": "review",
+      "item": "doctor-github-repo-rename-check",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

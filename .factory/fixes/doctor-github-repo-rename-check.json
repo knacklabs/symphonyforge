@@ -7,11 +7,88 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "known": [
+    {
+      "area": "_origin_rename_warning() in src/forge/workflows/doctor_checks.py",
+      "file": "src/forge/workflows/doctor_checks.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 110,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Remove embedded credentials from the suggested remote URL",
+      "work": 2
+    },
+    {
+      "area": "_origin_rename_warning() in src/forge/workflows/doctor_checks.py",
+      "file": "src/forge/workflows/doctor_checks.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 102,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: Query GitHub.com explicitly when checking public GitHub origins",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "5e8ee711a467880029875b051688204a5fd25fca4d7a382a6841bbbdb03bb8ad",
+    "changed": "511d32b8f50016f5e401a28c674b7705b49e93682921a2b7e59148d32a387091",
+    "commit": "513e70154f2dacc65c9a2679bd94242c4509d69a",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - A developer uses an HTTPS origin containing a personal access token.\nThe URL regex accepts embedded credentials, and line 110 copies the entire prefix into the command printed by doctor. This exposes the token in diagnostic output and potentially shared logs. [Git also expands URL rewrites](https://git-scm.com/docs/git-remote) when resolving the remote, so credentials can appear even when the stored origin is clean. Strip HTTPS user information before constructing the suggested URL and add a regression test that verifies the credential never appears in output.",
+        "file": "src/forge/workflows/doctor_checks.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 110,
+        "priority": "P1",
+        "title": "Remove embedded credentials from the suggested remote URL",
+        "work": 2
+      },
+      {
+        "body": "Gain 2, Work 1, Harm 2\nAdds work: pin the API hostname to github.com; F 1 x H 2 = 2; 2 x C 1 = 2\nThe check accepts only public GitHub hosts, but invokes `gh api` without specifying the hostname. [GitHub CLI's host resolution](https://github.com/cli/go-gh/blob/trunk/pkg/auth/auth.go#L125-L144) uses GH_HOST or a sole configured enterprise host. Developers working with both public GitHub and Enterprise can therefore send the repository slug to the wrong server and miss a genuine rename. Pass `--hostname github.com` for this lookup.",
+        "file": "src/forge/workflows/doctor_checks.py",
+        "gain": 2,
+        "harm": 2,
+        "line": 102,
+        "priority": "P2",
+        "title": "Follow-up: Query GitHub.com explicitly when checking public GitHub origins",
+        "work": 1
+      }
+    ],
+    "id": "3dfc5d61-ce83-453f-9d14-54a1570738c6",
+    "last_finding_number": 2,
+    "review_inputs": {
+      "cited": "85f7ac6cafe3dbeea623bf2d538c013cafe99bb7ba46cf4629c7403ae79b7b9a",
+      "product": "bb328c0c3a62d5e5d9f59bb23eb02eb49629bc9b03778f65af05d319ddd14b9e",
+      "proof": "04c36424daa5e17201079828d36dccbced29a409a477e787482f066b319ffc1b",
+      "requirements": "6eef5b3c93537d6847d0a7433cea233b7b41333547196daf2d0227b2e8457747",
+      "review_level": "P1",
+      "tests_workflows": "f8c77640c5bab7665c4a1db6d797586def1ad26db6de75cd398c69ad34931256"
+    },
+    "status": "blocked"
+  },
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-31T12:51:14.747836+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-31T13:24:34.396367+00:00",
+      "step": "review"
     }
   ],
   "touch_tracking": true,
