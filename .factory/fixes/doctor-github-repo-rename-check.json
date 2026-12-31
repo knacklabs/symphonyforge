@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-31T12:51:14.762563+00:00",
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/doctor-github-repo-rename-check",
+  "done_when": "forge doctor detects when origin redirects to a renamed GitHub repository slug and reports the exact git remote set-url origin command to update to the canonical repository URL, stays quiet when origin matches canonical or GitHub is unreachable, and regression tests prove both.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-31T12:51:14.747836+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "forge doctor does not detect when origin points to a renamed GitHub repository URL, leaving API calls and caches hitting redirects."
+}
