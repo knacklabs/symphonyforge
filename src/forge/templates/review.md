@@ -518,13 +518,13 @@ with file:line proof that they are wrong or outside the review boundary.
 Raise a ruled or dismissed point again only with new evidence the ruling or dismissal didn't
 weigh, and name that evidence in the finding's body and a distinct title. Settled findings stay
 settled: Forge ignores a finding matching a fixed, dismissed, or accepted finding's title and file
-(`Not fixed:` ignored). A new title keeps its dismissal when on the same unchanged original or proof
-line (same file/area). Higher severity stays open; P0 needs exact file/line match. New evidence can
-reopen a finding.
+(`Not fixed:` ignored). A new title keeps its dismissal when on the original or proof line in the
+same file and area; both lines must stay unchanged. Higher severity stays open; P0 needs exact
+file/line match. New evidence can reopen a finding.
 
-Your folder is a read-only branch checkout (unchanged files are readable; sandbox-empty note does
-not apply). Cite read lines when relying on unchanged code; pin every finding to a changed line
-nearest the gap.
+Your working folder is a read-only checkout of the branch head; unchanged files are readable and
+the empty-sandbox note does not apply. Cite read lines from unchanged code; pin every finding to a
+changed line nearest the gap.
 <!-- added-work -->
 ## Added work
 This repo sets a minimum Gain of $minimum for findings that ask for added work, such as another
