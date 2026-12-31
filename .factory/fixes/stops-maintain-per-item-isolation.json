@@ -27,7 +27,7 @@
       "gain": 3,
       "harm": 3,
       "line": 178,
-      "outcome": "open",
+      "outcome": "fixed in round 3",
       "reason": "",
       "round": 1,
       "security": false,
@@ -88,40 +88,27 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "a130445ff051ba7cdf1344e34967a7cd356c222f950c617045ccf38506fae038",
-    "changed": "86529123262e1a95cce242ec2397776c6a1e8a0c5eb9655c3a9bd9764491670e",
-    "commit": "f7996c8e19bb88b6fd3af47eabf8283d41f013a3",
+    "branch_diff": "a43c40cef29c71b31c22cd3a264175bfe680a45aa6c967f7999b999bd00ac9fd",
+    "changed": "8dc10eeb8eaad3918dda0c146884d1bc0ec7f4e1753c6e32b22693772f503c41",
+    "commit": "10a26f212b73dd4ac7b0cde020f44cb2688604fa",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 2
-    },
-    "findings": [
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - a repository has runnable stories, tasks and fixes when an owner question fails delivery.\nThe revised test proves that a subsequent healthy question is delivered and that a ready fix is dispatched after all five failures. However, `dispatch_pos` still checks only `ready_item`, the fix created at line 209. Both stories are failing fixtures, and no runnable task is exercised. A regression that leaves fix dispatch working while blocking stories or tasks would still pass. Extend this scenario to verify post-failure dispatch of a healthy story and task as promised by the Done-when item.",
-        "file": "tests/test_stops_maintain_isolation.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 332,
-        "priority": "P1",
-        "title": "Test: A failed question delivery must leave subsequent deliveries and runner dispatch working",
-        "work": 2
-      }
-    ],
-    "id": "eae1c413-a8bb-4ed5-b78c-ed3e4d633748",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "5e0d2445-8c7f-4ce9-9aa2-21ca0e9054df",
     "last_finding_number": 5,
     "review_inputs": {
-      "cited": "48c29daf2d29d7c08a024f535c1e86cd68a5296c23ca0598df18ed0f941e6f15",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "product": "93014679a305db3995b38604b41df34e376438b1cbdebbc71f3811dbf794f529",
-      "proof": "94ccfcf5b4af3378c592cfde73673cf02e4b31ff5bab72453474a6946d3e13a4",
+      "proof": "136b7cb1ee9963b0ff2483ba09f6df0db1221df07c09eaf09837a788b8d0d2fc",
       "requirements": "001d684bb3db5e1cdc891c68b8d7a40071298b19b8d493308a63efda30b5fc30",
       "review_level": "P1",
-      "tests_workflows": "bf954c2309730e3b6a66ae718bf3cfc294e1a7d42c114adcbc12dc2c8d1d588e"
+      "tests_workflows": "81169f228cff809f30c4f9cc528a2d878520ba745d8f30a90107c98970d651b9"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-31T07:25:08.272312+00:00",
@@ -156,6 +143,10 @@
       "at": "2026-12-31T08:19:45.703448+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-31T08:30:37.133359+00:00",
+      "step": "review"
     }
   ],
   "stop": {
