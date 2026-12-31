@@ -105,6 +105,7 @@
     },
     "status": "blocked"
   },
+  "round": 1,
   "status": "fixing",
   "steps": [
     {
@@ -114,12 +115,26 @@
     {
       "at": "2026-12-31T08:03:54.566951+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-31T08:07:08.913059+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": "01d9c25f-8ce0-4426-8f94-cb09a5de8c0d",
+    "head": "f6ea977419da530f10693be0e7312a687febf466",
+    "keys": {
+      "the open P0 not done: isolate local antigravity runs and full sign-in probes per run and clean up their profiles in src/forge/workflows/antigravity.py": 1
+    },
+    "round": null
+  },
   "touch_ids": [
     "f030e6c317fab81499f0c9c2"
   ],
   "touch_tracking": true,
   "touches": 1,
-  "why": "Remove Antigravity's single-run profile lock by isolating per-run profiles everywhere (forge-box and laptop)"
+  "why": "Remove Antigravity's single-run profile lock by isolating per-run profiles everywhere (forge-box and laptop)",
+  "worker": "antigravity"
 }
