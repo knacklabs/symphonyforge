@@ -253,7 +253,8 @@ def _close(args: argparse.Namespace, top: Path, finish: Callable[..., None]) -> 
         decisions=check["decisions"], ci_repair=check["ci_repair"], light=check["light"],
         reviewer=reviewer, merge_reviewer=merge_reviewer, reason=reason,
         publish_fn=_publish, save_fn=_save, areas_fn=_areas,
-        test_only_base=check["test_only_base"], test_only_paths=check["test_only_paths"])
+        test_only_baseline=check["test_only_baseline"], test_only_base=check["test_only_base"],
+        test_only_paths=check["test_only_paths"], full_branch_review=check["full_branch_review"])
     pr, head, local, ci, serious, stopped, round_number = close_steps.persist_and_push_review(
         args, top, item, state, cfg, branch=branch, default=default, pr_target=pr_target, pr=pr,
         head=head, review_ref=review_ref, previous=previous, result=result, dismissals=dismissals,

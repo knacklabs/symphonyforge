@@ -133,40 +133,56 @@ def _is_repair_bookkeeping(path: str, state: dict[str, Any]) -> bool:
     return path.startswith(".factory/") or path == spotted.PATH or path.startswith("plans/spotted/")
 
 
+def is_clean_or_scoped_test_previous(previous: dict[str, Any]) -> bool:
+    """True when previous is a clean/accepted review or a scoped test-only review round."""
+    if (previous.get("mechanical") or previous.get("skipped")
+            or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", str(previous.get("commit", "")))):
+        return False
+    if previous.get("status") == "clean" and not blocking(previous):
+        return True
+    baseline = str(previous.get("test_only_baseline", ""))
+    return (bool(re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", baseline))
+            and all(isinstance(f, dict) and TEST_FILE_PATH.fullmatch(
+                str(f.get("file") or "").replace("\\", "/").removeprefix("./"))
+                    for _, f in blocking(previous)))
+
+
 def test_only_repair_base(
     top: Path, item: str, state: dict[str, Any], base: str, head: str,
     previous: dict[str, Any], *, review_ref: str = "",
     current_inputs: dict[str, str] | None = None,
-) -> tuple[str, frozenset[str]]:
-    """Return (scoped_base, test_paths) when only test files changed since a clean/accepted review."""
-    prev_commit = str(previous.get("commit", ""))
-    if (previous.get("status") != "clean" or previous.get("mechanical") or previous.get("skipped")
-            or blocking(previous)
-            or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", prev_commit)
-            or repo.run("git", "merge-base", "--is-ancestor", prev_commit, head, cwd=top).returncode):
-        return "", frozenset()
-    if repo.git("merge-base", base, prev_commit, cwd=top) == repo.git("merge-base", base, head, cwd=top):
-        scoped_base = prev_commit
+) -> tuple[str, str, frozenset[str]]:
+    """Return (baseline_commit, scoped_base, test_paths) for test-only changes since a clean/accepted review."""
+    if not is_clean_or_scoped_test_previous(previous):
+        return "", "", frozenset()
+    saved_baseline = str(previous.get("test_only_baseline", ""))
+    baseline_commit = (saved_baseline if re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", saved_baseline)
+                       else str(previous.get("commit", "")))
+    if repo.run("git", "merge-base", "--is-ancestor", baseline_commit, head, cwd=top).returncode:
+        return "", "", frozenset()
+    if repo.git("merge-base", base, baseline_commit, cwd=top) == repo.git("merge-base", base, head, cwd=top):
+        scoped_base = baseline_commit
     else:
-        scoped_base = merge_review.base(top, item, state, review_ref or base, previous)
+        baseline_view = {**previous, "commit": baseline_commit, "findings": [], "dismissals": []}
+        scoped_base = merge_review.base(top, item, state, review_ref or base, baseline_view)
         if not scoped_base:
-            return "", frozenset()
+            return "", "", frozenset()
     paths = [path for path in repo.git(
         "diff", "--name-only", "-z", "--no-renames", scoped_base, head, cwd=top).split("\0") if path]
     changed_tests = frozenset(path for path in paths if TEST_FILE_PATH.fullmatch(path))
     if not changed_tests or any(
             path not in changed_tests and not _is_repair_bookkeeping(path, state) for path in paths):
-        return "", frozenset()
+        return "", "", frozenset()
     saved_inputs = previous.get("review_inputs")
     if isinstance(saved_inputs, dict) and current_inputs is not None:
         if (saved_inputs.get("requirements") != current_inputs.get("requirements")
                 or saved_inputs.get("review_level") != current_inputs.get("review_level")):
-            return "", frozenset()
-    elif (previous.get("branch_diff") != fingerprint(prev_commit, item, top, state, base, branch_diff=True)
+            return "", "", frozenset()
+    elif (previous.get("branch_diff") != fingerprint(str(previous["commit"]), item, top, state, base, branch_diff=True)
             or (previous.get("blocking_level") == "P0"
                 and blocking_level(top, item, state, base, head) != "P0")):
-        return "", frozenset()
-    return scoped_base, changed_tests
+        return "", "", frozenset()
+    return baseline_commit, scoped_base, changed_tests
 
 
 def _carry_unchanged_findings(
@@ -316,7 +332,9 @@ def question(name: str, delivers: str, flagged: list[str], who: str, accept: str
 def instructions(top: Path, item: str, state: dict[str, Any], cfg: dict[str, Any],
                  base: str, previous: dict[str, Any], tested: str, engine: str, prototype: bool = False,
                  screenshots: tuple[Path, ...] = (), *,
-                 test_only_paths: frozenset[str] = frozenset()) -> str:
+                 test_only_baseline: str = "",
+                 test_only_paths: frozenset[str] = frozenset(),
+                 full_branch_review: bool = False) -> str:
     """The plain review instructions for this task or fix, from templates/review.md."""
     from forge.workflows import antigravity, design as worker, plan_records
     doc_text = ""
@@ -417,10 +435,15 @@ def instructions(top: Path, item: str, state: dict[str, Any], cfg: dict[str, Any
         prompt += "\n\n" + blocks["added-work"].substitute(minimum=settings["added_work_min_gain"])
     if "always_block" in settings:
         prompt += "\n\n" + blocks["always-block"].substitute(kinds=_bullets(settings["always_block"]))
-    if test_only_paths and previous.get("commit"):
+    if test_only_paths and (test_only_baseline or previous.get("commit")):
+        open_tests = _open_blocking(_with_declines(top, base, [previous])[0])
+        open_note = ("" if open_tests == "- none" else
+                     "\n\nOpen test findings from the previous review to recheck:\n" + open_tests)
         prompt += "\n\n" + blocks["test-only-repair"].substitute(
-            reviewed=previous["commit"], test_files=_bullets(sorted(test_only_paths)))
-    elif previous.get("commit"):
+            reviewed=test_only_baseline or previous["commit"],
+            test_files=_bullets(sorted(test_only_paths)),
+            open_test_findings=open_note)
+    elif previous.get("commit") and not full_branch_review:
         prompt += "\n\n" + blocks["conflict-review" if conflict else "repair-review"].substitute(
             reviewed=previous["commit"],
             findings=_previous(previous) if conflict else _open_blocking(_with_declines(top, base, [previous])[0]))
@@ -553,7 +576,8 @@ def _prepare_signoff_tree(
 
 def _prepare_branch_tree(
     top: Path, tree: Path, base: str, previous: dict[str, Any],
-    item: str, state: dict[str, Any], *, test_only_base: str = "",
+    item: str, state: dict[str, Any], *, test_only_baseline: str = "",
+    test_only_base: str = "", full_branch_review: bool = False,
 ) -> tuple[str, str]:
     # A replay can leave the recorded review commit outside every advertised ref.
     repo.git("fetch", "-q", str(top),
@@ -562,12 +586,14 @@ def _prepare_branch_tree(
              *([test_only_base] if test_only_base and test_only_base != previous.get("commit") else []),
              cwd=tree)
     if test_only_base:
-        if test_only_base != previous.get("commit"):
+        if test_only_base != test_only_baseline:
             snapshot = repo.git("commit-tree", repo.git("rev-parse", "HEAD^{tree}", cwd=tree),
                                 "-p", test_only_base, "-m", "Test-only repair to review", cwd=tree)
             repo.git("checkout", "-q", "--detach", snapshot, cwd=tree)
             return test_only_base, test_only_base
         return test_only_base, ""
+    if full_branch_review:
+        return repo.git("merge-base", base, "HEAD", cwd=tree), ""
     conflict_base = merge_review.base(top, item, state, base, previous)
     review_base = conflict_base or previous.get("commit") or repo.git("rev-parse", base, cwd=tree)
     if conflict_base:
@@ -667,7 +693,9 @@ def run(top: Path, item: str, state: dict[str, Any], cfg: dict[str, Any],
         images: set[str] | None = None, only: set[str] | None = None,
         screen_run: tuple[int, str, dict[str, Any]] | None = None,
         cause: str = "", after_clean: bool = False, *,
-        test_only_base: str = "", test_only_paths: frozenset[str] = frozenset()) -> dict[str, Any]:
+        test_only_baseline: str = "", test_only_base: str = "",
+        test_only_paths: frozenset[str] = frozenset(),
+        full_branch_review: bool = False) -> dict[str, Any]:
     """Review the branch head and recover from an unfinished review when possible."""
     engine, remote = review_retry.placement(top,
         {**cfg, "reviews": ""} if signoff_prompt and cfg.get("reviews") == "antigravity" else cfg,
@@ -695,7 +723,8 @@ def run(top: Path, item: str, state: dict[str, Any], cfg: dict[str, Any],
             screenshots = review_screens.local(top, head)
         prompt = signoff_prompt or instructions(
             top, item, state, cfg, base, previous, tested, engine, prototype, screenshots,
-            test_only_paths=test_only_paths)
+            test_only_baseline=test_only_baseline, test_only_paths=test_only_paths,
+            full_branch_review=full_branch_review)
         block = (Path(__file__).parents[1] / "templates" / "review.md").read_text(encoding="utf-8")
         if rules := plan_records.agents_section(top, "Review rules"):
             own = block.split("<!-- review-rules -->\n", 1)[1].split("\n<!-- ", 1)[0]
@@ -719,7 +748,9 @@ def run(top: Path, item: str, state: dict[str, Any], cfg: dict[str, Any],
                 top, tree, head, product, previous, prompt, images, only)
         else:
             review_base, conflict_base = _prepare_branch_tree(
-                top, tree, base, previous, item, state, test_only_base=test_only_base)
+                top, tree, base, previous, item, state,
+                test_only_baseline=test_only_baseline, test_only_base=test_only_base,
+                full_branch_review=full_branch_review)
         # Original commit IDs reuse the source checkout's immutable merge-base result.
         review_start = (repo.git("merge-base", review_base, "HEAD", cwd=tree) if signoff_prompt
                         else conflict_base or repo.git("merge-base", review_base, head, cwd=top))
@@ -784,6 +815,7 @@ def run(top: Path, item: str, state: dict[str, Any], cfg: dict[str, Any],
             repo.refuse((problem, f'{action}, then forge decision accept client-signoff --by "<name>"'))
     base = repo.resolve_commit(top, base)
     return {"id": identity, "commit": head, "family": engine, **result, **({"event_recorded": True} if reason else {}),
+            **({"test_only_baseline": test_only_baseline} if test_only_baseline and test_only_paths else {}),
             **{key: fingerprint(head, item, top, state, base, "P0" if light else "P1", findings,
                                 branch_diff=key == "branch_diff") for key in ("changed", "branch_diff")}}
 

@@ -561,7 +561,7 @@ $test_files
 Review strictly the changed test diff against $reviewed. Do not re-review unchanged production
 files or raise new findings against them. Read unchanged code only as context for the changed
 tests. Report only concrete defects in the changed test files (such as hollow, weakened, skipped,
-or failing tests).
+or failing tests).$open_test_findings
 
 <!-- repair-review -->
 ## Repair review

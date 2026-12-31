@@ -59,7 +59,8 @@ def test_1_test_only_repair_scopes_review_and_keeps_production_state(env, mode):
         saved_before = saved(where, item)["review"]
         assert any("Split into follow-up" in str(f.get("follow_up", "")) for f in saved_before["findings"])
 
-    reviewed_commit = saved(where, item)["review"]["commit"]
+    saved_review = saved(where, item)["review"]
+    reviewed_commit = saved_review.get("test_only_baseline") or saved_review["commit"]
     before_calls = len(env.review_calls())
     # Test-only CI repair plus Forge bookkeeping (.factory/** and plans/spotted/**).
     env.commit(where, ".factory/repair-note.txt", "CI repair note\n", "Record repair note")
@@ -115,6 +116,39 @@ def test_1_test_only_repair_scopes_review_and_keeps_production_state(env, mode):
     weakened = env.close(item)
     assert weakened.returncode == 1, weakened.stdout + weakened.stderr
     assert "Test: weakened test assertion" in weakened.stdout
+    assert saved(where, item)["review"]["test_only_baseline"] == reviewed_commit
+
+    # Second test-only repair after a blocked test finding stays scoped to the production baseline.
+    env.open_pr(body(env.gh_calls("pr", "edit")[-1]), draft=True)
+    assert env.close(item, "--resolve", "more", "--reason", "Fix weakened test assertion").returncode == 0
+    env.commit(where, "tests/test_greeting.py", "from app import greet\n\ndef test_greeting():\n    assert greet() == 'hello'\n",
+               "Restore strong assertion")
+    env.reviews(blocked(spurious))
+    recovered = env.close(item)
+    assert recovered.returncode == 0, recovered.stdout + recovered.stderr
+    assert "Ready:" in recovered.stdout
+    second_call = env.review_calls()[-1]
+    second_prompt = env.prompt()
+    assert "## Test-only repair review" in second_prompt
+    assert "tests/test_greeting.py" in second_prompt
+    assert "Test: weakened test assertion" in second_prompt
+    assert "## Repair review" not in second_prompt
+    assert "This merge brought in the default branch" not in second_prompt
+    if mode != "accept-after-main-move":
+        assert second_call["args"][second_call["args"].index("--base") + 1] == reviewed_commit
+    final_review = saved(where, item)["review"]
+    assert final_review["status"] == "clean"
+    assert final_review["test_only_baseline"] == reviewed_commit
+    assert not any(f["title"] == "Re-opened production defect" for f in final_review["findings"])
+    if mode.startswith("accept"):
+        assert any(d.get("accepted") and reason in d.get("because", "") for d in final_review["dismissals"])
+    else:
+        assert any("Split into follow-up" in str(f.get("follow_up", "")) for f in final_review["findings"])
+    rechecked = env.repo.forge(
+        "hook", "pr-check", "--base", "origin/main", "--head", "HEAD",
+        "--branch", "fix/tidy-readme", cwd=where,
+    )
+    assert rechecked.returncode == 0, rechecked.stdout + rechecked.stderr
 
 
 def test_2_mixed_test_and_production_change_keeps_full_review(env):
@@ -124,6 +158,8 @@ def test_2_mixed_test_and_production_change_keeps_full_review(env):
     assert env.close(item).returncode == 0
     env.open_pr(body(env.gh_calls("pr", "create")[-1]))
 
+    accepted_commit = saved(where, item)["review"]["commit"]
+    branch_base = env.repo.git("merge-base", "origin/main", "HEAD", cwd=where)
     before_calls = len(env.review_calls())
     env.commit(where, "tests/test_greeting.py", "def test_greeting():\n    assert True\n",
                "Update test")
@@ -138,4 +174,11 @@ def test_2_mixed_test_and_production_change_keeps_full_review(env):
     assert closed.returncode == 1, closed.stdout + closed.stderr
     assert "Production regression" in closed.stderr
     assert len(env.review_calls()) == before_calls + 1
-    assert "## Test-only repair review" not in env.prompt()
+    call = env.review_calls()[-1]
+    actual_base = call["args"][call["args"].index("--base") + 1]
+    assert actual_base == branch_base
+    assert actual_base != accepted_commit
+    prompt = env.prompt()
+    assert "## Test-only repair review" not in prompt
+    assert "## Repair review" not in prompt
+    assert "This merge brought in the default branch" not in prompt
