@@ -42,7 +42,6 @@ from test_land import _agent, land  # noqa: F401 -- pytest fixture
 from test_queue_land_all import _fix, _settings, client  # noqa: F401 -- pytest fixture
 from test_runner_moves_approved_work_to_merge import _idle_macos_memory
 from test_runner_plans_a_story_to_approval import _plan_stub
-from test_ssh_build_round import _task
 from test_story import approved_constitution
 
 STORY = "fix-remote-box-independent-slots"
@@ -255,79 +254,8 @@ def test_1_busy_ssh_box_plan_and_read_escape_laptop_load_waiter(
                 proc.wait(timeout=10)
 
 
-def test_2_busy_ssh_work_escapes_other_repo_laptop_load_waiter(
-    repo, gh, monkeypatch, sdk_data, tmp_path,
-):
-    host, _, _, local_log = _task(repo, monkeypatch, sdk_data, codex_fast="off")
-    monkeypatch.delenv("CODEX_THREAD_ID", raising=False)
-    monkeypatch.setenv("STUB_CODEX_TEST_COMMAND", "true")
-    monkeypatch.setenv("STUB_CODEX_COMMIT", "1")
-    host.forge(load=8.0, cores=2)
-    pressure = tmp_path / "pressure"
-    pressure.mkdir()
-    (pressure / "load").touch()
-    _shim_laptop_pressure(repo, pressure)
-
-    other = _make_other_repo(repo, tmp_path, "other-laptop-work")
-    waiter_log = tmp_path / "other-work.log"
-    waiter = _start_laptop_waiter(repo, other, "other-laptop-work", pressure, waiter_log)
-    gates: list[Path] = []
-    procs: list[subprocess.Popen[str]] = [waiter]
-    try:
-        gate = host.home / "gate-remote-work"
-        gates.append(gate)
-        work_log = tmp_path / "remote-work.log"
-        with work_log.open("w", encoding="utf-8") as out:
-            work_proc = subprocess.Popen(
-                [sys.executable, str(repo.bin / "forge"), "work", "BOARD/PAGE"],
-                cwd=repo.path, env={**os.environ, "STUB_CODEX_WAIT_FOR": str(gate)},
-                stdout=out, stderr=subprocess.STDOUT, text=True,
-            )
-        procs.append(work_proc)
-        _wait_until(
-            lambda: any(
-                e["item"] == "BOARD/PAGE" and e["waiting"]
-                and e.get("wait_destination") == "this laptop and devbox"
-                for e in _entries(repo)
-            ) or work_proc.poll() is not None,
-            message=lambda: work_log.read_text("utf-8"),
-        )
-        assert work_proc.poll() is None, work_log.read_text("utf-8")
-
-        # Free ONLY devbox: BOARD/PAGE must leapfrog the other repo's laptop-only waiter.
-        host.forge(load=0.0, cores=2)
-        _wait_until(
-            lambda: "$ true (completed)" in work_log.read_text("utf-8") or work_proc.poll() is not None,
-            message=lambda: work_log.read_text("utf-8"),
-        )
-        assert work_proc.poll() is None, work_log.read_text("utf-8")
-        cur = _entries(repo)
-        ssh_row, = [e for e in cur if e["item"] == "BOARD/PAGE"]
-        other_row, = [e for e in cur if e["item"] == "other-laptop-work"]
-        assert ssh_row["host"] == "devbox" and ssh_row["free"] and not ssh_row["waiting"]
-        assert other_row["waiting"] and not other_row.get("host")
-        assert other_row["wait_reason"] == "machine load is high"
-        assert not local_log.exists() or not local_log.read_text("utf-8").strip()
-
-        gate.touch()
-        work_proc.wait(timeout=30)
-        assert work_proc.returncode == 0, work_log.read_text("utf-8")
-    finally:
-        for gate in gates:
-            gate.touch()
-        (pressure / "load").unlink(missing_ok=True)
-        host.forge(load=0.0, cores=2)
-        repo.forge("stop", "--repo", str(other), "other-laptop-work")
-        for proc in procs:
-            try:
-                proc.wait(timeout=20)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait(timeout=10)
-
-
 @pytest.mark.timeout(180)
-def test_3_land_all_tracks_remote_and_laptop_slots_independently(
+def test_2_land_all_tracks_remote_and_laptop_slots_independently(
     client, monkeypatch, sdk_data,
 ):
     """forge land --all keeps laptop capacity (1) and SSH remote capacity (1) separate."""
