@@ -5,7 +5,7 @@
   "done_when": "Repos configured with boxes = 'ssh' can admit work, plan, and cold-read rounds onto an idle remote SSH box even when laptop load is high and other repos have jobs waiting on the laptop, laptop-only load-paused waiters do not consume or block remote box slots, forge lanes / land track remote box capacity separately from laptop slots, and regression tests prove an idle SSH box admits work while laptop-blocked jobs wait.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 1,
+  "human_touches": 2,
   "kind": "fix",
   "known": [
     {
@@ -171,7 +171,7 @@
     "status": "blocked"
   },
   "round": 1,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-31T07:25:20.834457+00:00",
@@ -198,12 +198,23 @@
       "at": "2026-12-31T10:43:02.027580+00:00",
       "round": 1,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-31T11:08:25.744177+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 1,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-31T10:43:02.027580+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "tests/test_remote_box_independent_slots.py",
-    "wait_id": "d9c8821f-923e-4a6d-aad7-26e1d4267d2b"
+    "reason": "Owner chose one more round to cover SSH work admission and active forge lanes capacity checks inside the regression test",
+    "wait_id": "d9c8821f-923e-4a6d-aad7-26e1d4267d2b",
+    "worker_round": 1
   },
   "stuck": {
     "close": "3ff8c5aa-f5f2-42a3-bd30-a3686df78b78",
@@ -212,10 +223,11 @@
     "round": null
   },
   "touch_ids": [
-    "0f2fea0d4172a44480c7d442"
+    "0f2fea0d4172a44480c7d442",
+    "b95e6034c4bf341685136f6f"
   ],
   "touch_tracking": true,
-  "touches": 1,
+  "touches": 2,
   "why": "Prevent locally load-paused laptop jobs from starving an idle remote SSH box",
   "worker": "antigravity"
 }
