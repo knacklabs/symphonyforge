@@ -53,7 +53,7 @@
       "gain": 3,
       "harm": 3,
       "line": 381,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -79,7 +79,7 @@
       "gain": 3,
       "harm": 3,
       "line": 265,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -89,98 +89,53 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "bd05e14debd8752efd0affed0c6e86fa7abbe5e16866988d01b4181065291c73",
-    "changed": "82530be9969b2287bf71abd5a83e17239d62ba2672c219bd1320d52de9204388",
-    "commit": "92561eed1283e5561d20627113c3765ac43b95bf",
+    "branch_diff": "ccaa6b8ef05b33e505e7e51c843d94f9943db0081f275a746d18b1c3c0f37df1",
+    "changed": "5671677569893bc57168ee306406aaab136bf87d8436d2294b9edd0353edd3e9",
+    "commit": "c18269744f4b3bb3b1343dc0fa3b4174a8f46c2f",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4,
-      "5": 5,
-      "6": 6
+      "1": 2,
+      "2": 1
     },
     "findings": [
       {
-        "body": "Gain 5, Work 3, Harm 3\nRaise: Not done\nCase: normal use - GitHub returns a secondary limit with a Retry-After header on gh pr view.\nThe new parser receives only the command's stdout and stderr. The [GitHub CLI error formatter](https://raw.githubusercontent.com/cli/go-gh/trunk/pkg/api/errors.go) omits response headers, and [gh prints that formatted error](https://raw.githubusercontent.com/cli/cli/trunk/internal/ghcmd/cmd.go). The test stub explicitly appends Retry-After to stderr regardless of how Forge invokes gh. Consequently, a normal gh pr failure with a 185-second server delay can still take the 60-second fallback. Capture the response headers at the command boundary and make the fake expose them only through the corresponding mechanism.",
-        "file": "src/forge/git/github.py",
-        "gain": 5,
-        "harm": 3,
-        "line": 413,
-        "priority": "P1",
-        "title": "Not done: honor Retry-After from real gh pr failures",
-        "work": 3
-      },
-      {
-        "body": "Gain 4, Work 3, Harm 3\nRaise: Not done\nCase: normal use - two repositories use different personal access tokens belonging to the same GitHub account, or one uses gh login and the other GH_TOKEN.\nThe token digest and configured login produce unrelated directories for the same account. [GitHub's GraphQL quota](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api) is shared across personal access tokens and other requests on behalf of that user. Each directory therefore admits independent check waits and ignores the other's cooldown. Resolve a stable account identity for user credentials and test both same-account sharing and different-account isolation.",
+        "body": "Gain 4, Work 3, Harm 3\nRaise: Not done\nCase: normal use - a second repository starts with another PAT for the same account while GitHub is throttling requests.\nThe identity lookup at line 118 can itself receive a secondary-limit response. Lines 126\u2013130 then cache a failed resolution and select the credential-specific directory, even discarding a previously resolved account ID after its TTL expires. This bypasses the account's existing cooldown and check-wait locks precisely during throttling. Preserve known account mappings on transient failures and honor rate limits during identity resolution before admitting requests. The new sharing test only exercises successful identity lookups.",
         "file": "src/forge/git/github.py",
         "gain": 4,
         "harm": 3,
-        "line": 79,
+        "line": 126,
         "priority": "P1",
         "required_done_when": true,
         "title": "Not done: share quota, cooldown and check-wait state per GitHub user",
         "work": 3
       },
       {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - another repository establishes or extends a secondary cooldown while a command is waiting.\nThe shared deadline is read once before the retry loop. For example, a command waiting 600 seconds for its primary quota reset will retry at 600 seconds even if another repository establishes a secondary cooldown at 570 seconds lasting until 750 seconds. An extension of an existing cooldown is likewise invisible to sleepers. Recheck the latest shared deadline before each execution, including after waking, so retries respect the currently recorded limit.",
-        "file": "src/forge/git/github.py",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 4,
-        "harm": 3,
-        "line": 404,
-        "priority": "P1",
-        "title": "Recheck the shared cooldown before retrying a GitHub command",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Not done\nCase: normal use - GitHub reports a secondary limit and the subsequent quota lookup is unavailable.\nThe fallback explicitly passes jitter=False whenever remaining is unavailable, even when the original error identifies a secondary limit. This produces deterministic 60-, 120- and 240-second retries during service degradation. The new test at tests/test_github_rate_limit_backoff.py:154\u2013156 accepts all three exact delays, so removing jitter entirely would also pass. Apply jitter on this secondary-limit path and add a deterministic regression assertion that distinguishes jittered backoff from plain doubling.",
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Not done\nCase: normal use - a developer runs Forge with GH_DEBUG=1 while diagnosing GitHub throttling.\nThe capture context at line 454 relies on transport.py:305, which disables header capture whenever GH_DEBUG already exists. The [GitHub CLI environment documentation](https://cli.github.com/manual/gh_help_environment) confirms that ordinary verbose mode omits HTTP details. Consequently, a real gh pr failure with a 185-second Retry-After still falls back to the shorter retry schedule in this configuration. Enable API tracing for the captured subprocess regardless of an inherited non-API debug setting and cover that configuration in the regression test.",
         "file": "src/forge/git/github.py",
         "gain": 3,
         "harm": 3,
-        "line": 381,
+        "line": 454,
         "priority": "P1",
         "required_done_when": true,
-        "title": "Not done: apply jitter when the quota lookup fails",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 3, Harm 3\nRaise: Test\nCase: normal use - concurrent Forge commands share a GitHub account across repositories.\nThe shared-state test writes github-cooldown.json itself and invokes github.run with an immediately successful callback. It would pass if a real rate-limit failure never published the shared deadline. It also checks for lock files after close without exercising admission while another repository holds a place. Drive a secondary failure through one Forge command and observe the second command's request timing and admission while the first command is active. This also avoids relying on private helpers and the serialized state format.",
-        "file": "tests/test_github_rate_limit_backoff.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 204,
-        "priority": "P1",
-        "title": "Test: prove that a secondary limit in one repository pauses another repository",
-        "work": 3
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - Forge submits a queued merge whose GitHub body already matches the generated body.\nThe test calls _submit_and_verify_merge directly with a hand-built pr dictionary containing body. It bypasses the command's PR lookup and body construction. If that lookup omits body, the new comparison treats it as empty and still edits every nonempty PR while this test passes. Exercise the queued merge entry point with the GitHub fake returning the requested fields, and assert that matching bodies skip the edit while changed bodies are updated before enqueueing.",
-        "file": "tests/test_github_rate_limit_backoff.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 265,
-        "priority": "P1",
-        "title": "Test: prove unchanged PR bodies skip edits through the queued merge command",
+        "title": "Not done: honor Retry-After from real gh pr failures",
         "work": 2
       }
     ],
-    "id": "1670dc93-6bfb-4c35-b49d-375ae88ecc5f",
+    "id": "0908affa-c2fc-4605-a163-000961f3cf30",
     "last_finding_number": 6,
     "review_inputs": {
-      "cited": "8efd3edd1987e2d3f4918bfce2585b3f6536c2303822be814e3b592cbe6d77d1",
-      "product": "aa92179a82dee6ce56c315701dfcf5f5bce0099f8701d3391d6c46bc6a11521f",
-      "proof": "e5fc1005838e3275c6a948b315969f3c8b087afa94c584f39a980dd69a7796c3",
+      "cited": "bd5f829f0f849be39ab673b6e74fc7662d2da46b05e9bbc0818a6b6d41857195",
+      "product": "6dc8598e545c39d8bc2ae0b3c0b8b7d9914649a06726f03d12fba4020d588d35",
+      "proof": "4a8c79893a32bb66848310e74d65d78bfe3e6977f3894849102ebee25391c460",
       "requirements": "9afb70c1fa5a8c06515e11771fe3fba56e8378be3bbcb4cbf5e198dc0156946d",
       "review_level": "P1",
-      "tests_workflows": "21db7e3c8cfb5ece316be248057e729a747925aa96c1a82ef713cf7a896bbebe"
+      "tests_workflows": "f8a7b636730a1950422abd310350b7916caab93fe1d64eb6c07839649d2498a1"
     },
     "status": "blocked"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-31T12:33:37.690986+00:00",
@@ -199,8 +154,22 @@
       "at": "2026-12-31T13:23:16.926822+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-31T13:36:40.185203+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T13:36:40.201142+00:00",
+      "round": 2,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-31T13:36:40.201142+00:00",
+    "file": "src/forge/git/github.py",
+    "wait_id": "38b26118-2cf6-4792-924b-2f3b75c60161"
+  },
   "stuck": {
     "close": "63f81471-0eff-45b2-a816-8b28b21d9713",
     "head": "0ce1e10dafdac82a472ad50a31f14c918ac0b1b1",
