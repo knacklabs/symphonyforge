@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/review.py\tNot done: A second test-only repair loses its scope after a blocking test finding\ttest-only-ci-repair-scoped-review",
+      "kind": "bug",
+      "path": "src/forge/workflows/review.py",
+      "line": 143,
+      "text": "Not done: A second test-only repair loses its scope after a blocking test finding",
+      "from": "blocking",
+      "item": "test-only-ci-repair-scoped-review",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/review.py\tNot done: Mixed test and non-test repairs can still use the previous review as their base\ttest-only-ci-repair-scoped-review",
+      "kind": "bug",
+      "path": "src/forge/workflows/review.py",
+      "line": 159,
+      "text": "Not done: Mixed test and non-test repairs can still use the previous review as their base",
+      "from": "blocking",
+      "item": "test-only-ci-repair-scoped-review",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_test_only_ci_repair_scoped_review.py\tTest: The mixed-change regression does not prove a full branch review runs\ttest-only-ci-repair-scoped-review",
+      "kind": "bug",
+      "path": "tests/test_test_only_ci_repair_scoped_review.py",
+      "line": 141,
+      "text": "Test: The mixed-change regression does not prove a full branch review runs",
+      "from": "blocking",
+      "item": "test-only-ci-repair-scoped-review",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

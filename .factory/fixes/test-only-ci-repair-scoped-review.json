@@ -7,11 +7,114 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "known": [
+    {
+      "area": "test_only_repair_base() in src/forge/workflows/review.py",
+      "file": "src/forge/workflows/review.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 159,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Mixed test and non-test repairs can still use the previous review as their base",
+      "work": 2
+    },
+    {
+      "area": "test_only_repair_base() in src/forge/workflows/review.py",
+      "file": "src/forge/workflows/review.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 143,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: A second test-only repair loses its scope after a blocking test finding",
+      "work": 3
+    },
+    {
+      "area": "test_2_mixed_test_and_production_change_keeps_full_review() in tests/test_test_only_ci_repair_scoped_review.py",
+      "file": "tests/test_test_only_ci_repair_scoped_review.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 141,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: The mixed-change regression does not prove a full branch review runs",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "940d000547325539919f8b9cc8f578025e9c9470b1bbf9673451ddc7ed44dc90",
+    "changed": "cb636ad6d5ef201c7e5bff82375556b0ec6a657ccf07f5ffc1380dbb30c61023",
+    "commit": "097fe944dbbe3e676450b3c338ccf6ed2408b372",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2,
+      "3": 3
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - A repair changes a test and production code after an accepted review.\nAt review.py:159 the mixed change returns an empty scope. When ci_repair is unset, close_steps.py:539 still passes the previous review through. The fallback at review.py:573 consequently selects the previous commit as the review base, and instructions selects the ordinary repair-review prompt. This excludes earlier branch changes from the review despite the requirement to run a full branch review if any non-test file changes. Explicitly select the branch base and full review instructions for that case.",
+        "file": "src/forge/workflows/review.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 159,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: Mixed test and non-test repairs can still use the previous review as their base",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 3, Harm 3\nRaise: Not done\nCase: normal use - Autoreview blocks a weakened test and the worker fixes that test in another commit.\nThe clean-status and blocking checks reject the immediately preceding review even when its only outstanding finding concerns the changed test. The production tree and its earlier acceptance remain unchanged, but the next review loses the test-only prompt and production-finding filter. This recreates the owner-stop problem on the retry. Preserve the accepted production baseline across scoped rounds while continuing to check outstanding test findings. The new regression test ends at the first blocked test review and misses this transition.",
+        "file": "src/forge/workflows/review.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 143,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: A second test-only repair loses its scope after a blocking test finding",
+        "work": 3
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - A mixed repair receives an incremental repair review instead of a full branch review.\nThe named proof exercises only test-only changes. The separate mixed-change test injects a finding on app.py, which was just edited, and checks that the test-only heading is absent. Both assertions still pass when Autoreview receives the previous reviewed commit as its base and the ordinary repair-review prompt. Assert that the mixed run uses the branch base and full review instructions, so an incremental review cannot satisfy this regression test.",
+        "file": "tests/test_test_only_ci_repair_scoped_review.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 141,
+        "priority": "P1",
+        "title": "Test: The mixed-change regression does not prove a full branch review runs",
+        "work": 2
+      }
+    ],
+    "id": "c08a8f20-7103-4b89-92b5-6415945fa7eb",
+    "last_finding_number": 3,
+    "review_inputs": {
+      "cited": "791d780d41fa188b59b5861547c090add04e1dd5e75ef6b14c206717dfedbf80",
+      "product": "8b6b3bb020cd231c2963a7e3fcbe29f19cd8fa3fe5aab9f5ccd4321645bfc5a3",
+      "proof": "1a6b3bfe8300fbcfc9fb6909d3e0de6671ad37052e4d1d8b4c4b9156d9b7a69b",
+      "requirements": "ac5e02c933b25e1481a31ac46777b89fe31fe99f4bc4b018c995e803e86949f7",
+      "review_level": "P1",
+      "tests_workflows": "d186d43f83de0505cde10975abdef273734284845ad1136bedf1bd4d8d0faae9"
+    },
+    "status": "blocked"
+  },
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-31T12:50:45.402938+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-31T13:24:48.877670+00:00",
+      "step": "review"
     }
   ],
   "touch_tracking": true,
