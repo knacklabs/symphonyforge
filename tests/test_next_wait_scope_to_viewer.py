@@ -2,17 +2,20 @@
 
 Test-audit:
 1. Protects the wait-mode scoping contract: `forge next --wait` ignores teammates' remote-only
-   branches and remote PR stops (including REST-normalized open PRs carrying `user.login`) while
-   still waking for the viewer's own local checkouts, items assigned to the viewer's cached GitHub
-   login, items started by the viewer, and teammate items that block/unblock the viewer's own
-   items. Plain `forge next` still shows teammates' remote work on demand.
+   branches and remote PR stops (including REST-normalized open PRs carrying `user.login`) and
+   does not wake on a teammate's stop on a prerequisite blocking the viewer's part, while keeping
+   prerequisites alive so their merge wakes the viewer. It still wakes for the viewer's own local
+   checkouts, items assigned to the viewer's cached GitHub login, items matching any viewer login
+   field (such as `started_by` even when PR author or recipient differs), and items falling back to
+   Git author email when `viewer-login.json` is absent. Plain `forge next` still shows teammates'
+   remote work on demand.
 2. Any regression in `work_queue._wait_viewer_scope`, `work_queue._wait_item_ownership`,
    `work_queue.wait_state`, `stops._watched_remote_stops`, `plan_records.github_login` caching
    `viewer-login.json`, or `github_watch_poll._normalize_rest_pr` preserving `author` fails this.
 3. Closest existing tests: `tests/test_wait_for_teammate_stop.py` (same Git author on both clones
    and no GitHub login) and `tests/test_runner_skips_other_peoples_work.py` (tests background
    runner pickup, not `forge next --wait`). New file because neither verifies wait-mode filtering
-   against a distinct teammate author/login and dependency promotion.
+   against a distinct teammate author/login, prerequisite merge-only wakes, or login fallback rules.
 4. No production seam needed; uses real bare remote, teammate clone with a distinct Git author,
    `forge next`, and `forge next --wait` with third-party `gh` stubs only.
 """
@@ -182,30 +185,93 @@ def test_1_next_wait_ignores_teammates_remote_branches_and_stops(repo, tmp_path,
     }))
     repo.git("fetch", "-q", "origin")
 
-    # Wait stays silent while only teammate's remote branches/stops exist alongside kirti's unstarted part.
+    # Wait stays silent while only teammate's remote branches/stops exist — including a stop on
+    # sakshi's prerequisite SHOP-1/ONE that blocks kirti's assigned part SHOP-1/TWO.
+    _git_as(t_clone, "sakshi@example.com", "Sakshi", "switch", "-qc", "task/SHOP-1-ONE", "origin/main")
+    one_rel = Path(".factory/stories/SHOP-1/tasks/ONE.json")
+    (t_clone / one_rel).parent.mkdir(parents=True, exist_ok=True)
+    (t_clone / one_rel).write_text(json.dumps({
+        "branch": "task/SHOP-1-ONE", "status": "working",
+        "stop": {"question": "Which schema should ONE use?", "at": "2026-12-10T12:05:00Z"},
+        "steps": [{"step": "start", "at": "2026-12-10T12:00:00Z"}],
+    }), encoding="utf-8")
+    _git_as(t_clone, "sakshi@example.com", "Sakshi", "add", str(one_rel))
+    _git_as(t_clone, "sakshi@example.com", "Sakshi", "commit", "-qm", "Stop SHOP-1/ONE")
+    _git_as(t_clone, "sakshi@example.com", "Sakshi", "push", "-q", "origin", "task/SHOP-1-ONE")
+    repo.git("fetch", "-q", "origin")
+
     with _waiting(repo, tmp_path) as (wait, output):
-        # Now sakshi starts SHOP-1/ONE (which blocks kirti's assigned part SHOP-1/TWO) and hits a stop.
-        _git_as(t_clone, "sakshi@example.com", "Sakshi", "switch", "-qc", "task/SHOP-1-ONE", "origin/main")
-        one_rel = Path(".factory/stories/SHOP-1/tasks/ONE.json")
-        (t_clone / one_rel).parent.mkdir(parents=True, exist_ok=True)
-        (t_clone / one_rel).write_text(json.dumps({
-            "branch": "task/SHOP-1-ONE", "status": "working",
-            "stop": {"question": "Which schema should ONE use?", "at": "2026-12-10T12:05:00Z"},
-            "steps": [{"step": "start", "at": "2026-12-10T12:00:00Z"}],
-        }), encoding="utf-8")
-        _git_as(t_clone, "sakshi@example.com", "Sakshi", "add", str(one_rel))
-        _git_as(t_clone, "sakshi@example.com", "Sakshi", "commit", "-qm", "Stop SHOP-1/ONE")
-        _git_as(t_clone, "sakshi@example.com", "Sakshi", "push", "-q", "origin", "task/SHOP-1-ONE")
-        repo.git("fetch", "-q", "origin")
+        # Merging SHOP-1/ONE onto origin/main DOES wake kirti's wait for SHOP-1/TWO.
+        _git_as(t_clone, "sakshi@example.com", "Sakshi", "switch", "-q", "main")
+        _git_as(t_clone, "sakshi@example.com", "Sakshi", "merge", "-q", "--no-ff", "task/SHOP-1-ONE", "-m", "Merge SHOP-1/ONE")
+        _git_as(t_clone, "sakshi@example.com", "Sakshi", "push", "-q", "origin", "main")
+        repo.git("fetch", "-q", "origin", "main")
         assert wait.wait(timeout=20) == 0, output.read_text(encoding="utf-8")
-        blocker_out = output.read_text(encoding="utf-8")
-    assert "SHOP-1/ONE needs you:" in blocker_out, blocker_out
-    assert "Which schema should ONE use?" in blocker_out, blocker_out
-    assert "sakshi-new-fix" not in blocker_out, blocker_out
-    assert "sakshi-stopped-pr" not in blocker_out, blocker_out
-    assert "SHOP-1/THREE" not in blocker_out, blocker_out
+        merged_out = output.read_text(encoding="utf-8")
+    assert "Merged SHOP-1/ONE." in merged_out, merged_out
+    assert "Which schema should ONE use?" not in merged_out, merged_out
+    assert "sakshi-new-fix" not in merged_out, merged_out
+    assert "sakshi-stopped-pr" not in merged_out, merged_out
+    assert "SHOP-1/THREE" not in merged_out, merged_out
 
     offline_env, gh_called = _offline_gh(tmp_path)
+
+    # A stop directly on kirti's assigned part SHOP-1/TWO (even pushed by a different Git email) wakes kirti.
+    _git_as(t_clone, "sakshi@example.com", "Sakshi", "switch", "-qc", "task/SHOP-1-TWO", "origin/main")
+    two_rel = Path(".factory/stories/SHOP-1/tasks/TWO.json")
+    (t_clone / two_rel).parent.mkdir(parents=True, exist_ok=True)
+    (t_clone / two_rel).write_text(json.dumps({
+        "branch": "task/SHOP-1-TWO", "status": "working",
+        "stop": {"question": "Which color should TWO use?", "at": "2026-12-10T12:10:00Z"},
+        "steps": [{"step": "start", "at": "2026-12-10T12:00:00Z"}],
+    }), encoding="utf-8")
+    _git_as(t_clone, "sakshi@example.com", "Sakshi", "add", str(two_rel))
+    _git_as(t_clone, "sakshi@example.com", "Sakshi", "commit", "-qm", "Stop SHOP-1/TWO")
+    _git_as(t_clone, "sakshi@example.com", "Sakshi", "push", "-q", "origin", "task/SHOP-1-TWO")
+    repo.git("fetch", "-q", "origin")
+    assigned_wait = _run_wait(repo, offline_env)
+    assert assigned_wait.returncode == 0, assigned_wait.stdout + assigned_wait.stderr
+    assert not gh_called.exists()
+    assert "SHOP-1/TWO needs you:" in assigned_wait.stdout, assigned_wait.stdout
+    assert "Which color should TWO use?" in assigned_wait.stdout, assigned_wait.stdout
+    assert "sakshi-new-fix" not in assigned_wait.stdout, assigned_wait.stdout
+    assert "sakshi-stopped-pr" not in assigned_wait.stdout, assigned_wait.stdout
+    assert "SHOP-1/THREE" not in assigned_wait.stdout, assigned_wait.stdout
+
+    # A remote branch with started_by="kirti" wakes kirti even when committed with another Git email
+    # and opened by a different PR author (no short-circuit to "other" on PR author mismatch).
+    kirti_started_head = _push_remote_fix(
+        remote, tmp_path, "kirti-started-remote", email="other-box@example.com", name="Other Box",
+        state_extra={"started_by": "kirti"},
+    )
+    repo.write(".git/forge/prs-cache.json", json.dumps({
+        "open_snapshot": [
+            {
+                "number": 41, "headRefName": "fix/sakshi-stopped-pr", "headRefOid": sakshi_pr_head,
+                "state": "OPEN", "isCrossRepository": False, "author": {"login": "sakshi"},
+                "url": "https://github.com/acme/client/pull/41",
+                "body": f"<!-- forge:begin -->\n<!-- forge:runner-stop {sakshi_stop} -->\n<!-- forge:end -->",
+            },
+            {
+                "number": 42, "headRefName": "fix/kirti-started-remote", "headRefOid": kirti_started_head,
+                "state": "OPEN", "isCrossRepository": False, "author": {"login": "sakshi"},
+                "url": "https://github.com/acme/client/pull/42",
+                "body": "<!-- forge:begin -->\n<!-- forge:runner-stop "
+                + json.dumps({
+                    "head": kirti_started_head, "kind": "owner", "reason": "Pick timeout for started_by fix.",
+                    "next_step": "forge work kirti-started-remote", "recipient_login": "sakshi",
+                })
+                + " -->\n<!-- forge:end -->",
+            },
+        ],
+    }))
+    repo.git("fetch", "-q", "origin")
+    started_wait = _run_wait(repo, offline_env)
+    assert started_wait.returncode == 0, started_wait.stdout + started_wait.stderr
+    assert "kirti-started-remote needs you:" in started_wait.stdout, started_wait.stdout
+    assert "Pick timeout for started_by fix." in started_wait.stdout, started_wait.stdout
+    assert "sakshi-stopped-pr" not in started_wait.stdout, started_wait.stdout
+
     # Viewer's own local fix stop still wakes immediately.
     _start_fix(repo, "kirti-local-fix")
     repo.write(".git/forge/runner.json", json.dumps({
@@ -240,10 +306,12 @@ def test_2_next_wait_exits_no_work_when_only_teammate_remote_branch_exists(repo,
     assert not gh_called.exists()
     assert waited.stdout == "No work is left.\n", waited.stdout
 
-    # A REST open PR carrying only user.login="peer" and a published stop is also ignored by `forge next --wait`.
+    # With no viewer-login.json cached, a nonempty login like started_by="other-login" must not
+    # discard an item whose Git author email matches the viewer; meanwhile a REST open PR carrying
+    # only user.login="peer" and a published stop is still ignored by `forge next --wait`.
     _push_remote_fix(
         remote, tmp_path, "own-remote-fix", email="forge-test@example.com", name="Viewer",
-        state_extra={"status": "working"},
+        state_extra={"status": "working", "started_by": "other-login"},
     )
     repo.git("fetch", "-q", "origin")
     rest_stop = json.dumps({

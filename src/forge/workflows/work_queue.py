@@ -977,27 +977,33 @@ def _wait_item_ownership(
     if entry is not None and entry.tree is not None:
         return "viewer"
     shared = published_stop(pr)
+    saw_login_mismatch = False
     for who in (
         _item_assigned_owner(top, item, plan_cache),
         (shared or {}).get("recipient_login"),
-        state.get("started_by") or (entry.remote_state.get("started_by") if entry else None)
-        or (entry.state.get("started_by") if entry else None),
+        state.get("started_by"),
+        entry.remote_state.get("started_by") if entry else None,
+        entry.state.get("started_by") if entry else None,
         ((pr or {}).get("author") or {}).get("login"),
     ):
-        if isinstance(who, str) and (cleaned := who.strip().lstrip("@")):
-            return "viewer" if (login and cleaned.casefold() == login.casefold()) else "other"
+        if isinstance(who, str) and (cleaned := who.strip().lstrip("@")) and login:
+            if cleaned.casefold() == login.casefold():
+                return "viewer"
+            saw_login_mismatch = True
+    if saw_login_mismatch:
+        return "other"
     ref = (f"origin/{branch}" if (entry and entry.remote_ref)
            else (branch if (entry and entry.local_ref) else ((pr or {}).get("headRefOid") or "")))
     if ref:
         from forge.workflows import runner_recovery
 
-        if start_email := runner_recovery._start_author_email(top, ref, item):
-            return "viewer" if (email and start_email.casefold() == email.casefold()) else "other"
+        if (start_email := runner_recovery._start_author_email(top, ref, item)) and email:
+            return "viewer" if start_email.casefold() == email.casefold() else "other"
     return "unknown"
 
 
 def _wait_viewer_scope(top: Path, items: dict[str, WorkItem]) -> tuple[dict[str, str], str | None, str | None, dict[str, str]]:
-    """Classify unfinished items for wait mode, promoting dependencies of the viewer's own items."""
+    """Classify unfinished items for wait mode, keeping blockers alive without waking on their stops."""
     login, email = _cached_viewer_login(top), _viewer_email(top)
     plan_cache: dict[str, str] = {}
     ownership = {
@@ -1007,7 +1013,7 @@ def _wait_viewer_scope(top: Path, items: dict[str, WorkItem]) -> tuple[dict[str,
         )
         for item, entry in items.items()
     }
-    # Promote parent stories and transitive dependencies that unblock the viewer's own items.
+    # Keep parent stories and transitive dependencies alive as 'blocker' so merges wake without waking on peer stops.
     stack = [item for item, owner in ownership.items() if owner == "viewer"]
     visited = set(stack)
     while stack:
@@ -1029,7 +1035,8 @@ def _wait_viewer_scope(top: Path, items: dict[str, WorkItem]) -> tuple[dict[str,
         for dep in deps:
             if dep not in visited:
                 visited.add(dep)
-                ownership[dep] = "viewer"
+                if ownership.get(dep) != "viewer":
+                    ownership[dep] = "blocker"
                 stack.append(dep)
     return ownership, login, email, plan_cache
 
