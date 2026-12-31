@@ -46,6 +46,7 @@ _WAIT = {"owner wait start": ("start", "owner"), "worker question": ("start", "o
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 _HASH = re.compile(r"[0-9a-f]{32}")
 _NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,31}")
+_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})")  # as Cloud reads it
 _MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]*(/[A-Za-z0-9][A-Za-z0-9._:-]*)?")
 _REQUIRED, _OPTIONAL = True, False
 # Every key a row may carry, with its rule. Rules: a tuple is a fixed list; the names are below.
@@ -257,7 +258,8 @@ def _passes(rule: Any, value: Any) -> bool:
         return _whole(value, 1, 2_147_483_647)
     if rule == "time":
         try:
-            return isinstance(value, str) and datetime.fromisoformat(value).tzinfo is not None
+            return (isinstance(value, str) and bool(_TIME.fullmatch(value))
+                    and datetime.fromisoformat(value).tzinfo is not None)
         except ValueError:
             return False
     return False

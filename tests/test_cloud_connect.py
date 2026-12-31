@@ -148,7 +148,9 @@ def test_3_connect_goes_only_where_the_person_typed(repo, cloud, tmp_path, monke
 
 
 def test_15_preview_prints_what_would_be_sent_and_sends_nothing(repo, cloud):
+    # A row Cloud would refuse is left out here, so it can never cost a batch.
     record(repo, EVENT, {**EVENT, "id": "not-a-uuid"},
+           {**EVENT, "id": EVENT["id"][:-1] + "3", "at": "2026-12-30 09:00:00+00:00"},
            {**EVENT, "id": EVENT["id"][:-1] + "2", "event": "usage attempt", "starter": "Forge Test"})
     shown = forge_cloud(repo, "show", "--preview")
     assert shown.returncode == 0, shown.stderr
