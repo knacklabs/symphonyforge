@@ -233,6 +233,9 @@ def launch(top: Path, request: Request, saved: dict[str, Any], admission: dict[s
                   box_round=saved, round_location=saved["host"])
     path = log_path or repo.work_log(top, request.item)
     admission["output_path"] = path.as_posix()
+    queued = os.environ.get("FORGE_LAND_QUEUED") == "1"
+    if queued:
+        print("::forge-land-remote::", flush=True)
     try:
         with path.open("w" if log_path else "a", encoding="utf-8", buffering=1) as log:
             def emit(line: str) -> None:
@@ -246,6 +249,9 @@ def launch(top: Path, request: Request, saved: dict[str, Any], admission: dict[s
         reason = error.message if isinstance(error, box.ProviderError) else str(error)
         label = "build" if request.operation == "work" else TURN_NAMES[request.operation]
         raise repo.Refused(f"Forge lost contact with the {label} on {saved['host']}: {reason}.", retry) from error
+    finally:
+        if queued:
+            print("::forge-land-local::", flush=True)
     machine.finish_remote(admission)
 
 

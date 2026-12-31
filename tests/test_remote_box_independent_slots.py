@@ -1,4 +1,4 @@
-"""Prove idle SSH box rounds escape laptop-blocked waiters across work, plan, and read turns.
+"""Prove idle SSH box rounds escape laptop-blocked waiters across work, plan, read, and land.
 
 Test audit:
 1. Protects that when laptop load is high and another repo holds a load-paused laptop-only
@@ -6,17 +6,22 @@ Test audit:
    `boxes = "ssh"` still admits a momentarily-busy SSH box's plan turn, cold read, and work
    turn onto the SSH box as soon as the box frees, without crashing on `free=True` cold reads
    or starving behind the laptop waiter, and keeping laptop-only waiters cleanly separated.
+   Also protects that `forge land --all` tracks laptop and SSH remote box capacity separately
+   so laptop-bound closes cannot exhaust the remote slot allowance (and vice versa).
 2. Credible regressions: calling `candidate(..., allow_busy=False)` without `remote_wait` in
    `plan_turn` or `read_candidate` (trapping plan/read turns on the overloaded laptop after the
    SSH box becomes idle), crashing `CapacityWatch.try_admit` on `lane.index(mine)` for `read`
-   entries (`free=True`), or letting laptop-only waiters ahead in `lane` count against a
-   remote host's free slots.
-3. Closest existing test: `tests/test_dispatch.py::test_3_free_machine_starts_and_queue_names_wait`
-   and `tests/test_ssh_capacity.py::test_3_remote_slot_and_round_wake_waiters`.
-   New test (`new`): existing tests never queue a plan turn or cold read behind a momentarily
-   busy SSH host while another repo holds a load-paused laptop-only waiter under high load.
+   entries (`free=True`), letting laptop-only waiters ahead in `lane` count against a remote
+   host's free slots, or summing `machine.half_cores() + remote_limit` in `land._queue` so two
+   laptop-bound closes exhaust both permits and starve an SSH-capable close.
+3. Closest existing test: `tests/test_dispatch.py::test_3_free_machine_starts_and_queue_names_wait`,
+   `tests/test_ssh_capacity.py::test_3_remote_slot_and_round_wake_waiters`, and
+   `tests/test_land_releases_check_wait_slots.py::test_1_a_check_wait_admits_independent_close_but_keeps_order_and_backpressure`.
+   New tests (`new`): existing tests never queue a plan turn or cold read behind a momentarily
+   busy SSH host while another repo holds a load-paused laptop-only waiter under high load, nor
+   run `forge land --all` with separate laptop and SSH capacities.
 4. No production seam is needed; tests run real `forge work`, `forge read`, `forge.planrun`,
-   `forge lanes --json`, and `forge stop` subprocesses against `tests/ssh_host.py`.
+   `forge lanes --json`, `forge land --all`, and `forge stop` subprocesses against `tests/ssh_host.py`.
 """
 from __future__ import annotations
 
@@ -29,11 +34,13 @@ from pathlib import Path
 
 import pytest
 
-from conftest import ROOT
+from conftest import ROOT, _end_left, machine_cores
 from ssh_host import setup_machine
-from test_close import env  # noqa: F401 -- pytest fixture used by land
+from test_close import CLEAN, PIN, env  # noqa: F401 -- pytest fixture used by land
 from test_codex_worker import sdk_data  # noqa: F401 -- pytest fixture
 from test_land import _agent, land  # noqa: F401 -- pytest fixture
+from test_queue_land_all import _fix, _settings, client  # noqa: F401 -- pytest fixture
+from test_runner_moves_approved_work_to_merge import _idle_macos_memory
 from test_runner_plans_a_story_to_approval import _plan_stub
 from test_ssh_build_round import _task
 from test_story import approved_constitution
@@ -317,3 +324,127 @@ def test_2_busy_ssh_work_escapes_other_repo_laptop_load_waiter(
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait(timeout=10)
+
+
+@pytest.mark.timeout(180)
+def test_3_land_all_tracks_remote_and_laptop_slots_independently(
+    client, monkeypatch, sdk_data,
+):
+    """forge land --all keeps laptop capacity (1) and SSH remote capacity (1) separate."""
+    env = client
+    _idle_macos_memory(env.repo)
+    machine_cores(env.repo, 2)  # 1 laptop place
+    _settings(env, boxes="ssh", tools="both")
+    host, _ = setup_machine(env.repo, monkeypatch, sdk_data)
+    host.forge(cores=2)  # 1 remote SSH place
+    host.program("codex", '''if [ "$1 $2" = "login status" ]; then exit 0; fi
+printf '%s\n' '{"type":"thread.started","thread_id":"host-land-review"}' \\
+    '{"type":"turn.completed","usage":{"input_tokens":11,"output_tokens":3}}'
+''')
+    skill = host.home / ".codex/skills/autoreview"
+    helper = skill / "scripts/autoreview"
+    helper.parent.mkdir(parents=True, exist_ok=True)
+    remote_starts = host.home / "remote-review-starts.jsonl"
+    remote_stub = (ROOT / "tests/stubs/autoreview").read_text("utf-8")
+    gate_hook = f'''home = Path.home()
+_diff = subprocess.run(["git", "diff", args[args.index("--base") + 1] + "...HEAD"],
+                       capture_output=True, text=True).stdout if "--base" in args else ""
+_slug = next((name for name in ("local-a", "local-b", "ssh-c", "ssh-d") if f"{{name}}.py" in _diff), "")
+if _slug:
+    with (home / "remote-review-starts.jsonl").open("a", encoding="utf-8") as _out:
+        _out.write(json.dumps({{"fix": _slug, "at": __import__("time").time()}}) + "\\n")
+    _gate = home / f"go-{{_slug}}"
+    _deadline = __import__("time").monotonic() + 90
+    while not _gate.exists() and __import__("time").monotonic() < _deadline:
+        __import__("time").sleep(0.05)
+'''
+    helper.write_text(
+        remote_stub.replace('Path(os.environ["AUTOREVIEW_STUB"])', 'Path.home() / "reviews.json"')
+                   .replace('head = subprocess.run', gate_hook + 'head = subprocess.run', 1),
+        encoding="utf-8",
+    )
+    (skill / ".upstream-sha").write_text(PIN, encoding="utf-8")
+    (host.home / "reviews.json").write_text(json.dumps([CLEAN]), encoding="utf-8")
+
+    # local-a and local-b use claude review (absent on devbox -> laptop-bound).
+    # ssh-c and ssh-d use codex review (installed + pinned on devbox -> remote).
+    _fix(env, monkeypatch, "local-a", 1, {"local-a.py": "LOCAL_A = True\n"}, worker="codex", reviewer="claude")
+    _fix(env, monkeypatch, "local-b", 2, {"local-b.py": "LOCAL_B = True\n"}, worker="codex", reviewer="claude")
+    _fix(env, monkeypatch, "ssh-c", 3, {"ssh-c.py": "SSH_C = True\n"}, worker="claude", reviewer="codex")
+    _fix(env, monkeypatch, "ssh-d", 4, {"ssh-d.py": "SSH_D = True\n"}, worker="claude", reviewer="codex")
+
+    local_gates = {slug: env.tmp / f"go-{slug}" for slug in ("local-a", "local-b")}
+    remote_gates = {slug: host.home / f"go-{slug}" for slug in ("ssh-c", "ssh-d")}
+    for slug, gate in local_gates.items():
+        (env.tmp / f"wait-{slug}").write_text(gate.as_posix(), encoding="utf-8")
+
+    local_starts_file = env.tmp / "review-starts.jsonl"
+
+    def _started(path: Path) -> set[str]:
+        if not path.exists():
+            return set()
+        return {json.loads(line)["fix"] for line in path.read_text("utf-8").splitlines() if line.strip()}
+
+    output_file = env.tmp / "land-ssh-independent.out"
+    with output_file.open("w", encoding="utf-8") as sink:
+        proc = subprocess.Popen(
+            [sys.executable, str(env.repo.bin / "forge"), "land", "--all"],
+            cwd=env.repo.path, stdin=subprocess.DEVNULL, stdout=sink, stderr=subprocess.STDOUT,
+        )
+    try:
+        # 1. local-a fills the 1 laptop slot and ssh-c starts on the idle SSH box in parallel;
+        #    neither local-b nor ssh-d may cross-consume the other pool's permit.
+        _until_args = lambda: (
+            ("local-a" in _started(local_starts_file) and "ssh-c" in _started(remote_starts))
+            or proc.poll() is not None
+        )
+        _wait_until(_until_args, timeout=60.0, message=lambda: output_file.read_text("utf-8"))
+        assert proc.poll() is None, output_file.read_text("utf-8")
+        out_1 = output_file.read_text("utf-8")
+        assert "Starting local-b." not in out_1, out_1
+        assert "Starting ssh-d." not in out_1, out_1
+        assert "local-b" not in _started(local_starts_file)
+        assert "ssh-d" not in _started(remote_starts)
+
+        # 2. Release only ssh-c while local-a stays held: remote slot frees for ssh-d,
+        #    and laptop-bound local-b must remain waiting.
+        remote_gates["ssh-c"].touch()
+        _wait_until(
+            lambda: ("ssh-c merged." in output_file.read_text("utf-8")
+                     and "ssh-d" in _started(remote_starts))
+            or proc.poll() is not None,
+            timeout=60.0,
+            message=lambda: output_file.read_text("utf-8"),
+        )
+        assert proc.poll() is None, output_file.read_text("utf-8")
+        out_2 = output_file.read_text("utf-8")
+        assert "Starting local-b." not in out_2, out_2
+        assert "local-b" not in _started(local_starts_file)
+
+        # 3. Release only local-a while ssh-d stays held on devbox: laptop slot frees for local-b.
+        local_gates["local-a"].touch()
+        _wait_until(
+            lambda: ("local-a merged." in output_file.read_text("utf-8")
+                     and "local-b" in _started(local_starts_file))
+            or proc.poll() is not None,
+            timeout=60.0,
+            message=lambda: output_file.read_text("utf-8"),
+        )
+        assert proc.poll() is None, output_file.read_text("utf-8")
+        assert not remote_gates["ssh-d"].exists()
+
+        # 4. Release the remaining two items and verify all four merged cleanly on their own hosts.
+        local_gates["local-b"].touch()
+        remote_gates["ssh-d"].touch()
+        assert proc.wait(timeout=90) == 0, output_file.read_text("utf-8")
+        final_out = output_file.read_text("utf-8")
+        assert "Merged (4):" in final_out, final_out
+        assert _started(local_starts_file) == {"local-a", "local-b"}
+        assert _started(remote_starts) == {"ssh-c", "ssh-d"}
+    finally:
+        for gate in (*local_gates.values(), *remote_gates.values()):
+            gate.touch()
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait(timeout=20)
+        _end_left(env.tmp)

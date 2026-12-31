@@ -45,6 +45,13 @@ REFUSALS = {
 QUEUED = "FORGE_LAND_QUEUED"
 BUILD_ONLY = "_FORGE_LAND_BUILD_ONLY"
 SLOT_WAIT, SLOT_RESUME, SLOT_POOLS = "::forge-land-wait::", "::forge-land-resume::", "::forge-land-pools::"
+SLOT_LOCAL, SLOT_REMOTE = "::forge-land-local::", "::forge-land-remote::"
+_LAPTOP_FALLBACKS = (
+    "Forge will build on this laptop because ",
+    "Forge will run this review on this laptop because ",
+    "Forge will run this plan turn on this laptop because ",
+    "Forge will run this cold read on this laptop because ",
+)
 IN_CLOSE = ("reviewing", "fixing", "waiting for checks", "ready")
 _say_lock = threading.Lock()
 def say(text: str = "") -> None:
@@ -791,10 +798,10 @@ def ready_items(top: Path, current: str) -> set[str]:
 
 def _remote_size(top: Path) -> int:
     """Configured SSH host agent places, or 0 when local-only or unreachable."""
+    from forge.adapters import box, box_ssh
     try:
         if repo.config(top)["boxes"] != "ssh":
             return 0
-        from forge.adapters import box, box_ssh
         saved = box.record(top)
         if not saved:
             return 0
@@ -804,6 +811,49 @@ def _remote_size(top: Path) -> int:
         return max(0, int(json.loads(probe.stdout)["agents"]["size"]))
     except (box.ProviderError, OSError, ValueError, KeyError, TypeError, repo.Refused):
         return 0
+
+
+def _item_lane(item: str, branch: str, ready: bool, remote_limit: int,
+               trees: dict[str, Path], probe_cache: dict[tuple[str, str], bool]) -> str:
+    """Classify an unstarted item as 'remote' when it can run on SSH, else 'local'."""
+    if remote_limit <= 0 or ready:
+        return "local"
+    tree = trees.get(branch)
+    if tree is None:
+        return "local"
+    try:
+        cfg = repo.config(tree)
+    except (repo.Refused, OSError, ValueError, KeyError):
+        return "local"
+    if cfg["boxes"] != "ssh":
+        return "local"
+    from forge.workflows import box_rounds, review_retry
+    if box_rounds.pending(tree, item):
+        return "remote"
+    if (repo.git("status", "--porcelain", "-uall", "--no-renames", cwd=tree)
+            or any(line.startswith("160000 ") for line in repo.git("ls-files", "--stage", cwd=tree).splitlines())):
+        return "local"
+    state = repo.read_state(item, tree) or {}
+    building = needs_build(tree, item, state)
+    if not building and (state.get("status") == "waiting for checks"
+                         or (state.get("review") or {}).get("skipped")):
+        return "local"
+    if building:
+        operation = "work"
+        family = state.get("tool") or state.get("worker") or (cfg["tools"] if cfg["tools"] != "both" else "codex")
+    else:
+        operation = "review"
+        review_cfg = {**cfg, "reviews": state["reviewer"]} if state.get("reviewer") else cfg
+        try:
+            family = review_retry.review_family(review_cfg, state.get("worker"), item, check_installed=False)
+        except repo.Refused:
+            return "local"
+    key = (operation, family)
+    if key not in probe_cache:
+        probe_cache[key] = box_rounds.candidate(
+            tree, cfg, family, "", operation=operation, problems=[], allow_busy=True,
+        ) is not None
+    return "remote" if probe_cache[key] else "local"
 
 
 def land_order(tree: Path, item: str) -> tuple[int, str]:
@@ -828,24 +878,42 @@ def _queue(top: Path, only: set[str], left_out: set[str]) -> int:
     )
     running: dict[str, tuple[subprocess.Popen, threading.Thread, list[str]]] = {}
     slots: dict[str, str] = {}
+    item_lanes: dict[str, str] = {}
     finished, waiting, merged, ready_prs, queued_prs = set(), set(), [], [], []
     pending_evidence: dict[str, tuple[int, str, str]] = {}
     main_waits: dict[str, str] = {}
     collided: dict[str, int] = {}  # how often an item met another change's git lock
     remote_limit = _remote_size(top)
+    trees = dict(_item_worktrees(top)) if remote_limit > 0 else {}
+    probe_cache: dict[tuple[str, str], bool] = {}
+    item_lane_kind = {
+        item: _item_lane(item, branches[item], ready, remote_limit, trees, probe_cache)
+        for _, item, _, ready in changes
+    }
+
+    def _active_counts() -> tuple[int, int]:
+        local = sum(slots.get(name) == "active" and item_lanes.get(name) != "remote" for name in running)
+        remote = sum(slots.get(name) == "active" and item_lanes.get(name) == "remote" for name in running)
+        return local, remote
+
+    def _spawn(target: Path, name: str, s: dict[str, str], w: runner_events.EventWaiter):
+        return _child(target, name, s, w, item_lanes, item_lane_kind.get(name, "local"), item_lane_kind)
 
     with runner_events.EventWaiter(watch_files=False) as waiter:
         while len(finished) < len(changes):
             waiter.begin_pass()
-            before, limit, slot_blocked = len(finished), machine.half_cores() + remote_limit, False
+            before, local_limit, local_blocked = len(finished), machine.half_cores(), False
+            local_active, remote_active = _active_counts()
             busy_pools = ci_pools.busy_ci_pools(top)
-            # A returning child takes a free place before any new close starts.
+            # A returning child takes a free laptop place before any new local close starts.
             for item, (child, _, _) in running.items():
                 if slots[item] == SLOT_RESUME and child.poll() is None:
-                    if sum(value == "active" for value in slots.values()) >= limit:
-                        slot_blocked = True
+                    if local_active >= local_limit:
+                        local_blocked = True
                         break
+                    item_lanes[item] = "local"
                     slots[item] = "active"
+                    local_active += 1
                     with suppress(BrokenPipeError):  # The child ended after poll; the result below owns it.
                         child.stdin.write("resume\n")
                         child.stdin.flush()
@@ -890,15 +958,24 @@ def _queue(top: Path, only: set[str], left_out: set[str]) -> int:
                 if ci_pools.land_pool_blocked(
                         item, item_pools, item_meta, busy_pools, ready_to_merge, running, slots, SLOT_WAIT):
                     continue
+                lane = item_lane_kind.get(item, "local")
                 # Keep queue order: the next change starts once every started one has entered close.
                 if any(child.poll() is None and f"Closing {other}." not in lines
+                       and (lane != "remote" or item_lanes.get(other) == "remote")
                        for other, (child, _, lines) in running.items()):
                     continue
-                if sum(value == "active" for value in slots.values()) >= limit:
-                    slot_blocked = True
+                if lane == "remote":
+                    if remote_active >= remote_limit:
+                        continue
+                elif local_active >= local_limit:
+                    local_blocked = True
                     continue
                 say(f"Starting {item}.")
-                running[item] = _child(top, item, slots, waiter)
+                running[item] = _child(top, item, slots, waiter, item_lanes, lane, item_lane_kind)
+                if lane == "remote":
+                    remote_active += 1
+                else:
+                    local_active += 1
             for age, item, *_ in changes:
                 if item not in running or running[item][0].poll() is None:
                     continue
@@ -909,10 +986,13 @@ def _queue(top: Path, only: set[str], left_out: set[str]) -> int:
                     ready_prs=ready_prs, merged=merged, needs=needs,
                     pending_evidence=pending_evidence, order=order, branches=branches,
                     item_pools=item_pools, item_meta=item_meta,
-                    spawn_child=_child, merged_fn=_merged, stop_fn=_stop, say=say,
+                    spawn_child=_spawn, merged_fn=_merged, stop_fn=_stop, say=say,
                 )
+                if item not in running:
+                    item_lanes.pop(item, None)
             if len(finished) < len(changes) and len(finished) == before:
-                need_poll = (slot_blocked and sum(value == "active" for value in slots.values()) < machine.half_cores(0) + remote_limit
+                local_active, _ = _active_counts()
+                need_poll = (local_blocked and local_active < machine.half_cores(0)
                              or bool(busy_pools) and not (ci_pools.ci_pool_state(top)["waiting_items"] & running.keys()))
                 waiter.wait(time.monotonic() + 1.0 if need_poll else None)
     return land_queue.print_queue_summary(
@@ -930,7 +1010,9 @@ def _stop(item: str, age: int, lines: list[str], code: int | None) -> tuple[int,
         age, f"its land run ended with exit code {code}.", f"forge land {item}")
 
 
-def _child(top: Path, item: str, slots: dict[str, str], waiter: runner_events.EventWaiter) -> tuple[subprocess.Popen, threading.Thread, list[str]]:
+def _child(top: Path, item: str, slots: dict[str, str], waiter: runner_events.EventWaiter,
+           item_lanes: dict[str, str] | None = None, lane: str = "local",
+           item_lane_kind: dict[str, str] | None = None) -> tuple[subprocess.Popen, threading.Thread, list[str]]:
     """forge land <item> in its own process, since close and merge change the working folder; its
     lines come out prefixed with the change's name."""
     code = (f"import sys; sys.path.insert(0, {str(Path(__file__).resolve().parents[2])!r}); "
@@ -942,6 +1024,8 @@ def _child(top: Path, item: str, slots: dict[str, str], waiter: runner_events.Ev
                              encoding="utf-8", errors="replace")
     lines: list[str] = []
     slots[item] = "active"
+    if item_lanes is not None:
+        item_lanes[item] = lane
     waiter.watch_child(child, tag=("child", item))
 
     def relay() -> None:
@@ -952,7 +1036,16 @@ def _child(top: Path, item: str, slots: dict[str, str], waiter: runner_events.Ev
             elif text in (SLOT_WAIT, SLOT_RESUME):
                 slots[item] = text
                 waiter.signal(("slot", item))
+            elif text in (SLOT_LOCAL, SLOT_REMOTE):
+                if item_lanes is not None:
+                    item_lanes[item] = "remote" if text == SLOT_REMOTE else "local"
+                waiter.signal(("slot", item))
             else:
+                if item_lanes is not None and item_lanes.get(item) == "remote" and text.startswith(_LAPTOP_FALLBACKS):
+                    item_lanes[item] = "local"
+                    if item_lane_kind is not None:
+                        item_lane_kind[item] = "local"
+                    waiter.signal(("slot", item))
                 lines.append(text)
                 say(f"{item}: {text}")
                 if text == f"Closing {item}.":
