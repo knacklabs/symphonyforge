@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-31T12:50:45.417365+00:00",
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/test-only-ci-repair-scoped-review",
+  "done_when": "When a CI-repair commit changes only test files on an already-reviewed/accepted production tree, Forge reviews only the changed test diff instead of re-opening findings on unchanged production code, while still running a full branch review if any non-test file changes, and regression tests prove both.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-31T12:50:45.402938+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Test-only CI repair commits on an already-accepted production tree re-trigger a full branch review and new owner stops on unchanged production files."
+}
