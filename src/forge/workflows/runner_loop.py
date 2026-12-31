@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from forge.workflows import (
+    cloud_send,
     codex_records as codex,
     doctor,
     land_outcome,
@@ -546,6 +547,7 @@ class RunnerLoop(runner_dispatch.RunnerDispatchMixin):
         now = time.monotonic()
         utc_now = self.epoch + now
         remembered, remembered_set, open_polling, code_changed = self._sync_repos_and_events(arrived, now)
+        cloud_send.kick_all(remembered)  # rows a worker spooled leave from here; does nothing unless connected
         merge_happened = self._collect_finished_children(now, utc_now)
         if self._check_pause_gate(remembered):
             return None

@@ -19,7 +19,7 @@ from typing import Any
 from forge.adapters import process_control
 from forge.git.item_records import merged as item_merged, read_state
 from forge.git.transport import _common_path, command_fact, forge_dir, git, landed_ref, run
-from forge.state import Refused, event_log
+from forge.state import Refused, cloud_spool, event_log
 from forge.state.event_log import _append as _append, _end as _end, _live as _live, _read as _read
 from forge.state.item_records import ITEM, now, state_path
 from forge.state.locks import _one_at_a_time
@@ -424,6 +424,10 @@ def append(top: Path, event: dict[str, Any]) -> None:
         event["process"] = {key: process[key] for key in ("pid", "started") if key in process}
     if not event_log.append(folder, event):
         return
+    if cloud_spool.connected():
+        from forge.workflows import cloud_send
+
+        cloud_send.kick(top, folder)
     if event["event"] == "item finished" or event["event"] == "run end" and event.get("kind") == "work":
         _release_native_work(top, event)
     if event["event"] == "item finished":

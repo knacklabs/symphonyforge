@@ -57,3 +57,8 @@
 | `forge hook pre-push` | The git pre-push rules |
 | `forge hook merge-roadmap` | Git's merge rule for the roadmap and spotted list |
 | `forge hook pr-check` | The required `forge-pr-check`, run in CI from the base branch |
+| `forge hook cloud-flush` | Sends rows that wait for Symphony Cloud, after a person ran `forge-cloud connect` |
+| `forge-cloud connect` | Person only: connects this machine to Symphony Cloud after you approve it in the browser (`--no-browser` only prints the page address) |
+| `forge-cloud status` | Says whether this machine is connected, whether this repository reports, and how many rows wait |
+| `forge-cloud show` | Prints the exact rows that wait to be sent; `--preview` prints what recent local events would become, connected or not (`--tail <n>`) |
+| `forge-cloud disconnect` | Person only: revokes the connection and deletes its files from this machine |
