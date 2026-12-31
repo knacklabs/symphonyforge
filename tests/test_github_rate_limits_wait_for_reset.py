@@ -63,10 +63,14 @@ if args[:2] == ["api", "rate_limit"]:
                                           for name in ("core", "graphql")}})))
         sys.exit(0)
     reset = int(marker.read_text("utf-8"))
-    core = reset + {1000 if prefix == ['api', 'graphql'] else 0}
-    graphql = reset + {0 if prefix == ['api', 'graphql'] else 1000}
-    print(json.dumps(dict(resources=dict(core=dict(remaining={10 if kind in ('secondary', 'secondary-403') else 0}, reset=core),
-                                        graphql=dict(remaining=0, reset=graphql)))))
+    is_graphql = {prefix == ['api', 'graphql'] or prefix[:1] == ['pr']!r}
+    secondary = {kind in ('secondary', 'secondary-403')!r}
+    core_reset = reset + (1000 if is_graphql else 0)
+    graphql_reset = reset + (0 if is_graphql else 1000)
+    core_remaining = 10 if secondary and not is_graphql else 0
+    graphql_remaining = 10 if secondary and is_graphql else 0
+    print(json.dumps(dict(resources=dict(core=dict(remaining=core_remaining, reset=core_reset),
+                                        graphql=dict(remaining=graphql_remaining, reset=graphql_reset)))))
     sys.exit(0)
 '''
     stub.write_text(first + "\n" + code + rest, "utf-8")

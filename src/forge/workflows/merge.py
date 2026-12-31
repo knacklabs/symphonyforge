@@ -348,9 +348,10 @@ def _submit_and_verify_merge(top: Path, item: str, branch: str, default: str, pr
                              merged_externally: bool, args: argparse.Namespace,
                              refreshed: bool) -> int | None:
     if queued_pr and not merged_externally:
-        body_path = repo.forge_dir(top) / f"pr-body-{item.replace('/', '-')}.md"
-        body_path.write_bytes(body.encode("utf-8"))
-        close._gh(top, "pr", "edit", str(pr["number"]), "--body-file", str(body_path))
+        if body.replace("\r\n", "\n") != (pr.get("body") or "").replace("\r\n", "\n"):
+            body_path = repo.forge_dir(top) / f"pr-body-{item.replace('/', '-')}.md"
+            body_path.write_bytes(body.encode("utf-8"))
+            close._gh(top, "pr", "edit", str(pr["number"]), "--body-file", str(body_path))
         from forge.workflows import merge_batch as runner_batch
         from forge.workflows import runner_claim
         runner_batch.require_current(top, item, head, default)
