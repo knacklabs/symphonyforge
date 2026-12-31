@@ -30,8 +30,8 @@
       "text": "Test: forge lanes tracks remote box capacity separately from laptop slots",
       "from": "blocking",
       "item": "remote-box-independent-slots",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\ttests/test_remote_box_independent_slots.py\tTest: regression tests prove an idle SSH box admits work while laptop-blocked jobs wait\tremote-box-independent-slots",
