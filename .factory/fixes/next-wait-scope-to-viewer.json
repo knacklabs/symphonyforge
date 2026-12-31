@@ -59,6 +59,32 @@
       "security": false,
       "title": "Test: prove merge wakeups and viewer ownership through forge next --wait",
       "work": 3
+    },
+    {
+      "area": "_wait_item_ownership() in src/forge/workflows/work_queue.py",
+      "file": "src/forge/workflows/work_queue.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 988,
+      "outcome": "open",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Not done: assigned stops are missed when the viewer login has not been cached",
+      "work": 3
+    },
+    {
+      "area": "_watched_remote_stops() in src/forge/workflows/stops.py",
+      "file": "src/forge/workflows/stops.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 558,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 3,
+      "security": false,
+      "title": "Unidentified remote PRs keep wait mode alive with no viewer work",
+      "work": 2
     }
   ],
   "land": {
@@ -67,27 +93,53 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "8f6971516737c3c59e26ec81aab0c89428c934785eaf1597f586077c242d0b1d",
-    "changed": "8325f91567e90729d03a8fb7ac4f4e94e1facd7feb6645d9ed7959892c353a55",
-    "commit": "01ec36225fd55cfbc4cd9a2a010b1b17a89d959d",
+    "branch_diff": "f81e8faf6b2349409e4eaae98a3cd6a4d20f773be601d2a87a632384e0958a17",
+    "changed": "d3aa5b0dae3999609a09bcd6108a140c86bb9cf9994d0a8e3e18637b922b0a16",
+    "commit": "2e758b776fe9d07ed30c2a78bb87fcdd4a299241",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {},
-    "findings": [],
-    "id": "c5a93dc3-34e9-4b1e-8219-baf4f588a15c",
-    "last_finding_number": 4,
+    "finding_numbers": {
+      "1": 5,
+      "2": 6
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 3, Harm 3\nRaise: Not done\nCase: normal use - a developer runs `forge next --wait` in a fresh clone for a part assigned to them but started by a teammate.\nWhen `viewer-login.json` is absent, the `and login` condition skips every GitHub ownership signal, including the assigned developer and stop recipient. The Git email fallback then identifies the teammate who created the state file and returns `other`, suppressing the viewer's stop. The earlier email fallback repair covers viewer-authored work, but cannot establish assignment in this case. The assignment regression test always primes the login through plain `forge next`. Resolve the viewer identity for this path without requiring that preliminary command, and cover an assigned part authored by someone else with an initially empty cache.",
+        "file": "src/forge/workflows/work_queue.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 988,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: assigned stops are missed when the viewer login has not been cached",
+        "work": 3
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Functional\nCase: normal use - the watcher discovers a teammate's PR before its branch has been fetched and no viewer login is cached.\nThe ownership lookup returns `unknown` when the PR head is unavailable locally and its author cannot be compared with a cached login. `_watched_remote_stops` still sets `has_relevant` before skipping that PR's stop, so `_wait_snapshot` counts it as work. `wait_state` similarly counts unknown entries. Consequently a teammate-only queue can keep waiting instead of returning `No work is left.` The REST regression test includes this unresolved PR alongside an active viewer fix, masking the incorrect work count. Count positively identified viewer items and their blockers consistently in both paths, and exercise the REST-only queue.",
+        "file": "src/forge/workflows/stops.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 3,
+        "harm": 3,
+        "line": 558,
+        "priority": "P1",
+        "title": "Unidentified remote PRs keep wait mode alive with no viewer work",
+        "work": 2
+      }
+    ],
+    "id": "08231e72-09d6-4c90-b0cf-799566dfbc54",
+    "last_finding_number": 6,
     "review_inputs": {
-      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "product": "06a4cfabb6d7bd0248857b6351f371dd328a6824a979ab6a7ba5b94f32949bd2",
-      "proof": "8a0d80109b0cf743a6a8ef63e0954a249552465ca8075f395093d0d5953a4940",
+      "cited": "64fc9f56863e8edb53a069319d86e9f2da98453cf9efa932b35247e4f06a9a3f",
+      "product": "195010591c01e706d23059aab438ad4126b5767ada8b982fd9f8ef8bd20661b0",
+      "proof": "1d2eecf24f8167f555b5cddadc0db0b3d86b8508aeaa2cf5e67c9253fefd0285",
       "requirements": "756ffc38567767219cb65dd8103d9bf69881c6add0be7acc6f2a7dc92a7013af",
       "review_level": "P1",
       "tests_workflows": "91f4cb254cd5721763c9feb9ad5a09b5dec3408d0f0a6a0c7431789b6445d56d"
     },
-    "status": "clean"
+    "status": "blocked"
   },
   "round": 1,
-  "status": "waiting for checks",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-31T12:33:51.929068+00:00",
@@ -105,8 +157,22 @@
     {
       "at": "2026-12-31T13:29:54.346168+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-31T14:45:19.106311+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T14:45:19.122132+00:00",
+      "round": 1,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-31T14:45:19.122132+00:00",
+    "file": "src/forge/workflows/work_queue.py",
+    "wait_id": "9fa8b19d-0972-4778-aaf5-9b1773c8ad7a"
+  },
   "stuck": {
     "close": null,
     "head": "044aee484d5a99307be4df24b0a23b021e6f4db5",
