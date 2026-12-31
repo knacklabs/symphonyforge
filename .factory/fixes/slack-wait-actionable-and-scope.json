@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-31T12:34:28.973926+00:00",
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/slack-wait-actionable-and-scope",
+  "done_when": "forge-slack wait supports --kinds and --actionable (ask,blocked,handoff,decision) so non-matching messages stay filtered without exiting wait, forge-slack status reports missing files:read scope when detectable, templates/guides document the new options, and regression tests prove both.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-31T12:34:28.952080+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "forge-slack wait wakes the coordinator on every [fyi], [shipped], and [claimed] message costing extra agent turns, and forge-slack status does not report missing files:read scope proactively."
+}
