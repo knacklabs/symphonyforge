@@ -21,7 +21,7 @@
       "gain": 5,
       "harm": 5,
       "line": 830,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -61,64 +61,27 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "2b729025e86c4ea910b13262be12dfe782440041f20f938113bb099a41c92ed7",
-    "changed": "4b873ff99f7ae32a61dde9592b77419040ad633892ecd9e4f6eb0eca5bb09bd9",
-    "commit": "eabb50216e46b1726fd458701445d702d9685acd",
+    "branch_diff": "e634854b4a70988fb75c3a13deed46d9cdec1a4cceee90febca4013bfba99109",
+    "changed": "15771bfbea7f1fcc37daff457860d5b24cb7299f0952839f14e88d71e8bc179d",
+    "commit": "2f4b2c044c9d18ac4ac506973296bb5192ace958",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3
-    },
-    "findings": [
-      {
-        "body": "Gain 5, Work 2, Harm 5\nRaise: Data loss\nCase: normal use - A developer commits in the fix worktree while the coordinator is checking origin.\nThe command snapshots local_tip before the network calls, then removes the worktree and force-deletes the branch without verifying that it still points to the checked commit. A newly committed change leaves a clean worktree and can lose its only branch and reflog. The remote leases do not protect local refs. Recheck the local tip before destructive cleanup and use [conditional ref deletion](https://git-scm.com/docs/git-update-ref) against the verified OID.",
-        "file": "src/forge/workflows/task.py",
-        "gain": 5,
-        "harm": 5,
-        "line": 830,
-        "priority": "P1",
-        "title": "Prevent deletion of local commits made while remote checks are running",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - A coordinator deletes a teammate's empty fix from a checkout that has not fetched it yet.\nThe command captures local_tag before fetching the remote branch. [Git fetch automatically follows tags](https://git-scm.com/docs/git-fetch) pointing into the fetched history, so that fetch can create the local forge-start tag. The cleanup condition still uses the empty pre-fetch value and leaves the tag behind despite reporting success. Disable automatic tag following for this fetch or verify and remove the resulting local tag. Extend the deletion test to cover a checkout initially missing the tag.",
-        "file": "src/forge/workflows/task.py",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 4,
-        "harm": 3,
-        "line": 823,
-        "priority": "P1",
-        "title": "Remove start tags fetched during remote verification",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - An empty fix worktree contains an ignored non-cache file that Forge promises to preserve.\nWhen worktree_files returns kept paths, cleanup skips both worktree removal and local branch deletion after deleting the remote refs and local start tag. The local branch still contains the original active fix record, and retrying --delete-remote after moving the files fails because there is no longer a start tag to verify. Check for kept files before irreversible deletion and either refuse with recovery instructions or preserve the files while removing the fix branch.",
-        "file": "src/forge/workflows/task.py",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 4,
-        "harm": 3,
-        "line": 829,
-        "priority": "P1",
-        "title": "Avoid leaving an active local fix without its start tag when files are kept",
-        "work": 2
-      }
-    ],
-    "id": "f58f48a6-72f5-4cb2-8a11-f8e7d6bd7c4a",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "defa3856-afc9-4013-9b82-4d2a195e6bf9",
     "last_finding_number": 3,
     "review_inputs": {
-      "cited": "4ef0f9354ed75fda5894232ffa7f7332ed83e389953b7e4d4f3391a1967ca869",
-      "product": "a11392ae314c7a5c76ce94f56213817021b000b3932330a142db6172f23519ea",
-      "proof": "76e17d535eba487ef01d318f79a7f383ffd0e0b60054f0e3b31820e1aecd77d3",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "74c1a43a527e632ae651e74e6f53c65698a9ae989c1506f00e41484147886879",
+      "proof": "73fa1578da5b2020b8aaa578cc695a17fc9b46eb5ec44f44659c85b291768718",
       "requirements": "98e8201d0828f40968b97b4aba3129e2fc7153ec726df12cd04900ba243d5988",
       "review_level": "P1",
-      "tests_workflows": "216c785134824ed005f388ffea74537b66e32b568a5ede7da34ca685543110a5"
+      "tests_workflows": "d87a76820cd0f9e723583495f543fd7fecdc594bb17ea3a99eae2a456039a957"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-31T12:34:10.094850+00:00",
@@ -137,6 +100,10 @@
       "at": "2026-12-31T13:22:28.393120+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-31T13:29:58.108453+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
