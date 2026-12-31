@@ -36,6 +36,14 @@ def valid(text: str | None) -> bool:
     return isinstance(version, int) and not isinstance(version, bool) and version >= 1
 
 
+def in_checkout(top: Path) -> bool:
+    """Whether the working tree holds the marker, merged or not."""
+    try:
+        return valid((top / MARKER).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+
+
 def merged(top: Path) -> bool:
     """Whether the default branch, as last fetched, holds the marker."""
     return valid(read_blob(top, f"origin/{default_branch(top)}:{MARKER}"))

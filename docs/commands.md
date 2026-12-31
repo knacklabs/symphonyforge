@@ -61,4 +61,5 @@
 | `forge-cloud connect` | Person only: connects this machine to Symphony Cloud after you approve it in the browser (`--no-browser` only prints the page address) |
 | `forge-cloud status` | Says whether this machine is connected, whether this repository reports, and how many rows wait |
 | `forge-cloud show` | Prints the exact rows that wait to be sent; `--preview` prints what recent local events would become, connected or not (`--tail <n>`) |
+| `forge-cloud enable` | Person only: commits `plans/cloud.json` on this fix or story branch, which tells this repository's developers they can connect |
 | `forge-cloud disconnect` | Person only: revokes the connection and deletes its files from this machine |

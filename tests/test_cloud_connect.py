@@ -64,8 +64,10 @@ def test_1_connect_saves_a_private_token_once_the_person_approves(repo, cloud, t
     assert f"  {cloud.url}/connect?code=BCDF-GHJK" in lines
     assert "The page will ask for this confirmation code: QRST" in lines
     assert not any("QRST" in line for line in lines if "://" in line), "the code is never part of a URL"
-    assert lines[-4:] == ["Connected as @ravi. 2 repositories of yours report to Symphony Cloud.",
+    assert lines[-5:] == ["Connected as @ravi. 2 repositories of yours report to Symphony Cloud.",
                           "This repository reports as acme/shop.",
+                          "The people who work in this repository are not told they can connect. "
+                          "To tell them, on a fix branch: forge-cloud enable",
                           "Work in any other repository stays on this machine.",
                           "To disconnect: forge-cloud disconnect"]
     assert not opened.exists(), "stdout is a pipe, so no browser opens"

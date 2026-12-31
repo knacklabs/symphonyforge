@@ -784,12 +784,17 @@ def _start(args: argparse.Namespace, slug: str) -> Path:
         by = f' --by "{args.by}"' if getattr(args, "by", None) else ""
         repo.refuse(REFUSALS["bad_slug"], slug=slug, next=f"forge {args.words} {fixed}{by}")
     top = repo.root()
+    require_lane(top)
+    return top
+
+
+def require_lane(top: Path) -> None:
+    """Refuse unless the checkout is on a fix or story branch that Forge started."""
     # ponytail: reuse CORE's branch rule, checked before any write so main never changes.
     branch = repo._work_branch(top)  # pyright: ignore[reportPrivateUsage] -- shared branch guard
     lane = LANE.fullmatch(branch)
     if not lane or repo.read_state(lane["fix"] or lane["key"], top) is None:
         repo.refuse(REFUSALS["not_lane"], branch=branch)
-    return top
 
 
 def _name(args: argparse.Namespace, slug: str) -> str:

@@ -23,10 +23,11 @@ from urllib.parse import urlsplit
 from forge import __version__
 from forge.adapters import cloud_http
 from forge.git.origin import _normalize_origin
+from forge.git.item_records import commit_state
 from forge.git.transport import _common_path, forge_dir, root, run
 from forge.state import Refused, cloud_spool, event_log, refuse
 from forge.state.item_records import now
-from forge.workflows import cloud_send
+from forge.workflows import cloud_notices, cloud_send, plan_records, records
 
 REFUSALS = {
     "cloud_unreachable": ("Symphony Cloud did not answer at {url}.", "forge-cloud connect"),
@@ -39,6 +40,8 @@ REFUSALS = {
                           "forge-cloud status"),
     "cloud_host_not_confirmed": ("The host name typed did not match {host}, or there was no terminal to type it in.",
                                  "forge-cloud connect"),
+    "cloud_not_reporting": ("{reason}", "forge-cloud status"),
+    "cloud_not_committed": ("Git did not commit plans/cloud.json: {problem}", "forge-cloud enable"),
     "cloud_busy": ("Too many connect requests came from this network. Try again in {wait}.", "forge-cloud connect"),
 }
 # An agent's shell carries one of these. The same test merge.py uses for owner-only actions.
@@ -58,6 +61,12 @@ CONSENT_GIT = """\
 It also receives the name and email address from your git settings, and shows them to the members
 of your workspaces.
 """
+ENABLED = """\
+Added plans/cloud.json on this branch. It sends nothing by itself.
+Anyone who can read this repository, and every fork of it, will see that its team uses Symphony Cloud.
+Once this branch merges, each person who works in this repository with this Forge or a newer one is \
+told once that they can run forge-cloud connect.
+To undo: delete plans/cloud.json in a pull request."""
 _TOKEN = re.compile(r"sfc_[A-Za-z0-9_-]{43}")
 _LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,38}")  # managed users carry an underscore
 _CODE = re.compile(r"[A-Z]{4}(?:-[A-Z]{4})?")
@@ -237,6 +246,9 @@ def connect(args: argparse.Namespace) -> int:
               "to Symphony Cloud.")
         if bound and bound["state"] == "tracked":
             print(f"This repository reports as {bound['owner']}/{bound['name']}.")
+            if here and not cloud_notices.in_checkout(here[0]) and not cloud_notices.merged(here[0]):
+                print("The people who work in this repository are not told they can connect. "
+                      "To tell them, on a fix branch: forge-cloud enable")
     print("Work in any other repository stays on this machine.\nTo disconnect: forge-cloud disconnect")
     return 0
 
@@ -301,6 +313,38 @@ def show(args: argparse.Namespace) -> int:
     return 0
 
 
+def enable(args: argparse.Namespace) -> int:
+    """Commit the file that tells this repository's developers about Symphony Cloud."""
+    _person_only()
+    token = cloud_spool.read_token()
+    if not token or cloud_send.ended():
+        refuse(REFUSALS["cloud_not_connected"])
+    top = root()
+    records.require_lane(top)
+    listing, problem = cloud_send.fetch_list(token)
+    if problem == "ended":
+        refuse(REFUSALS["cloud_not_connected"])
+    if problem:
+        refuse(REFUSALS["cloud_unreachable"], url=token["base_url"])
+    bound = cloud_send.bind(top, forge_dir(top), token, listing)
+    if bound["state"] != "tracked":
+        refuse(REFUSALS["cloud_not_reporting"], reason=cloud_send.REASONS[bound["reason"]])
+    if cloud_notices.in_checkout(top):
+        print("This repository already tells its developers about Symphony Cloud.")
+        return 0
+    # Symphony Cloud can commit this file too, with the same bytes and the same message.
+    plan_records._write(top / cloud_notices.MARKER, json.dumps({"version": 1}, indent=2) + "\n")
+    try:
+        commit_state("Tell this repo's developers its team uses Symphony Cloud", cloud_notices.MARKER, top=top)
+    except subprocess.CalledProcessError as error:
+        # Left behind, the file would make the next try say it is already done.
+        run("git", "reset", "-q", "--", cloud_notices.MARKER, cwd=top)
+        (top / cloud_notices.MARKER).unlink(missing_ok=True)
+        refuse(REFUSALS["cloud_not_committed"], problem=(error.stderr or error.stdout or "git commit failed").strip())
+    print(ENABLED)
+    return 0
+
+
 def disconnect(args: argparse.Namespace) -> int:
     _person_only()
     connected = cloud_spool.token_file().exists()
@@ -350,10 +394,12 @@ def main(argv: list[str] | None = None) -> int:
     showing.add_argument("--tail", type=int, default=20, metavar="N", help="How many rows or events (default 20)")
     showing.add_argument("--preview", action="store_true",
                          help="Print what the last N local events would become, connected or not")
+    commands.add_parser("enable", help="Commit a file that tells this repository's developers they can connect")
     commands.add_parser("disconnect", help="Revoke the connection and delete its files from this machine")
     args = parser.parse_args(argv)
     try:
-        return {"connect": connect, "status": status, "show": show, "disconnect": disconnect}[args.command](args)
+        return {"connect": connect, "status": status, "show": show, "enable": enable,
+                "disconnect": disconnect}[args.command](args)
     except Refused as refusal:
         print(refusal, file=sys.stderr)
         return refusal.code

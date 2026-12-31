@@ -133,6 +133,8 @@ REFUSALS = {
     "worker_settings": ("Workers leave forge.toml to the coordinator; settings change in their own "
                         "fix whose Done-when names forge.toml.",
                         "report the needed settings change in your last message."),
+    "worker_cloud_marker": ("A builder cannot add or remove plans/cloud.json.",
+                            "ask the owner to run forge-cloud enable"),
 }
 
 
@@ -158,6 +160,10 @@ def pre_commit(args: argparse.Namespace) -> None:
         if not settings_allowed(item, top, state):
             if not merging or git("diff", "--cached", "MERGE_HEAD", "--", "forge.toml", cwd=top):
                 refuse(REFUSALS["worker_settings"])
+    if os.environ.get("FORGE_WORKER") and git(
+            "diff", "--cached", "--name-only", "--no-renames", "--", "plans/cloud.json", cwd=top):
+        if not merging or git("diff", "--cached", "MERGE_HEAD", "--", "plans/cloud.json", cwd=top):
+            refuse(REFUSALS["worker_cloud_marker"])
     synced = set()
     if branch.startswith(("fix/", "forge/")):
         # Finishing a merge: the default branch's changes coming in don't count against the fix.
