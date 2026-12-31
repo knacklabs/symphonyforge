@@ -19,8 +19,8 @@
       "text": "Not done: honor Retry-After from real gh pr failures",
       "from": "blocking",
       "item": "github-rate-limit-backoff",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\tsrc/forge/git/github.py\tNot done: share quota, cooldown and check-wait state per GitHub user\tgithub-rate-limit-backoff",
@@ -30,8 +30,8 @@
       "text": "Not done: share quota, cooldown and check-wait state per GitHub user",
       "from": "blocking",
       "item": "github-rate-limit-backoff",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\ttests/test_github_rate_limit_backoff.py\tTest: prove unchanged PR bodies skip edits through the queued merge command\tgithub-rate-limit-backoff",
