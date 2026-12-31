@@ -312,6 +312,26 @@ def evaluate_review_freshness(
         fresh = False
     elif not (fresh or local_tests or repairs or replayed or switch or skip or records_only):
         fresh = (ci_repair := review.ci_repair_review(top, item, state, base, head, (pr or {}).get("body") or "")) is True
+    if (not fresh and result and not review.blocking(result) and not result.get("skipped")
+            and not (repairs or replayed or switch or skip or records_only
+                     or stale_migration or mechanical_invalid
+                     or (decisions and result.get("mechanical")))
+            and (prev_commit := str(result.get("commit", "")))
+            and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", prev_commit)
+            and repo.run("git", "merge-base", "--is-ancestor", prev_commit, head, cwd=top).returncode == 0
+            and repo.run("git", "diff", "--quiet", prev_commit, head, "--", ".",
+                         ":(exclude).factory/", ":(exclude)plans/spotted/", cwd=top).returncode == 0
+            and review.commit_paragraph(top, ancestor, "Functional check:", prev_commit)
+                == review.commit_paragraph(top, ancestor, "Functional check:", head)
+            and review.before_coding(top, ancestor, prev_commit)
+                == review.before_coding(top, ancestor, head)
+            and result.get("branch_diff", legacy_diff)
+                == review.fingerprint(prev_commit, item, top, state, base, branch_diff=True)
+            and done_when_proof.proof_only_reuse(
+                review.commit_paragraph(top, ancestor, "Proof list:", prev_commit),
+                review.commit_paragraph(top, ancestor, "Proof list:", head),
+                is_fix="/" not in item)):
+        fresh = True
     refreshed = classified or fresh and (result.get("changed") != changed or
                                          result.get("branch_diff") != branch_diff)
     if fresh:

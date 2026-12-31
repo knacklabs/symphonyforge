@@ -695,13 +695,61 @@ def replay(top: Path, item: str, base: str) -> tuple[bool, list[str]]:
     return not refused, messages
 
 
+def _extract_test_names(text: str) -> set[str]:
+    """All Python or JS test names present in a Proof list, even on malformed lines."""
+    names = {match["name"] for match in TEST_NAME.finditer(text)}
+    for match in JS_NAME.finditer(text):
+        name = match["name"] or match["plain"]
+        if name and re.search(r"\.(?:test|spec)\.[cm]?[jt]sx?|__tests__/", name):
+            names.add(name)
+    return names
+
+
+def proof_only_reuse(old_proof: str, new_proof: str, *, is_fix: bool) -> bool:
+    """True when new_proof only reformats or narrows tests already named in old_proof."""
+    if not old_proof or not new_proof:
+        return False
+    if old_proof == new_proof:
+        return True
+    if docskip.names_plan_test(new_proof) and not docskip.names_plan_test(old_proof):
+        return False
+    old_names = _extract_test_names(old_proof)
+    if not old_names:
+        return False
+    old_mapped = {key: set(values) for key, values in _parsed(old_proof).items()}
+    body_lines = [line for line in new_proof.splitlines()[1:] if line.strip()]
+    if not body_lines:
+        return False
+    new_names: set[str] = set()
+    for line in body_lines:
+        parsed = _line(line)
+        if not parsed:
+            return False
+        keys, _, found = parsed
+        if not found or found[0] == "check:":
+            return False
+        name = found[0]
+        if name not in old_names:
+            return False
+        if not is_fix and any(name not in old_mapped.get(key, set()) for key in keys):
+            return False
+        new_names.add(name)
+    return bool(new_names)
+
+
 def for_close(top: Path, item: str, base: str, *, local_tests: bool) -> str:
-    """Check docs-only proof before CI close, then render the proof for review."""
-    if not local_tests and "/" not in item:
-        proof = commit_paragraph(top, base, "Proof list:")
-        if (_missing_docs_fix_proof(top, base, "HEAD", proof)
-                and not repo.sample_data(top, ref="HEAD") and not _generated_only(top, base, "HEAD")):
-            raise repo.Refused(DOCS_FIX_PROOF, f"forge work {item}")
+    """Validate CI Proof list locally before review/push, then render the proof for review."""
+    if not local_tests:
+        proof_base = base
+        if "/" not in item:
+            state = _state(top, item, "HEAD")
+            if state:
+                from forge.git.item_records import fix_base
+
+                proof_base = fix_base(top, state, base, "HEAD")
+        passed, lines = check(top, item, proof_base, "", ran=False, head="HEAD")
+        if not passed:
+            raise repo.Refused("\n".join(lines), f"forge work {item}")
     return proof_list(top, base)
 
 

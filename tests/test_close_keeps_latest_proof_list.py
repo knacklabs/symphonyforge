@@ -15,8 +15,8 @@ def test_1_review_reads_newest_proof_list_after_main_merge(env, previous):
     # Existing delivery coverage required the latest commit to repeat the list.
     client(env, previous)
     item, where = env.start_fix()
-    old = "Proof list:\n- Greeting: the first greeting check"
-    newest = "Proof list:\n- Greeting: the complete greeting check"
+    old = "Proof list:\n- Done when: check: the first greeting check"
+    newest = "Proof list:\n- Done when: check: the complete greeting check"
     env.commit(where, "app.py", "print('first greeting')\n", "First greeting\n\n" + old)
     env.commit(where, "app.py", "print('complete greeting')\n", "Complete greeting\n\n" + newest)
     env.commit(env.repo.path, "NEWS.md", "Other work landed\n",
