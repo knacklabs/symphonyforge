@@ -64,7 +64,7 @@ def _stop_instruction(prompt: str, options: list[str], *, target: str, codex_cho
     typed = f"resolve {shown_target} <{codex_choices}>"
     extra = f" (or `resolve {shown_target} switch <claude|codex|antigravity>` for another builder)" if switch_note else ""
     if host == "antigravity":
-        return f'Ask the owner with {ANTIGRAVITY_TOOL} (single-choice), prompt "{prompt}", options: {quoted}.'
+        return f'Ask the owner with {ANTIGRAVITY_TOOL} (single-choice), prompt "{prompt}", options: {quoted}. Call {ANTIGRAVITY_TOOL} in its own turn.'
     if host == "claude":
         return f'Ask the owner with {CLAUDE_TOOL} (single-choice), prompt "{prompt}", options: {quoted}.'
     if host == "codex":
