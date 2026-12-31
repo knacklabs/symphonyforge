@@ -99,7 +99,10 @@ def _origin_rename_warning(top: Path) -> str | None:
         if not match or (match["url_host"] or match["ssh_host"]).lower() not in _GITHUB_HOSTS:
             return None
         slug = match["slug"]
-        done = repo.run("gh", "api", f"repos/{slug}", "--jq", ".full_name", cwd=top, timeout=10)
+        done = repo.run(
+            "gh", "api", f"repos/{slug}", "--hostname", "github.com", "--jq", ".full_name",
+            cwd=top, timeout=10,
+        )
     except (OSError, subprocess.SubprocessError, repo.Refused):
         return None
     full_name = done.stdout.strip()
@@ -107,7 +110,14 @@ def _origin_rename_warning(top: Path) -> str | None:
         return None
     if full_name.casefold() == slug.casefold():
         return None
-    canonical_url = f"{match['prefix']}{full_name}{match['suffix']}"
+    if match["scheme"]:
+        userinfo = match["userinfo"] or ""
+        if match["scheme"] != "ssh" or ":" in userinfo:
+            userinfo = ""
+        prefix = f"{match['scheme']}://{userinfo}{match['url_host']}{match['port'] or ''}/"
+    else:
+        prefix = match["scp_prefix"]
+    canonical_url = f"{prefix}{full_name}{match['suffix']}"
     return (
         f"origin points to the renamed GitHub repository {slug}; "
         f"its current name is {full_name}. "
@@ -116,8 +126,8 @@ def _origin_rename_warning(top: Path) -> str | None:
 
 
 _GITHUB_ORIGIN = re.compile(
-    r"^(?P<prefix>(?:https?|ssh)://(?:[^/@]+@)?(?P<url_host>[^/:@]+)(?::[0-9]+)?/"
-    r"|[^@/:]+@(?P<ssh_host>[^/:@]+):)"
+    r"^(?:(?P<scheme>https?|ssh)://(?P<userinfo>[^/@]+@)?(?P<url_host>[^/:@]+)(?P<port>:[0-9]+)?/"
+    r"|(?P<scp_prefix>[^@/:]+@(?P<ssh_host>[^/:@]+):))"
     r"(?P<slug>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?P<suffix>(?:\.git)?/?)$"
 )
 _REPO_SLUG = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")

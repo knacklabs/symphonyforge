@@ -56,6 +56,18 @@ STORY = "doctor-github-repo-rename-check"
             "knacklabs/kl-ukti",
             "ssh://git@ssh.github.com:443/knacklabs/kl-ukti.git",
         ),
+        (
+            "https://x-access-token:ghp_SECRET123@github.com/knacklabs/ukti-2.0.git",
+            "knacklabs/ukti-2.0",
+            "knacklabs/kl-ukti",
+            "https://github.com/knacklabs/kl-ukti.git",
+        ),
+        (
+            "https://ghp_TOKENONLY@github.com/knacklabs/ukti-2.0",
+            "knacklabs/ukti-2.0",
+            "knacklabs/kl-ukti",
+            "https://github.com/knacklabs/kl-ukti",
+        ),
     ],
 )
 def test_1_doctor_warns_when_origin_points_to_a_renamed_github_repo(
@@ -64,7 +76,10 @@ def test_1_doctor_warns_when_origin_points_to_a_renamed_github_repo(
     _client(repo)
     repo.git("remote", "set-url", "origin", origin_url)
     gh.respond("auth", "status")
-    gh.respond("api", f"repos/{old_slug}", "--jq", ".full_name", stdout=f"{canonical_slug}\n")
+    gh.respond(
+        "api", f"repos/{old_slug}", "--hostname", "github.com", "--jq", ".full_name",
+        stdout=f"{canonical_slug}\n",
+    )
 
     done = repo.forge("doctor")
 
@@ -72,6 +87,10 @@ def test_1_doctor_warns_when_origin_points_to_a_renamed_github_repo(
     assert f"- Warning: origin points to the renamed GitHub repository {old_slug};" in done.stdout, done.stdout
     assert f"its current name is {canonical_slug}." in done.stdout, done.stdout
     assert f"git remote set-url origin {canonical_url}" in done.stdout, done.stdout
+    assert "SECRET" not in done.stdout and "SECRET" not in done.stderr
+    assert "TOKENONLY" not in done.stdout and "TOKENONLY" not in done.stderr
+    assert "x-access-token" not in done.stdout and "x-access-token" not in done.stderr
+    assert gh.calls("api", f"repos/{old_slug}", "--hostname", "github.com", "--jq", ".full_name")
     # Warning only: doctor does not rewrite the remote itself.
     assert repo.git("remote", "get-url", "origin") == origin_url
 
@@ -94,15 +113,24 @@ def test_2_doctor_stays_quiet_when_origin_is_current_non_github_or_gh_fails(
     gh.respond("auth", "status")
     if case == "same-slug-different-case":
         repo.git("remote", "set-url", "origin", "https://github.com/KnackLabs/KL-Ukti.git")
-        gh.respond("api", "repos/KnackLabs/KL-Ukti", "--jq", ".full_name", stdout="knacklabs/kl-ukti\n")
+        gh.respond(
+            "api", "repos/KnackLabs/KL-Ukti", "--hostname", "github.com", "--jq", ".full_name",
+            stdout="knacklabs/kl-ukti\n",
+        )
     elif case == "non-github-host":
         repo.git("remote", "set-url", "origin", "https://gitlab.com/knacklabs/ukti-2.0.git")
     elif case == "gh-fails":
         repo.git("remote", "set-url", "origin", "https://github.com/knacklabs/ukti-2.0.git")
-        gh.respond("api", "repos/knacklabs/ukti-2.0", "--jq", ".full_name", exit=1, stderr="offline")
+        gh.respond(
+            "api", "repos/knacklabs/ukti-2.0", "--hostname", "github.com", "--jq", ".full_name",
+            exit=1, stderr="offline",
+        )
     elif case == "gh-empty-object":
         repo.git("remote", "set-url", "origin", "https://github.com/knacklabs/ukti-2.0.git")
-        gh.respond("api", "repos/knacklabs/ukti-2.0", "--jq", ".full_name", stdout="{}\n")
+        gh.respond(
+            "api", "repos/knacklabs/ukti-2.0", "--hostname", "github.com", "--jq", ".full_name",
+            stdout="{}\n",
+        )
     elif case == "gh-missing":
         repo.git("remote", "set-url", "origin", "https://github.com/knacklabs/ukti-2.0.git")
         for name in ("gh", "gh.cmd"):
