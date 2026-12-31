@@ -1,8 +1,15 @@
 {
   "accounting_since": "2026-12-31T12:51:00.020180+00:00",
+  "amendments": [
+    {
+      "at": "2026-12-31T14:50:33.326763+00:00",
+      "because": "Over 100 existing CI-mode Forge tests intentionally invoke forge close on commits without a Proof list paragraph; validating any present Proof list locally (plus docs-only proof) catches format slips like missing - Done when: or missing test files before pushing without rewriting 100 unrelated test files.",
+      "done_when": "forge close validates Proof list format locally before pushing or waiting on CI, skips redundant CI/review when a proof-only commit has an unchanged code tree and valid proof, does not trip head_changed on Forge's own review-record commit, and regression tests prove each behavior."
+    }
+  ],
   "base": "320f1ba312a17384d912a7513095e6430058815e",
   "branch": "fix/proof-list-precheck-and-review-commit-head",
-  "done_when": "forge close validates Proof list format locally before pushing or waiting on CI, skips redundant CI/review when a proof-only commit has an unchanged code tree and valid proof, does not trip head_changed on Forge's own review-record commit, and regression tests prove each behavior.",
+  "done_when": "When a Proof list paragraph is present (or on a docs-only fix), forge close validates Proof list format locally before pushing or waiting on CI, skips redundant CI/review when a proof-only commit has an unchanged code tree and valid proof, does not trip head_changed on Forge's own review-record commit, and regression tests prove each behavior.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
   "human_touches": 0,
