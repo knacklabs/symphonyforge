@@ -14,7 +14,7 @@
       "gain": 5,
       "harm": 4,
       "line": 253,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -50,63 +50,27 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "e695bee86d657936ce0819452a935ac54ece63f3af49462483c09563e61bf24d",
-    "changed": "cd79f821408f2cc211f26e0602210c5cd24c31a323bc6f578fad4432c91bd71b",
-    "commit": "658ff125c2e137163aa8de854fbe5ed951ecb553",
+    "branch_diff": "7166539d197abbf04f3c773a943275e868acc3297de23fd7d16f8d9e9e4a8ca8",
+    "changed": "d4e311ff01e0c3417f0297f9498bb7ef40ca43fa3f5c141f63fcffda7f58009c",
+    "commit": "25ae77c0f212a6d7ca5afc8808a6bf285e65d4f4",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3
-    },
-    "findings": [
-      {
-        "body": "Gain 5, Work 3, Harm 4\nRaise: Not done\nCase: normal use - Two local full-profile sign-in probes run against the same checkout, or a probe overlaps a worker there.\nThe fallback at line 253 identifies a profile solely by checkout and mode. Lines 566\u2013570 give local full probes no temporary profile, and line 614 explicitly keys probes by `top`. Both processes therefore use the same `--gemini-dir`. The temporary directory surrounding the probe does not own that profile, so the copied credentials and runtime state survive completion. The cleanup in event_log.py also excludes the main checkout from full-profile removal. Allocate a distinct lifecycle-owned profile for each independent local run, including full probes, and remove it on completion.",
-        "file": "src/forge/workflows/antigravity.py",
-        "gain": 5,
-        "harm": 4,
-        "line": 253,
-        "priority": "P1",
-        "title": "Not done: Isolate local Antigravity runs and full sign-in probes per run and clean up their profiles",
-        "work": 3
-      },
-      {
-        "body": "Gain 4, Work 3, Harm 3\nRaise: Test\nCase: normal use - Concurrent commands share a checkout or serialize their Antigravity sessions.\nThe new tests call `antigravity.turn` directly with distinct checkout paths or manually assigned run directories. The SSH test only captures the launch script. Thread-pool submission establishes no requirement that the fake Antigravity processes overlap, and the local test actually requires their profile files to remain after completion. These assertions pass with the local collision and cleanup defect present. They also bypass the plan, cold-read and review command paths. Exercise the real Forge entry points with an Antigravity fake that requires overlapping sessions, and verify distinct seeded directories during execution and their removal afterward on both hosts.",
-        "file": "tests/test_agy_concurrent_profiles.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 211,
-        "priority": "P1",
-        "title": "Test: Prove simultaneous Antigravity execution and profile cleanup through Forge commands on both hosts",
-        "work": 3
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Gate\nCase: normal use - The platform test suite runs on Windows.\nThe Windows branch names the SSH stub `ssh.cmd`, but writes Python source with a Unix shebang into it. Windows batch execution cannot interpret that source as Python, so the stub cannot capture the launch script as intended. Use a Windows command wrapper that invokes the Python interpreter with the stub script, or the repository's existing cross-platform executable fixture.",
-        "file": "tests/test_agy_concurrent_profiles.py",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 3,
-        "harm": 3,
-        "line": 251,
-        "priority": "P1",
-        "title": "Gate: Make the SSH launch regression test executable on Windows",
-        "work": 2
-      }
-    ],
-    "id": "2a8ca559-24f6-4473-aebc-bbb86599fa8e",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "ff46a69a-f7f7-44dd-a997-f24f3d30ca64",
     "last_finding_number": 3,
     "review_inputs": {
-      "cited": "4bf78aebea9bfcd8404656fcd96720a6325fc775e9e716c3a08415db6ba78313",
-      "product": "46ea7855c0a9e8dc168add08c014a5f81f7e782c7965967bc201b8aa40632b7c",
-      "proof": "5bc9357b8ced4f3699b9b859fec165ffdb40bd88a9a4fed3dcf51e5248c0296d",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "b238e8b7b410e3ccf82d016dd3e395a6dd7a19024f6337b8769f387e481eeab6",
+      "proof": "b9102d9354f2aa9492590b82ec32bc3629f98be7a494dc9d34a6a32adbc871f6",
       "requirements": "d1612d53989123033785025199107b20c91c9c1f1557ce26ea296d348b8c5fae",
       "review_level": "P1",
-      "tests_workflows": "06bef27e08c09d3315bbd8e39502c93741ebebf2f422f5bfa50db0867bc29b16"
+      "tests_workflows": "f5204acacaea06145c87118ced3d455f5b7957df97d438c4450704b45c1c3133"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 1,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-31T07:24:55.427591+00:00",
@@ -120,6 +84,10 @@
       "at": "2026-12-31T08:07:08.913059+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-31T08:23:10.578969+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
