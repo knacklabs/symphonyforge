@@ -7,11 +7,64 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "known": [
+    {
+      "area": "test_6_the_host_reads_the_current_plan_without_writing_it() in tests/test_ssh_read_round.py",
+      "file": "tests/test_ssh_read_round.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 136,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: SSH Antigravity tests assert isolated profiles",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "948385c812841d0b9e02207e77bd5d623b053b4d8ddca289128075548d70093b",
+    "changed": "e07b977a2e47442e6fc0b163c5faf447b7e8c0dae996c380dfe02a1869339a1b",
+    "commit": "01a069070e7b712b6db5c44f62751b546aa1da8a",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1
+    },
+    "findings": [
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - independent SSH jobs run on the same host.\nThe read assertions at lines 109 and 136 only require a profile different from the build profile. Every reader could still use the old shared Antigravity directory. Likewise, tests/test_ssh_build_round.py:284\u2013285 accepts a fixed agy-profiles/shared directory for every build. Both tests would pass with shared profiles across independent jobs of the same kind. Compare profiles across independent runs and verify readers no longer use the legacy shared directory, while allowing reuse within a single run.",
+        "file": "tests/test_ssh_read_round.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 136,
+        "priority": "P1",
+        "title": "Test: SSH Antigravity tests assert isolated profiles",
+        "work": 2
+      }
+    ],
+    "id": "bac7c891-6b20-4c82-b747-c272b55f2441",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "50611beb6f45396c084729934fdc769a6c8f48d4a9ec35f5128726523f15fb18",
+      "product": "5c8c02cf4e005eadab9b4aeace71004780f8a658271b8e02039fccf685b93619",
+      "proof": "0670b9025d1ac5c1cd3102b1f9c2254378583d1878b687789eb8b5956ab905be",
+      "requirements": "3eb84f753a1aa94c695bfda47505a25d39467b27187d9e166612d9fdbabaf8f1",
+      "review_level": "P1",
+      "tests_workflows": "8d481da2120775e9b5f6b09e7f7cd1b48e0d2756f63876893fb11ff63b1ee97d"
+    },
+    "status": "blocked"
+  },
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-31T18:28:39.171862+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-31T18:34:34.438690+00:00",
+      "step": "review"
     }
   ],
   "touch_tracking": true,

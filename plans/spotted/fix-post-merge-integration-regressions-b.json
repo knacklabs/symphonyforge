@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\ttests/test_ssh_read_round.py\tTest: SSH Antigravity tests assert isolated profiles\tfix-post-merge-integration-regressions-b",
+      "kind": "bug",
+      "path": "tests/test_ssh_read_round.py",
+      "line": 136,
+      "text": "Test: SSH Antigravity tests assert isolated profiles",
+      "from": "blocking",
+      "item": "fix-post-merge-integration-regressions-b",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
