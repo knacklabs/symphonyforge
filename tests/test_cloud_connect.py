@@ -16,6 +16,7 @@ from cloud_fake import cloud, cloud_files, connect, forge_cloud, github_origin, 
 from test_close import env  # noqa: F401 (pytest fixture)
 
 STORY = "CLOUD-CONNECT"
+pytestmark = pytest.mark.platform  # private file modes, a host name and paths differ by OS
 EVENT = {"id": "6f1c0c6e-0000-4000-8000-000000000001", "item": "tidy-readme", "event": "work phase",
          "at": "2026-12-30T09:00:00+00:00", "round": 1, "phase": "building"}
 

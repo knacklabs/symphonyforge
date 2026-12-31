@@ -158,6 +158,7 @@ def test_5_a_connected_checkout_reports_its_run_once(env, cloud, tmp_path):
     assert "Last sent 0 minutes ago. 0 rows wait to be sent." in forge_cloud(repo, "status").stdout
 
 
+@pytest.mark.platform
 def test_6_no_free_text_path_prompt_or_email_can_leave(repo, cloud):
     github_origin(repo)
     connect(repo, cloud, "acme/shop")
@@ -196,7 +197,7 @@ def test_6_no_free_text_path_prompt_or_email_can_leave(repo, cloud):
     on_disk = "".join(path.read_text("utf-8") for path in (repo.path / ".git" / "forge").glob("cloud-*"))
     flush(repo)
     sent = json.dumps([[request["path"], request["headers"], request["body"]] for request in cloud.requests])
-    for text in (preview, on_disk, sent.replace("zq7marker@", "@")):
+    for text in (preview, on_disk, sent):
         assert MARK not in text.lower()
     assert "@" not in json.dumps(batches(cloud)) and "/" not in json.dumps([
         {key: value for key, value in row.items() if key != "at"} for row in cloud.events])
@@ -264,6 +265,7 @@ def test_8_a_checkout_is_matched_by_its_origin_remote_only(repo, cloud):
     assert not cloud.seen("POST", "/api/forge/events")
 
 
+@pytest.mark.platform
 def test_9_a_slow_cloud_never_slows_a_run(repo, cloud):
     github_origin(repo)
     connect(repo, cloud, "acme/shop")
@@ -428,6 +430,7 @@ def test_19_rows_from_an_earlier_sign_in_or_another_repository_never_leave(repo,
     assert [(row["type"], row.get("number")) for row in cloud.events] == [("pr", 13)]
 
 
+@pytest.mark.platform
 def test_21_the_hook_is_hidden_follows_no_redirect_and_sees_a_later_connect(repo, cloud):
     assert "cloud-flush" not in repo.forge("--help").stdout
     # The state layer only appends to a file: no process, no socket, no higher layer.
@@ -495,6 +498,7 @@ def test_22_only_a_persons_command_starts_the_sender_and_not_too_often(repo, clo
         assert json.loads(state.read_text("utf-8"))["last_spawn_at"]
 
 
+@pytest.mark.platform
 def test_23_a_run_whose_process_died_is_reported_as_interrupted(repo, cloud):
     github_origin(repo)
     connect(repo, cloud, "acme/shop")
