@@ -5,7 +5,7 @@
   "done_when": "Repos configured with boxes = 'ssh' can admit work, plan, and cold-read rounds onto an idle remote SSH box even when laptop load is high and other repos have jobs waiting on the laptop, laptop-only load-paused waiters do not consume or block remote box slots, forge lanes / land track remote box capacity separately from laptop slots, and regression tests prove an idle SSH box admits work while laptop-blocked jobs wait.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "status": "started",
   "steps": [
@@ -14,6 +14,10 @@
       "step": "start"
     }
   ],
+  "touch_ids": [
+    "0f2fea0d4172a44480c7d442"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Prevent locally load-paused laptop jobs from starving an idle remote SSH box"
 }
