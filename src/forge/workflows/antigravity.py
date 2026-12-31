@@ -168,11 +168,13 @@ READ_BLOCKS = {
 }
 
 
-_SEED_SKIP = frozenset({
-    ".lock", "config", "brain", "conversations", "log", "logs", "cache", "crashes",
-    "implicit", "annotations", "media_cas", "builtin", "bin", "tmp", "settings.json",
-    "conversation_summaries.db", "conversation_summaries.db-shm", "conversation_summaries.db-wal",
-})
+_SEED_FILES = (
+    "antigravity-oauth-token",
+    "installation_id",
+    "jetski_state.pbtxt",
+    "credentials.json",
+)
+_AUTH_SETTING_KEYS = ("auth", "gcp", "modelProvider")
 
 
 def _write_json_atomic(path: Path, value: dict) -> None:
@@ -193,48 +195,67 @@ def _write_json_atomic(path: Path, value: dict) -> None:
         raise
 
 
+def _seed_settings(seed_root: Path) -> dict[str, Any]:
+    source_settings = seed_root / "antigravity-cli" / "settings.json"
+    if not source_settings.is_file():
+        return {}
+    with suppress(OSError, ValueError):
+        personal = json.loads(source_settings.read_text(encoding="utf-8-sig"))
+        if isinstance(personal, dict):
+            return {key: personal[key] for key in _AUTH_SETTING_KEYS if key in personal}
+    return {}
+
+
+def _has_login(seed_root: Path | None) -> bool:
+    if seed_root is None or not seed_root.is_dir():
+        return False
+    cli = seed_root / "antigravity-cli"
+    return (
+        (cli / "antigravity-oauth-token").is_file()
+        or (cli / "credentials.json").is_file()
+        or bool(_seed_settings(seed_root))
+    )
+
+
 def _seed_profile(source: Path, dest: Path) -> None:
+    cli_source = source / "antigravity-cli"
     try:
-        entries = list(os.scandir(source))
+        cli_st = cli_source.lstat()
     except OSError:
         return
-    for entry in entries:
-        name = entry.name
-        if name in _SEED_SKIP:
-            continue
+    if not stat.S_ISDIR(cli_st.st_mode):
+        return
+    cli_dest = dest / "antigravity-cli"
+    for name in _SEED_FILES:
+        src_path = cli_source / name
         try:
-            st = entry.stat(follow_symlinks=False)
+            st = src_path.lstat()
         except OSError:
             continue
-        target = dest / name
-        if stat.S_ISDIR(st.st_mode):
-            try:
-                target.mkdir(mode=0o700, parents=True, exist_ok=True)
-            except OSError:
-                continue
-            _seed_profile(Path(entry.path), target)
-        elif stat.S_ISREG(st.st_mode):
-            try:
-                existing = target.lstat()
-            except OSError:
-                existing = None
-            if existing is not None and stat.S_ISREG(existing.st_mode) and (
-                existing.st_size == st.st_size and existing.st_mtime_ns >= st.st_mtime_ns
-            ):
-                continue
-            tmp: Path | None = None
-            try:
-                target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-                with NamedTemporaryFile("wb", dir=target.parent, delete=False) as out:
-                    tmp = Path(out.name)
-                    with open(entry.path, "rb") as src:
-                        shutil.copyfileobj(src, out)
-                with suppress(OSError):
-                    shutil.copystat(entry.path, tmp)
-                os.replace(tmp, target)
-            except OSError:
-                if tmp is not None:
-                    tmp.unlink(missing_ok=True)
+        if not stat.S_ISREG(st.st_mode):
+            continue
+        target = cli_dest / name
+        try:
+            existing = target.lstat()
+        except OSError:
+            existing = None
+        if existing is not None and stat.S_ISREG(existing.st_mode) and (
+            existing.st_size == st.st_size and existing.st_mtime_ns >= st.st_mtime_ns
+        ):
+            continue
+        tmp: Path | None = None
+        try:
+            cli_dest.mkdir(mode=0o700, parents=True, exist_ok=True)
+            with NamedTemporaryFile("wb", dir=cli_dest, delete=False) as out:
+                tmp = Path(out.name)
+                with open(src_path, "rb") as src:
+                    shutil.copyfileobj(src, out)
+            with suppress(OSError):
+                shutil.copystat(src_path, tmp)
+            os.replace(tmp, target)
+        except OSError:
+            if tmp is not None:
+                tmp.unlink(missing_ok=True)
 
 
 def profile(top: Path, mode: str, checkout: Path | None = None, *,
@@ -255,16 +276,12 @@ def profile(top: Path, mode: str, checkout: Path | None = None, *,
     if os.name != "nt":
         with suppress(OSError):
             folder.chmod(0o700)
-    token_rel = Path("antigravity-cli") / "antigravity-oauth-token"
-    if (default_home / token_rel).is_file():
+    if _has_login(shared):
+        seed_dirs = [shared]
+    elif _has_login(default_home):
         seed_dirs = [default_home]
-        settings_roots = [default_home, *([shared] if shared is not None else [])]
-    elif shared is not None and shared.is_dir():
-        seed_dirs = [shared, *([default_home] if default_home.is_dir() else [])]
-        settings_roots = [shared, default_home]
     else:
-        seed_dirs = [default_home] if default_home.is_dir() else []
-        settings_roots = [default_home]
+        seed_dirs = [path for path in (shared, default_home) if path is not None and path.is_dir()]
     for seed in seed_dirs:
         with suppress(OSError):
             if seed.is_dir() and seed.resolve() != folder.resolve():
@@ -291,15 +308,10 @@ def profile(top: Path, mode: str, checkout: Path | None = None, *,
         "matcher": tool, "hooks": [{"type": "command", "command": command, "timeout": 60}],
     } for tool in ("run_command", "manage_task")]}})
     settings: dict[str, Any] = {}
-    for seed_root in settings_roots:
-        source_settings = seed_root / "antigravity-cli/settings.json"
-        if source_settings.is_file():
-            with suppress(OSError, ValueError):
-                personal = json.loads(source_settings.read_text(encoding="utf-8-sig"))
-                if isinstance(personal, dict):
-                    settings = {key: personal[key] for key in ("auth", "gcp", "modelProvider") if key in personal}
-                    if settings:
-                        break
+    for seed_root in seed_dirs:
+        settings = _seed_settings(seed_root)
+        if settings:
+            break
     if mode in ("auto", "full"):
         write("config/skills.json", {"entries": [{"path": str(checkout / ".codex/skills")}]})
     else:
@@ -450,10 +462,16 @@ def review_engine(top: Path, item: str, checkout: Path, copy: Path, prompt: str,
     paths.extend(path.relative_to(checkout).as_posix() for path in (checkout / "forge-screens").glob("*.png"))
     clone_for_reading(checkout, copy, paths, sensitive(paths))
     ran: dict[str, Any] = {"model_kind": "review", "run_id": run_id, "round": round_number}
+    bucket = home(top) / "read-profile"
+    bucket.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if os.name != "nt":
+        with suppress(OSError):
+            bucket.chmod(0o700)
     try:
-        result = turn(top, item, prompt, cwd=copy, mode="read", model=model, effort=effort,
-                      again=f"forge close {item}", ran=ran, group=False, extract_json=extract_json,
-                      usage_activity="review", usage_role=role)
+        with TemporaryDirectory(dir=bucket, prefix="run-") as scratch_profile:
+            result = turn(top, item, prompt, cwd=copy, mode="read", model=model, effort=effort,
+                          again=f"forge close {item}", ran=ran, group=False, extract_json=extract_json,
+                          usage_activity="review", usage_role=role, profile_dir=Path(scratch_profile))
     except repo.Refused as error:
         problem, _, next_step = str(error).partition("\n")
         if next_step:
@@ -610,15 +628,13 @@ def _turn(top: Path, item: str, prompt: str, *, cwd: Path, mode: str, model: str
         if os.name != "nt":
             with suppress(OSError):
                 bucket.chmod(0o700)
-        owned_profile = TemporaryDirectory(dir=bucket, prefix="run-")
+        owned_profile = TemporaryDirectory(dir=bucket, prefix="probe-") if probe else nullcontext(bucket / _key(cwd))
     else:
-        owned_profile = nullcontext(None)
-    with owned_profile as scratch_profile, run_usage.track(
+        owned_profile = nullcontext(profile_dir)
+    with owned_profile as selected_profile, run_usage.track(
         top, item, activity, family="antigravity", role=usage_role, ran=ran
     ) as tracker:
-        target_profile = profile_dir if profile_dir is not None else (
-            Path(scratch_profile) if scratch_profile is not None else None
-        )
+        target_profile = Path(selected_profile) if selected_profile is not None else None
         try:
             result = transport.turn(
                 item, prompt, cwd=cwd, mode=mode, model=model, effort=effort, again=again, ran=ran,
