@@ -515,9 +515,9 @@ It adds `team` for the team's summary.
 Builds, plan writing, cold reads and reviews (Codex, Claude Code, Antigravity) can run over `ssh` on a
 team-owned Linux machine with the same sign-ins. If its pinned Autoreview helper is missing or outdated,
 Forge prints install steps and reviews locally. The laptop records findings; the owner approves plans.
-Set `boxes = "ssh"` in `forge.toml` (approved settings fix) or set `boxes` to `"ssh"` or `"off"` in
-`forge.local.toml` for one clone: [SSH setup](run-reference.md#ssh-build-setup). If SSH drops during a
-plan turn, run `forge read <story>`.
+Set `boxes = "ssh"` in `forge.toml` (settings fix) or `forge.local.toml` (`"off"` opts out);
+`box_only = true` waits when busy and refuses if unusable ([SSH setup](run-reference.md#ssh-build-setup)).
+If SSH drops in a plan turn, run `forge read <story>`.
 
 ## The Forge pane
 

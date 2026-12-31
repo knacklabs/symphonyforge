@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import os
+import selectors
 import shutil
 import subprocess
 import sys
@@ -123,6 +124,24 @@ raise SystemExit(0)
     assert "on devbox" in direct.stdout
     assert not uv_runs.exists(), "matching versions should take the fast direct path without uv tool run"
 
+    # Make remote_test.py also record the forge CLI path, version, and FORGE_PINNED_RUN seen by the worker.
+    repo.write(
+        "remote_test.py",
+        "import json, os, shutil, subprocess\nfrom pathlib import Path\n"
+        "forge_path = shutil.which('forge')\n"
+        "forge_ver = subprocess.check_output(['forge', '--version'], text=True).strip() if forge_path else ''\n"
+        "Path('remote-proof.json').write_text(json.dumps({\n"
+        "    'cwd': str(Path.cwd()), 'worker': os.environ.get('FORGE_WORKER'),\n"
+        "    'forge_path': forge_path, 'forge_version': forge_ver,\n"
+        "    'pinned_run': os.environ.get('FORGE_PINNED_RUN', ''),\n"
+        "}))\n"
+        "print('Forge test ran in the Codex worktree')\n",
+    )
+    repo.git("add", "remote_test.py")
+    repo.git("commit", "-qm", "Record forge version and path in remote_test.py")
+    repo.git("push", "-q", "origin", "main")
+    repo.git("merge", "-q", "--no-edit", "origin/main", cwd=task)
+
     # Copy the matching tool env aside as the pinned env, then bump global remote Forge to 9.9.9.
     global_env = host.tool_dir / "symphony-forge"
     pinned_env = host.home / "pinned-env"
@@ -139,6 +158,24 @@ raise SystemExit(0)
         [str(global_env / "bin/python"), "-I", "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"],
         check=True, capture_output=True, text=True,
     ).stdout.strip())
+    pinned_site = Path(subprocess.run(
+        [str(pinned_env / "bin/python"), "-I", "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip())
+    guest_log = host.home / "guest-exec.jsonl"
+    for label, site in (("global", global_site), ("pinned", pinned_site)):
+        sc = site / "sitecustomize.py"
+        prev = sc.read_text(encoding="utf-8") if sc.exists() else ""
+        sc.write_text(
+            prev + f"\nimport atexit as _ax, json as _j, sys as _s\n"
+            f"if 'forge.box_rounds' in _s.argv and '--version' not in _s.argv:\n"
+            f"    def _log_guest():\n"
+            f"        import forge as _f\n"
+            f"        with open({str(guest_log)!r}, 'a', encoding='utf-8') as _o:\n"
+            f"            _o.write(_j.dumps({{'env': {label!r}, 'exe': _s.executable, 'version': _f.__version__, 'argv': _s.argv}}) + '\\n')\n"
+            f"    _ax.register(_log_guest)\n",
+            encoding="utf-8",
+        )
     init_file = global_site / "forge/__init__.py"
     init_text = init_file.read_text(encoding="utf-8")
     assert f'__version__ = "{pin}"' in init_text
@@ -155,6 +192,15 @@ raise SystemExit(0)
     assert any(f"symphony-forge=={pin}" in entry["args"] for entry in logged)
     assert any("nohup" in call and "FORGE_PINNED_RUN=" in call for call in host.calls())
     assert not any("pid" in call for call in _stub(local_log))
+    # Verify both the guest runner and the worker's `forge` CLI ran under the pinned env, not global 9.9.9.
+    guest_entries = _stub(guest_log)
+    assert guest_entries, "expected guest forge.box_rounds execution record"
+    assert all(entry["env"] == "pinned" and entry["version"] == pin for entry in guest_entries), guest_entries
+    assert all(Path(entry["exe"]).is_relative_to(pinned_env) for entry in guest_entries), guest_entries
+    proof = json.loads((task / "remote-proof.json").read_text(encoding="utf-8"))
+    assert proof["forge_path"] == str(pinned_forge), proof
+    assert pin in proof["forge_version"] and "9.9.9" not in proof["forge_version"], proof
+    assert proof["pinned_run"] == f"v{pin}", proof
 
     # When uv cannot run the pin, Forge reports a clear diagnostic (not "wrong Forge version").
     (host.home / "uv-fail").touch()
@@ -239,29 +285,48 @@ def test_2_box_only_refuses_when_box_unusable_and_waits_when_busy(
     command = [sys.executable, str(repo.bin / "forge"), "work", "BOARD/PAGE"]
     proc = subprocess.Popen(
         command, cwd=repo.path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        text=True, encoding="utf-8",
     )
+    selector = selectors.DefaultSelector()
     output_lines: list[str] = []
+    buf = ""
     saw_wait = False
     deadline = time.monotonic() + 30
     try:
         assert proc.stdout is not None
+        fd = proc.stdout.fileno()
+        selector.register(fd, selectors.EVENT_READ)
         while time.monotonic() < deadline:
-            line = proc.stdout.readline()
-            if not line:
+            remaining = max(0.0, deadline - time.monotonic())
+            if not selector.select(timeout=remaining):
+                continue
+            chunk = os.read(fd, 4096)
+            if not chunk:
                 break
-            output_lines.append(line)
-            if "Waiting for devbox" in line and "box_only = true" in line:
+            text = chunk.decode("utf-8", errors="replace")
+            output_lines.append(text)
+            buf += text
+            if "Waiting for devbox" in buf and "box_only = true" in buf:
                 saw_wait = True
                 (host.home / ".load").write_text("0.0", encoding="utf-8")
                 host.forge(load=0.0)
                 break
+        selector.unregister(fd)
         rest, _ = proc.communicate(timeout=60)
-        output_lines.append(rest)
+        if rest:
+            output_lines.append(rest.decode("utf-8", errors="replace"))
     except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.communicate(timeout=5)
         pytest.fail("forge work with box_only = true did not finish after devbox load dropped")
+    finally:
+        selector.close()
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
+        if proc.stdout is not None:
+            proc.stdout.close()
     combined = "".join(output_lines)
     assert saw_wait, f"expected box_only wait message, got:\n{combined}"
     assert proc.returncode == 0, combined
