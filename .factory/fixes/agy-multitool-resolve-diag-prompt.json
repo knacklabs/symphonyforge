@@ -48,6 +48,10 @@
       "work": 2
     }
   ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
   "review": {
     "blocking_level": "P1",
     "branch_diff": "f4a0ee69e9a0c32a3c43f395ecd737260f7752d90ffc07b1e0ccfea9573e5639",
@@ -104,6 +108,7 @@
     },
     "status": "blocked"
   },
+  "round": 1,
   "status": "fixing",
   "steps": [
     {
@@ -113,12 +118,26 @@
     {
       "at": "2026-12-31T07:53:46.149222+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-31T08:12:11.339595+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": "52afb454-2cec-4fa9-9086-2bc33ea6dc4d",
+    "head": "fa1b2f297d4519f432065e3ea9bdda45e7cc6bd9",
+    "keys": {
+      "the open P0 reject ambiguous call ids before recording an owner approval in src/forge/adapters/agy_approval.py": 1
+    },
+    "round": null
+  },
   "touch_ids": [
     "0796da9448ad2232b90c6dfd"
   ],
   "touch_tracking": true,
   "touches": 1,
-  "why": "Allow Antigravity ask_question in multi-tool turns, surface agy-approval-diag.txt on --resolve failure, and unify stop prompt wording between land and close --resolve"
+  "why": "Allow Antigravity ask_question in multi-tool turns, surface agy-approval-diag.txt on --resolve failure, and unify stop prompt wording between land and close --resolve",
+  "worker": "antigravity"
 }
