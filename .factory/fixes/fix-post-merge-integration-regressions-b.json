@@ -24,9 +24,9 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "948385c812841d0b9e02207e77bd5d623b053b4d8ddca289128075548d70093b",
-    "changed": "e07b977a2e47442e6fc0b163c5faf447b7e8c0dae996c380dfe02a1869339a1b",
-    "commit": "01a069070e7b712b6db5c44f62751b546aa1da8a",
+    "branch_diff": "a987fd036217a90d90d8d9d1527b92c20bcce7194660682a4efd810ce388463c",
+    "changed": "d93a6e61ee967428b1f4cbbd8535745cf674c26e5528ea9d20b4c3fe3cdc7c69",
+    "commit": "5af260555f9831bf37307e62618b64073cd79f9e",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
@@ -34,29 +34,29 @@
     },
     "findings": [
       {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - independent SSH jobs run on the same host.\nThe read assertions at lines 109 and 136 only require a profile different from the build profile. Every reader could still use the old shared Antigravity directory. Likewise, tests/test_ssh_build_round.py:284\u2013285 accepts a fixed agy-profiles/shared directory for every build. Both tests would pass with shared profiles across independent jobs of the same kind. Compare profiles across independent runs and verify readers no longer use the legacy shared directory, while allowing reuse within a single run.",
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - independent SSH jobs run on the same host.\nThe assertion at line 70 compares three paths calculated entirely by the test. Both observed readers use the same READ key, and tests/test_ssh_build_round.py:284\u2013287 checks only BOARD/PAGE. An implementation that reuses the first profile allocated for subsequent jobs of the same kind would still pass. Run two distinct read jobs and two distinct build jobs on the same host and compare their observed profile paths, allowing reuse within a job and excluding the legacy directory. This also avoids coupling the tests to the private hashing formula.",
         "file": "tests/test_ssh_read_round.py",
         "gain": 3,
         "harm": 3,
-        "line": 136,
+        "line": 70,
         "priority": "P1",
         "title": "Test: SSH Antigravity tests assert isolated profiles",
         "work": 2
       }
     ],
-    "id": "bac7c891-6b20-4c82-b747-c272b55f2441",
+    "id": "fb3e60ac-f907-44fd-b3ac-60f6b6b03342",
     "last_finding_number": 1,
     "review_inputs": {
-      "cited": "50611beb6f45396c084729934fdc769a6c8f48d4a9ec35f5128726523f15fb18",
+      "cited": "8f3ed06ccd435ce91b9d6434091e3faaab0eb1628b586addc5d6e6fc645c06e8",
       "product": "5c8c02cf4e005eadab9b4aeace71004780f8a658271b8e02039fccf685b93619",
       "proof": "0670b9025d1ac5c1cd3102b1f9c2254378583d1878b687789eb8b5956ab905be",
       "requirements": "3eb84f753a1aa94c695bfda47505a25d39467b27187d9e166612d9fdbabaf8f1",
       "review_level": "P1",
-      "tests_workflows": "8d481da2120775e9b5f6b09e7f7cd1b48e0d2756f63876893fb11ff63b1ee97d"
+      "tests_workflows": "34f431133e51126b6c79aa4321faebcb444cd99b0e87f850da221a8d0bb6c667"
     },
     "status": "blocked"
   },
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-31T18:28:39.171862+00:00",
@@ -65,8 +65,22 @@
     {
       "at": "2026-12-31T18:34:34.438690+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-31T18:37:21.490273+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T18:37:21.502822+00:00",
+      "round": null,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-31T18:37:21.502822+00:00",
+    "file": "tests/test_ssh_read_round.py",
+    "wait_id": "e687cdd4-18ef-47d2-930c-c894ba532781"
+  },
   "touch_tracking": true,
   "why": "Fix post-merge integration regressions before v1.2.74"
 }
