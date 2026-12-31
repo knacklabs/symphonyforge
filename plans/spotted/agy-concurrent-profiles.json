@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/antigravity.py\tNot done: Isolate local Antigravity runs and full sign-in probes per run and clean up their profiles\tagy-concurrent-profiles",
+      "kind": "bug",
+      "path": "src/forge/workflows/antigravity.py",
+      "line": 253,
+      "text": "Not done: Isolate local Antigravity runs and full sign-in probes per run and clean up their profiles",
+      "from": "blocking",
+      "item": "agy-concurrent-profiles",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_agy_concurrent_profiles.py\tGate: Make the SSH launch regression test executable on Windows",
+      "kind": "edge",
+      "path": "tests/test_agy_concurrent_profiles.py",
+      "line": 251,
+      "text": "Gate: Make the SSH launch regression test executable on Windows",
+      "from": "review",
+      "item": "agy-concurrent-profiles",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
