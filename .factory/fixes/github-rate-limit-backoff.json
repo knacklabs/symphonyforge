@@ -7,13 +7,26 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-31T12:33:37.690986+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-31T12:37:31.021923+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "65a510fcde1ff1af755f8e0cf2bdcc14bf1d5429",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "GitHub secondary rate limits hammer every 60s across repos because run() maps gh pr * to core instead of graphql, discards Retry-After, uses flat 60s retries without shared cooldown, keeps quota cache and check-wait locks per repo, and merge.py rewrites unchanged PR bodies."
+  "why": "GitHub secondary rate limits hammer every 60s across repos because run() maps gh pr * to core instead of graphql, discards Retry-After, uses flat 60s retries without shared cooldown, keeps quota cache and check-wait locks per repo, and merge.py rewrites unchanged PR bodies.",
+  "worker": "antigravity"
 }
