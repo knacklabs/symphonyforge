@@ -5,7 +5,7 @@
   "done_when": "When a CI-repair commit changes only test files on an already-reviewed/accepted production tree, Forge reviews only the changed test diff instead of re-opening findings on unchanged production code, while still running a full branch review if any non-test file changes, and regression tests prove both.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "known": [
     {
@@ -27,8 +27,8 @@
       "gain": 4,
       "harm": 3,
       "line": 143,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Scoped test-only review, mixed-change full review, and preserved production acceptance across blocked test-only retries are verified; track empty-diff revert edge case as follow-up",
       "round": 1,
       "security": false,
       "title": "Not done: A second test-only repair loses its scope after a blocking test finding",
@@ -53,7 +53,13 @@
     "branch_diff": "957fd5c21fb874a108815fdfa5ac5294b66da4456283ab65db38029f65a9e11b",
     "changed": "deef095107251dfa7ffada4d0e83c70716c981f893e76eb77f35ea9a9cdc5909",
     "commit": "2fbb44e4c670539c79d33c008d30d62a762cf678",
-    "dismissals": [],
+    "dismissals": [
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Scoped test-only review, mixed-change full review, and preserved production acceptance across blocked test-only retries are verified; track empty-diff revert edge case as follow-up",
+        "finding": 1
+      }
+    ],
     "family": "codex",
     "finding_numbers": {
       "1": 2
@@ -81,9 +87,9 @@
       "review_level": "P1",
       "tests_workflows": "3cd3aff82a750c1d5045569c710f3befb0d18e86f03831991da43385569c2901"
     },
-    "status": "blocked"
+    "status": "clean"
   },
-  "status": "hotspot",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-31T12:50:45.402938+00:00",
@@ -101,13 +107,28 @@
       "at": "2026-12-31T13:55:35.409677+00:00",
       "round": null,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-31T14:41:59.506294+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": null,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-31T13:55:35.409677+00:00",
+    "by": "owner",
+    "choice": "accept",
     "file": "src/forge/workflows/review.py",
-    "wait_id": "76c2c5aa-842f-44d4-8f5d-fa2d34fbfa24"
+    "reason": "Scoped test-only review, mixed-change full review, and preserved production acceptance across blocked test-only retries are verified; track empty-diff revert edge case as follow-up",
+    "wait_id": "76c2c5aa-842f-44d4-8f5d-fa2d34fbfa24",
+    "worker_round": null
   },
+  "touch_ids": [
+    "8e1b6357d28cfa27470338fe"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Test-only CI repair commits on an already-accepted production tree re-trigger a full branch review and new owner stops on unchanged production files."
 }
