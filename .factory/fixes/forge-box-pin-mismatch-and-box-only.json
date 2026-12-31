@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-31T12:52:03.454926+00:00",
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/forge-box-pin-mismatch-and-box-only",
+  "done_when": "forge-box runs the repo's pinned Forge version via uv tool run --from symphony-forge==<pin> instead of refusing on pin mismatch and falling back to the laptop, forge.local.toml supports box_only = true so repos assigned to a build box refuse or wait for the box instead of silently spilling onto the laptop, templates/guides document box_only, and regression tests prove both.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-31T12:52:03.440263+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "forge-box rejects runs with wrong Forge version and silently dumps builds onto an overloaded laptop whenever a repo pins an older Forge version."
+}
