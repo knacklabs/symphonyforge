@@ -112,7 +112,7 @@ Use Mainline Deploy only when the user explicitly requests deployment. Open the
 | "Bring our live app into Forge" | [Adopt a live app](adopt-reference.md) |
 | "CI is over 10 minutes" | [Slow CI](slow-ci-reference.md) |
 | "Name this fix" or "Make it a fix" | [Fix recipes](settings-reference.md#choose-a-command-for-the-work), with `--kind <kind>` in a prototype repo |
-| "Close it" or "Land it" | [Close and release checks](close-reference.md) |
+| "Close it" or "Land it" | See [Close and release checks](close-reference.md) |
 | "Set up or fix my setup" | [Setup and repair](settings-reference.md#set-up-or-repair-forge) |
 | "Change tests, tools or reviewers" | [Settings](settings-reference.md#change-tests-tools-or-reviewers) |
 | "Connect on Slack" | `forge-slack` (`setup`, `listen --background`, `status`, `stop`, macOS/Linux/Windows) with `--for-restart`, OS keep-alive, upgrade restart, auto-start, `wait` reconnect (--actionable/--kinds): tag `<@USER_ID>`/`--to <name>`, not plain names; no manual coordinator headers (auto mrkdwn/footers); `deliver = "all"` to `sessions[0]`; `files:read` fetches files; unlisted bot mentions warn & count in `status` ([item cards & anti-noise](run-reference.md#slack-coordinator-setup)) |
