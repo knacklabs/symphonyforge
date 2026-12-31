@@ -312,6 +312,21 @@ def evaluate_review_freshness(
         fresh = False
     elif not (fresh or local_tests or repairs or replayed or switch or skip or records_only):
         fresh = (ci_repair := review.ci_repair_review(top, item, state, base, head, (pr or {}).get("body") or "")) is True
+    test_only_baseline, test_only_base, test_only_paths = (
+        review.test_only_repair_base(
+            top, item, state, base, head, previous, review_ref=review_ref,
+            current_inputs=(review_cause.review_inputs(head, item, top, state, base)
+                            if isinstance(previous.get("review_inputs"), dict) else None),
+        )
+        if not (fresh or repairs or replayed or switch or skip or records_only
+                or stale_migration or mechanical_invalid or decisions or ci_repair is False)
+        else ("", "", frozenset())
+    )
+    full_branch_review = (
+        not fresh and not test_only_paths
+        and not (replayed or repairs or switch or skip or records_only)
+        and review.is_clean_or_scoped_test_previous(previous)
+    )
     refreshed = classified or fresh and (result.get("changed") != changed or
                                          result.get("branch_diff") != branch_diff)
     if fresh:
@@ -328,6 +343,8 @@ def evaluate_review_freshness(
         "decisions": decisions, "records_only": records_only, "replayed": replayed,
         "fresh": fresh, "docs_check": docs_check, "mechanical_invalid": mechanical_invalid,
         "stale_migration": stale_migration, "ci_repair": ci_repair, "refreshed": refreshed,
+        "test_only_baseline": test_only_baseline, "test_only_base": test_only_base,
+        "test_only_paths": test_only_paths, "full_branch_review": full_branch_review,
     }
 
 
@@ -463,6 +480,10 @@ def run_review_and_local_tests(
     publish_fn: Callable[..., dict[str, Any]],
     save_fn: Callable[..., None],
     areas_fn: Callable[..., dict[tuple[str, str], str]],
+    test_only_baseline: str = "",
+    test_only_base: str = "",
+    test_only_paths: frozenset[str] = frozenset(),
+    full_branch_review: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any] | None, tuple[str, str], int, str, str, Any, Any, dict[tuple[str, str], str]]:
     """Run AI/mechanical review and local tests (or local tests alone when review is fresh)."""
     from forge.workflows import fasttest, review_retry, review_screens
@@ -524,7 +545,9 @@ def run_review_and_local_tests(
                     result = review.run(
                         top, item, state, cfg, review_ref, selected,
                         {} if replayed or ci_repair is False or previous.get("skipped") else previous,
-                        light=light, tested=test_note, screen_run=screen_run, cause=cause, after_clean=after_clean)
+                        light=light, tested=test_note, screen_run=screen_run, cause=cause, after_clean=after_clean,
+                        test_only_baseline=test_only_baseline, test_only_base=test_only_base,
+                        test_only_paths=test_only_paths, full_branch_review=full_branch_review)
                     result["review_inputs"] = review_cause.review_inputs(
                         result["commit"], item, top, state, base, result.get("blocking_level"), result.get("findings"))
                     recorded_failure = result.pop("event_recorded", False)

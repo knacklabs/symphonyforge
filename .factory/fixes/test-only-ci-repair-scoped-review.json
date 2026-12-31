@@ -1,0 +1,206 @@
+{
+  "accounting_since": "2026-12-31T12:50:45.417365+00:00",
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/test-only-ci-repair-scoped-review",
+  "done_when": "When a CI-repair commit changes only test files on an already-reviewed/accepted production tree, Forge reviews only the changed test diff instead of re-opening findings on unchanged production code, while still running a full branch review if any non-test file changes, and regression tests prove both.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 2,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "test_only_repair_base() in src/forge/workflows/review.py",
+      "file": "src/forge/workflows/review.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 159,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Mixed test and non-test repairs can still use the previous review as their base",
+      "work": 2
+    },
+    {
+      "area": "test_only_repair_base() in src/forge/workflows/review.py",
+      "file": "src/forge/workflows/review.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 143,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Scoped test-only review, mixed-change full review, and preserved production acceptance across blocked test-only retries are verified; track empty-diff revert edge case as follow-up",
+      "round": 1,
+      "security": false,
+      "title": "Not done: A second test-only repair loses its scope after a blocking test finding",
+      "work": 3
+    },
+    {
+      "area": "test_2_mixed_test_and_production_change_keeps_full_review() in tests/test_test_only_ci_repair_scoped_review.py",
+      "file": "tests/test_test_only_ci_repair_scoped_review.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 141,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: The mixed-change regression does not prove a full branch review runs",
+      "work": 2
+    },
+    {
+      "area": "src/forge/templates/review.md",
+      "file": "src/forge/templates/review.md",
+      "gain": null,
+      "harm": null,
+      "line": 521,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Preserve the requirement that both dismissal evidence lines remain unchanged",
+      "work": null
+    },
+    {
+      "area": "_carry_unchanged_findings() in src/forge/workflows/review.py",
+      "file": "src/forge/workflows/review.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 201,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 4,
+      "security": false,
+      "title": "Reverting one of several changed tests retains its obsolete blocking finding",
+      "work": 2
+    },
+    {
+      "area": "test_only_repair_base() in src/forge/workflows/review.py",
+      "file": "src/forge/workflows/review.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 172,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Shares Forge's existing CI_REPAIR_PATH test classifier; track narrowing test/ directory matching as follow-up",
+      "round": 4,
+      "security": false,
+      "title": "Not done: Non-test files under a directory named test can bypass full branch review",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "3e009e37d3ae299b0f26c90fe903877c7a49766e2b434e36a72b40bd7df6ed57",
+    "changed": "1d535973eca8af40972992a67a2b2fd78deabe57d178ed7dee14d26ba8af324f",
+    "commit": "e1ad7b1b6380573012205bbe3e9730733d688f86",
+    "dismissals": [
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Shares Forge's existing CI_REPAIR_PATH test classifier; track narrowing test/ directory matching as follow-up",
+        "finding": 2
+      }
+    ],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 5,
+      "2": 6
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - A repair changes tests A and B, and the reviewer blocks on A. The worker restores A to its accepted version while retaining the repair to B.\nThe baseline diff now contains only B. `_carry_unchanged_findings` copies A's previous blocker into the new result because A is absent from `test_only_paths`. The reviewer cannot clear it because findings outside B are filtered out. Close can therefore remain blocked on a defect that was removed. Distinguish reverted tests from unchanged files when carrying findings, and cover this retry in the regression test. Unlike the accepted empty-diff limitation, this case has a nonempty scoped diff.",
+        "file": "src/forge/workflows/review.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 201,
+        "priority": "P1",
+        "title": "Reverting one of several changed tests retains its obsolete blocking finding",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - A CI repair edits a test and a composite GitHub Action at `.github/actions/test/action.yml`.\n`TEST_FILE_PATH` accepts every file beneath any directory named `test`, `tests`, or `__tests__`. Consequently the action definition qualifies as a changed test at line 172, and the subsequent non-test check permits a scoped review. The same problem applies to production implementations such as `src/commands/test/index.ts`. These changes require a full branch review under the Done-when rule. Narrow the classification to distinguish test files from CI configuration and production source, and exercise that distinction in the mixed-change test.",
+        "file": "src/forge/workflows/review.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 172,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: Non-test files under a directory named test can bypass full branch review",
+        "work": 2
+      }
+    ],
+    "id": "e1d4d65e-435d-47fd-880e-568f78015ca1",
+    "last_finding_number": 6,
+    "review_inputs": {
+      "cited": "c4b1a1842bb287006f68d229004e4a30633d639e8bcfd71e6ba7d9c9a15bf6ce",
+      "product": "abd2492e0e54184400d04cbceea9d6cf12661cd1c8cd0bb944a1c2aa919b0d17",
+      "proof": "90fbbe53fbea8567fedb6893f0809df37df1693d5cf9f0a046c33c02dfb6bcdd",
+      "requirements": "ac5e02c933b25e1481a31ac46777b89fe31fe99f4bc4b018c995e803e86949f7",
+      "review_level": "P1",
+      "tests_workflows": "3cd3aff82a750c1d5045569c710f3befb0d18e86f03831991da43385569c2901"
+    },
+    "status": "clean"
+  },
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-31T12:50:45.402938+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-31T13:24:48.877670+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T13:55:35.397470+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T13:55:35.409677+00:00",
+      "round": null,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-31T14:41:59.506294+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": null,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-31T14:50:31.010507+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T14:58:42.382265+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T14:58:42.402618+00:00",
+      "round": null,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-31T15:04:04.236163+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": null,
+      "step": "owner decision"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-31T14:58:42.402618+00:00",
+    "by": "owner",
+    "choice": "accept",
+    "file": "src/forge/workflows/review.py",
+    "reason": "Shares Forge's existing CI_REPAIR_PATH test classifier; track narrowing test/ directory matching as follow-up",
+    "wait_id": "4daa1017-be9d-4b3d-a70c-6d76fc84e9af",
+    "worker_round": null
+  },
+  "touch_ids": [
+    "8e1b6357d28cfa27470338fe",
+    "cbb28ce3125faa254e395745"
+  ],
+  "touch_tracking": true,
+  "touches": 2,
+  "why": "Test-only CI repair commits on an already-accepted production tree re-trigger a full branch review and new owner stops on unchanged production files."
+}
