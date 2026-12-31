@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-31T12:51:00.020180+00:00",
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/proof-list-precheck-and-review-commit-head",
+  "done_when": "forge close validates Proof list format locally before pushing or waiting on CI, skips redundant CI/review when a proof-only commit has an unchanged code tree and valid proof, does not trip head_changed on Forge's own review-record commit, and regression tests prove each behavior.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-31T12:51:00.006050+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Proof list format errors only fail after CI finishes, empty proof-only commits rerun full CI and review, and forge close trips on its own Review clean commit with head_changed."
+}
