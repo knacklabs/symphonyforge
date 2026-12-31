@@ -5,7 +5,7 @@
   "done_when": "github.run() routes gh pr * to the graphql quota pool, honors Retry-After headers, uses exponential backoff with jitter and a shared user-level cooldown timestamp on secondary limits, stores quota cache and check-wait locks in a shared per-GitHub-user state dir across repos, merge.py skips gh pr edit when the body is unchanged, and regression tests prove each behavior.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 1,
+  "human_touches": 2,
   "kind": "fix",
   "known": [
     {
@@ -14,8 +14,8 @@
       "gain": 5,
       "harm": 3,
       "line": 413,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Core GraphQL pool routing, real Retry-After header capture, exponential backoff with jitter, shared user-level cooldown/locks, and unchanged PR body skip are verified; track GH_DEBUG=1 and transient PAT identity fallback as follow-ups",
       "round": 1,
       "security": false,
       "title": "Not done: honor Retry-After from real gh pr failures",
@@ -27,8 +27,8 @@
       "gain": 4,
       "harm": 3,
       "line": 79,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Core GraphQL pool routing, real Retry-After header capture, exponential backoff with jitter, shared user-level cooldown/locks, and unchanged PR body skip are verified; track GH_DEBUG=1 and transient PAT identity fallback as follow-ups",
       "round": 1,
       "security": false,
       "title": "Not done: share quota, cooldown and check-wait state per GitHub user",
@@ -92,7 +92,18 @@
     "branch_diff": "ccaa6b8ef05b33e505e7e51c843d94f9943db0081f275a746d18b1c3c0f37df1",
     "changed": "5671677569893bc57168ee306406aaab136bf87d8436d2294b9edd0353edd3e9",
     "commit": "c18269744f4b3bb3b1343dc0fa3b4174a8f46c2f",
-    "dismissals": [],
+    "dismissals": [
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Core GraphQL pool routing, real Retry-After header capture, exponential backoff with jitter, shared user-level cooldown/locks, and unchanged PR body skip are verified; track GH_DEBUG=1 and transient PAT identity fallback as follow-ups",
+        "finding": 1
+      },
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Core GraphQL pool routing, real Retry-After header capture, exponential backoff with jitter, shared user-level cooldown/locks, and unchanged PR body skip are verified; track GH_DEBUG=1 and transient PAT identity fallback as follow-ups",
+        "finding": 2
+      }
+    ],
     "family": "codex",
     "finding_numbers": {
       "1": 2,
@@ -132,10 +143,10 @@
       "review_level": "P1",
       "tests_workflows": "f8a7b636730a1950422abd310350b7916caab93fe1d64eb6c07839649d2498a1"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-31T12:33:37.690986+00:00",
@@ -163,12 +174,23 @@
       "at": "2026-12-31T13:36:40.201142+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-31T13:54:37.284376+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-31T13:36:40.201142+00:00",
+    "by": "owner",
+    "choice": "accept",
     "file": "src/forge/git/github.py",
-    "wait_id": "38b26118-2cf6-4792-924b-2f3b75c60161"
+    "reason": "Core GraphQL pool routing, real Retry-After header capture, exponential backoff with jitter, shared user-level cooldown/locks, and unchanged PR body skip are verified; track GH_DEBUG=1 and transient PAT identity fallback as follow-ups",
+    "wait_id": "38b26118-2cf6-4792-924b-2f3b75c60161",
+    "worker_round": 2
   },
   "stuck": {
     "close": "63f81471-0eff-45b2-a816-8b28b21d9713",
@@ -179,10 +201,11 @@
     "round": 1
   },
   "touch_ids": [
+    "1ecf8a3a649fd50540ae0897",
     "9b1b847cec7aeae7741e01b0"
   ],
   "touch_tracking": true,
-  "touches": 1,
+  "touches": 2,
   "why": "GitHub secondary rate limits hammer every 60s across repos because run() maps gh pr * to core instead of graphql, discards Retry-After, uses flat 60s retries without shared cooldown, keeps quota cache and check-wait locks per repo, and merge.py rewrites unchanged PR bodies.",
   "worker": "antigravity"
 }
