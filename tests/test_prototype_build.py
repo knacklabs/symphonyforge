@@ -146,8 +146,8 @@ def _start_fix(env, *, kind: str = "backend", path: str = "app.py",
                    "capture_output=True, text=True)\n"
                    "        assert result.returncode == 0, result.stderr\n"
                    "        assert result.stdout.strip() == expected\n",
-                   "Prove the demo steps\n\nProof list: Done-when item 3: "
-                   "tests/test_demo_steps.py exercises the demo flow.")
+                   "Prove the demo steps\n\nProof list:\n- Done when: `tests/test_demo_steps.py` "
+                   "(new; exercises the demo flow)")
     return "build-the-demo-workflow", where
 
 

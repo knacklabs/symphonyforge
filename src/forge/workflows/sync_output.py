@@ -800,7 +800,7 @@ def old_spec_lines(top: Path) -> list[str]:
 
 def generated_fix_proof(done: str, evidence: str, item: str) -> str:
     """Generated fixes give their first review the same proof as a worker commit."""
-    return (f"Proof list:\n- {done} Evidence: {evidence} "
+    return (f"Proof list:\n- Done when: check: {done} Evidence: {evidence} "
             f"forge close {item} reports the review result and test evidence from the repo's chosen test place "
             "(including any skip reason).")
 

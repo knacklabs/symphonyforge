@@ -28,7 +28,7 @@ def test_1_close_looks_up_shared_git_facts_once_and_batches_commit_messages(env,
     env.repo.git("commit", "-q", "--allow-empty", "--allow-empty-message", "-m", "", cwd=where)
     env.commit(where, "app.py", "print('welcome')\n",
                "Welcome readers\n\nRuling: Use a greeting - readers see it immediately\n\n"
-               "Proof list: app.py prints a greeting.\n\nFunctional check: printed welcome.")
+               "Proof list:\n- Done when: check: app.py prints a greeting.\n\nFunctional check: printed welcome.")
     # A later bookkeeping commit must not replace the worker's proof.
     env.commit(where, ".factory/worker-note.json", '{"note":"finished"}\n', "Record progress")
     if history != "unreviewed":
@@ -57,12 +57,12 @@ def test_1_close_looks_up_shared_git_facts_once_and_batches_commit_messages(env,
     if history == "legacy-review-base-merge":
         # Git facts and legacy review reuse still hold without an unrelated main merge.
         assert env.repo.git("merge-base", moved, "HEAD", cwd=where) != moved
-    assert "Proof list: app.py prints a greeting." in pr
+    assert "- Done when: check: app.py prints a greeting." in pr
     assert "Functional check: printed welcome." in pr
     assert "Ruling: Use a greeting - readers see it immediately" in env.prompt()
     if history == "unreviewed":
         # The pinned release's prompt predates proof lists; reused reviews keep that prompt.
-        assert "Proof list: app.py prints a greeting." in env.prompt()
+        assert "- Done when: check: app.py prints a greeting." in env.prompt()
     recorded = [json.loads(line) for line in calls.read_text("utf-8").splitlines()]
     args = [call["argv"][1:] for call in recorded if call["event"] == "start"]
     assert sum(a == ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"] for a in args) == 1

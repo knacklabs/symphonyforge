@@ -452,7 +452,8 @@ def _missing_docs_fix_proof(top: Path, base: str, head: str, proof: str) -> bool
 
 
 def check(top: Path, item: str, base: str, results: str, *, ran: bool = True,
-          head: str | None = None, include_notes: bool = True) -> tuple[bool, list[str]]:
+          head: str | None = None, include_notes: bool = True,
+          preloaded_proof: str | None = None, lazy_exempt: bool = False) -> tuple[bool, list[str]]:
     """Check each covered proof name, then named test outcomes from this run."""
     commit = head or "HEAD"
     state = _state(top, item, commit)
@@ -462,7 +463,7 @@ def check(top: Path, item: str, base: str, results: str, *, ran: bool = True,
 
     notes = [note for note in read_notes.owed(top, item, head) if not note.owner] if include_notes else []
     note_keys = {f"note {note.number}" for note in notes}
-    proof, _ = _proof(top, item, commit, base)
+    proof = preloaded_proof if preloaded_proof is not None else _proof(top, item, commit, base)[0]
     mapped = _parsed(proof)
     note_entries = _note_entries(proof)
     covered = _covered(top, item, commit, head)
@@ -500,18 +501,20 @@ def check(top: Path, item: str, base: str, results: str, *, ran: bool = True,
         if not entries:
             messages.append(f"Done-when proof: Plan read note {note.number} has no proof line in the Proof list.")
 
-    generated_only = _generated_only(top, base, commit)
-    sample_data = repo.sample_data(top, ref=commit)
-    if generated_only or sample_data:
-        covered = [key for key in covered if key.startswith("note ")]
-    if sample_data and not notes:
-        return True, []
-    if generated_only and not notes:
-        return True, ["Done-when proof: Forge's own settings or generated files only; no Done-when test needed."]
+    if not lazy_exempt:
+        generated_only = _generated_only(top, base, commit)
+        sample_data = repo.sample_data(top, ref=commit)
+        if generated_only or sample_data:
+            covered = [key for key in covered if key.startswith("note ")]
+        if sample_data and not notes:
+            return True, []
+        if generated_only and not notes:
+            return True, ["Done-when proof: Forge's own settings or generated files only; no Done-when test needed."]
 
-    if not ran and "/" not in item and _missing_docs_fix_proof(top, base, commit, proof):
-        return False, [DOCS_FIX_PROOF]
+        if not ran and "/" not in item and _missing_docs_fix_proof(top, base, commit, proof):
+            return False, [DOCS_FIX_PROOF]
 
+    non_note_messages: list[str] = []
     names: list[str] = []
     for key in covered:
         tests = mapped.get(key, [])
@@ -521,9 +524,9 @@ def check(top: Path, item: str, base: str, results: str, *, ran: bool = True,
             if key.startswith("note "):
                 continue  # Note lines, including check results, were checked above.
             if key == "Done when":
-                messages.append("Done-when proof: The fix's Done-when line names no test in the Proof list.")
+                non_note_messages.append("Done-when proof: The fix's Done-when line names no test in the Proof list.")
             else:
-                messages.append(f"Done-when proof: Done-when {key} names no test in the Proof list.")
+                non_note_messages.append(f"Done-when proof: Done-when {key} names no test in the Proof list.")
             continue
         for name in tests:
             if name == "check:":
@@ -531,9 +534,20 @@ def check(top: Path, item: str, base: str, results: str, *, ran: bool = True,
             if key in note_keys:
                 continue
             if not ran and not _on_branch(top, commit, name):
-                messages.append(f"Done-when proof: {name} is not on this branch.")
+                non_note_messages.append(f"Done-when proof: {name} is not on this branch.")
             if name.lower().endswith(".py") or ".py::" in name:
                 names.append(name)
+    if non_note_messages and lazy_exempt:
+        exempt_base = base
+        if "/" not in item:
+            from forge.git.item_records import fix_base
+
+            exempt_base = fix_base(top, state, base, commit)
+        if repo.sample_data(top, ref=commit) or _generated_only(top, exempt_base, commit):
+            non_note_messages.clear()
+        elif not ran and "/" not in item and _missing_docs_fix_proof(top, exempt_base, commit, proof):
+            return False, [DOCS_FIX_PROOF]
+    messages.extend(non_note_messages)
     if not ran and any("names no test" in message for message in messages):
         missing = [key for key in covered if not mapped.get(key)]
         if missing:
@@ -740,16 +754,10 @@ def proof_only_reuse(old_proof: str, new_proof: str, *, is_fix: bool) -> bool:
 def for_close(top: Path, item: str, base: str, *, local_tests: bool) -> str:
     """Validate CI Proof list locally before review/push, then render the proof for review."""
     if not local_tests:
-        proof_base = base
-        if "/" not in item:
-            state = _state(top, item, "HEAD")
-            if state:
-                from forge.git.item_records import fix_base
-
-                proof_base = fix_base(top, state, base, "HEAD")
-        proof = commit_paragraph(top, proof_base, "Proof list:")
+        proof = commit_paragraph(top, base, "Proof list:")
         if proof:
-            passed, lines = check(top, item, proof_base, "", ran=False, head="HEAD")
+            passed, lines = check(top, item, base, "", ran=False, head="HEAD",
+                                  preloaded_proof=proof, lazy_exempt=True)
             if not passed:
                 raise repo.Refused("\n".join(lines), f"forge work {item}")
         elif ("/" not in item

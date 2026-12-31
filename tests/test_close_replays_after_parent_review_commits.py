@@ -22,7 +22,7 @@ Simplest option: one constant.
 Existing code reused: none.
 
 Proof list:
-- Done when 1: tests/test_work.py::test_value, the part's own value is read.
+- 1: check: tests/test_work.py::test_value, the part's own value is read.
 
 Functional check: ran the part and read its own value."""
 
