@@ -5,6 +5,7 @@ import shlex
 import signal
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -79,7 +80,11 @@ def test_6_the_host_reads_the_current_plan_without_writing_it(repo, monkeypatch,
     calls = bin_dir / "agy-calls.jsonl"
     before_read = _stub(calls)
     build_pid = next(call["pid"] for call in before_read if call.get("method") == "session/prompt")
-    assert {"pid": build_pid, "skills": True, "profile": str(profile)} in before_read
+    build_entry = next(
+        (call for call in before_read if call.get("pid") == build_pid and "profile" in call), None)
+    assert build_entry and build_entry["skills"] is True
+    build_profile = Path(build_entry["profile"])
+    assert build_profile.parent == clone.parent / "agy-profiles"
 
     top = _draft_story(repo, "READ")
     local_settings = repo.path / "forge.local.toml"
@@ -98,7 +103,10 @@ def test_6_the_host_reads_the_current_plan_without_writing_it(repo, monkeypatch,
                   or process.poll() is not None, timeout=35)
         first = next((call for call in _stub(calls) if call.get("seen") == "First laptop draft."), None)
         assert first, process.communicate(timeout=5)[0]
-        assert {"pid": first["pid"], "skills": False, "profile": str(profile)} in _stub(calls)
+        first_entry = next(
+            (call for call in _stub(calls) if call.get("pid") == first["pid"] and "profile" in call), None)
+        assert first_entry and first_entry["skills"] is False
+        assert Path(first_entry["profile"]) != build_profile
         off = repo.forge("lanes", "--box", "off")
         assert off.returncode != 0 and "so it may still run" in off.stderr, off.stdout + off.stderr
         doc.write_text(draft + "\nSaved owner edit.\n", encoding="utf-8")
@@ -124,7 +132,8 @@ def test_6_the_host_reads_the_current_plan_without_writing_it(repo, monkeypatch,
     assert set(readers.values()) == {"First laptop draft.", "Saved owner edit."}
     assert {call["pid"] for call in observed if call.get("edit_permission") == "no"} == readers.keys()
     for pid in readers:
-        assert {"pid": pid, "skills": False, "profile": str(profile)} in observed
+        entry = next((call for call in observed if call.get("pid") == pid and "profile" in call), None)
+        assert entry and entry["skills"] is False and Path(entry["profile"]) != build_profile
     for pid in {build_pid, *readers}:
         with pytest.raises(ProcessLookupError):
             os.kill(pid, 0)

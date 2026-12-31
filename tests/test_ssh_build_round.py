@@ -278,8 +278,11 @@ def test_1_build_tests_logs_and_commits_follow_the_selected_tool(
         assert Path(proof["cwd"]) != run_worktree and proof["worker"] == "1"
         assert not Path(proof["cwd"]).parent.exists()
         calls = [call for call in _stub(host.home / ".local/bin/agy-calls.jsonl") if "argv" in call]
-        assert len({call["cwd"] for call in calls if "/runs/" in call["cwd"]}) == 2
-        assert {Path(call["argv"][2]) for call in calls} == {clone.parent / "antigravity"}
+        run_calls = [call for call in calls if "/runs/" in call["cwd"]]
+        assert len({call["cwd"] for call in run_calls}) == 2
+        run_profiles = {Path(call["argv"][2]) for call in run_calls}
+        assert len(run_profiles) == 1
+        assert next(iter(run_profiles)).parent == clone.parent / "agy-profiles"
     assert not any("pid" in call for call in _stub(local_log))
     assert clone.exists()
     receipts, totals = _receipts(repo.path, "BOARD/PAGE")
