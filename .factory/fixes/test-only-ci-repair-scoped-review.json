@@ -5,7 +5,7 @@
   "done_when": "When a CI-repair commit changes only test files on an already-reviewed/accepted production tree, Forge reviews only the changed test diff instead of re-opening findings on unchanged production code, while still running a full branch review if any non-test file changes, and regression tests prove both.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 1,
+  "human_touches": 2,
   "kind": "fix",
   "known": [
     {
@@ -79,8 +79,8 @@
       "gain": 4,
       "harm": 3,
       "line": 172,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Shares Forge's existing CI_REPAIR_PATH test classifier; track narrowing test/ directory matching as follow-up",
       "round": 4,
       "security": false,
       "title": "Not done: Non-test files under a directory named test can bypass full branch review",
@@ -92,7 +92,13 @@
     "branch_diff": "3e009e37d3ae299b0f26c90fe903877c7a49766e2b434e36a72b40bd7df6ed57",
     "changed": "1d535973eca8af40972992a67a2b2fd78deabe57d178ed7dee14d26ba8af324f",
     "commit": "e1ad7b1b6380573012205bbe3e9730733d688f86",
-    "dismissals": [],
+    "dismissals": [
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Shares Forge's existing CI_REPAIR_PATH test classifier; track narrowing test/ directory matching as follow-up",
+        "finding": 2
+      }
+    ],
     "family": "codex",
     "finding_numbers": {
       "1": 5,
@@ -132,9 +138,9 @@
       "review_level": "P1",
       "tests_workflows": "3cd3aff82a750c1d5045569c710f3befb0d18e86f03831991da43385569c2901"
     },
-    "status": "blocked"
+    "status": "clean"
   },
-  "status": "hotspot",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-31T12:50:45.402938+00:00",
@@ -172,17 +178,29 @@
       "at": "2026-12-31T14:58:42.402618+00:00",
       "round": null,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-31T15:04:04.236163+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": null,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-31T14:58:42.402618+00:00",
+    "by": "owner",
+    "choice": "accept",
     "file": "src/forge/workflows/review.py",
-    "wait_id": "4daa1017-be9d-4b3d-a70c-6d76fc84e9af"
+    "reason": "Shares Forge's existing CI_REPAIR_PATH test classifier; track narrowing test/ directory matching as follow-up",
+    "wait_id": "4daa1017-be9d-4b3d-a70c-6d76fc84e9af",
+    "worker_round": null
   },
   "touch_ids": [
-    "8e1b6357d28cfa27470338fe"
+    "8e1b6357d28cfa27470338fe",
+    "cbb28ce3125faa254e395745"
   ],
   "touch_tracking": true,
-  "touches": 1,
+  "touches": 2,
   "why": "Test-only CI repair commits on an already-accepted production tree re-trigger a full branch review and new owner stops on unchanged production files."
 }
