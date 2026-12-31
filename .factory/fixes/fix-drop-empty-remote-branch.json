@@ -12,7 +12,7 @@
   "done_when": "forge fix drop supports --delete-remote, which deletes origin/fix/<item> and refs/tags/forge-start/fix/<item> (plus local branch/worktree/tag) when the fix has zero work commits past its forge-start tag, refuses loudly if commits exist past forge-start or if combined with --undo, preserves default forge fix drop behavior (remote branch, --undo, forge upgrade), updates templates/guides, and regression tests prove both empty deletion and non-empty refusal.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "round": 1,
   "status": "working",
@@ -33,7 +33,11 @@
     "keys": {},
     "round": null
   },
+  "touch_ids": [
+    "b5296bfb1b2c064649d306a3"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "forge fix drop leaves zero-commit start-only branches on origin, cluttering remotes and confusing teammates.",
   "worker": "antigravity"
 }
