@@ -68,8 +68,12 @@ def _time(text: Any) -> datetime | None:
 
 def _write_json(path: Path, data: dict[str, Any]) -> None:
     temp = path.with_suffix(f".{os.getpid()}.tmp")
-    temp.write_text(json.dumps(data), encoding="utf-8")
-    os.replace(temp, path)
+    try:
+        temp.write_text(json.dumps(data), encoding="utf-8")
+        os.replace(temp, path)
+    except OSError:  # a full disk must not leave one stray file behind per process
+        temp.unlink(missing_ok=True)
+        raise
 
 
 def _private(path: Path, text: str) -> None:
@@ -81,6 +85,12 @@ def _set_flush(folder: Path, **changes: Any) -> dict[str, Any]:
     state = {**cloud_spool.read_json(cloud_spool.flush_file(folder)), **changes}
     _write_json(cloud_spool.flush_file(folder), state)
     return state
+
+
+def _mark_ended(token: dict[str, Any]) -> None:
+    """Cloud refused this token. A token the person has since replaced or removed marks nothing."""
+    if cloud_spool.read_token().get("token_id") == token["token_id"]:
+        _private(cloud_spool.ended_file(), "")
 
 
 def ended() -> bool:
@@ -126,7 +136,7 @@ def fetch_list(token: dict[str, Any]) -> tuple[dict[str, Any], str]:
         _private(cloud_spool.repos_file(), json.dumps(saved))
         return saved, ""
     if answer.status == 401:
-        _private(cloud_spool.ended_file(), "")
+        _mark_ended(token)
         return {}, "ended"
     problem = "sign_in_required" if answer.status == 503 and answer.error == "sign_in_required" else "unavailable"
     return saved_list(token), problem
@@ -216,13 +226,18 @@ def kick(top: Path, folder: Path | None = None) -> None:
         state = cloud_spool.read_json(cloud_spool.flush_file(folder))
         current = _time(now())
         retry, spawned = _time(state.get("next_try_at")), _time(state.get("last_spawn_at"))
-        if (retry and current < retry) or (  # type: ignore[operator]
+        # No wait is longer than an hour, so a time further off came from a clock that has since moved.
+        if (retry and timedelta(0) < retry - current <= timedelta(hours=1)) or (  # type: ignore[operator]
                 spawned and 0 <= (current - spawned).total_seconds() < SPAWN_GAP):  # type: ignore[operator]
             return
         waiting = (cloud_spool.spool_file(folder, token_id).exists()
                    or cloud_spool.sending_file(folder, token_id).exists())
         if not waiting and not _recheck_due(cloud_spool.binding(folder, token_id)):
             return
+        with (folder / "cloud-flush.lock").open("ab") as lock:
+            if not _try_lock(lock):
+                return  # a sender is alive and takes these rows; steady work starts no second process
+            _unlock(lock)
         _set_flush(folder, last_spawn_at=now())
         if os.environ.get("FORGE_NO_RUNNER"):
             return  # this shell asked for no background process; the rows wait for the next sender
@@ -285,7 +300,8 @@ def _head(sending: Path) -> tuple[list[dict[str, Any]], int]:
             row = json.loads(line)
         except ValueError:
             continue  # a torn line can never be sent, so it leaves with this batch
-        if isinstance(row, dict):
+        # Checked again on the way out: a file edited on disk still cannot add a key or a free text.
+        if (row := cloud_spool.checked(row) if isinstance(row, dict) else None) is not None:
             rows.append(row)
     return rows, taken
 
@@ -315,15 +331,24 @@ def _drain(top: Path, folder: Path, token: dict[str, Any], stay: bool) -> None:
     forget(folder, keep=token_id)
     spool, sending = cloud_spool.spool_file(folder, token_id), cloud_spool.sending_file(folder, token_id)
     listing = saved_list(token)
-    if _recheck_due(cloud_spool.binding(folder, token_id)) or (
-            _list_due(listing) and (spool.exists() or sending.exists())):
+    old = cloud_spool.binding(folder, token_id)
+    fetched, matched = _time(listing.get("fetched_at")), _time((old or {}).get("checked_at"))
+    # The list is one per machine: a copy fetched since this checkout was last matched is new enough,
+    # so many checkouts that Cloud does not hold ask once an hour between them, not once each.
+    newer = bool(fetched and matched and fetched > matched)
+    if (_recheck_due(old) and not newer) or (_list_due(listing) and (spool.exists() or sending.exists())):
         listing, problem = fetch_list(token)
         if problem == "ended":
+            return
+        if problem and "repos" not in listing:
+            _failed(folder)  # Cloud has never answered for this sign-in: the rows wait, unmatched
             return
     bound = bind(top, folder, token, listing)
     refused = False
     empty_looks = 0
     while bound["state"] == "tracked" and time.monotonic() - began < SENDER_LIFE:
+        if cloud_spool.read_token().get("token_id") != token_id:
+            return  # the person disconnected or connected again while this sender was alive
         if not sending.exists():
             with cloud_spool.spool_lock(folder, wait=2.0) as taken:  # held for the rename only
                 if taken and spool.exists():
@@ -349,7 +374,7 @@ def _drain(top: Path, folder: Path, token: dict[str, Any], stay: bool) -> None:
         elif answer.status in (400, 413):
             _drop(sending, taken_lines)  # a batch Cloud cannot accept is never retried
         elif answer.status == 401:
-            _private(cloud_spool.ended_file(), "")
+            _mark_ended(token)
             return
         elif answer.status == 403 and not refused:
             refused = True  # the grant may only be stale: refresh it once, then try this batch again

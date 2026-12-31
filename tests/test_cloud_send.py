@@ -219,7 +219,7 @@ def test_6_no_free_text_path_prompt_or_email_can_leave(repo, cloud):
     assert by_type["review"][0] == {**by_type["review"][0], "review_round": 2, "outcome": "blocked", "findings": 1}
 
 
-def test_7_a_repository_cloud_does_not_hold_sends_nothing(repo, cloud):
+def test_7_a_repository_cloud_does_not_hold_sends_nothing(repo, cloud, tmp_path):
     github_origin(repo, "acme/secret-project")
     connect(repo, cloud, "acme/shop")
     # A checkout nobody has matched yet keeps its first rows on disk until a sender has looked.
@@ -235,6 +235,23 @@ def test_7_a_repository_cloud_does_not_hold_sends_nothing(repo, cloud):
     flush(repo)
     assert waiting(repo) == [] and not cloud.seen("POST", "/api/forge/events")
     assert "secret-project" not in json.dumps(cloud.requests)
+
+    # An hour on it is looked at again, against the list another checkout fetched in the meantime.
+    binding = repo.path / ".git" / "forge" / "cloud-repo.json"
+    saved = json.loads(binding.read_text("utf-8"))
+    hour_ago = (datetime.now(UTC) - timedelta(hours=1, minutes=1)).isoformat()
+    binding.write_text(json.dumps({**saved, "checked_at": hour_ago, "recheck_at": hour_ago}), "utf-8")
+    seen = len(cloud.requests)
+    flush(repo)
+    assert len(cloud.requests) == seen and json.loads(binding.read_text("utf-8"))["checked_at"] > hour_ago
+    # With no newer list it asks Cloud, and a repository added since starts to report.
+    cloud.names = ["acme/shop", "acme/secret-project"]
+    listed = tmp_path / "config" / "forge" / "cloud-repos.json"
+    listed.write_text(json.dumps({**json.loads(listed.read_text("utf-8")), "fetched_at": hour_ago}), "utf-8")
+    binding.write_text(json.dumps({**saved, "checked_at": hour_ago, "recheck_at": hour_ago}), "utf-8")
+    flush(repo)
+    assert [(request["method"], request["path"]) for request in cloud.requests[seen:]] == [("GET", "/api/forge/repos")]
+    assert json.loads(binding.read_text("utf-8"))["state"] == "tracked"
 
 
 def test_8_a_checkout_is_matched_by_its_origin_remote_only(repo, cloud):
@@ -277,11 +294,18 @@ def test_9_a_slow_cloud_never_slows_a_run(repo, cloud):
         # While another process holds the spool's lock, recording drops the row and moves on.
         import fcntl
 
-        with (repo.path / ".git" / "forge" / "cloud-spool.lock").open("ab") as held:
+        folder = repo.path / ".git" / "forge"
+        with (folder / "cloud-spool.lock").open("ab") as held:
             fcntl.flock(held, fcntl.LOCK_EX)
             began = time.monotonic()
             record(repo, event("work phase", 2, phase="fixing_findings"))
             assert time.monotonic() - began < 5
+        # While a sender is alive, steady work starts no second one.
+        (folder / "cloud-flush.json").unlink()
+        with (folder / "cloud-flush.lock").open("ab") as alive:
+            fcntl.flock(alive, fcntl.LOCK_EX)
+            record(repo, event("usage attempt", 3))
+        assert not (folder / "cloud-flush.json").exists()
     began = time.monotonic()
     flush(repo)
     assert 4 < time.monotonic() - began < 8, "the sender gives up at its five-second timeout"
@@ -309,6 +333,17 @@ def test_10_rows_wait_while_cloud_is_down_and_arrive_when_it_returns(repo, cloud
     flush(repo)
     assert [row["id"][-1] for row in cloud.events] == ["1", "2", "3"], "every row arrives, once, in order"
     assert waiting(repo) == [] and flush_state(repo)["fail_count"] == 0
+
+    # Cloud answered the sign-in but not the list: the checkout is not matched yet, so its rows wait.
+    unknown = {"status": 503, "body": {"error": "github_unavailable"}}
+    cloud.polls = 0
+    cloud.answer("GET /api/forge/repos", unknown, unknown)
+    assert "Symphony Cloud could not check your repositories just now." in connect(repo, cloud, "acme/shop").stdout
+    record(repo, event("item finished", 4))
+    flush(repo)
+    assert len(waiting(repo)) == 1 and flush_state(repo)["fail_count"] == 1
+    flush(repo)
+    assert cloud.events[-1]["id"][-1] == "4" and waiting(repo) == []
 
 
 def test_11_a_lost_answer_sends_the_same_rows_again(repo, cloud):
@@ -416,18 +451,45 @@ def test_16_status_says_what_this_machine_and_repository_do(repo, cloud, tmp_pat
         f"Sign in at {cloud.url} once so Symphony Cloud can check your repositories.")
 
 
-def test_19_rows_from_an_earlier_sign_in_or_another_repository_never_leave(repo, cloud):
+def test_19_rows_from_an_earlier_sign_in_or_another_repository_never_leave(repo, cloud, tmp_path):
     github_origin(repo)
     connect(repo, cloud, "acme/shop")
-    stale = repo.path / ".git" / "forge" / "cloud-spool-0badc0de.jsonl"
+    folder = repo.path / ".git" / "forge"
+    stale = folder / "cloud-spool-0badc0de.jsonl"
     stale.write_text(json.dumps({"id": "00000000-0000-4000-8000-000000000099", "type": "finished"}) + "\n", "utf-8")
     record(repo,
            event("pull request published", 1, number=11, repo="someone/fork"),  # gh opened it elsewhere
            event("pull request published", 2, number=12),                       # an older record: unknown
            event("pull request published", 3, number=13, repo="Acme/Shop"))
+    # A spool edited on disk is checked again on the way out: no new key, and no row outside the contract.
+    row = {"id": "00000000-0000-4000-8000-000000000004", "type": "finished", "at": datetime.now(UTC).isoformat(),
+           "item": "0" * 32, "story": None, "kind": "fix"}
+    spool, = (path for path in folder.glob("cloud-spool-*.jsonl") if path != stale)
+    with spool.open("a", encoding="utf-8") as out:
+        out.write(json.dumps({**row, "note": f"Customer said {MARK}"}) + "\n"
+                  + json.dumps({**row, "item": f"src/{MARK}.py"}) + "\nnot json\n")
     flush(repo)
     assert not stale.exists()
-    assert [(row["type"], row.get("number")) for row in cloud.events] == [("pr", 13)]
+    assert [(row["type"], row.get("number")) for row in cloud.events] == [("pr", 13), ("finished", None)]
+    assert MARK not in json.dumps(batches(cloud)) and cloud.events[1] == row
+
+    # A sender still alive from the earlier sign-in stops, and Cloud refusing it does not end the new one.
+    record(repo, event("item finished", 5))
+    sent = len(batches(cloud))
+    cloud.answer("POST /api/forge/events", {"sleep": 3, "status": 401, "body": {"error": "invalid_token"}})
+    earlier = subprocess.Popen([sys.executable, str(repo.bin / "forge"), "hook", "cloud-flush"], cwd=repo.path)
+    try:
+        deadline = time.monotonic() + 30
+        while len(batches(cloud)) == sent and time.monotonic() < deadline:
+            time.sleep(0.05)
+        cloud.polls = 0
+        connect(repo, cloud, "acme/shop")
+    finally:
+        assert earlier.wait(timeout=30) == 0
+    assert not (tmp_path / "config" / "forge" / "cloud-needs-connect").exists()
+    assert forge_cloud(repo, "status").stdout.startswith("Connected to ")
+    flush(repo)
+    assert len(cloud.events) == 2 and waiting(repo) == [], "the earlier sign-in's row is deleted unsent"
 
 
 @pytest.mark.platform
