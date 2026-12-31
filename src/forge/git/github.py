@@ -387,6 +387,9 @@ def _sleep_until_wall(due_wall: float, failed_at: float, failed_time: float, mes
 
 
 def _wait_for_shared_cooldown(cwd=None) -> float | None:
+    root = _github_state_root()
+    if not root.is_dir() or not any(root.glob("*/github-cooldown.json")):
+        return None
     saved = _read_cooldown(_cooldown_path(cwd))
     until = saved.get("until")
     now = time.time()
