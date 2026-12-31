@@ -128,83 +128,19 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "13921a53a00b01299fe7baaecb54dc531c9824fa33aaa8bc815d8ee96dbdc098",
+    "branch_diff": "696a04abe5e5d8750219e894af505f3499d33fb6ee7a967cb256eb499c50d415",
     "changed": "3ddf85f0cbabb0c1490525d03ed28589ce7c481d4f1848ae2fc6eda8aa6e632d",
-    "commit": "e1d617b66d3fc4d71fae3d4ec1769eb9c774f935",
-    "dismissals": [
-      {
-        "accepted": true,
-        "because": "Human accepted the remaining finding: Core concurrent Antigravity runs, machine-wide login, resumable conversations, and auth allowlist are verified; track account-switch, cleanup, and gcp-only fallback edge cases as follow-ups",
-        "finding": 1
-      },
-      {
-        "accepted": true,
-        "because": "Human accepted the remaining finding: Core concurrent Antigravity runs, machine-wide login, resumable conversations, and auth allowlist are verified; track account-switch, cleanup, and gcp-only fallback edge cases as follow-ups",
-        "finding": 2
-      },
-      {
-        "accepted": true,
-        "because": "Human accepted the remaining finding: Core concurrent Antigravity runs, machine-wide login, resumable conversations, and auth allowlist are verified; track account-switch, cleanup, and gcp-only fallback edge cases as follow-ups",
-        "finding": 3
-      }
-    ],
+    "commit": "a46647b67e606045312022e8e572b533b4c891ce",
+    "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 7,
-      "2": 4,
-      "3": 8,
-      "4": 9
-    },
-    "findings": [
-      {
-        "body": "Gain 5, Work 3, Harm 4\nRaise: Not done\nCase: normal use - Concurrent local commands use the same checkout and mode, or a worker finishes a build or cold read.\nThe repair replaces the temporary worker directory with `bucket / _key(cwd)`. Concurrent turns on that checkout now share credentials, configuration and CLI state again. The directory also survives command completion. The corresponding SSH change at box_ssh_rounds.py:712 reuses a directory by operation and item, with deletion deferred to the stale-directory sweep. This reverses the earlier isolation fix. Keep each invocation's profile disposable and preserve only the conversation state needed for a subsequent resume.",
-        "file": "src/forge/workflows/antigravity.py",
-        "gain": 5,
-        "harm": 4,
-        "line": 631,
-        "priority": "P1",
-        "title": "Disputed keep: Persistent Antigravity profiles reintroduce shared runs and leave credentials behind",
-        "work": 3
-      },
-      {
-        "body": "Gain 5, Work 2, Harm 4\nRaise: Functional\nCase: normal use - A worker previously used the machine-wide login and is rerun after the configured profile is signed in or changed.\nThe new seed selection prefers the configured directory, but `_seed_profile` retains an existing destination credential whenever its size matches and its timestamp is at least as recent. It also leaves credentials absent from the selected seed untouched. With the newly persistent worker profiles, an earlier account's token can therefore survive selection of a different signed-in seed. The conflict test uses an empty destination and misses this transition. Seed credentials into a fresh destination on each invocation, independently of resumable conversation state.",
-        "file": "src/forge/workflows/antigravity.py",
-        "gain": 5,
-        "harm": 4,
-        "line": 242,
-        "priority": "P1",
-        "title": "Honor the configured Antigravity seed profile when a machine-wide token exists",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - A repository profile has a GCP project setting but no credentials, and the machine-wide profile has the working OAuth token.\n`_has_login` returns true for any nonempty result from `_seed_settings`, including a `gcp` project identifier alone. Consequently `profile()` selects only the repository directory and never copies the available machine-wide token. The fallback test uses a nonexistent repository directory, so it misses an initialized but unsigned profile. Distinguish actual authentication material from project or provider preferences when deciding whether to suppress the fallback.",
-        "file": "src/forge/workflows/antigravity.py",
-        "follow_up": "Follow-up: new finding below P0 in a repair review",
-        "gain": 4,
-        "harm": 3,
-        "line": 216,
-        "priority": "P1",
-        "title": "Do not treat project settings alone as a signed-in Antigravity profile",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Gate\nCase: normal use - A completed worker or cold read leaves its seeded profile on disk.\nThe changed concurrency test now requires both worker directories to survive completion and checks removal of only the full profile after an explicit `clean_item` call. The build test also removes its immediate cleanup assertions, and the cold-read test now requires the profile to remain. These changes make the tests accept the cleanup regression despite the explicit per-run cleanup requirement. Restore the completion checks and verify resume separately using retained conversation state.",
-        "file": "tests/test_agy_concurrent_profiles.py",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 4,
-        "harm": 3,
-        "line": 362,
-        "priority": "P1",
-        "title": "Gate: Restore regression coverage for per-run profile cleanup",
-        "work": 2
-      }
-    ],
-    "id": "73a5d90d-dc4b-4ff6-bcff-0051bd4906d9",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "d23d00b0-9495-4562-a675-a77d5957ff36",
     "last_finding_number": 9,
     "review_inputs": {
-      "cited": "9083255856929937d95816c5e87c26a66ab7d07eb3664d34a531f1929c6dc9b9",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "product": "73ed42733c4a5d146220b3fad3eb34967678f2ccd1c7ef374788b29c44149da7",
-      "proof": "2804a217fbd6846ab376781333683c5b566017455fd0004fd8abe75a94602363",
+      "proof": "ecf6679f1df86ef2868f9b95d65490c13e8b29a62560b7a07bc3d7b504adf53d",
       "requirements": "d1612d53989123033785025199107b20c91c9c1f1557ce26ea296d348b8c5fae",
       "review_level": "P1",
       "tests_workflows": "288350e6322dc02ad1e34b0f3b2dd00fd31df0ac340757a8c579360510f26029"
@@ -262,6 +198,10 @@
       "choice": "accept",
       "round": 1,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-31T12:20:51.717448+00:00",
+      "step": "review"
     }
   ],
   "stop": {
