@@ -204,12 +204,14 @@ def _install_barrier_agy(repo, tmp_path: Path, monkeypatch):
             raise SystemExit(subprocess.call([real_bin, *sys.argv[1:]]))
         profile = Path(sys.argv[sys.argv.index("--gemini-dir") + 1])
         ready = Path({str(ready_dir)!r}) / f"{{os.getpid()}}.json"
-        ready.write_text(json.dumps({{
+        tmp = ready.with_suffix(".tmp")
+        tmp.write_text(json.dumps({{
             "pid": os.getpid(),
             "gemini_dir": str(profile.resolve()),
             "cwd": str(Path.cwd().resolve()),
             "item": os.environ.get("TEST_RUN_NAME", ""),
         }}), encoding="utf-8")
+        os.replace(tmp, ready)
         gate = Path({str(gate)!r})
         deadline = time.monotonic() + 15
         while not gate.exists() and time.monotonic() < deadline:
@@ -265,6 +267,7 @@ def test_2_concurrent_local_runs_and_full_probes_isolate_and_clean_up_profiles(
     """
     local_env = {k: v for k, v in os.environ.items()
                  if k not in ("FORGE_BOX_AGY_PROFILE", "FORGE_BOX_AGY_RUN_PROFILE")}
+    local_env["FORGE_WORKER_ENV_ALLOW"] = "TEST_RUN_NAME"
     seed_env = {**local_env, "FORGE_BOX_AGY_PROFILE": str(shared)}
 
     ready_dir = tmp_path / "barrier-ready"
@@ -289,6 +292,7 @@ def test_2_concurrent_local_runs_and_full_probes_isolate_and_clean_up_profiles(
             ]
             observed = _wait_for_ready(ready_dir, expected=4)
             by_name = {row["item"]: row for row in observed}
+            assert set(by_name) == {"probe-local", "probe-seeded", "worker-full", "reader-read"}
             used_dirs = [Path(row["gemini_dir"]).resolve() for row in observed]
             assert len(set(used_dirs)) == 4
             assert shared.resolve() not in used_dirs
