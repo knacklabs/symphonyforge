@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import hashlib
 import json
 import os
@@ -155,6 +156,15 @@ def retry(top: Path, item: str, branch: str, tree: Path, due: float, count: int)
             _write(path, data)
 
 
+def _log_stop_error(folder: Path, item: str, exc: Exception) -> None:
+    detail = " ".join(str(exc).splitlines()).strip()
+    try:
+        runner_log.append(folder, f"[runner] stop maintenance failed for {item}: {detail}\n")
+    except OSError as log_exc:
+        if log_exc.errno == errno.ENOSPC:
+            raise
+
+
 def maintain(top: Path, now: float, *, wake: bool) -> float | None:
     """Classify old parks in place and publish changed records through the repo retry."""
     from forge.workflows import runner_questions
@@ -163,64 +173,79 @@ def maintain(top: Path, now: float, *, wake: bool) -> float | None:
     path = _path(top)
     if not path.is_file():
         return None
+    failed: set[str] = set()
     with codex._one_at_a_time(path):
         data = _read(path)
         records = data.setdefault("runner_stops", {})
         original = records.copy()
         log = _stop_log(path, data)
         landed = story.landed_ref(top)
+        default = repo.default_branch(top)
         for item in dict.fromkeys([*records, *data["stopped"], *data["told"]]):
-            if not repo.ITEM.fullmatch(item) or not _still_waiting(top, item, landed):
-                records.pop(item, None)
-                continue
-            tree = _worktree(top, item)
-            branch = repo.current_branch(tree)
-            if branch == repo.default_branch(top):
-                records.pop(item, None)
-                continue
-            current = records.get(item)
-            signature = data["told"].get(item)
-            source = None
-            custom_reason, custom_step = "", ""
-            if item in data["stopped"]:
-                kind = "manual"
-            elif signature and signature == _sig(top, item, tree):
-                message = _stop_message(top, item, signature, log)
-                if message.startswith(f"{item} is ready; a human merges"):
+            try:
+                if not repo.ITEM.fullmatch(item) or not _still_waiting(top, item, landed):
                     records.pop(item, None)
                     continue
-                source = runner_questions.source(top, item, tree, message, signature)
-                kind = "owner" if source else runner_recovery.classify(message, tree)
-                if current and kind == "routine" and current["kind"] == "owner":
-                    kind = "owner"  # The runner has already used its retry budget.
-                if kind == "owner" and not source and message.startswith("The pull request for "):
-                    body, _, step = message.partition("\nNext: ")
-                    custom_reason, custom_step = body.strip(), step.strip()
-            elif current and current["kind"] == "routine" and current["head"] == repo.git(
-                    "rev-parse", "HEAD", cwd=tree):
-                continue
-            else:
-                records.pop(item, None)
-                continue
-            if (current and current["kind"] == kind and current["head"] == repo.git("rev-parse", "HEAD", cwd=tree)
-                    and (not custom_reason or current.get("reason") == custom_reason)):
-                record = current.copy()
-            else:
-                record = _record(top, item, branch, tree, kind, now if kind == "routine" else None,
-                                 reason=custom_reason, next_step=custom_step,
-                                 recipient_login=data.get("stop_recipients", {}).get(item))
-            if source:
-                runner_questions.attach(record, current or {}, *source, now)
-            elif record.get("question"):
-                records.pop(item, None)
-                continue
-            records[item] = record
+                tree = _worktree(top, item)
+                branch = repo.current_branch(tree)
+                if branch == default:
+                    records.pop(item, None)
+                    continue
+                current = records.get(item)
+                signature = data["told"].get(item)
+                source = None
+                custom_reason, custom_step = "", ""
+                if item in data["stopped"]:
+                    kind = "manual"
+                elif signature and signature == _sig(top, item, tree):
+                    message = _stop_message(top, item, signature, log)
+                    if message.startswith(f"{item} is ready; a human merges"):
+                        records.pop(item, None)
+                        continue
+                    source = runner_questions.source(top, item, tree, message, signature)
+                    kind = "owner" if source else runner_recovery.classify(message, tree)
+                    if current and kind == "routine" and current["kind"] == "owner":
+                        kind = "owner"  # The runner has already used its retry budget.
+                    if kind == "owner" and not source and message.startswith("The pull request for "):
+                        body, _, step = message.partition("\nNext: ")
+                        custom_reason, custom_step = body.strip(), step.strip()
+                elif current and current["kind"] == "routine" and current["head"] == repo.git(
+                        "rev-parse", "HEAD", cwd=tree):
+                    continue
+                else:
+                    records.pop(item, None)
+                    continue
+                if (current and current["kind"] == kind and current["head"] == repo.git("rev-parse", "HEAD", cwd=tree)
+                        and (not custom_reason or current.get("reason") == custom_reason)):
+                    record = current.copy()
+                else:
+                    record = _record(top, item, branch, tree, kind, now if kind == "routine" else None,
+                                     reason=custom_reason, next_step=custom_step,
+                                     recipient_login=data.get("stop_recipients", {}).get(item))
+                if source:
+                    runner_questions.attach(record, current or {}, *source, now)
+                elif record.get("question"):
+                    records.pop(item, None)
+                    continue
+                records[item] = record
+            except (repo.Refused, subprocess.CalledProcessError) as exc:
+                _log_stop_error(path.parent, item, exc)
+                if item in original:
+                    records[item] = original[item]
+                else:
+                    records.pop(item, None)
+                failed.add(item)
         if records != original:
             _write(path, data)
     for item, record in list(records.items()):
-        if not record.get("question"):
+        if item in failed or not record.get("question"):
             continue
-        updated = runner_questions.deliver(top, item, record, now, wake=wake)
+        try:
+            updated = runner_questions.deliver(top, item, record, now, wake=wake)
+        except (repo.Refused, subprocess.CalledProcessError) as exc:
+            _log_stop_error(path.parent, item, exc)
+            failed.add(item)
+            continue
         if updated != record:
             with codex._one_at_a_time(path):
                 latest = _read(path)
@@ -236,16 +261,22 @@ def maintain(top: Path, now: float, *, wake: bool) -> float | None:
                 _write(path, latest)
     shared = data.get("shared_stops", {})
     for item in shared.keys() | records.keys():
+        if item in failed:
+            continue
         previous, current = shared.get(item), records.get(item)
         if (previous and current and previous["branch"] == current["branch"]
                 and runner_recovery.payload(previous) == runner_recovery.payload(current)):
             continue
-        if current and _owner_choices.share_stop(top, item, current):
-            published = current
-        else:
-            if previous:
-                _owner_choices.share_stop(top, item, previous, clear=True)
-            published = None
+        try:
+            if current and _owner_choices.share_stop(top, item, current):
+                published = current
+            else:
+                if previous:
+                    _owner_choices.share_stop(top, item, previous, clear=True)
+                published = None
+        except (repo.Refused, subprocess.CalledProcessError) as exc:
+            _log_stop_error(path.parent, item, exc)
+            continue
         if published != previous:
             with codex._one_at_a_time(path):
                 latest = _read(path)
