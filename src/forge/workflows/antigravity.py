@@ -250,7 +250,7 @@ def profile(top: Path, mode: str, checkout: Path | None = None, *,
     elif run_profile:
         folder = Path(run_profile)
     else:
-        folder = root / ("read-profile" if mode == "read" else "full") / _key(checkout)
+        raise ValueError("Antigravity needs a per-run profile directory.")
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     if os.name != "nt":
         with suppress(OSError):
@@ -563,9 +563,7 @@ def signed_in(top: Path, *, mode: str = "read",
               again: str = "forge doctor") -> tuple[bool | None, str]:
     try:
         with TemporaryDirectory() as temp:
-            temp_profile = (Path(temp) / "agy-profile"
-                            if mode == "read" or os.environ.get("FORGE_BOX_AGY_PROFILE")
-                            else None)
+            temp_profile = Path(temp) / ("read-profile" if mode == "read" else "full") / "agy-profile"
             turn(top, "doctor", "", cwd=Path(temp), mode=mode, model="default", effort="",
                  again=again, ran={}, probe=True, profile_dir=temp_profile)
     except (OSError, NoSession, repo.Refused) as error:
@@ -605,13 +603,28 @@ def _turn(top: Path, item: str, prompt: str, *, cwd: Path, mode: str, model: str
     saved_model = ran.get("model") if activity is not None else None
     if activity is not None:
         ran["model"] = None
-    with run_usage.track(top, item, activity, family="antigravity", role=usage_role, ran=ran) as tracker:
+    run_profile = os.environ.get("FORGE_BOX_AGY_RUN_PROFILE")
+    if profile_dir is None and not run_profile:
+        bucket = home(top) / ("read-profile" if mode == "read" else "full")
+        bucket.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if os.name != "nt":
+            with suppress(OSError):
+                bucket.chmod(0o700)
+        owned_profile = TemporaryDirectory(dir=bucket, prefix="run-")
+    else:
+        owned_profile = nullcontext(None)
+    with owned_profile as scratch_profile, run_usage.track(
+        top, item, activity, family="antigravity", role=usage_role, ran=ran
+    ) as tracker:
+        target_profile = profile_dir if profile_dir is not None else (
+            Path(scratch_profile) if scratch_profile is not None else None
+        )
         try:
             result = transport.turn(
                 item, prompt, cwd=cwd, mode=mode, model=model, effort=effort, again=again, ran=ran,
                 resume=resume, group=group, probe=probe, extract_json=extract_json, exact_effort=exact_effort,
                 log=log, kind=ran.pop("model_kind", "build"),
-                profile=lambda: profile(top, mode, top if probe else cwd, profile_dir=profile_dir),
+                profile=lambda: profile(top, mode, top if probe else cwd, profile_dir=target_profile),
                 worker_env=lambda: machine.worker_env(family="antigravity"), agent_process=machine.agent_process, worker_step=repo.worker_step,
                 on_usage=(lambda usage: tracker.update(tokens=run_usage.antigravity_tokens(usage)))
                 if tracker is not None else None,

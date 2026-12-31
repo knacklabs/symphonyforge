@@ -134,7 +134,9 @@ def test_1_builds_and_fixes_run_on_antigravity_with_their_model_and_effort(repo,
     assert Path(second["cwd"]).resolve() == second_folder.resolve()
     other_profile = Path(second["argv"][2])
     assert other_profile != profile
-    skills = json.loads((other_profile / "config/skills.json").read_text(encoding="utf-8"))
+    # Per-run profiles are deleted on completion, so verify skills from launch.
+    assert not profile.exists() and not other_profile.exists()
+    skills = second["skills"]
     assert Path(skills["entries"][0]["path"]) == Path(second["cwd"]) / ".codex/skills"
     started = repo.forge("fix", "start", "Build a spare part", "--done", "The spare part is ready")
     assert started.returncode == 0, started.stdout + started.stderr
@@ -163,8 +165,8 @@ def test_1_builds_and_fixes_run_on_antigravity_with_their_model_and_effort(repo,
     assert "Next: forge work BOARD/API --note" in output
     last = calls(log)
     turn = last[max(i for i, request in enumerate(last) if "argv" in request):]
-    saved_settings = Path(turn[0]["argv"][2]) / "antigravity-cli/settings.json"
-    assert json.loads(saved_settings.read_text(encoding="utf-8")) == {"gcp": {"project": "test-project"}}
+    assert not Path(turn[0]["argv"][2]).exists()
+    assert turn[0]["settings"] == {"gcp": {"project": "test-project"}}
     assert any(request.get("params", {}).get("configId") == "model"
                and request.get("params", {}).get("value") == "gemini-helium" for request in turn)
     assert any(e["event"] == "run end" and e["model"] == "gemini-helium" for e in events("BOARD/API"))

@@ -159,9 +159,12 @@ def test_2_cold_reads_keep_git_history_and_refuse_destructive_commands(
     stale_settings.write_text(json.dumps({"permissions": {"deny": ["command(*)"]}}), encoding="utf-8")
 
     read = repo.forge("read", "BASKET", cwd=shop)
-    copy = Path([row["cwd"] for row in calls(log) if "argv" in row][-1]).resolve()
+    launch = [row for row in calls(log) if "argv" in row][-1]
+    copy = Path(launch["cwd"]).resolve()
+    used_profile = Path(launch["argv"][launch["argv"].index("--gemini-dir") + 1]).resolve()
     assert not copy.is_relative_to(shop.resolve())
-    assert "command(*)" not in json.loads(stale_settings.read_text("utf-8"))["permissions"]["deny"]
+    assert used_profile != stale_settings.parents[1].resolve()
+    assert not used_profile.exists()
     assert (copy / ".git").is_dir()
     assert (copy / "AGENTS.md").is_file()
     assert not (copy / ".env.production").exists()

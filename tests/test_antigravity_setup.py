@@ -151,7 +151,9 @@ def test_5_doctor_reports_antigravity(repo, gh, tmp_path, monkeypatch):
     calls = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
     launch = next(call for call in reversed(calls) if call.get("argv", [None])[0:1] == ["acp"])
     profile = Path(launch["argv"][launch["argv"].index("--gemini-dir") + 1])
-    skills = json.loads((profile / "config/skills.json").read_text(encoding="utf-8"))
+    # Per-run probe profiles are deleted after sign-in check completes, so verify skills from launch.
+    assert not profile.exists()
+    skills = launch["skills"]
     assert Path(skills["entries"][0]["path"]).resolve() == (where / ".codex/skills").resolve()
 
     # An unknown result gives a person a way to check the new profile before work.

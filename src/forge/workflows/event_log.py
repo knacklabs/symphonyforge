@@ -222,7 +222,7 @@ def _clean_agy_item(top: Path, item: str, checkout: Path | None = None,
                 if entry.is_dir()
             )
         paths = [review_dir, read_dir, *read_profiles,
-                 *(root / "full" / _agy_key(folder) for folder in folders if folder != main)]
+                 *(root / "full" / _agy_key(folder) for folder in folders)]
         if any(path.is_dir() for path in paths):
             _remove_agy_data(root, paths)
             work_log(top, item).unlink(missing_ok=True)

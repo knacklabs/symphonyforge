@@ -5,10 +5,10 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import textwrap
+import time
 
 import pytest
 
@@ -94,8 +94,7 @@ def test_1_concurrent_box_runs_and_probe_share_seed_profile_without_locking(
                 "FORGE_BOX_AGY_PROFILE": str(shared)}
     build_env = {**base_env, "FORGE_BOX_AGY_RUN_PROFILE": str(run_build_profile)}
     read_env = {**base_env, "FORGE_BOX_AGY_RUN_PROFILE": str(run_read_profile)}
-    probe_env = dict(base_env)
-    probe_env.pop("FORGE_BOX_AGY_RUN_PROFILE", None)
+    probe_env = {**base_env, "FORGE_BOX_AGY_RUN_PROFILE": str(tmp_path / "shared-box-run" / "agy-profile")}
 
     script_turn = """
         import json
@@ -182,21 +181,74 @@ def test_1_concurrent_box_runs_and_probe_share_seed_profile_without_locking(
     assert len(used_dirs) == 4
     assert len(set(used_dirs)) == 4
     assert shared.resolve() not in used_dirs
+    assert (tmp_path / "shared-box-run" / "agy-profile").resolve() not in used_dirs
     probe_dir = next(path for path in used_dirs if path not in {
         run_build_profile.resolve(), run_read_profile.resolve(), run_home_profile.resolve(),
     })
     assert not probe_dir.exists()
 
 
-def test_2_concurrent_local_and_unlaunched_box_turns_isolate_per_checkout_profiles(
-        repo, tmp_path, monkeypatch):
-    log = install_agy(repo, monkeypatch)
-    shared = _make_seed_profile(tmp_path)
-    checkouts = {name: tmp_path / name for name in ("read-a", "read-b", "full-a", "full-b")}
-    for name, folder in checkouts.items():
-        (folder / ".codex" / "skills").mkdir(parents=True)
+def _install_barrier_agy(repo, tmp_path: Path, monkeypatch):
+    real_log = install_agy(repo, monkeypatch)
+    real_bin = Path(os.environ["AGY_BIN"])
+    ready_dir = tmp_path / "barrier-ready"
+    ready_dir.mkdir()
+    gate = tmp_path / "barrier-gate"
+    wrapper = repo.bin / "agy-barrier.py"
+    wrapper.write_text(textwrap.dedent(f"""\
+        import json, os, subprocess, sys, time
+        from pathlib import Path
 
-    script = """
+        real_bin = {str(real_bin)!r}
+        if sys.argv[1:] == ["--version"]:
+            raise SystemExit(subprocess.call([real_bin, *sys.argv[1:]]))
+        profile = Path(sys.argv[sys.argv.index("--gemini-dir") + 1])
+        ready = Path({str(ready_dir)!r}) / f"{{os.getpid()}}.json"
+        ready.write_text(json.dumps({{
+            "pid": os.getpid(),
+            "gemini_dir": str(profile.resolve()),
+            "cwd": str(Path.cwd().resolve()),
+            "item": os.environ.get("TEST_RUN_NAME", ""),
+        }}), encoding="utf-8")
+        gate = Path({str(gate)!r})
+        deadline = time.monotonic() + 15
+        while not gate.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        if not gate.exists():
+            sys.stderr.write("barrier gate timed out\\n")
+            raise SystemExit(99)
+        raise SystemExit(subprocess.call([real_bin, *sys.argv[1:]]))
+    """), encoding="utf-8")
+    wrapper.chmod(0o755)
+    if os.name == "nt":
+        shim = wrapper.with_suffix(".cmd")
+        shim.write_text(f'@"{sys.executable}" "%~dp0agy-barrier.py" %*\n', encoding="utf-8")
+        monkeypatch.setenv("AGY_BIN", str(shim))
+    else:
+        shim = repo.bin / "agy-barrier"
+        shim.write_text(f"#!{sys.executable}\n" + wrapper.read_text(encoding="utf-8"), encoding="utf-8")
+        shim.chmod(0o755)
+        monkeypatch.setenv("AGY_BIN", str(shim))
+    return real_log, ready_dir, gate
+
+
+def _wait_for_ready(ready_dir: Path, expected: int, timeout: float = 15.0) -> list[dict]:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        files = sorted(ready_dir.glob("*.json"))
+        if len(files) >= expected:
+            return [json.loads(path.read_text(encoding="utf-8")) for path in files]
+        time.sleep(0.02)
+    raise AssertionError(f"Only {len(list(ready_dir.glob('*.json')))}/{expected} Antigravity runs reached the barrier")
+
+
+def test_2_concurrent_local_runs_and_full_probes_isolate_and_clean_up_profiles(
+        repo, tmp_path, monkeypatch):
+    _install_barrier_agy(repo, tmp_path, monkeypatch)
+    shared = _make_seed_profile(tmp_path)
+    (repo.path / ".codex" / "skills").mkdir(parents=True, exist_ok=True)
+
+    script_turn = """
         from pathlib import Path
         from forge.workflows import antigravity
         antigravity.turn(
@@ -204,44 +256,83 @@ def test_2_concurrent_local_and_unlaunched_box_turns_isolate_per_checkout_profil
             model="gemini-4-argon", effort="low", again="retry", ran={{"model_kind": {kind!r}}},
         )
     """
+    script_probe = """
+        import json
+        from pathlib import Path
+        from forge.workflows import antigravity
+        signed, reason = antigravity.signed_in(Path({top!r}), mode="full")
+        print(json.dumps({{"signed": signed, "reason": reason}}))
+    """
     local_env = {k: v for k, v in os.environ.items()
                  if k not in ("FORGE_BOX_AGY_PROFILE", "FORGE_BOX_AGY_RUN_PROFILE")}
-    seed_only_env = {**local_env, "FORGE_BOX_AGY_PROFILE": str(shared)}
+    seed_env = {**local_env, "FORGE_BOX_AGY_PROFILE": str(shared)}
 
+    ready_dir = tmp_path / "barrier-ready"
+    gate = tmp_path / "barrier-gate"
+    observed: list[dict] = []
+    used_dirs: list[Path] = []
     with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = [
-            pool.submit(_run_python, repo.path, script.format(
-                top=str(repo.path), item=name, cwd=str(folder),
-                mode="read" if name.startswith("read") else "full",
-                kind="read" if name.startswith("read") else "build",
-            ), seed_only_env if name.endswith("b") else local_env)
-            for name, folder in checkouts.items()
-        ]
+        try:
+            futures = [
+                pool.submit(_run_python, repo.path, script_probe.format(top=str(repo.path)),
+                            {**local_env, "TEST_RUN_NAME": "probe-local"}),
+                pool.submit(_run_python, repo.path, script_probe.format(top=str(repo.path)),
+                            {**seed_env, "TEST_RUN_NAME": "probe-seeded"}),
+                pool.submit(_run_python, repo.path, script_turn.format(
+                    top=str(repo.path), item="worker-full", cwd=str(repo.path),
+                    mode="full", kind="build",
+                ), {**seed_env, "TEST_RUN_NAME": "worker-full"}),
+                pool.submit(_run_python, repo.path, script_turn.format(
+                    top=str(repo.path), item="reader-read", cwd=str(repo.path),
+                    mode="read", kind="read",
+                ), {**seed_env, "TEST_RUN_NAME": "reader-read"}),
+            ]
+            observed = _wait_for_ready(ready_dir, expected=4)
+            by_name = {row["item"]: row for row in observed}
+            used_dirs = [Path(row["gemini_dir"]).resolve() for row in observed]
+            assert len(set(used_dirs)) == 4
+            assert shared.resolve() not in used_dirs
+            for name, row in by_name.items():
+                used = Path(row["gemini_dir"])
+                assert used.is_dir(), f"{name} profile missing while active: {used}"
+                if name == "reader-read":
+                    assert used.parent.name == "read-profile"
+                    assert not (used / "config" / "skills.json").exists()
+                    settings = json.loads((used / "antigravity-cli" / "settings.json").read_text(encoding="utf-8"))
+                    assert settings["toolPermission"] == "strict"
+                else:
+                    assert "full" in used.parts
+                    skills = json.loads((used / "config" / "skills.json").read_text(encoding="utf-8"))
+                    assert skills == {"entries": [{"path": str((repo.path / ".codex" / "skills").resolve())}]}
+                if name != "probe-local":
+                    creds = json.loads((used / "antigravity-cli" / "credentials.json").read_text(encoding="utf-8"))
+                    assert creds == {"token": "seed-token"}
+                    for skipped in ("brain", "logs", "tmp", "cache", ".lock", "linked.txt"):
+                        assert not (used / skipped).exists()
+        finally:
+            gate.touch()
         results = [future.result() for future in futures]
 
     for done in results:
         assert done.returncode == 0, done.stdout + done.stderr
+    assert json.loads(results[0].stdout) == {"signed": True, "reason": ""}
+    assert json.loads(results[1].stdout) == {"signed": True, "reason": ""}
+    for used in used_dirs:
+        assert not used.exists(), f"profile leaked after completion: {used}"
 
-    launches = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if '"argv"' in line]
-    dirs = [Path(row["argv"][row["argv"].index("--gemini-dir") + 1]).resolve() for row in launches]
-    assert len(dirs) == 4 and len(set(dirs)) == 4
-    assert shared.resolve() not in dirs
-    for row in launches:
-        used = Path(row["argv"][row["argv"].index("--gemini-dir") + 1])
-        cwd = Path(row["cwd"]).resolve()
-        assert re.fullmatch(r"[a-f0-9]{12}", used.name)
-        if cwd.name.startswith("read"):
-            assert used.parent.name == "read-profile"
-            assert not (used / "config" / "skills.json").exists()
-            settings = json.loads((used / "antigravity-cli" / "settings.json").read_text(encoding="utf-8"))
-            assert settings["toolPermission"] == "strict"
-        else:
-            assert used.parent.name == "full"
-            skills = json.loads((used / "config" / "skills.json").read_text(encoding="utf-8"))
-            assert skills == {"entries": [{"path": str(cwd / ".codex" / "skills")}]}
-        if cwd.name.endswith("b"):
-            creds = json.loads((used / "antigravity-cli" / "credentials.json").read_text(encoding="utf-8"))
-            assert creds == {"token": "seed-token"}
+    # Legacy main-checkout full profiles are also removed when cleaning an item on the main checkout.
+    legacy_script = """
+        from pathlib import Path
+        from forge.workflows import antigravity
+        top = Path({top!r})
+        legacy = antigravity.home(top) / "full" / antigravity._key(top)
+        legacy.mkdir(parents=True, exist_ok=True)
+        (legacy / "stale.txt").write_text("legacy", encoding="utf-8")
+        antigravity.clean_item(top, "legacy-fix", checkout=top)
+        assert not legacy.exists(), f"legacy profile remained: {{legacy}}"
+    """
+    cleaned = _run_python(repo.path, legacy_script.format(top=str(repo.path)), local_env)
+    assert cleaned.returncode == 0, cleaned.stdout + cleaned.stderr
 
 
 def test_3_box_ssh_launch_exports_run_profile_beside_seed_profile(tmp_path, monkeypatch):
