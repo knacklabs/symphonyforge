@@ -23,6 +23,39 @@
       "closed_by": null
     },
     {
+      "key": "bug\ttests/test_remote_box_independent_slots.py\tTest: forge lanes tracks remote box capacity separately from laptop slots\tremote-box-independent-slots",
+      "kind": "bug",
+      "path": "tests/test_remote_box_independent_slots.py",
+      "line": 77,
+      "text": "Test: forge lanes tracks remote box capacity separately from laptop slots",
+      "from": "blocking",
+      "item": "remote-box-independent-slots",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_remote_box_independent_slots.py\tTest: regression tests prove an idle SSH box admits work while laptop-blocked jobs wait\tremote-box-independent-slots",
+      "kind": "bug",
+      "path": "tests/test_remote_box_independent_slots.py",
+      "line": 244,
+      "text": "Test: regression tests prove an idle SSH box admits work while laptop-blocked jobs wait",
+      "from": "blocking",
+      "item": "remote-box-independent-slots",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/land.py\tEnforce laptop capacity when an SSH-assigned close falls back locally",
+      "kind": "edge",
+      "path": "src/forge/workflows/land.py",
+      "line": 1045,
+      "text": "Enforce laptop capacity when an SSH-assigned close falls back locally",
+      "from": "review",
+      "item": "remote-box-independent-slots",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tsrc/forge/workflows/land.py\tHandle configuration failures before referencing the local box import",
       "kind": "edge",
       "path": "src/forge/workflows/land.py",

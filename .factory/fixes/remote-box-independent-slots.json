@@ -72,31 +72,106 @@
       "security": false,
       "title": "Follow-up: Preserve early local planner health checks",
       "work": 1
+    },
+    {
+      "area": "_child.relay() in src/forge/workflows/land.py",
+      "file": "src/forge/workflows/land.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 1045,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 3,
+      "security": false,
+      "title": "Enforce laptop capacity when an SSH-assigned close falls back locally",
+      "work": 2
+    },
+    {
+      "area": "test_1_busy_ssh_box_plan_and_read_escape_laptop_load_waiter() in tests/test_remote_box_independent_slots.py",
+      "file": "tests/test_remote_box_independent_slots.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 244,
+      "outcome": "open",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Test: regression tests prove an idle SSH box admits work while laptop-blocked jobs wait",
+      "work": 2
+    },
+    {
+      "area": "_entries() in tests/test_remote_box_independent_slots.py",
+      "file": "tests/test_remote_box_independent_slots.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 77,
+      "outcome": "open",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Test: forge lanes tracks remote box capacity separately from laptop slots",
+      "work": 2
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "ce1c7603a877959389757618d94e49621ad4de1b452a1560f0f83e1e58b593c0",
-    "changed": "21584c749f5c23f74271ff68ef494b36971d27251b86c200de6169be223c9283",
-    "commit": "923389d6d493f969c356b15e276969560a6ab769",
+    "branch_diff": "f07bfcdd3c61d6f8ceac04bbc695d5370bac947d81de46038e72879c63bab53d",
+    "changed": "9739f545f2d5a823a31202460b7a87bea38edda3034e661b716a1517ada3e43a",
+    "commit": "db31e5f0ab09c93ff44af0418b3b371c39c808f9",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {},
-    "findings": [],
-    "id": "c3bf3c09-8e0a-423d-8a11-28e32af5ad5c",
-    "last_finding_number": 5,
+    "finding_numbers": {
+      "1": 6,
+      "2": 7,
+      "3": 8
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - A laptop close occupies the only local place while an SSH-capable close encounters a busy host and falls back to the laptop.\nThe queue admits the second child against the remote limit, but the relay at lines 1044\u20131048 simply changes its lane to local and releases the remote allowance. It never waits for a laptop permit. The fallback announcement in box_rounds.py:140 occurs after admission. This leaves two active local closes against a limit of one and allows another remote candidate to start. Unlike the previously fixed combined-count issue, this occurs during a lane change. Require a local permit before continuing a fallback, using the existing wait/resume protocol.",
+        "file": "src/forge/workflows/land.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 1045,
+        "priority": "P1",
+        "title": "Enforce laptop capacity when an SSH-assigned close falls back locally",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Test\nCase: normal use - An SSH-configured repository starts a work round while another repository has a load-paused laptop job.\nThe only explicit work invocation starts the laptop-only waiter. The first test then runs a plan turn and a cold read, and the second runs reviews of already-built fixes. Neither exercises an SSH work round under laptop pressure. A regression that traps ordinary work on the laptop while leaving planning and reading functional would pass both tests. Start an SSH work round with the waiter still blocked and verify that the remote worker executes it before laptop pressure is released.",
+        "file": "tests/test_remote_box_independent_slots.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 244,
+        "priority": "P1",
+        "title": "Test: regression tests prove an idle SSH box admits work while laptop-blocked jobs wait",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - A developer checks lane capacity while an SSH round runs and laptop work is paused.\nThe lanes helper returns only agent entries. The first test checks waiting destinations and the remaining laptop waiter after remote rounds finish, but never inspects capacity while a remote agent is active. The land test checks child starts without querying lanes. Both tests would pass if lanes charged an active SSH worker to laptop capacity or reported incorrect remote occupancy. Query lanes during a held remote round and assert the independent capacity figures and the laptop waiter's state.",
+        "file": "tests/test_remote_box_independent_slots.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 77,
+        "priority": "P1",
+        "title": "Test: forge lanes tracks remote box capacity separately from laptop slots",
+        "work": 2
+      }
+    ],
+    "id": "54de2585-9135-4d2b-8b48-cc4d16fe3419",
+    "last_finding_number": 8,
     "review_inputs": {
-      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cited": "1284c441889cce4a551cf0db95dc2b405b5a28a2f16fc2f3f872a160bcb3b887",
       "product": "dd84904e3b3daf84f7ad6696cdc03e5007a5afc8172b6d605194dac275b3d7bc",
-      "proof": "b36f622f7557842a6b86a18b4a0462a2717117527de28c2fab46c40cd9270420",
+      "proof": "6377e4b92891982e1f3ca87f7c7745eca34f721e735d7478330266e44b0b6346",
       "requirements": "fc1658ad0bfd0b9a197e43af6dbbe7a8038761b258cebad6ce31838aed9e5900",
       "review_level": "P1",
-      "tests_workflows": "a12304014b2e652273ffe65ab9d7c3b3db6a7e40db9c7ba5bc85fe786560e3cd"
+      "tests_workflows": "d604ac42b66233f08e32cd4378994e62a47e3fa05a99172c339bee96e3dab82c"
     },
-    "status": "clean"
+    "status": "blocked"
   },
   "round": 1,
-  "status": "waiting for checks",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-31T07:25:20.834457+00:00",
@@ -114,8 +189,22 @@
     {
       "at": "2026-12-31T08:20:13.166088+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-31T10:43:02.011453+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T10:43:02.027580+00:00",
+      "round": 1,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-31T10:43:02.027580+00:00",
+    "file": "tests/test_remote_box_independent_slots.py",
+    "wait_id": "d9c8821f-923e-4a6d-aad7-26e1d4267d2b"
+  },
   "stuck": {
     "close": "3ff8c5aa-f5f2-42a3-bd30-a3686df78b78",
     "head": "de21455a7ce79e82c67bb6028d1bee5a8d103985",
