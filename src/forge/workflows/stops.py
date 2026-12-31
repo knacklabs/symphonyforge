@@ -157,7 +157,8 @@ def retry(top: Path, item: str, branch: str, tree: Path, due: float, count: int)
 
 
 def _log_stop_error(folder: Path, item: str, exc: Exception) -> None:
-    detail = " ".join(str(exc).splitlines()).strip()
+    raw = (exc.stderr or exc.stdout or str(exc)) if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+    detail = " ".join(str(raw).splitlines()).strip() or str(exc)
     try:
         runner_log.append(folder, f"[runner] stop maintenance failed for {item}: {detail}\n")
     except OSError as log_exc:
