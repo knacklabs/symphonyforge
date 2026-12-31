@@ -78,6 +78,17 @@
       "closed_by": null
     },
     {
+      "key": "edge\ttests/test_remote_box_independent_slots.py\tGate: test_3_land_all_remote_fallback_waits_for_laptop_slot",
+      "kind": "edge",
+      "path": "tests/test_remote_box_independent_slots.py",
+      "line": 532,
+      "text": "Gate: test_3_land_all_remote_fallback_waits_for_laptop_slot",
+      "from": "review",
+      "item": "remote-box-independent-slots",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\ttests/test_remote_box_independent_slots.py\tStandard: Clean up the laptop waiter when test setup fails",
       "kind": "edge",
       "path": "tests/test_remote_box_independent_slots.py",
