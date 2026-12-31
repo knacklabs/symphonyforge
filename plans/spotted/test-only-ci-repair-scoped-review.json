@@ -8,8 +8,8 @@
       "text": "Not done: A second test-only repair loses its scope after a blocking test finding",
       "from": "blocking",
       "item": "test-only-ci-repair-scoped-review",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\tsrc/forge/workflows/review.py\tNot done: Mixed test and non-test repairs can still use the previous review as their base\ttest-only-ci-repair-scoped-review",
