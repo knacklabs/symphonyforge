@@ -5,7 +5,7 @@
   "done_when": "github.run() routes gh pr * to the graphql quota pool, honors Retry-After headers, uses exponential backoff with jitter and a shared user-level cooldown timestamp on secondary limits, stores quota cache and check-wait locks in a shared per-GitHub-user state dir across repos, merge.py skips gh pr edit when the body is unchanged, and regression tests prove each behavior.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "round": 1,
   "status": "working",
@@ -26,7 +26,11 @@
     "keys": {},
     "round": null
   },
+  "touch_ids": [
+    "9b1b847cec7aeae7741e01b0"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "GitHub secondary rate limits hammer every 60s across repos because run() maps gh pr * to core instead of graphql, discards Retry-After, uses flat 60s retries without shared cooldown, keeps quota cache and check-wait locks per repo, and merge.py rewrites unchanged PR bodies.",
   "worker": "antigravity"
 }
