@@ -15,6 +15,7 @@ from test_slack_ux2 import FAKE_THREAD_FOLLOW_CLIENT, _init_git_repo
 from test_slack_wake import SOURCE, _wait_until
 
 STORY = "slack-wait-actionable-and-scope"
+pytestmark = pytest.mark.platform
 
 _SCOPE_SITE_SUFFIX = """
 _orig_auth_test = _ThreadFollowWebClient.auth_test
