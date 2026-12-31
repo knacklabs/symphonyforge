@@ -7,13 +7,30 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "land": {
+    "rounds": 0,
+    "stop": null
+  },
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-31T12:33:51.929068+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-31T12:37:34.056661+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "044aee484d5a99307be4df24b0a23b021e6f4db5",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "forge next --wait wakes the coordinator whenever teammates start remote branches or hit worker stops on checkouts the viewer does not own."
+  "why": "forge next --wait wakes the coordinator whenever teammates start remote branches or hit worker stops on checkouts the viewer does not own.",
+  "worker": "antigravity"
 }
