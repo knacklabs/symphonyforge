@@ -7,8 +7,82 @@
   "fix_kind_explicit": true,
   "human_touches": 1,
   "kind": "fix",
+  "known": [
+    {
+      "area": "src/forge/workflows/read_notes.py",
+      "file": "src/forge/workflows/read_notes.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 248,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "A named test marked as not run can incorrectly satisfy a story note",
+      "work": 2
+    },
+    {
+      "area": "_proven_all_notes() in src/forge/workflows/read_notes.py",
+      "file": "src/forge/workflows/read_notes.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 312,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: Linear task merges can lose the proof recorded after task creation",
+      "work": 3
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "dbe4ddfde8d6e648623d0bfe77bdd78837d9553334fe3ec0a5f1d45b101925e3",
+    "changed": "e8af333744f0152d2ee2c6f11d7f706d33374119b60221d0b16c480abbde8f5f",
+    "commit": "5a7772bdd887bc82ec44322929dd783ff71678ca",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a merged Proof list retains the test name alongside its not-run result.\n`_BAD_CLOSE_RESULT` rejects `not run` at the beginning of a line and `(not run in CI`, but misses a named entry such as `tests/test_plan_note.py::test_saved_basket_is_visible (not run)`. `_NOTE_TEST.match` then accepts the filename prefix, removing the unproven note from later briefs and proof validation. Reject the attached not-run result and cover it alongside the existing negative cases, which currently test only a standalone not-run message.",
+        "file": "src/forge/workflows/read_notes.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 248,
+        "priority": "P1",
+        "title": "A named test marked as not run can incorrectly satisfy a story note",
+        "work": 2
+      },
+      {
+        "body": "Gain 2, Work 3, Harm 2\nThe `--diff-filter=A` lookup selects only the commit that introduced the task record. When a multi-commit task is rebased and merged or fast-forwarded, that commit can precede the commit containing its Proof list. It has only one parent, so `_commit_proof_list` never searches the later task commits. The proven note remains required on subsequent parts. The supplied tests cover squash and two-parent task merges, leaving this history shape uncovered.\nAdds work: resolve proofs for linear task merges; F 1 x H 2 = 2; 2 x C 2 = 4",
+        "file": "src/forge/workflows/read_notes.py",
+        "gain": 2,
+        "harm": 2,
+        "line": 312,
+        "priority": "P2",
+        "title": "Follow-up: Linear task merges can lose the proof recorded after task creation",
+        "work": 3
+      }
+    ],
+    "id": "b4364b12-36fb-431f-b6b8-9d40de274aa4",
+    "last_finding_number": 2,
+    "review_inputs": {
+      "cited": "a254a51ccf89dd5db18d85642b3c7b8553686b19df9aa8125684c07c709f0268",
+      "product": "558797d92bd50702488ef7e121be56981dbb1ebaa16578c1e2deb24a32f034ed",
+      "proof": "3a098722a4a30e8f06c51dbaa27781806ddbf409fa6df4c1b060e36e07bfb265",
+      "requirements": "39798ad1b977bab2470f68e8c16e7b3b4d3197c067286b22224a5ee5b2ae4a67",
+      "review_level": "P1",
+      "tests_workflows": "51d7f1220b23e9409e9e9542c40a09afb30472aac0439dd36da0c18f01ef6bab"
+    },
+    "status": "clean"
+  },
   "round": 1,
-  "status": "working",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-31T12:34:47.022385+00:00",
@@ -18,6 +92,10 @@
       "at": "2026-12-31T12:37:32.542254+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-31T13:27:25.969413+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
