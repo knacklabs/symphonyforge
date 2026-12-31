@@ -34,11 +34,33 @@
       "closed_by": null
     },
     {
+      "key": "edge\tsrc/forge/workflows/slack_process.py\tPreserve armed waits in the scope recovery command",
+      "kind": "edge",
+      "path": "src/forge/workflows/slack_process.py",
+      "line": 166,
+      "text": "Preserve armed waits in the scope recovery command",
+      "from": "review",
+      "item": "slack-wait-actionable-and-scope",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\ttests/test_slack_wait_actionable_and_scope.py\tFollow-up: the restart test cannot detect replayed filtered receipts",
       "kind": "edge",
       "path": "tests/test_slack_wait_actionable_and_scope.py",
       "line": 129,
       "text": "Follow-up: the restart test cannot detect replayed filtered receipts",
+      "from": "review",
+      "item": "slack-wait-actionable-and-scope",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "improve\tsrc/forge/templates/run-reference.md\tKeep the selected kind filter when documenting how to re-arm wait",
+      "kind": "improve",
+      "path": "src/forge/templates/run-reference.md",
+      "line": 83,
+      "text": "Keep the selected kind filter when documenting how to re-arm wait",
       "from": "review",
       "item": "slack-wait-actionable-and-scope",
       "status": "open",

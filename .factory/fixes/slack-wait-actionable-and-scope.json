@@ -59,23 +59,67 @@
       "security": false,
       "title": "Follow-up: tell users to restart the listener after restoring files:read",
       "work": 1
+    },
+    {
+      "area": "_format_status() in src/forge/workflows/slack_process.py",
+      "file": "src/forge/workflows/slack_process.py",
+      "gain": null,
+      "harm": null,
+      "line": 166,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Preserve armed waits in the scope recovery command",
+      "work": null
+    },
+    {
+      "area": "src/forge/templates/run-reference.md",
+      "file": "src/forge/templates/run-reference.md",
+      "gain": null,
+      "harm": null,
+      "line": 83,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Keep the selected kind filter when documenting how to re-arm wait",
+      "work": null
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "16e4a6cda2b4fb1aa57afe1e834ff760cbf4b9d05aded39d3adafbc63a3a0c79",
-    "changed": "9ab8fcbc0a9e260cc6d9ae703f46f6a9377622137e5551f759302baf9ba91774",
-    "commit": "75a443e656a6604ce213baa2e6ba488be78ffb15",
+    "branch_diff": "716c6d05ef64869732d692f2d80e15468f6a9f40097c582e953ea5b532ff3e14",
+    "changed": "cc68276ea797cde36ba755b8e830907603a280059b6addcce196cf7c438cae39",
+    "commit": "5ae7952b4b04947476d042ee0ffc80930e6f7787",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {},
-    "findings": [],
-    "id": "f21f5220-4b80-4ee0-ab66-dd8c120a6025",
-    "last_finding_number": 4,
+    "finding_numbers": {
+      "1": 5,
+      "2": 6
+    },
+    "findings": [
+      {
+        "body": "The new recovery message recommends `forge-slack stop && forge-slack listen --background`. The run reference at lines 80\u201381 explains that ordinary `stop` writes a manual-stop marker and that `--for-restart` keeps armed waits alive across a restart. Following the advertised recovery procedure can therefore leave existing coordinator sessions disarmed. Use `stop --for-restart` in the message and guides, and update the test that asserts the recovery command. The test already uses `--for-restart` for its actual restart.",
+        "file": "src/forge/workflows/slack_process.py",
+        "line": 166,
+        "priority": "P2",
+        "title": "Preserve armed waits in the scope recovery command"
+      },
+      {
+        "body": "The guide introduces filtered waits but explicitly instructs the coordinator to re-arm with `forge-slack wait <session>` after delivery. That invocation has no filter, so following the documented sequence restores wakeups on every FYI, shipped and claimed message after the first matching delivery. Instruct coordinators to repeat their original wait command with the same filter in the template and both generated guides.",
+        "file": "src/forge/templates/run-reference.md",
+        "line": 83,
+        "priority": "P3",
+        "title": "Keep the selected kind filter when documenting how to re-arm wait"
+      }
+    ],
+    "id": "f3b8937e-05bd-4508-b82a-92c5aa3884c4",
+    "last_finding_number": 6,
     "review_inputs": {
-      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "product": "b23a86b71292ef67f55cbb30be54df9138e433a9c686c479ec028e44199eb258",
-      "proof": "a7bb0cef26b4b157fce2c1bf52024f5bb0efd8e069c0a0a9a057c47f8de28367",
+      "cited": "db50c7b1e0e041f1a14045ddfb6784a7bdf3dbec6b40195c6a78be8ed306cff6",
+      "product": "bc650de0eb342ded608107b1026b2d7321d923cc02c8cf81d75076b346b1d08b",
+      "proof": "cfbb60d90177d183c46e05b51ef440a4b2d0e6d308e25da8cd6647f9d8974c06",
       "requirements": "df204a85b9efbe9a80b4302d31abecf1b15232d904d77d090f90616fb973159f",
       "review_level": "P1",
       "tests_workflows": "e21aa2ee059b700326c7b6f83bee8343d47603f96707ef46f54c3565ee2abe14"
@@ -94,6 +138,10 @@
     },
     {
       "at": "2026-12-31T13:24:56.624670+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T13:33:16.744759+00:00",
       "step": "review"
     }
   ],
