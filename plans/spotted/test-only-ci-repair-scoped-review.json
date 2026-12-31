@@ -30,8 +30,8 @@
       "text": "Not done: Non-test files under a directory named test can bypass full branch review",
       "from": "blocking",
       "item": "test-only-ci-repair-scoped-review",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\ttests/test_test_only_ci_repair_scoped_review.py\tTest: The mixed-change regression does not prove a full branch review runs\ttest-only-ci-repair-scoped-review",
