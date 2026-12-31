@@ -223,6 +223,8 @@ def _find_exchange(
     if call_id is not None:
         if not isinstance(call_id, str) or not call_id.strip():
             return None, "ask_question tool_call_id mismatch"
+        if sum(1 for other in calls if other.get("id") == call_id) != 1:
+            return None, "ask_question tool_call_id mismatch"
         matched = [(r_pos, r_row) for r_pos, r_row in results if r_row.get("tool_call_id") == call_id]
         if len(matched) != 1:
             return None, "ask_question tool_call_id mismatch"

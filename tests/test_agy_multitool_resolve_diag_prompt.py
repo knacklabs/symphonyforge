@@ -6,7 +6,7 @@ Test-audit:
    and A1:... verification when IDs are None) while rejecting malformed/ambiguous multi-tool turns;
    (b) forge close --resolve surfaces the last .git/forge/agy-approval-diag.txt reason when no
    exchange matches under Antigravity; and (c) forge land and forge close --resolve emit the exact
-   same task stop prompt string and instruct calling ask_question in its own turn.
+   same stop prompt string for tasks and standalone fixes and instruct calling ask_question in its own turn.
 2. Regressions: slicing only steps[-2:] or requiring len(tool_calls) == 1 in agy_approval, hiding
    agy-approval-diag.txt on --resolve refusal, or formatting task stop prompts as "Story: Task" in
    close --resolve while land/next print "Task (part of Story)".
@@ -25,7 +25,7 @@ from pathlib import Path
 from test_agy_approval import _system_message
 from test_agy_chat_approval import _answer, _chat, _event, _message, _question, _silent
 from test_close import STORY_DOC, env  # noqa: F401 -- pytest fixture
-from test_land import land  # noqa: F401 -- pytest fixture
+from test_land import ITEM as FIX_ITEM, _fix, land  # noqa: F401 -- pytest fixture
 from test_resolve_prompt_exact_title_match import _prompt_from, _set_agy
 from test_story import hook
 
@@ -40,6 +40,10 @@ TASK_STORY_DOC = (
 EXPECTED_TASK_PROMPT = (
     "How should Forge handle Send the open question after the call "
     "(part of Callbacks remember the chat, and a call can go on in WhatsApp)?"
+)
+FIX_WHY = "Fix rounding. Keep cents on every checkout total"
+EXPECTED_FIX_PROMPT = (
+    "How should Forge handle Fix rounding: keep cents on every checkout total?"
 )
 
 
@@ -73,7 +77,8 @@ def test_1_multitool_antigravity_turn_matches_ask_question_by_id_or_position(rep
     store = repo.path / ".git/forge/resolve-exchanges"
 
     # Negative controls: wrong result count, multiple ask_question calls, non-GENERIC positional
-    # result, missing A1: prefix, and mismatched tool_call_id all fail with unchanged state.
+    # result, missing A1: prefix, mismatched tool_call_id, and duplicate planner call IDs all fail
+    # with unchanged state.
     ask_call = {"name": "ask_question", "args": {"questions": [
         {"question": "How should Forge handle Save a basket?",
          "options": ["One more round", "Split", "Accept"], "is_multi_select": False},
@@ -114,6 +119,14 @@ def test_1_multitool_antigravity_turn_matches_ask_question_by_id_or_position(rep
              "tool_calls": [{**run_call, "id": "call-1"}, {**ask_call, "id": "call-2"}]},
             [_tool_result("RUN_COMMAND", "ok", tool_call_id="call-1"),
              _agy_answer_row("Accept", tool_call_id="call-other")],
+            "tool_call_id mismatch",
+        ),
+        # Two planner calls share the question's ID while only one GENERIC result carries it.
+        (
+            {"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "DONE", "content": "",
+             "tool_calls": [{**run_call, "id": "call-dup"}, {**ask_call, "id": "call-dup"}]},
+            [_tool_result("RUN_COMMAND", "ok"),
+             _agy_answer_row("Accept", tool_call_id="call-dup")],
             "tool_call_id mismatch",
         ),
     ]
@@ -230,5 +243,58 @@ def test_2_resolve_surfaces_agy_diag_and_unifies_task_stop_prompt(land, tmp_path
     assert not (common / "forge" / "agy-approval-diag.txt").exists()
 
     resolved = land.close(item, "--resolve", "more", "--reason", "Try one more round", verify=False)
+    assert resolved.returncode == 0, resolved.stderr
+    assert json.loads(state_path.read_text(encoding="utf-8"))["stop"]["choice"] == "more"
+
+
+def test_3_standalone_fix_land_and_resolve_share_stop_prompt(land, tmp_path, monkeypatch):
+    tree = _fix(land, status="hotspot", worked=True)
+    state_path = tree / ".factory/fixes" / f"{FIX_ITEM}.json"
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    state["why"] = FIX_WHY
+    state["stop"] = {"round": 2, "at": "2026-10-01T11:00:00+00:00", "wait_id": "fix-stop"}
+    state_path.write_text(json.dumps(state), encoding="utf-8")
+
+    _set_agy(monkeypatch, "conv-fix-prompt")
+    home = tmp_path / "agy-home-fix"
+    log = home / ".gemini/antigravity-cli/brain/conv-fix-prompt/.system_generated/logs/transcript_full.jsonl"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+
+    landed = land.repo.forge("land", FIX_ITEM, cwd=land.repo.path)
+    assert landed.returncode == 3, landed.stdout + landed.stderr
+    land_prompt = _prompt_from(landed.stderr)
+    assert land_prompt == EXPECTED_FIX_PROMPT
+    assert "Call ask_question in its own turn." in landed.stderr
+
+    refused = land.close(FIX_ITEM, "--resolve", "more", "--reason", "Try one more round", verify=False)
+    assert refused.returncode == 1
+    assert _prompt_from(refused.stderr) == land_prompt
+    assert "Call ask_question in its own turn." in refused.stderr
+    assert json.loads(state_path.read_text(encoding="utf-8"))["stop"].get("choice") is None
+
+    multi_planner = {
+        "type": "PLANNER_RESPONSE", "source": "MODEL", "status": "DONE", "content": "",
+        "tool_calls": [
+            {"name": "run_command", "args": {"CommandLine": "forge next"}},
+            {"name": "ask_question", "args": {"questions": [
+                {"question": land_prompt, "options": ["One more round", "Split", "Accept"],
+                 "is_multi_select": False},
+            ]}},
+        ],
+    }
+    ok_ev = _event(
+        land.repo, log, 0, "resolve",
+        multi_planner,
+        _tool_result("RUN_COMMAND", "stopped"),
+        _agy_answer_row("One more round"),
+    )
+    ok_ev["conversationId"] = "conv-fix-prompt"
+    ok_ev["rootConversationId"] = "conv-fix-prompt"
+    ok_ev["cwd"] = tree.as_posix()
+    assert hook(land.repo, ok_ev).returncode == 0
+
+    resolved = land.close(FIX_ITEM, "--resolve", "more", "--reason", "Try one more round", verify=False)
     assert resolved.returncode == 0, resolved.stderr
     assert json.loads(state_path.read_text(encoding="utf-8"))["stop"]["choice"] == "more"
