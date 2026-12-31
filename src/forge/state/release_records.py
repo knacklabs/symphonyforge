@@ -62,15 +62,22 @@ def parse(slug: str, text: str) -> dict[str, Any] | None:
             "closed_at": closed, "version": version}
 
 
-def read(top: Path) -> list[dict[str, Any]]:
-    """This checkout's releases, first planned first. A file that is not one is left out."""
-    found = []
-    for path in (top / FOLDER).glob("*.json"):
+def scan(top: Path) -> tuple[list[dict[str, Any]], list[str]]:
+    """This checkout's releases, first planned first, and the files here that are not one."""
+    found, unreadable = [], []
+    for path in sorted((top / FOLDER).glob("*.json")):
         try:
-            found.append(parse(path.stem, path.read_text(encoding="utf-8")))
+            one = parse(path.stem, path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            continue
-    return ordered(found)
+            one = None
+        found.append(one)
+        if one is None:
+            unreadable.append(f"{FOLDER}/{path.name}")
+    return ordered(found), unreadable
+
+
+def read(top: Path) -> list[dict[str, Any]]:
+    return scan(top)[0]
 
 
 def ordered(found: list[dict[str, Any] | None]) -> list[dict[str, Any]]:

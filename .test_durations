@@ -2151,6 +2151,8 @@
   "tests/test_planned_releases.py::test_11_github_is_not_asked_when_the_reminder_cannot_show[FORGE_WORKER]": 1.32,
   "tests/test_planned_releases.py::test_11_github_is_not_asked_when_the_reminder_cannot_show[old-pin]": 1.24,
   "tests/test_planned_releases.py::test_11_github_is_not_asked_when_the_reminder_cannot_show[planned]": 1.51,
+  "tests/test_planned_releases.py::test_12_forge_and_cloud_give_the_same_estimate": 0.3,
+  "tests/test_planned_releases.py::test_13_the_board_shows_each_release_with_its_stories_parts_and_estimate": 13.0,
   "tests/test_planned_releases.py::test_1_planning_writes_one_file_on_the_branch": 5.11,
   "tests/test_planned_releases.py::test_2_a_wrong_name_date_or_mix_of_options_is_refused": 9.92,
   "tests/test_planned_releases.py::test_3_a_builder_and_the_runner_cannot_plan[FORGE_RUNNER]": 0.85,

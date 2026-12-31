@@ -5,10 +5,15 @@ import re
 import subprocess
 import sys
 import time
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from test_close import env  # noqa: F401 (pytest fixture)
+from conftest import ROOT
+from test_board_counts import board, configure
+from test_board_pace import SIX_PARTS, merged
+from test_close import approve_story, env  # noqa: F401 (pytest fixture)
+from test_close_keeps_reviews_for_unchanged_branch_diffs import client
 
 STORY = "PLANNED-RELEASES"
 FILE = "plans/releases/v1-6.json"
@@ -269,3 +274,100 @@ def test_11_github_is_not_asked_when_the_reminder_cannot_show(env, monkeypatch, 
         monkeypatch.setenv(case, "1")
     assert reminded(repo) == []
     assert not env.gh.calls(*ADMIN) and not asked(repo)
+
+
+def test_12_forge_and_cloud_give_the_same_estimate():
+    """The shared vectors: the same file is checked into Symphony Cloud."""
+    vectors = json.loads((ROOT / "tests/fixtures/release-forecast.json").read_text("utf-8"))
+    script = """
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from datetime import date
+from forge.workflows import release_forecast
+
+for case in json.load(sys.stdin):
+    facts = release_forecast.forecast(date.fromisoformat(case["today"]), case["samples"], case["remaining"], **{
+        key: case[key] for key in ("ahead", "beside", "unplanned", "cycle")})
+    print(json.dumps({**facts, "words": release_forecast.words(facts, merged=sum(case["samples"]))}))
+"""
+    ran = subprocess.run([sys.executable, "-c", script, str(ROOT / "src")], input=json.dumps(vectors),
+                         capture_output=True, text=True, timeout=60)
+    assert ran.returncode == 0, ran.stderr
+    said = [json.loads(line) for line in ran.stdout.splitlines()]
+    assert len(said) == len(vectors) >= 19
+    for case, facts in zip(vectors, said):
+        assert {key: facts[key] for key in case["expected"]} == case["expected"], case["name"]
+
+
+def test_13_the_board_shows_each_release_with_its_stories_parts_and_estimate(env, monkeypatch):  # noqa: F811
+    client(env, False)
+    configure(env, "agent")
+    repo = env.repo
+    today = datetime.now(timezone.utc)
+    monkeypatch.setenv("FORGE_NOW", today.isoformat())
+    monday = datetime(today.year, today.month, today.day, tzinfo=timezone.utc) - timedelta(days=today.weekday())
+    env.commit(repo.path, ".factory/stories/OLD/story.json", '{"status": "done"}', "An older story is done")
+    # One part before the eight weeks starts the history; then two parts merge in each of them.
+    for week in range(9, 0, -1):
+        for n in range(2 if week < 9 else 1):
+            merged(env, monkeypatch, monday - timedelta(weeks=week) + timedelta(days=1, hours=n),
+                   f".factory/stories/OLD/tasks/P{week}{n}.json", {"kind": "task", "status": "merged", "steps": [
+                       {"step": "start", "at": (monday - timedelta(weeks=week, days=2)).isoformat()}]})
+    approve_story(repo, SIX_PARTS)
+
+    def plan(*items, **files):
+        path = repo.path / "plans/roadmap.json"
+        kept = [one for one in json.loads(path.read_text("utf-8"))["items"] if one["key"] not in {i["key"] for i in items}]
+        for slug, text in files.items():
+            repo.write(f"plans/releases/{slug.replace('_', '-')}.json", text)
+        repo.write("plans/roadmap.json", json.dumps({"items": [*kept, *items]}))
+        repo.git("add", "-A", "plans")
+        repo.git("-c", "core.hooksPath=no-hooks", "commit", "-q", "-m", "Plan")
+        repo.git("push", "-q", "origin", "main")
+
+    plan(item("GIFT"), item("GONE", status="superseded"))
+    before = board(repo)
+    only = before["planned_releases"]
+    assert [one["slug"] for one in only] == ["ongoing"] and before["planned_release_note"] is None
+    assert {row["id"]: row["planned_release"] for row in before["items"] if row["kind"] == "story"}["SHOP"] == "ongoing"
+
+    def file(name, day, **more):
+        return json.dumps({"name": name, "created_at": f"2026-12-0{day}T00:00:00+00:00", **more})
+
+    due = (monday + timedelta(weeks=3)).date()
+    target = (due + timedelta(days=6)).isoformat()
+    plan(item("SHOP", release="v1-6"), item("GIFT", release="v1-7"), item("LATE", release="v1-5"),
+         item("GONE", status="superseded", release="v1-6"),
+         v1_5=file("v1.5", 1, closed_at="2026-12-05T00:00:00+00:00"), v1_6=file("v1.6", 2, target=target),
+         v1_7=file("v1.7", 3), broken="{")
+    after = board(repo)
+    # The view that leaves out older work and the one that keeps it give the same dates.
+    assert repo.forge("board", "--out", str(repo.path.parent / "all.json")).returncode == 0
+    everything = json.loads((repo.path.parent / "all.json").read_text("utf-8"))
+    assert everything["planned_releases"] == after["planned_releases"]
+    # Nothing that was on the board changes.
+    for key in ("releases", "release_note"):
+        assert after[key] == before[key]
+    assert after["team"]["go_live"]["remaining_parts"] == before["team"]["go_live"]["remaining_parts"] == 6
+    shown = {one["slug"]: one for one in after["planned_releases"]}
+    assert list(shown) == ["v1-5", "v1-6", "v1-7", "ongoing"]
+    assert after["planned_release_note"] == "Forge could not read plans/releases/broken.json, so it is not shown."
+    stated = {row["id"]: row["planned_release"] for row in after["items"] if row["kind"] == "story"}
+    assert (stated["SHOP"], stated["GIFT"], stated["LATE"]) == ("v1-6", "v1-7", "ongoing"), "unfinished leaves a closed one"
+    first = shown["v1-6"]
+    assert first["stories"] == {"total": 1, "done": 0, "unplanned": 0, "dropped": 1}
+    assert first["parts"] == {"total": 6, "merged": 0, "in_progress": 0, "to_do": 6}
+    words = f"{due.day} {due:%b} {due.year}"
+    assert first["forecast"] == {
+        "status": "estimate", "likely": due.isoformat(), "cautious": due.isoformat(), "remaining_parts": 6,
+        "ahead_parts": 0, "beside_parts": 0, "unplanned_stories": 0, "weeks_used": 8, "week_low": 2, "week_high": 2,
+        "words": f"Estimate: all work merged in the week of {words}."}
+    assert (first["status"], first["target_state"]) == ("not_started", "on_track")
+    # The later release waits for the earlier one, and its unplanned story makes the date a floor.
+    assert shown["v1-7"]["target_state"] == "none" and shown["v1-7"]["forecast"]["words"] == (
+        f"Estimate: all work merged no earlier than the week of {words}. 1 story has no approved plan and is not "
+        "counted. This assumes v1.6 (6 parts left) is finished first.")
+    assert (shown["v1-5"]["status"], shown["v1-5"]["forecast"]["words"]) == ("closed", "Closed on 5 Dec 2026.")
+    assert {key: shown["ongoing"][key] for key in ("target", "created_at", "closed_at", "version", "target_state")} == (
+        dict.fromkeys(("target", "created_at", "closed_at", "version", "target_state")))
+    assert shown["ongoing"]["forecast"]["words"] == "Ongoing has no end date."
