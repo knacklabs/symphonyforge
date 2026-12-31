@@ -45,11 +45,33 @@
       "closed_by": null
     },
     {
+      "key": "edge\ttests/test_slack_wait_actionable_and_scope.py\tFollow-up: Exercise an armed filtered wait across a listener restart",
+      "kind": "edge",
+      "path": "tests/test_slack_wait_actionable_and_scope.py",
+      "line": 129,
+      "text": "Follow-up: Exercise an armed filtered wait across a listener restart",
+      "from": "review",
+      "item": "slack-wait-actionable-and-scope",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\ttests/test_slack_wait_actionable_and_scope.py\tFollow-up: the restart test cannot detect replayed filtered receipts",
       "kind": "edge",
       "path": "tests/test_slack_wait_actionable_and_scope.py",
       "line": 129,
       "text": "Follow-up: the restart test cannot detect replayed filtered receipts",
+      "from": "review",
+      "item": "slack-wait-actionable-and-scope",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_slack_wait_actionable_and_scope.py\tStandard: Fake only third-party services at their edge",
+      "kind": "edge",
+      "path": "tests/test_slack_wait_actionable_and_scope.py",
+      "line": 217,
+      "text": "Standard: Fake only third-party services at their edge",
       "from": "review",
       "item": "slack-wait-actionable-and-scope",
       "status": "open",

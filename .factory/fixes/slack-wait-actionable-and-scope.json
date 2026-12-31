@@ -85,44 +85,77 @@
       "security": false,
       "title": "Keep the selected kind filter when documenting how to re-arm wait",
       "work": null
+    },
+    {
+      "area": "test_1_wait_actionable_and_kinds_filter_without_replay() in tests/test_slack_wait_actionable_and_scope.py",
+      "file": "tests/test_slack_wait_actionable_and_scope.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 217,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 4,
+      "security": false,
+      "title": "Standard: Fake only third-party services at their edge",
+      "work": 2
+    },
+    {
+      "area": "test_1_wait_actionable_and_kinds_filter_without_replay() in tests/test_slack_wait_actionable_and_scope.py",
+      "file": "tests/test_slack_wait_actionable_and_scope.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 129,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 4,
+      "security": false,
+      "title": "Follow-up: Exercise an armed filtered wait across a listener restart",
+      "work": 2
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "716c6d05ef64869732d692f2d80e15468f6a9f40097c582e953ea5b532ff3e14",
-    "changed": "cc68276ea797cde36ba755b8e830907603a280059b6addcce196cf7c438cae39",
-    "commit": "5ae7952b4b04947476d042ee0ffc80930e6f7787",
+    "branch_diff": "b3546a511085b6602db82356ca0e97fd9c0b522619b69ccf33e2ec8558aaf3c4",
+    "changed": "aaeb026238f3ebf4e8668f5a365e92c272f0e4a2ba40e17ba3501fdf96410412",
+    "commit": "c2f80b3cc8aa17d53de64d8559a17d2d80938878",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 5,
-      "2": 6
+      "1": 7,
+      "2": 8
     },
     "findings": [
       {
-        "body": "The new recovery message recommends `forge-slack stop && forge-slack listen --background`. The run reference at lines 80\u201381 explains that ordinary `stop` writes a manual-stop marker and that `--for-restart` keeps armed waits alive across a restart. Following the advertised recovery procedure can therefore leave existing coordinator sessions disarmed. Use `stop --for-restart` in the message and guides, and update the test that asserts the recovery command. The test already uses `--for-restart` for its actual restart.",
-        "file": "src/forge/workflows/slack_process.py",
-        "line": 166,
-        "priority": "P2",
-        "title": "Preserve armed waits in the scope recovery command"
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Gate\nCase: normal use - regression testing filtered waits against legacy receipts.\nThe test replaces Forge's own inbox listener with a Python script that decodes requests and fabricates status, subscription and delivery responses at lines 200\u2013225. This breaks the rule \u201cFake only third-party services at their edge.\u201d The script unconditionally removes each receipt, bypassing the actual listener's delivery behavior and coupling the test to its internal protocol. Exercise the legacy receipts through the real inbox implementation while keeping the Slack service fake.",
+        "file": "tests/test_slack_wait_actionable_and_scope.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 3,
+        "harm": 3,
+        "line": 217,
+        "priority": "P1",
+        "title": "Standard: Fake only third-party services at their edge",
+        "work": 2
       },
       {
-        "body": "The guide introduces filtered waits but explicitly instructs the coordinator to re-arm with `forge-slack wait <session>` after delivery. That invocation has no filter, so following the documented sequence restores wakeups on every FYI, shipped and claimed message after the first matching delivery. Instruct coordinators to repeat their original wait command with the same filter in the template and both generated guides.",
-        "file": "src/forge/templates/run-reference.md",
-        "line": 83,
-        "priority": "P3",
-        "title": "Keep the selected kind filter when documenting how to re-arm wait"
+        "body": "Gain 2, Work 2, Harm 2\nCase: normal use - upgrading the listener while a coordinator has an actionable wait armed.\nThe test finishes the filtered wait at line 124 before restarting the listener at line 129, then starts a new unfiltered process. This checks whether consumed receipts reappear, but the proof list also claims filtering across reconnects. A regression that loses the selected filter when an existing wait reconnects would pass. Keep a filtered wait alive across the restart, send a nonmatching receipt and then verify delivery of a matching one.\nAdds work: exercise filter retention across restart; F 2 x H 2 = 4; 2 x C 1 = 2",
+        "file": "tests/test_slack_wait_actionable_and_scope.py",
+        "gain": 2,
+        "harm": 2,
+        "line": 129,
+        "priority": "P2",
+        "title": "Follow-up: Exercise an armed filtered wait across a listener restart",
+        "work": 2
       }
     ],
-    "id": "f3b8937e-05bd-4508-b82a-92c5aa3884c4",
-    "last_finding_number": 6,
+    "id": "1781c5cc-6591-4e93-ad28-3be55b510751",
+    "last_finding_number": 8,
     "review_inputs": {
-      "cited": "db50c7b1e0e041f1a14045ddfb6784a7bdf3dbec6b40195c6a78be8ed306cff6",
-      "product": "bc650de0eb342ded608107b1026b2d7321d923cc02c8cf81d75076b346b1d08b",
+      "cited": "dce96902ef3532d214f0aac274b17ae3920c1f4b26d33d7b199277f3ccc307eb",
+      "product": "4055c7129238b71bf74d6022c120e1adedc4c422ccbc1e980012595e892ab55f",
       "proof": "cfbb60d90177d183c46e05b51ef440a4b2d0e6d308e25da8cd6647f9d8974c06",
       "requirements": "df204a85b9efbe9a80b4302d31abecf1b15232d904d77d090f90616fb973159f",
       "review_level": "P1",
-      "tests_workflows": "e21aa2ee059b700326c7b6f83bee8343d47603f96707ef46f54c3565ee2abe14"
+      "tests_workflows": "464ae6d4ad4484cf272bb5ea6e0ed2ab29f02a52794ade42eb7fa914b1593cd9"
     },
     "status": "clean"
   },
@@ -142,6 +175,10 @@
     },
     {
       "at": "2026-12-31T13:33:16.744759+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T14:49:01.770896+00:00",
       "step": "review"
     }
   ],
