@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-31T12:34:47.036307+00:00",
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/story-must-prove-satisfied-by-merged-part",
+  "done_when": "Once a merged task on the default branch proves a story read note assigned with must prove all, later tasks in that story treat the note as satisfied in briefs and close/prcheck proof validation without repeating it, and regression tests prove both pre-merge requirement and post-merge satisfaction.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-31T12:34:47.022385+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Story read notes marked Disposition: keep - must prove all repeat on every later story part even after an earlier merged part already proved them on the default branch."
+}
