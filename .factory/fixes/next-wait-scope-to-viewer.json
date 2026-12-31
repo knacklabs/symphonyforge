@@ -93,51 +93,19 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "f81e8faf6b2349409e4eaae98a3cd6a4d20f773be601d2a87a632384e0958a17",
+    "branch_diff": "d2ab1804a3a9cee69d879f1ea28a173f2922f288987d28df099183cfb1590bdf",
     "changed": "d3aa5b0dae3999609a09bcd6108a140c86bb9cf9994d0a8e3e18637b922b0a16",
-    "commit": "2e758b776fe9d07ed30c2a78bb87fcdd4a299241",
-    "dismissals": [
-      {
-        "accepted": true,
-        "because": "Human accepted the remaining finding: Core viewer scoping, blocker merge wakes, and zero-cycle import layers are verified; track empty-cache fresh-clone assignment as follow-up",
-        "finding": 1
-      }
-    ],
+    "commit": "949946c64272326c5d36e8d1b53c9b0229257580",
+    "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 5,
-      "2": 6
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 3, Harm 3\nRaise: Not done\nCase: normal use - a developer runs `forge next --wait` in a fresh clone for a part assigned to them but started by a teammate.\nWhen `viewer-login.json` is absent, the `and login` condition skips every GitHub ownership signal, including the assigned developer and stop recipient. The Git email fallback then identifies the teammate who created the state file and returns `other`, suppressing the viewer's stop. The earlier email fallback repair covers viewer-authored work, but cannot establish assignment in this case. The assignment regression test always primes the login through plain `forge next`. Resolve the viewer identity for this path without requiring that preliminary command, and cover an assigned part authored by someone else with an initially empty cache.",
-        "file": "src/forge/workflows/work_queue.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 988,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: assigned stops are missed when the viewer login has not been cached",
-        "work": 3
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Functional\nCase: normal use - the watcher discovers a teammate's PR before its branch has been fetched and no viewer login is cached.\nThe ownership lookup returns `unknown` when the PR head is unavailable locally and its author cannot be compared with a cached login. `_watched_remote_stops` still sets `has_relevant` before skipping that PR's stop, so `_wait_snapshot` counts it as work. `wait_state` similarly counts unknown entries. Consequently a teammate-only queue can keep waiting instead of returning `No work is left.` The REST regression test includes this unresolved PR alongside an active viewer fix, masking the incorrect work count. Count positively identified viewer items and their blockers consistently in both paths, and exercise the REST-only queue.",
-        "file": "src/forge/workflows/stops.py",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 3,
-        "harm": 3,
-        "line": 558,
-        "priority": "P1",
-        "title": "Unidentified remote PRs keep wait mode alive with no viewer work",
-        "work": 2
-      }
-    ],
-    "id": "08231e72-09d6-4c90-b0cf-799566dfbc54",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "bef2484c-ce18-4ef9-8cf2-041cc1cd3acb",
     "last_finding_number": 6,
     "review_inputs": {
-      "cited": "64fc9f56863e8edb53a069319d86e9f2da98453cf9efa932b35247e4f06a9a3f",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "product": "195010591c01e706d23059aab438ad4126b5767ada8b982fd9f8ef8bd20661b0",
-      "proof": "1d2eecf24f8167f555b5cddadc0db0b3d86b8508aeaa2cf5e67c9253fefd0285",
+      "proof": "0de9d79b42f4940883def43f22cf3344677f748c1928fc5606ce599caa6a12d3",
       "requirements": "756ffc38567767219cb65dd8103d9bf69881c6add0be7acc6f2a7dc92a7013af",
       "review_level": "P1",
       "tests_workflows": "91f4cb254cd5721763c9feb9ad5a09b5dec3408d0f0a6a0c7431789b6445d56d"
@@ -179,6 +147,10 @@
       "choice": "accept",
       "round": 1,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-31T14:57:08.301454+00:00",
+      "step": "review"
     }
   ],
   "stop": {
