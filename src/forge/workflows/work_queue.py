@@ -938,11 +938,129 @@ def runner_current_parts(top: Path) -> tuple[set[str], dict[str, dict[str, str]]
     return approved, pending
 
 
-def wait_state(top: Path, *, remote_wait_stop: Any = None) -> tuple[bool, list[tuple[str, str, str]]]:
+def _cached_viewer_login(top: Path) -> str | None:
+    """Read the last cached viewer GitHub login without calling gh."""
+    try:
+        saved = json.loads((repo._common_path(top) / "forge" / "viewer-login.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, AttributeError):
+        return None
+    login = saved.get("data") if isinstance(saved, dict) else None
+    return login.strip() if isinstance(login, str) and login.strip() else None
+
+
+def _viewer_email(top: Path) -> str | None:
+    """Read the local Git author email without network calls."""
+    identity = repo.run("git", "var", "GIT_AUTHOR_IDENT", cwd=top)
+    match = re.search(r"<([^<>]+)> \d+ [+-]\d+", identity.stdout) if identity.returncode == 0 else None
+    return match[1].strip() if match and match[1].strip() else None
+
+
+def _item_assigned_owner(top: Path, item: str, plan_cache: dict[str, str]) -> str:
+    key, sep, tid = item.partition("/") if "/" in item else (item, "", "")
+    if not sep and not story.KEY.fullmatch(key):
+        return ""
+    if key not in plan_cache:
+        plan_cache[key], _ = read_plan(top, key)
+    plan_text = plan_cache[key]
+    if not plan_text:
+        return ""
+    if not tid:
+        return story.owner(plan_text) or ""
+    return story.developer(_rows(_sections(plan_text)).get(tid, {})) or story.owner(plan_text) or ""
+
+
+def _wait_item_ownership(
+    top: Path, item: str, entry: WorkItem | None, pr: Item | None, *,
+    branch: str, state: Item, login: str | None, email: str | None, plan_cache: dict[str, str],
+) -> str:
+    """Classify a wait-mode item as 'viewer', 'other', or 'unknown' without network calls."""
+    if entry is not None and entry.tree is not None:
+        return "viewer"
+    shared = published_stop(pr)
+    saw_login_mismatch = False
+    for who in (
+        _item_assigned_owner(top, item, plan_cache),
+        (shared or {}).get("recipient_login"),
+        state.get("started_by"),
+        entry.remote_state.get("started_by") if entry else None,
+        entry.state.get("started_by") if entry else None,
+        ((pr or {}).get("author") or {}).get("login"),
+    ):
+        if isinstance(who, str) and (cleaned := who.strip().lstrip("@")) and login:
+            if cleaned.casefold() == login.casefold():
+                return "viewer"
+            saw_login_mismatch = True
+    if saw_login_mismatch:
+        return "other"
+    ref = (f"origin/{branch}" if (entry and entry.remote_ref)
+           else (branch if (entry and entry.local_ref) else ((pr or {}).get("headRefOid") or "")))
+    if ref:
+        done = repo.run(
+            "git", "log", "-1", "--diff-filter=A", "--no-renames",
+            "--format=%ae", ref, "--", repo.state_path(item), cwd=top,
+        )
+        start_email = done.stdout.strip() if done.returncode == 0 else ""
+        if start_email and email:
+            return "viewer" if start_email.casefold() == email.casefold() else "other"
+    return "unknown"
+
+
+def _wait_viewer_scope(top: Path, items: dict[str, WorkItem]) -> tuple[dict[str, str], str | None, str | None, dict[str, str]]:
+    """Classify unfinished items for wait mode, keeping blockers alive without waking on their stops."""
+    login, email = _cached_viewer_login(top), _viewer_email(top)
+    plan_cache: dict[str, str] = {}
+    ownership = {
+        item: _wait_item_ownership(
+            top, item, entry, entry.pr, branch=entry.branch,
+            state=entry.remote_state or entry.state, login=login, email=email, plan_cache=plan_cache,
+        )
+        for item, entry in items.items()
+    }
+    # Keep parent stories and transitive dependencies alive as 'blocker' so merges wake without waking on peer stops.
+    stack = [item for item, owner in ownership.items() if owner == "viewer"]
+    visited = set(stack)
+    while stack:
+        cur = stack.pop()
+        deps: list[str] = []
+        if "/" in cur:
+            key, tid = cur.split("/", 1)
+            deps.append(key)
+            if key not in plan_cache:
+                plan_cache[key], _ = read_plan(top, key)
+            if plan_cache[key]:
+                part_rows = _rows(_sections(plan_cache[key]))
+                if row := part_rows.get(tid):
+                    deps.extend(story.after_parts(top, key, row, part_rows))
+        if cur in items:
+            for src in (items[cur].state, items[cur].remote_state):
+                if isinstance(after := src.get("after"), list):
+                    deps.extend(dep for dep in after if isinstance(dep, str) and dep)
+        for dep in deps:
+            if dep not in visited:
+                visited.add(dep)
+                if ownership.get(dep) != "viewer":
+                    ownership[dep] = "blocker"
+                stack.append(dep)
+    return ownership, login, email, plan_cache
+
+
+def wait_state(top: Path, *, remote_wait_stop: Any = None,
+               items: dict[str, WorkItem] | None = None,
+               ownership: dict[str, str] | None = None) -> tuple[bool, list[tuple[str, str, str]]]:
     """Offline wait-mode view from local refs, runner records and the cached open PR snapshot."""
-    items, _ = unfinished(top)
+    if items is None:
+        items, _ = unfinished(top)
+    if ownership is None:
+        ownership, _, _, _ = _wait_viewer_scope(top, items)
     remote_stops: list[tuple[str, str, str]] = []
+    has_work = False
     for entry in items.values():
+        owner = ownership.get(entry.item, "unknown")
+        if owner == "other":
+            continue
+        has_work = True
+        if owner != "viewer":
+            continue
         if entry.pr is not None and (shared := published_stop(entry.pr)) is not None:
             question = shared.get("question")
             reason = question["text"] if question else shared["reason"]
@@ -961,7 +1079,7 @@ def wait_state(top: Path, *, remote_wait_stop: Any = None) -> tuple[bool, list[t
         if (entry.stop and entry.stop.get("kind") == "remote"
                 and (published or entry.state).get("status") not in _ACTIVE_REMOTE):
             remote_stops.append((entry.item, entry.stop["reason"], _next_line(entry.stop["next_step"])))
-    return bool(items), remote_stops
+    return has_work, remote_stops
 
 
 def visible_stops(top: Path, branches: dict[str, str], prs: list[Item], *,

@@ -532,7 +532,16 @@ def startup_line(top: Path, payload: dict[str, Any]) -> str | None:
 from forge.workflows.work_queue import _remote_wait_stop as _remote_wait_stop
 
 
-def _watched_remote_stops(top: Path, existing: list[tuple[str, str, str]]) -> tuple[bool, list[tuple[str, str, str]]]:
+def _watched_remote_stops(
+    top: Path,
+    existing: list[tuple[str, str, str]],
+    *,
+    items: dict[str, Any] | None = None,
+    ownership: dict[str, str] | None = None,
+    login: str | None = None,
+    email: str | None = None,
+    plan_cache: dict[str, str] | None = None,
+) -> tuple[bool, list[tuple[str, str, str]]]:
     """Surface open PR stops cached by the shared GitHub watcher without calling gh."""
     from forge.workflows import github_watch
     from forge.workflows import work_queue
@@ -541,7 +550,10 @@ def _watched_remote_stops(top: Path, existing: list[tuple[str, str, str]]) -> tu
     if not watched:
         return False, existing
     landed = story.landed_ref(top)
-    items, _ = work_queue.unfinished(top)
+    if items is None:
+        items, _ = work_queue.unfinished(top)
+    if ownership is None or plan_cache is None:
+        ownership, login, email, plan_cache = work_queue._wait_viewer_scope(top, items)
     by_branch = {entry.branch: entry.item for entry in items.values()}
     seen = {item for item, _, _ in existing}
     merged = list(existing)
@@ -567,8 +579,16 @@ def _watched_remote_stops(top: Path, existing: list[tuple[str, str, str]]) -> tu
             continue
         elif "/" in item and (task._dropped(item.split("/", 1)[0], top, None) or task.part_removed(top, item)):
             continue
+        owner = ownership.get(item)
+        if owner is None:
+            owner = work_queue._wait_item_ownership(
+                top, item, items.get(item), pr,
+                branch=branch, state={}, login=login, email=email, plan_cache=plan_cache,
+            )
+        if owner == "other":
+            continue
         has_relevant = True
-        if item in seen:
+        if owner != "viewer" or item in seen:
             continue
         if (shared := work_queue.published_stop(pr)) is not None:
             question = shared.get("question")
@@ -601,14 +621,18 @@ def _wait_snapshot(top: Path) -> tuple[bool, bool, tuple[str, ...], list[tuple[s
 
     items, _ = work_queue.unfinished(top)
     confirmed = _confirmed_merged_remote_items(top, items)
-    has_work, remote = work_queue.wait_state(top)
+    ownership, login, email, plan_cache = work_queue._wait_viewer_scope(top, items)
+    has_work, remote = work_queue.wait_state(top, items=items, ownership=ownership)
+    remaining = {
+        item: entry for item, entry in items.items()
+        if item not in confirmed and ownership.get(item, "unknown") != "other"
+    }
     if confirmed:
         remote = [row for row in remote if row[0] not in confirmed]
-        remaining = {item: entry for item, entry in items.items() if item not in confirmed}
         has_work = bool(remaining)
-    else:
-        remaining = items
-    has_watched, remote = _watched_remote_stops(top, remote)
+    has_watched, remote = _watched_remote_stops(
+        top, remote, items=items, ownership=ownership, login=login, email=email, plan_cache=plan_cache,
+    )
     has_work = has_work or has_watched
     has_remote = has_watched or any(entry.tree is None or entry.pr is not None for entry in remaining.values())
     remote_branches = tuple(sorted(

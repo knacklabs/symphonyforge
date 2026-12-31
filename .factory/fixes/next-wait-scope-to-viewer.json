@@ -1,0 +1,179 @@
+{
+  "accounting_since": "2026-12-31T12:33:51.943543+00:00",
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/next-wait-scope-to-viewer",
+  "done_when": "forge next --wait ignores remote-branch stops and teammate-owned items outside the current viewer's GitHub login (own local checkouts, assigned parts, items started by the viewer, and merges unblocking viewer items) while still waking on viewer-relevant stops, with regression tests.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 2,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "_wait_viewer_scope() in src/forge/workflows/work_queue.py",
+      "file": "src/forge/workflows/work_queue.py",
+      "gain": 5,
+      "harm": 3,
+      "line": 1032,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: teammate dependency stops wake the viewer before a merge unblocks their work",
+      "work": 3
+    },
+    {
+      "area": "_wait_item_ownership() in src/forge/workflows/work_queue.py",
+      "file": "src/forge/workflows/work_queue.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 988,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: an earlier ownership signal hides items started by or addressed to the viewer",
+      "work": 3
+    },
+    {
+      "area": "_wait_item_ownership() in src/forge/workflows/work_queue.py",
+      "file": "src/forge/workflows/work_queue.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 988,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: a missing cached login excludes the viewer's own remote PR stops",
+      "work": 3
+    },
+    {
+      "area": "test_1_next_wait_ignores_teammates_remote_branches_and_stops() in tests/test_next_wait_scope_to_viewer.py",
+      "file": "tests/test_next_wait_scope_to_viewer.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 202,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: prove merge wakeups and viewer ownership through forge next --wait",
+      "work": 3
+    },
+    {
+      "area": "_wait_item_ownership() in src/forge/workflows/work_queue.py",
+      "file": "src/forge/workflows/work_queue.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 988,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Core viewer scoping, blocker merge wakes, and zero-cycle import layers are verified; track empty-cache fresh-clone assignment as follow-up",
+      "round": 3,
+      "security": false,
+      "title": "Not done: assigned stops are missed when the viewer login has not been cached",
+      "work": 3
+    },
+    {
+      "area": "_watched_remote_stops() in src/forge/workflows/stops.py",
+      "file": "src/forge/workflows/stops.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 558,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 3,
+      "security": false,
+      "title": "Unidentified remote PRs keep wait mode alive with no viewer work",
+      "work": 2
+    }
+  ],
+  "land": {
+    "rounds": 0,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "d2ab1804a3a9cee69d879f1ea28a173f2922f288987d28df099183cfb1590bdf",
+    "changed": "d3aa5b0dae3999609a09bcd6108a140c86bb9cf9994d0a8e3e18637b922b0a16",
+    "commit": "949946c64272326c5d36e8d1b53c9b0229257580",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "bef2484c-ce18-4ef9-8cf2-041cc1cd3acb",
+    "last_finding_number": 6,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "195010591c01e706d23059aab438ad4126b5767ada8b982fd9f8ef8bd20661b0",
+      "proof": "0de9d79b42f4940883def43f22cf3344677f748c1928fc5606ce599caa6a12d3",
+      "requirements": "756ffc38567767219cb65dd8103d9bf69881c6add0be7acc6f2a7dc92a7013af",
+      "review_level": "P1",
+      "tests_workflows": "91f4cb254cd5721763c9feb9ad5a09b5dec3408d0f0a6a0c7431789b6445d56d"
+    },
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-31T12:33:51.929068+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-31T12:37:34.056661+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-31T13:27:15.978232+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T13:29:54.346168+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T14:45:19.106311+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T14:45:19.122132+00:00",
+      "round": 1,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-31T14:46:43.272017+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 1,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-31T14:57:08.301454+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-31T14:45:19.122132+00:00",
+    "by": "owner",
+    "choice": "accept",
+    "file": "src/forge/workflows/work_queue.py",
+    "reason": "Core viewer scoping, blocker merge wakes, and zero-cycle import layers are verified; track empty-cache fresh-clone assignment as follow-up",
+    "wait_id": "9fa8b19d-0972-4778-aaf5-9b1773c8ad7a",
+    "worker_round": 1
+  },
+  "stuck": {
+    "close": null,
+    "head": "044aee484d5a99307be4df24b0a23b021e6f4db5",
+    "keys": {},
+    "round": null
+  },
+  "touch_ids": [
+    "513b5fbe1e0ca264513036c0",
+    "79034ed35296140e937bd38b"
+  ],
+  "touch_tracking": true,
+  "touches": 2,
+  "why": "forge next --wait wakes the coordinator whenever teammates start remote branches or hit worker stops on checkouts the viewer does not own.",
+  "worker": "antigravity"
+}
