@@ -14,7 +14,7 @@
       "gain": 4,
       "harm": 3,
       "line": 345,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -27,7 +27,7 @@
       "gain": 3,
       "harm": 3,
       "line": 142,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -63,73 +63,26 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "a4a0cf54a8e97da64ffc0c1c2b55eaffbcbbc5fb43dbc538d422d39aeb3ae47c",
-    "changed": "4ebd05958088d494914afd9d34ffd53ed1db6d460a0f6c2e626d1f3fe2d1dd77",
-    "commit": "925a55673a558692419ab2cd63f68044bda68137",
+    "branch_diff": "16e4a6cda2b4fb1aa57afe1e834ff760cbf4b9d05aded39d3adafbc63a3a0c79",
+    "changed": "9ab8fcbc0a9e260cc6d9ae703f46f6a9377622137e5551f759302baf9ba91774",
+    "commit": "75a443e656a6604ce213baa2e6ba488be78ffb15",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - an untyped Slack message reaches an armed coordinator.\nWhen `_receipt_kind` returns `None`, the filter returns `actionable`, causing `--actionable` to exit on any untyped receipt. The requested filter specifies ask, blocked, handoff and decision. This exception still spends coordinator turns on non-matching messages, and the new test at lines 124 and 215 explicitly requires that behavior. Make the filter match the four specified kinds and align the tests, help and guides.",
-        "file": "src/forge/workflows/slack.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 345,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: --actionable wakes on messages outside the four requested kinds",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - a coordinator waits for an ask, blocked or handoff message.\nThe only typed positive assertion for `--actionable` is decision. The explicit `--kinds blocked,handoff` case only delivers blocked, the first selection. The test would pass if `ACTIONABLE_KINDS` contained only decision or if `--kinds` ignored every entry after the first. Exercise each promised actionable kind and deliver a matching second selection through the command.",
-        "file": "tests/test_slack_wait_actionable_and_scope.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 142,
-        "priority": "P1",
-        "title": "Test: prove all four actionable kinds and multi-kind selection",
-        "work": 2
-      },
-      {
-        "body": "Gain 2, Work 2, Harm 2\nThe restarted wait uses the same `--actionable` filter that consumed the earlier messages. If the listener replays all three skipped receipts, the filter silently consumes them again and both the polling assertion and subsequent decision assertion still pass. Re-arm without a filter after restart and assert that the first receipt is the newly sent event. This directly checks the no-replay guarantee documented in the guides.",
-        "file": "tests/test_slack_wait_actionable_and_scope.py",
-        "gain": 2,
-        "harm": 2,
-        "line": 129,
-        "priority": "P2",
-        "title": "Follow-up: the restart test cannot detect replayed filtered receipts",
-        "work": 2
-      },
-      {
-        "body": "Gain 2, Work 1, Harm 2\nThe recovery message recommends applying the manifest and reinstalling the app. The listener records missing scopes at initialization and retains them in both `missing_scopes` and `scope_tip_logged`. Consequently, following the displayed steps and checking status again on the same listener still reports the missing scope. The regression test clears the warning by restarting the listener at lines 265\u2013268. Include that required step in the recovery message and guides.",
-        "file": "src/forge/workflows/slack_process.py",
-        "gain": 2,
-        "harm": 2,
-        "line": 165,
-        "priority": "P2",
-        "title": "Follow-up: tell users to restart the listener after restoring files:read",
-        "work": 1
-      }
-    ],
-    "id": "56175551-dd89-47d7-8992-6b0d24947c53",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "f21f5220-4b80-4ee0-ab66-dd8c120a6025",
     "last_finding_number": 4,
     "review_inputs": {
-      "cited": "9a61c9ca67c6b64c0d8304a9b144e1e7ad899af3539e53d0fb2c8a82e62c6f3c",
-      "product": "4f18ae600fbd400d97de4101305c5b63540e39f82f3a00afd59372d220d37fde",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "b23a86b71292ef67f55cbb30be54df9138e433a9c686c479ec028e44199eb258",
       "proof": "a7bb0cef26b4b157fce2c1bf52024f5bb0efd8e069c0a0a9a057c47f8de28367",
       "requirements": "df204a85b9efbe9a80b4302d31abecf1b15232d904d77d090f90616fb973159f",
       "review_level": "P1",
-      "tests_workflows": "2b63b638788580545832edecc3353c21631c11d9f5b626ac805b04df14be15f7"
+      "tests_workflows": "e21aa2ee059b700326c7b6f83bee8343d47603f96707ef46f54c3565ee2abe14"
     },
-    "status": "blocked"
+    "status": "clean"
   },
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-31T12:34:28.952080+00:00",
@@ -137,6 +90,10 @@
     },
     {
       "at": "2026-12-31T13:22:18.301207+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T13:24:56.624670+00:00",
       "step": "review"
     }
   ],
