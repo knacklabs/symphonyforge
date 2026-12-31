@@ -115,7 +115,7 @@ Use Mainline Deploy only when the user explicitly requests deployment. Open the
 | "Close it" or "Land it" | See [Close and release checks](close-reference.md) |
 | "Set up or fix my setup" | [Setup and repair](settings-reference.md#set-up-or-repair-forge) |
 | "Change tests, tools or reviewers" | [Settings](settings-reference.md#change-tests-tools-or-reviewers) |
-| "Connect on Slack" | `forge-slack` (`setup`, `listen --background`, `status`, `stop`, macOS/Linux/Windows) with `--for-restart`, OS keep-alive, upgrade restart, auto-start, `wait` reconnect: tag `<@USER_ID>`/`--to <name>`, not plain names; no manual coordinator headers (auto mrkdwn/footers); `deliver = "all"` to `sessions[0]`; `files:read` fetches files; unlisted bot mentions warn & count in `status` ([item cards & anti-noise](run-reference.md#slack-coordinator-setup)) |
+| "Connect on Slack" | `forge-slack` (`setup`, `listen --background`, `status`, `stop`, macOS/Linux/Windows) with `--for-restart`, OS keep-alive, upgrade restart, auto-start, `wait` reconnect (--actionable/--kinds): tag `<@USER_ID>`/`--to <name>`, not plain names; no manual coordinator headers (auto mrkdwn/footers); `deliver = "all"` to `sessions[0]`; `files:read` fetches files; unlisted bot mentions warn & count in `status` ([item cards & anti-noise](run-reference.md#slack-coordinator-setup)) |
 
 See [command recipes](settings-reference.md#choose-a-command-for-the-work).
 `forge ask` resumes the last chat in the same checkout and model family.
@@ -502,9 +502,10 @@ machine queues, board JSON fields and the Claude Code pane. Use `forge next` for
 the current next step. Only a person can stop a run, after host confirmation;
 workers never run `forge stop`.
 
-Ask owner decisions via the host tool (`ask_question` Antigravity, `AskUserQuestion` Claude,
-`request_user_input` Codex Plan) or `resolve <target> <choice>` (Codex Default / `forge-slack`, or
-plain choice in a `--kind ask --item` thread); `--resolve` verifies it (or terminal).
+Ask owner decisions via the host tool (`ask_question` in its own turn in Antigravity,
+`AskUserQuestion` Claude, `request_user_input` Codex Plan) or `resolve <target> <choice>`
+(Codex Default / `forge-slack`, or plain choice in a `--kind ask --item` thread); `--resolve`
+verifies it (or terminal).
 
 `forge board` opens a live page on 127.0.0.1 with a per-run token. The page refreshes by itself.
 `--out <path>` writes JSON to a file. Use `forge board --json` to print the JSON view.
@@ -802,7 +803,7 @@ on the changed code still blocks under its own Raise line.
 
 ## Dropping a fix
 
-With owner agreement, run `forge fix drop <fix> --because "<reason>"` (commit first, wait for local runs, finish or drop stacked fixes; not for merged fixes). It pushes, closes the PR, hides it from board/next/queue, and removes clean worktrees without kept ignored files. Land saves local commits before replay. Undo with `forge fix drop <fix> --undo`.
+With owner agreement, run `forge fix drop <fix> --because "<reason>"` (commit first; wait for runs; finish/drop stacked fixes; not merged). Pushes, closes PR, hides from board/next/queue, removes clean worktrees. Undo: `--undo`; `--delete-remote` deletes empty branch/tag (no undo).
 
 ## Closing
 

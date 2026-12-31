@@ -27,8 +27,7 @@ def tool_problem(host: str, clone: str, family: str, *, setup: bool = False,
         next_step = f"on {host}: install Claude Code if missing, then run claude auth login"
     else:
         check = 'command -v agy >/dev/null || { echo "Antigravity is missing." >&2; exit 2; }'
-        next_step = (f"on {host}: install Antigravity if missing, then run agy acp --gemini-dir "
-                     f"{shlex.quote(agy_profile(clone))} --login")
+        next_step = f"on {host}: install Antigravity if missing, then run agy acp --login"
     pinned = ""
     if cold_read and family == "antigravity":
         probe = shlex.quote("from forge import review; review.helper()")

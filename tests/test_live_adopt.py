@@ -95,12 +95,18 @@ def _adopts(repo, gh, tmp_path, monkeypatch) -> None:
     assert ("## House rules\n\n- Approves stories: Priya\n- Merges pull requests: Sam\n"
             "- Never touch: billing/\n") in team
     assert "Working here with Forge" in forge_block
+    assert "`ask_question` in its own turn in Antigravity" in " ".join(forge_block.split())
     settings = json.loads(repo.git("show", f"{BRANCH}:.claude/settings.json"))
     # The repo's own allow entry stays; default access = "auto" does not inject blanket full-access tools.
     assert settings["permissions"] == {"allow": ["Bash(npm test)"]} and "hooks" in settings
     guide = repo.git("show", f"{BRANCH}:.claude/skills/forge/SKILL.md")
     assert "## GitHub merge protection" in guide and "Require merge queue" in guide
+    assert "`ask_question` in its own turn in Antigravity" in " ".join(guide.split())
     assert repo.git("show", f"{BRANCH}:.codex/skills/forge/SKILL.md") == guide
+    for host in (".claude", ".codex"):
+        run_ref = " ".join(repo.git("show", f"{BRANCH}:{host}/skills/forge/run-reference.md").split())
+        assert "host's question tool (`ask_question` in its own turn in Antigravity," in run_ref
+        assert "host's interactive question tool (`ask_question` in its own turn in Antigravity," in run_ref
     # The adoption PR includes the base UI skills for both agent hosts.
     delivered = set(repo.git("ls-tree", "-r", "--name-only", BRANCH).splitlines())
     for host in (".claude", ".codex"):

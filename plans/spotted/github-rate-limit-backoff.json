@@ -1,0 +1,59 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/git/github.py\tNot done: apply jitter when the quota lookup fails\tgithub-rate-limit-backoff",
+      "kind": "bug",
+      "path": "src/forge/git/github.py",
+      "line": 381,
+      "text": "Not done: apply jitter when the quota lookup fails",
+      "from": "blocking",
+      "item": "github-rate-limit-backoff",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/git/github.py\tNot done: honor Retry-After from real gh pr failures\tgithub-rate-limit-backoff",
+      "kind": "bug",
+      "path": "src/forge/git/github.py",
+      "line": 413,
+      "text": "Not done: honor Retry-After from real gh pr failures",
+      "from": "blocking",
+      "item": "github-rate-limit-backoff",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/git/github.py\tNot done: share quota, cooldown and check-wait state per GitHub user\tgithub-rate-limit-backoff",
+      "kind": "bug",
+      "path": "src/forge/git/github.py",
+      "line": 79,
+      "text": "Not done: share quota, cooldown and check-wait state per GitHub user",
+      "from": "blocking",
+      "item": "github-rate-limit-backoff",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\ttests/test_github_rate_limit_backoff.py\tTest: prove unchanged PR bodies skip edits through the queued merge command\tgithub-rate-limit-backoff",
+      "kind": "bug",
+      "path": "tests/test_github_rate_limit_backoff.py",
+      "line": 265,
+      "text": "Test: prove unchanged PR bodies skip edits through the queued merge command",
+      "from": "blocking",
+      "item": "github-rate-limit-backoff",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/git/github.py\tRecheck the shared cooldown before retrying a GitHub command",
+      "kind": "edge",
+      "path": "src/forge/git/github.py",
+      "line": 404,
+      "text": "Recheck the shared cooldown before retrying a GitHub command",
+      "from": "review",
+      "item": "github-rate-limit-backoff",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

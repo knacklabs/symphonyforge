@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/task.py\tPrevent deletion of local commits made while remote checks are running\tfix-drop-empty-remote-branch",
+      "kind": "bug",
+      "path": "src/forge/workflows/task.py",
+      "line": 830,
+      "text": "Prevent deletion of local commits made while remote checks are running",
+      "from": "blocking",
+      "item": "fix-drop-empty-remote-branch",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/task.py\tAvoid leaving an active local fix without its start tag when files are kept",
+      "kind": "edge",
+      "path": "src/forge/workflows/task.py",
+      "line": 829,
+      "text": "Avoid leaving an active local fix without its start tag when files are kept",
+      "from": "review",
+      "item": "fix-drop-empty-remote-branch",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/task.py\tRemove start tags fetched during remote verification",
+      "kind": "edge",
+      "path": "src/forge/workflows/task.py",
+      "line": 823,
+      "text": "Remove start tags fetched during remote verification",
+      "from": "review",
+      "item": "fix-drop-empty-remote-branch",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

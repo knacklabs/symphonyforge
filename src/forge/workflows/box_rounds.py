@@ -12,6 +12,7 @@ import sys
 import tempfile
 import threading
 import uuid
+from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, NoReturn
@@ -21,6 +22,20 @@ from forge.workflows import repo_runtime as repo
 from forge.adapters import box
 from forge.adapters.box import TURN_NAMES as TURN_NAMES, Request as Request, Result as Result
 from forge.workflows import lane_state as machine
+
+_local_slot_wait: Callable[[], None] | None = None
+
+
+@contextlib.contextmanager
+def local_slot_wait(wait: Callable[[], None]) -> Any:
+    """Register a queued land child's wait for a local permit before falling back off SSH."""
+    global _local_slot_wait
+    previous = _local_slot_wait
+    _local_slot_wait = wait
+    try:
+        yield
+    finally:
+        _local_slot_wait = previous
 
 
 def record(top: Path, item: str, **fields: Any) -> None:
@@ -153,8 +168,14 @@ def candidate(top: Path, config: dict[str, Any], family: str, merge_first: str, 
         action = "build" if operation == "work" else f"run this {TURN_NAMES[operation]}"
         if problems is None:
             print(f"Forge will {action} on this laptop because {reason}.", flush=True)
+            if _local_slot_wait is not None:
+                _local_slot_wait()
         else:
             problems.append(reason)
+            if (operation == "review" and not allow_busy and _local_slot_wait is not None
+                    and (not isinstance(error, box.ProviderError)
+                         or error.code in ("busy", "setup", "checkout", "ssh", "inspect", "transfer"))):
+                _local_slot_wait()
         return None
     result = {**saved, **capacity, "round_id": uuid.uuid4().hex, "tool": family, "operation": operation}
     if box_only:
@@ -198,7 +219,7 @@ def update_wait_state(mine: dict[str, Any], entry: dict[str, Any], *, kind: str,
 
 
 def enter_work_slot(holding: contextlib.ExitStack, top: Path, item: str, chosen: dict[str, str],
-                    remote: dict[str, Any] | None) -> tuple[dict[str, Any], dict[str, Any] | None]:
+                    remote: dict[str, Any] | None, *, operation: str = "work") -> tuple[dict[str, Any], dict[str, Any] | None]:
     """Wait for local or remote capacity when the SSH host is busy, deciding once under lock."""
     if not remote:
         admission = holding.enter_context(machine.agent_slot(
@@ -211,17 +232,28 @@ def enter_work_slot(holding: contextlib.ExitStack, top: Path, item: str, chosen:
     if box_only:
         watcher.box_only = True  # type: ignore[attr-defined] -- prevents local admission while waiting for the box
     immediate = None if remote.get("busy") else remote
-    admission = holding.enter_context(machine.agent_slot(
+    slot = machine.agent_slot(
         top, "work", item, chosen.get("model"), chosen.get("effort"),
-        remote=immediate, remote_wait=watcher))
+        remote=immediate, remote_wait=watcher)
+    admission = slot.__enter__()
     if admission.get("provider") == "ssh":
+        holding.push(slot)
         return admission, {key: value for key, value in remote.items()
                            if key not in ("busy", "busy_reason", "wait_reason",
                                           "remote_size", "remote_occupied", "remote_active")}
     reason = remote.get("busy_reason") or f"{remote['host']} is busy"
     if box_only:
-        _refuse_box_only("build", reason, remote["host"])
-    print(f"Forge will build on this laptop because {reason}.", flush=True)
+        action_name = "build" if operation == "work" else TURN_NAMES[operation]
+        _refuse_box_only(action_name, reason, remote["host"])
+    action = "build" if operation == "work" else f"run this {TURN_NAMES[operation]}"
+    print(f"Forge will {action} on this laptop because {reason}.", flush=True)
+    if _local_slot_wait is not None:
+        slot.__exit__(None, None, None)
+        _local_slot_wait()
+        admission = holding.enter_context(machine.agent_slot(
+            top, "work", item, chosen.get("model"), chosen.get("effort")))
+    else:
+        holding.push(slot)
     return admission, None
 
 
@@ -268,6 +300,8 @@ def fallback_work_slot(holding: contextlib.ExitStack, top: Path, item: str, kind
 
     if reacquire:
         holding.close()
+        if _local_slot_wait is not None:
+            _local_slot_wait()
     if is_native:
         print(building, flush=True)
         if reacquire:
@@ -463,12 +497,27 @@ def _import_usage(top: Path, item: str, saved: dict[str, Any], result: Result | 
 
 
 def plan_turn(top: Path, item: str, config: dict[str, Any], family: str, chosen: dict[str, str],
-              prompt: str, paths: tuple[str, ...]) -> str | None:
+              prompt: str, paths: tuple[str, ...], *, local: Any = None) -> str | None:
     require_recovered(top, item)
-    remote = candidate(top, config, family, "", operation="plan", paths=paths)
-    if remote is None or (saved := prepare(top, remote)) is None:
+    remote = candidate(top, config, family, "", operation="plan", paths=paths, allow_busy=True)
+    if remote is None:
         return None
-    return prepared_round(top, item, saved, chosen, prompt, paths, f"forge read {item}")
+    from forge.workflows import box_ssh_rounds
+
+    retry = f"forge read {item}"
+    with contextlib.ExitStack() as holding:
+        admission, remote = enter_work_slot(holding, top, item, chosen, remote, operation="plan")
+        if remote is None:
+            return local() if local is not None else None
+        saved = prepare(top, remote)
+        if saved is None:
+            holding.close()
+            return None
+        request, _ = _build_prepared_request(top, item, saved, chosen, prompt, paths, retry)
+        launch(top, request, saved, admission, retry)
+        result = box_ssh_rounds.prepared_result(saved, retry)
+        path = codex._item_file(top, item, ".json", "Plan")
+        return _finish_prepared(top, path, saved, request, result, retry)
 
 
 def recover_plan(top: Path, item: str, path: Path, saved: dict[str, Any]) -> str:
@@ -498,11 +547,9 @@ def clear_prepared(top: Path, item: str, operation: str, retry: str) -> None:
         box_ssh_rounds.cleanup(previous)
 
 
-def prepared_round(top: Path, item: str, saved: dict[str, Any], chosen: dict[str, str], prompt: str,
-                   paths: tuple[str, ...], retry: str, *,
-                   read_inputs: tuple[int, bytes, str] | None = None) -> str:
-    from forge.workflows import box_ssh_rounds
-
+def _build_prepared_request(top: Path, item: str, saved: dict[str, Any], chosen: dict[str, str],
+                            prompt: str, paths: tuple[str, ...], retry: str, *,
+                            read_inputs: tuple[int, bytes, str] | None = None) -> tuple[Request, int | None]:
     operation, family = saved["operation"], saved["tool"]
     files = {name: _file_bytes(top, name) for name in paths}
     changed = "The plan, notes or story branch changed during the Linux turn. Forge kept the local version."
@@ -517,10 +564,46 @@ def prepared_round(top: Path, item: str, saved: dict[str, Any], chosen: dict[str
                       saved["source"], saved["base"],
                       {"round_id": saved["round_id"], "prompt": prompt, "files": files,
                        **({"read_round": read_round} if read_round is not None else {})})
+    return request, read_round
+
+
+def prepared_round(top: Path, item: str, saved: dict[str, Any], chosen: dict[str, str], prompt: str,
+                   paths: tuple[str, ...], retry: str, *,
+                   read_inputs: tuple[int, bytes, str] | None = None,
+                   wrap_launch: Any = None) -> str | None:
+    from forge.workflows import box_ssh_rounds
+
+    operation = saved["operation"]
+    read_round = read_inputs[0] if read_inputs is not None else None
+    is_busy = bool(saved.get("busy"))
+    watcher = box_ssh_rounds.capacity_watcher(saved) if is_busy else None
+    immediate = None if is_busy else saved
+    request = None if is_busy else _build_prepared_request(
+        top, item, saved, chosen, prompt, paths, retry, read_inputs=read_inputs)[0]
     with machine.agent_slot(top, "read" if read_round is not None else "work", item, **chosen,
-                            read_round=read_round, remote=saved) as admission:
-        launch(top, request, saved, admission, retry)
-        result = box_ssh_rounds.prepared_result(saved, retry)
+                            read_round=read_round, remote=immediate, remote_wait=watcher) as admission:
+        if admission.get("provider") != "ssh":
+            reason = saved.get("busy_reason") or f"{saved['host']} is busy"
+            print(f"Forge will run this {TURN_NAMES[operation]} on this laptop because {reason}.", flush=True)
+            return None
+        if is_busy:
+            clean = {key: value for key, value in saved.items()
+                     if key not in ("busy", "busy_reason", "wait_reason",
+                                    "remote_size", "remote_occupied", "remote_active")}
+            prepared = prepare(top, clean)
+            if prepared is None:
+                return None
+            saved.clear()
+            saved.update(prepared)
+            request, _ = _build_prepared_request(
+                top, item, saved, chosen, prompt, paths, retry, read_inputs=read_inputs)
+        assert request is not None
+
+        def _execute() -> Result | None:
+            launch(top, request, saved, admission, retry)
+            return box_ssh_rounds.prepared_result(saved, retry)
+
+        result = wrap_launch(_execute) if wrap_launch is not None else _execute()
     path = codex._item_file(top, item, ".json", "Plan" if operation == "plan" else "Build")
     return _finish_prepared(top, path, saved, request, result, retry)
 
@@ -589,14 +672,15 @@ def read_candidate(top: Path, item: str, config: dict[str, Any], here: str, reco
 
     def available(family: str) -> bool:
         nonlocal remote
-        remote = candidate(top, config, family, "", operation="read", paths=paths, problems=problems)
+        remote = candidate(top, config, family, "", operation="read", paths=paths,
+                           problems=problems, allow_busy=True)
         return remote is not None
 
     from forge.workflows import agent_tools
 
     agent_tools.read_family(config, here, recorded, available)
     if remote is not None:
-        return prepare(top, remote)
+        return remote if remote.get("busy") else prepare(top, remote)
     if box_only:
         _refuse_box_only("cold read", "; ".join(dict.fromkeys(problems)) or "no SSH build box is ready")
     if problems:
@@ -623,6 +707,8 @@ def review_attempt(top: Path, tree: Path, item: str, remote: dict[str, Any],
             _refuse_box_only("review", f"it could not send the review to {saved['host']}: {reason}", saved["host"])
         print(f"Forge will run this review on this laptop because it could not send the review "
               f"to {saved['host']}: {reason}.", flush=True)
+        if _local_slot_wait is not None:
+            _local_slot_wait()
         return None
     request = Request("review", item, saved["tool"], model.get("model", ""), model.get("effort", ""),
                       source, base, {"snapshot": snapshot, "snapshot_base": snapshot_base,

@@ -1,0 +1,103 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/land.py\tNot done: forge lanes / land track remote box capacity separately from laptop slots\tremote-box-independent-slots",
+      "kind": "bug",
+      "path": "src/forge/workflows/land.py",
+      "line": 840,
+      "text": "Not done: forge lanes / land track remote box capacity separately from laptop slots",
+      "from": "blocking",
+      "item": "remote-box-independent-slots",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_remote_box_independent_slots.py\tTest: forge lanes / land track remote box capacity separately from laptop slots\tremote-box-independent-slots",
+      "kind": "bug",
+      "path": "tests/test_remote_box_independent_slots.py",
+      "line": 300,
+      "text": "Test: forge lanes / land track remote box capacity separately from laptop slots",
+      "from": "blocking",
+      "item": "remote-box-independent-slots",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_remote_box_independent_slots.py\tTest: forge lanes tracks remote box capacity separately from laptop slots\tremote-box-independent-slots",
+      "kind": "bug",
+      "path": "tests/test_remote_box_independent_slots.py",
+      "line": 77,
+      "text": "Test: forge lanes tracks remote box capacity separately from laptop slots",
+      "from": "blocking",
+      "item": "remote-box-independent-slots",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\ttests/test_remote_box_independent_slots.py\tTest: regression tests prove an idle SSH box admits work while laptop-blocked jobs wait\tremote-box-independent-slots",
+      "kind": "bug",
+      "path": "tests/test_remote_box_independent_slots.py",
+      "line": 244,
+      "text": "Test: regression tests prove an idle SSH box admits work while laptop-blocked jobs wait",
+      "from": "blocking",
+      "item": "remote-box-independent-slots",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/land.py\tEnforce laptop capacity when an SSH-assigned close falls back locally",
+      "kind": "edge",
+      "path": "src/forge/workflows/land.py",
+      "line": 1045,
+      "text": "Enforce laptop capacity when an SSH-assigned close falls back locally",
+      "from": "review",
+      "item": "remote-box-independent-slots",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/land.py\tHandle configuration failures before referencing the local box import",
+      "kind": "edge",
+      "path": "src/forge/workflows/land.py",
+      "line": 805,
+      "text": "Handle configuration failures before referencing the local box import",
+      "from": "review",
+      "item": "remote-box-independent-slots",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/planrun.py\tFollow-up: Preserve early local planner health checks",
+      "kind": "edge",
+      "path": "src/forge/workflows/planrun.py",
+      "line": 80,
+      "text": "Follow-up: Preserve early local planner health checks",
+      "from": "review",
+      "item": "remote-box-independent-slots",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_remote_box_independent_slots.py\tGate: test_3_land_all_remote_fallback_waits_for_laptop_slot",
+      "kind": "edge",
+      "path": "tests/test_remote_box_independent_slots.py",
+      "line": 532,
+      "text": "Gate: test_3_land_all_remote_fallback_waits_for_laptop_slot",
+      "from": "review",
+      "item": "remote-box-independent-slots",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_remote_box_independent_slots.py\tStandard: Clean up the laptop waiter when test setup fails",
+      "kind": "edge",
+      "path": "tests/test_remote_box_independent_slots.py",
+      "line": 87,
+      "text": "Standard: Clean up the laptop waiter when test setup fails",
+      "from": "review",
+      "item": "remote-box-independent-slots",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

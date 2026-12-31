@@ -14,6 +14,7 @@ from slack_sdk import WebClient
 from slack_sdk.socket_mode import SocketModeClient
 from slack_sdk.socket_mode.response import SocketModeResponse
 
+from forge.adapters import slack_files
 from forge.state import slack_format, slack_inbox, slack_platform
 from forge.workflows import slack_catchup, slack_post, slack_routing
 
@@ -137,19 +138,25 @@ def _socket_connected(client) -> bool:
     return True
 
 
-def _resolve_auto_bot_user(web_client: WebClient, config: dict, logger: logging.Logger) -> str | None:
-    if config.get("bot_user_id"):
-        return None
+def _probe_auth_test(
+    web_client: WebClient, config: dict, logger: logging.Logger,
+) -> tuple[str | None, list[str]]:
+    needs_bot_user = not config.get("bot_user_id")
     try:
         auth = web_client.auth_test()
-        resolved = auth.get("user_id") if hasattr(auth, "get") and auth.get("ok", True) else None
     except Exception:
-        resolved = None
-        logger.warning(
-            "Could not resolve Slack bot user ID via auth.test; "
-            "set bot_user_id in slack.toml to accept bot mentions."
-        )
-    return resolved if isinstance(resolved, str) and resolved.startswith(("U", "W")) else None
+        if needs_bot_user:
+            logger.warning(
+                "Could not resolve Slack bot user ID via auth.test; "
+                "set bot_user_id in slack.toml to accept bot mentions."
+            )
+        return None, []
+    auto_bot_user = None
+    if needs_bot_user:
+        resolved = auth.get("user_id") if hasattr(auth, "get") and auth.get("ok", True) else None
+        auto_bot_user = resolved if isinstance(resolved, str) and resolved.startswith(("U", "W")) else None
+    missing = ["files:read"] if slack_files._headers_missing_files_read(getattr(auth, "headers", None)) else []
+    return auto_bot_user, missing
 
 
 class _ListenerState:
@@ -189,8 +196,11 @@ class _ListenerState:
         self.stop = Event()
         self.web_client = WebClient(token=config["bot_token"], logger=self.sdk_log)
         self.react_client = slack_post.reaction_client(config["bot_token"])
-        self.auto_bot_user = _resolve_auto_bot_user(self.web_client, config, self.logger)
         self.scope_tip_logged: set[str] = set()
+        self.auto_bot_user, init_missing_scopes = _probe_auth_test(self.web_client, config, self.logger)
+        self.missing_scopes: set[str] = set(init_missing_scopes)
+        if "files:read" in self.missing_scopes:
+            self.log_scope_tip_once("__files_read__", slack_files.MISSING_SCOPE_TIP)
         self.routing = _build_routing_state(config, self.auto_bot_user, self._guest_exclusions(config))
         self.last_stamps = _watched_stamps(directory, self.routing["project_paths"])
         self.local = slack_inbox.LocalInbox(
@@ -199,7 +209,10 @@ class _ListenerState:
             on_delivered=lambda ch, ts: self.resolve_delivery(ch, ts, delivered=True),
             on_failed=lambda ch, ts: self.resolve_delivery(ch, ts, delivered=False),
             on_before_request=self.maybe_reload_config,
-            status_extra=lambda: {"dropped_unlisted_mentions": self._dropped_unlisted_count()},
+            status_extra=lambda: {
+                "dropped_unlisted_mentions": self._dropped_unlisted_count(),
+                "missing_scopes": self._missing_scopes(),
+            },
         )
         self._seed_pending_receipts()
 
@@ -232,6 +245,13 @@ class _ListenerState:
     def _dropped_unlisted_count(self) -> int:
         with self.lock:
             return self.dropped_unlisted
+
+    def _missing_scopes(self) -> list[str]:
+        with self.lock:
+            scopes = set(self.missing_scopes)
+            if "__files_read__" in self.scope_tip_logged:
+                scopes.add("files:read")
+            return sorted(scopes)
 
     def parse_ts(self, value: str) -> Decimal | None:
         return _parse_ts(value)

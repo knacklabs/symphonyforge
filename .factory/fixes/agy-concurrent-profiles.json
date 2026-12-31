@@ -1,0 +1,233 @@
+{
+  "accounting_since": "2026-12-31T07:24:55.441782+00:00",
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/agy-concurrent-profiles",
+  "done_when": "Multiple concurrent Antigravity builds, plans, cold reads, reviews, and sign-in probes run simultaneously on forge-box and locally with one signed-in profile, using isolated per-run --gemini-dir folders seeded from FORGE_BOX_AGY_PROFILE without taking a whole-run profile lock or refusing with 'Antigravity'\\''s profile is busy.', cleaning up per-run directories on completion, and regression tests prove concurrent execution on forge-box and locally.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 3,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "profile() in src/forge/workflows/antigravity.py",
+      "file": "src/forge/workflows/antigravity.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 253,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Isolate local Antigravity runs and full sign-in probes per run and clean up their profiles",
+      "work": 3
+    },
+    {
+      "area": "test_2_concurrent_local_and_unlaunched_box_turns_isolate_per_checkout_profiles() in tests/test_agy_concurrent_profiles.py",
+      "file": "tests/test_agy_concurrent_profiles.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 211,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Prove simultaneous Antigravity execution and profile cleanup through Forge commands on both hosts",
+      "work": 3
+    },
+    {
+      "area": "test_3_box_ssh_launch_exports_run_profile_beside_seed_profile() in tests/test_agy_concurrent_profiles.py",
+      "file": "tests/test_agy_concurrent_profiles.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 251,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Gate: Make the SSH launch regression test executable on Windows",
+      "work": 2
+    },
+    {
+      "area": "profile() in src/forge/workflows/antigravity.py",
+      "file": "src/forge/workflows/antigravity.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 259,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Core concurrent Antigravity runs, machine-wide login, resumable conversations, and auth allowlist are verified; track account-switch, cleanup, and gcp-only fallback edge cases as follow-ups",
+      "round": 3,
+      "security": false,
+      "title": "Honor the configured Antigravity seed profile when a machine-wide token exists",
+      "work": 2
+    },
+    {
+      "area": "_turn() in src/forge/workflows/antigravity.py",
+      "file": "src/forge/workflows/antigravity.py",
+      "gain": 4,
+      "harm": 4,
+      "line": 613,
+      "outcome": "fixed in round 4",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Preserve resumable Antigravity conversations across isolated turns",
+      "work": 3
+    },
+    {
+      "area": "_seed_profile() in src/forge/workflows/antigravity.py",
+      "file": "src/forge/workflows/antigravity.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 215,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 3,
+      "security": false,
+      "title": "Limit profile seeding to the login files needed by Antigravity",
+      "work": 2
+    },
+    {
+      "area": "_turn() in src/forge/workflows/antigravity.py",
+      "file": "src/forge/workflows/antigravity.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 631,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Core concurrent Antigravity runs, machine-wide login, resumable conversations, and auth allowlist are verified; track account-switch, cleanup, and gcp-only fallback edge cases as follow-ups",
+      "round": 4,
+      "security": false,
+      "title": "Disputed keep: Persistent Antigravity profiles reintroduce shared runs and leave credentials behind",
+      "work": 3
+    },
+    {
+      "area": "_has_login() in src/forge/workflows/antigravity.py",
+      "file": "src/forge/workflows/antigravity.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 216,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Core concurrent Antigravity runs, machine-wide login, resumable conversations, and auth allowlist are verified; track account-switch, cleanup, and gcp-only fallback edge cases as follow-ups",
+      "round": 4,
+      "security": false,
+      "title": "Do not treat project settings alone as a signed-in Antigravity profile",
+      "work": 2
+    },
+    {
+      "area": "test_2_concurrent_local_runs_and_full_probes_isolate_and_clean_up_profiles() in tests/test_agy_concurrent_profiles.py",
+      "file": "tests/test_agy_concurrent_profiles.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 362,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 4,
+      "security": false,
+      "title": "Gate: Restore regression coverage for per-run profile cleanup",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "696a04abe5e5d8750219e894af505f3499d33fb6ee7a967cb256eb499c50d415",
+    "changed": "3ddf85f0cbabb0c1490525d03ed28589ce7c481d4f1848ae2fc6eda8aa6e632d",
+    "commit": "a46647b67e606045312022e8e572b533b4c891ce",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "d23d00b0-9495-4562-a675-a77d5957ff36",
+    "last_finding_number": 9,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "73ed42733c4a5d146220b3fad3eb34967678f2ccd1c7ef374788b29c44149da7",
+      "proof": "ecf6679f1df86ef2868f9b95d65490c13e8b29a62560b7a07bc3d7b504adf53d",
+      "requirements": "d1612d53989123033785025199107b20c91c9c1f1557ce26ea296d348b8c5fae",
+      "review_level": "P1",
+      "tests_workflows": "288350e6322dc02ad1e34b0f3b2dd00fd31df0ac340757a8c579360510f26029"
+    },
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-31T07:24:55.427591+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-31T08:03:54.566951+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T08:07:08.913059+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-31T08:23:10.578969+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T10:42:50.223905+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T10:42:50.239406+00:00",
+      "round": 1,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-31T11:07:10.533870+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 1,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-31T11:57:36.991982+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T11:57:37.011256+00:00",
+      "round": 1,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-31T11:58:20.704025+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 1,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-31T12:20:51.717448+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-31T11:57:37.011256+00:00",
+    "by": "owner",
+    "choice": "accept",
+    "file": "src/forge/workflows/antigravity.py",
+    "reason": "Core concurrent Antigravity runs, machine-wide login, resumable conversations, and auth allowlist are verified; track account-switch, cleanup, and gcp-only fallback edge cases as follow-ups",
+    "wait_id": "141cc0fe-68c6-4ab7-8177-e8359ca7b3a6",
+    "worker_round": 1
+  },
+  "stuck": {
+    "close": "01d9c25f-8ce0-4426-8f94-cb09a5de8c0d",
+    "head": "f6ea977419da530f10693be0e7312a687febf466",
+    "keys": {
+      "the open P0 not done: isolate local antigravity runs and full sign-in probes per run and clean up their profiles in src/forge/workflows/antigravity.py": 1
+    },
+    "round": null
+  },
+  "touch_ids": [
+    "426732a3b6b49a71b0c86aa5",
+    "48ebe882adbe45ff5a792e14",
+    "f030e6c317fab81499f0c9c2"
+  ],
+  "touch_tracking": true,
+  "touches": 3,
+  "why": "Remove Antigravity's single-run profile lock by isolating per-run profiles everywhere (forge-box and laptop)",
+  "worker": "antigravity"
+}

@@ -1094,6 +1094,11 @@ def test_1_upgrade_to_installed_release_continues_during_runs(
         guide = (upgrade.repo.path / rel).read_text(encoding="utf-8")
         for token in ("ask_question", "AskUserQuestion", "request_user_input", "--resolve", "forge-slack"):
             assert token in guide, (rel, token)
+        normalized = " ".join(guide.split())
+        assert "`ask_question` in its own turn in Antigravity" in normalized, rel
+        if rel.endswith("run-reference.md"):
+            assert "host's question tool (`ask_question` in its own turn in Antigravity," in normalized, rel
+            assert "host's interactive question tool (`ask_question` in its own turn in Antigravity," in normalized, rel
     from test_ask_tool import assert_hook_configs
     assert_hook_configs(upgrade.repo.path, "upgrade")
     assert "request_user_input" in stopped_review.stderr

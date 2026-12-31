@@ -1,0 +1,59 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/stop_records.py\tstop_records.KEY requires two hyphens so single-hyphen story keys like BROKEN-1 miss the plan-log signature path in _sig().",
+      "kind": "bug",
+      "path": "src/forge/workflows/stop_records.py",
+      "line": 24,
+      "text": "stop_records.KEY requires two hyphens so single-hyphen story keys like BROKEN-1 miss the plan-log signature path in _sig().",
+      "from": "worker",
+      "item": "stops-maintain-per-item-isolation",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_stops_maintain_isolation.py\tTest: A failed question delivery must leave subsequent deliveries and runner dispatch working\tstops-maintain-per-item-isolation",
+      "kind": "bug",
+      "path": "tests/test_stops_maintain_isolation.py",
+      "line": 178,
+      "text": "Test: A failed question delivery must leave subsequent deliveries and runner dispatch working",
+      "from": "blocking",
+      "item": "stops-maintain-per-item-isolation",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_stops_maintain_isolation.py\tTest: Delivery and sharing failures must log the error alongside the failing item\tstops-maintain-per-item-isolation",
+      "kind": "bug",
+      "path": "tests/test_stops_maintain_isolation.py",
+      "line": 206,
+      "text": "Test: Delivery and sharing failures must log the error alongside the failing item",
+      "from": "blocking",
+      "item": "stops-maintain-per-item-isolation",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_stops_maintain_isolation.py\tTest: Per-item git errors are isolated during stop maintenance\tstops-maintain-per-item-isolation",
+      "kind": "bug",
+      "path": "tests/test_stops_maintain_isolation.py",
+      "line": 79,
+      "text": "Test: Per-item git errors are isolated during stop maintenance",
+      "from": "blocking",
+      "item": "stops-maintain-per-item-isolation",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_stops_maintain_isolation.py\tStandard: Fake only third-party services at their edge",
+      "kind": "edge",
+      "path": "tests/test_stops_maintain_isolation.py",
+      "line": 150,
+      "text": "Standard: Fake only third-party services at their edge",
+      "from": "review",
+      "item": "stops-maintain-per-item-isolation",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
