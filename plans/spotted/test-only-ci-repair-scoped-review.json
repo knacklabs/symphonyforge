@@ -23,6 +23,17 @@
       "closed_by": null
     },
     {
+      "key": "bug\tsrc/forge/workflows/review.py\tNot done: Non-test files under a directory named test can bypass full branch review\ttest-only-ci-repair-scoped-review",
+      "kind": "bug",
+      "path": "src/forge/workflows/review.py",
+      "line": 172,
+      "text": "Not done: Non-test files under a directory named test can bypass full branch review",
+      "from": "blocking",
+      "item": "test-only-ci-repair-scoped-review",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\ttests/test_test_only_ci_repair_scoped_review.py\tTest: The mixed-change regression does not prove a full branch review runs\ttest-only-ci-repair-scoped-review",
       "kind": "bug",
       "path": "tests/test_test_only_ci_repair_scoped_review.py",
@@ -39,6 +50,17 @@
       "path": "src/forge/templates/review.md",
       "line": 521,
       "text": "Preserve the requirement that both dismissal evidence lines remain unchanged",
+      "from": "review",
+      "item": "test-only-ci-repair-scoped-review",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/review.py\tReverting one of several changed tests retains its obsolete blocking finding",
+      "kind": "edge",
+      "path": "src/forge/workflows/review.py",
+      "line": 201,
+      "text": "Reverting one of several changed tests retains its obsolete blocking finding",
       "from": "review",
       "item": "test-only-ci-repair-scoped-review",
       "status": "open",
