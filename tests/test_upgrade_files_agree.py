@@ -61,6 +61,14 @@ def test_1_synced_files_say_what_they_set_and_claude_md_moves_only_the_team_s_li
     assert all(line in moved for line in TEAM), moved
     assert not any(line in moved for line in FORGE_OLD), moved
     assert "Never merge a pull request" not in agents
+    managed = agents.split("<!-- forge:begin -->", 1)[1].split("<!-- forge:end -->", 1)[0]
+    assert "`ask_question` in its own turn in Antigravity" in " ".join(managed.split())
+    for host in (".claude", ".codex"):
+        guide = " ".join((repo.path / host / "skills/forge/SKILL.md").read_text(encoding="utf-8").split())
+        assert "`ask_question` in its own turn in Antigravity" in guide
+        run_ref = " ".join((repo.path / host / "skills/forge/run-reference.md").read_text(encoding="utf-8").split())
+        assert "host's question tool (`ask_question` in its own turn in Antigravity," in run_ref
+        assert "host's interactive question tool (`ask_question` in its own turn in Antigravity," in run_ref
 
     text = (repo.path / ".codex/config.toml").read_text(encoding="utf-8")
     assert tomllib.loads(text)["sandbox_mode"] == "workspace-write"

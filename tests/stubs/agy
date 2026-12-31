@@ -73,8 +73,15 @@ def run_shell_command(command, identifier):
     return result
 
 
-record(argv=sys.argv[1:], cwd=str(Path.cwd()))
 profile = Path(sys.argv[sys.argv.index("--gemini-dir") + 1])
+skills_file = profile / "config/skills.json"
+settings_file = profile / "antigravity-cli/settings.json"
+extra = {}
+if skills_file.is_file():
+    extra["skills"] = json.loads(skills_file.read_text(encoding="utf-8"))
+if settings_file.is_file():
+    extra["settings"] = json.loads(settings_file.read_text(encoding="utf-8"))
+record(argv=sys.argv[1:], cwd=str(Path.cwd()), **extra)
 model = "gemini-4-argon"
 review_session = None
 prompt_counts = {}

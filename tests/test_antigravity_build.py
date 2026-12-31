@@ -211,7 +211,7 @@ def test_2_a_repair_round_continues_the_session_with_a_higher_effort(repo, gh, t
     monkeypatch.setenv("SSH_CONNECTION", "127.0.0.1 1234 127.0.0.1 22")
     refused = repo.forge("work", "BOARD/HELP")
     assert "Antigravity is not signed in." in refused.stderr
-    assert "agy acp --gemini-dir " in refused.stderr and "--login" in refused.stderr
+    assert "agy acp --login" in refused.stderr
     assert refused.stderr.rstrip().endswith("then forge work BOARD/HELP")
     monkeypatch.delenv("SSH_CONNECTION")
     monkeypatch.delenv("STUB_AGY_SIGNED_OUT")

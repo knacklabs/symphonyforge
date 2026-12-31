@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import hashlib
 import json
 import os
@@ -155,6 +156,16 @@ def retry(top: Path, item: str, branch: str, tree: Path, due: float, count: int)
             _write(path, data)
 
 
+def _log_stop_error(folder: Path, item: str, exc: Exception) -> None:
+    raw = (exc.stderr or exc.stdout or str(exc)) if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+    detail = " ".join(str(raw).splitlines()).strip() or str(exc)
+    try:
+        runner_log.append(folder, f"[runner] stop maintenance failed for {item}: {detail}\n")
+    except OSError as log_exc:
+        if log_exc.errno == errno.ENOSPC:
+            raise
+
+
 def maintain(top: Path, now: float, *, wake: bool) -> float | None:
     """Classify old parks in place and publish changed records through the repo retry."""
     from forge.workflows import runner_questions
@@ -163,64 +174,79 @@ def maintain(top: Path, now: float, *, wake: bool) -> float | None:
     path = _path(top)
     if not path.is_file():
         return None
+    failed: set[str] = set()
     with codex._one_at_a_time(path):
         data = _read(path)
         records = data.setdefault("runner_stops", {})
         original = records.copy()
         log = _stop_log(path, data)
         landed = story.landed_ref(top)
+        default = repo.default_branch(top)
         for item in dict.fromkeys([*records, *data["stopped"], *data["told"]]):
-            if not repo.ITEM.fullmatch(item) or not _still_waiting(top, item, landed):
-                records.pop(item, None)
-                continue
-            tree = _worktree(top, item)
-            branch = repo.current_branch(tree)
-            if branch == repo.default_branch(top):
-                records.pop(item, None)
-                continue
-            current = records.get(item)
-            signature = data["told"].get(item)
-            source = None
-            custom_reason, custom_step = "", ""
-            if item in data["stopped"]:
-                kind = "manual"
-            elif signature and signature == _sig(top, item, tree):
-                message = _stop_message(top, item, signature, log)
-                if message.startswith(f"{item} is ready; a human merges"):
+            try:
+                if not repo.ITEM.fullmatch(item) or not _still_waiting(top, item, landed):
                     records.pop(item, None)
                     continue
-                source = runner_questions.source(top, item, tree, message, signature)
-                kind = "owner" if source else runner_recovery.classify(message, tree)
-                if current and kind == "routine" and current["kind"] == "owner":
-                    kind = "owner"  # The runner has already used its retry budget.
-                if kind == "owner" and not source and message.startswith("The pull request for "):
-                    body, _, step = message.partition("\nNext: ")
-                    custom_reason, custom_step = body.strip(), step.strip()
-            elif current and current["kind"] == "routine" and current["head"] == repo.git(
-                    "rev-parse", "HEAD", cwd=tree):
-                continue
-            else:
-                records.pop(item, None)
-                continue
-            if (current and current["kind"] == kind and current["head"] == repo.git("rev-parse", "HEAD", cwd=tree)
-                    and (not custom_reason or current.get("reason") == custom_reason)):
-                record = current.copy()
-            else:
-                record = _record(top, item, branch, tree, kind, now if kind == "routine" else None,
-                                 reason=custom_reason, next_step=custom_step,
-                                 recipient_login=data.get("stop_recipients", {}).get(item))
-            if source:
-                runner_questions.attach(record, current or {}, *source, now)
-            elif record.get("question"):
-                records.pop(item, None)
-                continue
-            records[item] = record
+                tree = _worktree(top, item)
+                branch = repo.current_branch(tree)
+                if branch == default:
+                    records.pop(item, None)
+                    continue
+                current = records.get(item)
+                signature = data["told"].get(item)
+                source = None
+                custom_reason, custom_step = "", ""
+                if item in data["stopped"]:
+                    kind = "manual"
+                elif signature and signature == _sig(top, item, tree):
+                    message = _stop_message(top, item, signature, log)
+                    if message.startswith(f"{item} is ready; a human merges"):
+                        records.pop(item, None)
+                        continue
+                    source = runner_questions.source(top, item, tree, message, signature)
+                    kind = "owner" if source else runner_recovery.classify(message, tree)
+                    if current and kind == "routine" and current["kind"] == "owner":
+                        kind = "owner"  # The runner has already used its retry budget.
+                    if kind == "owner" and not source and message.startswith("The pull request for "):
+                        body, _, step = message.partition("\nNext: ")
+                        custom_reason, custom_step = body.strip(), step.strip()
+                elif current and current["kind"] == "routine" and current["head"] == repo.git(
+                        "rev-parse", "HEAD", cwd=tree):
+                    continue
+                else:
+                    records.pop(item, None)
+                    continue
+                if (current and current["kind"] == kind and current["head"] == repo.git("rev-parse", "HEAD", cwd=tree)
+                        and (not custom_reason or current.get("reason") == custom_reason)):
+                    record = current.copy()
+                else:
+                    record = _record(top, item, branch, tree, kind, now if kind == "routine" else None,
+                                     reason=custom_reason, next_step=custom_step,
+                                     recipient_login=data.get("stop_recipients", {}).get(item))
+                if source:
+                    runner_questions.attach(record, current or {}, *source, now)
+                elif record.get("question"):
+                    records.pop(item, None)
+                    continue
+                records[item] = record
+            except (repo.Refused, subprocess.CalledProcessError) as exc:
+                _log_stop_error(path.parent, item, exc)
+                if item in original:
+                    records[item] = original[item]
+                else:
+                    records.pop(item, None)
+                failed.add(item)
         if records != original:
             _write(path, data)
     for item, record in list(records.items()):
-        if not record.get("question"):
+        if item in failed or not record.get("question"):
             continue
-        updated = runner_questions.deliver(top, item, record, now, wake=wake)
+        try:
+            updated = runner_questions.deliver(top, item, record, now, wake=wake)
+        except (repo.Refused, subprocess.CalledProcessError) as exc:
+            _log_stop_error(path.parent, item, exc)
+            failed.add(item)
+            continue
         if updated != record:
             with codex._one_at_a_time(path):
                 latest = _read(path)
@@ -236,16 +262,22 @@ def maintain(top: Path, now: float, *, wake: bool) -> float | None:
                 _write(path, latest)
     shared = data.get("shared_stops", {})
     for item in shared.keys() | records.keys():
+        if item in failed:
+            continue
         previous, current = shared.get(item), records.get(item)
         if (previous and current and previous["branch"] == current["branch"]
                 and runner_recovery.payload(previous) == runner_recovery.payload(current)):
             continue
-        if current and _owner_choices.share_stop(top, item, current):
-            published = current
-        else:
-            if previous:
-                _owner_choices.share_stop(top, item, previous, clear=True)
-            published = None
+        try:
+            if current and _owner_choices.share_stop(top, item, current):
+                published = current
+            else:
+                if previous:
+                    _owner_choices.share_stop(top, item, previous, clear=True)
+                published = None
+        except (repo.Refused, subprocess.CalledProcessError) as exc:
+            _log_stop_error(path.parent, item, exc)
+            continue
         if published != previous:
             with codex._one_at_a_time(path):
                 latest = _read(path)
@@ -500,7 +532,16 @@ def startup_line(top: Path, payload: dict[str, Any]) -> str | None:
 from forge.workflows.work_queue import _remote_wait_stop as _remote_wait_stop
 
 
-def _watched_remote_stops(top: Path, existing: list[tuple[str, str, str]]) -> tuple[bool, list[tuple[str, str, str]]]:
+def _watched_remote_stops(
+    top: Path,
+    existing: list[tuple[str, str, str]],
+    *,
+    items: dict[str, Any] | None = None,
+    ownership: dict[str, str] | None = None,
+    login: str | None = None,
+    email: str | None = None,
+    plan_cache: dict[str, str] | None = None,
+) -> tuple[bool, list[tuple[str, str, str]]]:
     """Surface open PR stops cached by the shared GitHub watcher without calling gh."""
     from forge.workflows import github_watch
     from forge.workflows import work_queue
@@ -509,7 +550,10 @@ def _watched_remote_stops(top: Path, existing: list[tuple[str, str, str]]) -> tu
     if not watched:
         return False, existing
     landed = story.landed_ref(top)
-    items, _ = work_queue.unfinished(top)
+    if items is None:
+        items, _ = work_queue.unfinished(top)
+    if ownership is None or plan_cache is None:
+        ownership, login, email, plan_cache = work_queue._wait_viewer_scope(top, items)
     by_branch = {entry.branch: entry.item for entry in items.values()}
     seen = {item for item, _, _ in existing}
     merged = list(existing)
@@ -535,8 +579,16 @@ def _watched_remote_stops(top: Path, existing: list[tuple[str, str, str]]) -> tu
             continue
         elif "/" in item and (task._dropped(item.split("/", 1)[0], top, None) or task.part_removed(top, item)):
             continue
+        owner = ownership.get(item)
+        if owner is None:
+            owner = work_queue._wait_item_ownership(
+                top, item, items.get(item), pr,
+                branch=branch, state={}, login=login, email=email, plan_cache=plan_cache,
+            )
+        if owner == "other":
+            continue
         has_relevant = True
-        if item in seen:
+        if owner != "viewer" or item in seen:
             continue
         if (shared := work_queue.published_stop(pr)) is not None:
             question = shared.get("question")
@@ -569,14 +621,18 @@ def _wait_snapshot(top: Path) -> tuple[bool, bool, tuple[str, ...], list[tuple[s
 
     items, _ = work_queue.unfinished(top)
     confirmed = _confirmed_merged_remote_items(top, items)
-    has_work, remote = work_queue.wait_state(top)
+    ownership, login, email, plan_cache = work_queue._wait_viewer_scope(top, items)
+    has_work, remote = work_queue.wait_state(top, items=items, ownership=ownership)
+    remaining = {
+        item: entry for item, entry in items.items()
+        if item not in confirmed and ownership.get(item, "unknown") != "other"
+    }
     if confirmed:
         remote = [row for row in remote if row[0] not in confirmed]
-        remaining = {item: entry for item, entry in items.items() if item not in confirmed}
         has_work = bool(remaining)
-    else:
-        remaining = items
-    has_watched, remote = _watched_remote_stops(top, remote)
+    has_watched, remote = _watched_remote_stops(
+        top, remote, items=items, ownership=ownership, login=login, email=email, plan_cache=plan_cache,
+    )
     has_work = has_work or has_watched
     has_remote = has_watched or any(entry.tree is None or entry.pr is not None for entry in remaining.values())
     remote_branches = tuple(sorted(

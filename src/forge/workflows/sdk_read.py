@@ -24,9 +24,10 @@ def _repo_root_paths(said: str, roots: Any) -> str:
     return said
 
 
-def _parsed(text: str, rel: str, *, warn: Callable[[str], None] | None = None) -> dict[str, Any]:
+def _parsed(text: str, rel: str, *, top: Path | None = None,
+            warn: Callable[[str], None] | None = None) -> dict[str, Any]:
     try:
-        return plan_records.parse(text, repo.root(), key=Path(rel).stem, warn=warn)
+        return plan_records.parse(text, top or repo.root(), key=Path(rel).stem, warn=warn)
     except ValueError as exc:
         repo.refuse(plan_records.STORY_REFUSALS["bad_doc"], doc=rel, problem=exc)
 

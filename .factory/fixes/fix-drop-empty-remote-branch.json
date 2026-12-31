@@ -1,0 +1,124 @@
+{
+  "accounting_since": "2026-12-31T12:34:10.110899+00:00",
+  "amendments": [
+    {
+      "at": "2026-12-31T12:37:37.036052+00:00",
+      "because": "Default forge fix drop preserves origin/fix/<item> for --undo, forge upgrade reuse, and teammate git fetch visibility; --delete-remote (explicitly offered by the owner) safely removes empty start-only branches without breaking those contracts.",
+      "done_when": "forge fix drop automatically deletes the remote branch on origin when the fix has zero commits past its forge-start tag, still preserves remote branches that have commits past forge-start, and regression tests prove both cases."
+    }
+  ],
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/fix-drop-empty-remote-branch",
+  "done_when": "forge fix drop supports --delete-remote, which deletes origin/fix/<item> and refs/tags/forge-start/fix/<item> (plus local branch/worktree/tag) when the fix has zero work commits past its forge-start tag, refuses loudly if commits exist past forge-start or if combined with --undo, preserves default forge fix drop behavior (remote branch, --undo, forge upgrade), updates templates/guides, and regression tests prove both empty deletion and non-empty refusal.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 1,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "_delete_empty_fix() in src/forge/workflows/task.py",
+      "file": "src/forge/workflows/task.py",
+      "gain": 5,
+      "harm": 5,
+      "line": 830,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Prevent deletion of local commits made while remote checks are running",
+      "work": 2
+    },
+    {
+      "area": "_delete_empty_fix() in src/forge/workflows/task.py",
+      "file": "src/forge/workflows/task.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 823,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Remove start tags fetched during remote verification",
+      "work": 2
+    },
+    {
+      "area": "_delete_empty_fix() in src/forge/workflows/task.py",
+      "file": "src/forge/workflows/task.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 829,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Avoid leaving an active local fix without its start tag when files are kept",
+      "work": 2
+    }
+  ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "e634854b4a70988fb75c3a13deed46d9cdec1a4cceee90febca4013bfba99109",
+    "changed": "15771bfbea7f1fcc37daff457860d5b24cb7299f0952839f14e88d71e8bc179d",
+    "commit": "2f4b2c044c9d18ac4ac506973296bb5192ace958",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "defa3856-afc9-4013-9b82-4d2a195e6bf9",
+    "last_finding_number": 3,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "74c1a43a527e632ae651e74e6f53c65698a9ae989c1506f00e41484147886879",
+      "proof": "73fa1578da5b2020b8aaa578cc695a17fc9b46eb5ec44f44659c85b291768718",
+      "requirements": "98e8201d0828f40968b97b4aba3129e2fc7153ec726df12cd04900ba243d5988",
+      "review_level": "P1",
+      "tests_workflows": "d87a76820cd0f9e723583495f543fd7fecdc594bb17ea3a99eae2a456039a957"
+    },
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-31T12:34:10.094850+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-31T12:37:31.250791+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-31T13:22:14.423017+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T13:22:28.393120+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-31T13:29:58.108453+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "cf0c70cb-8dcf-4aa4-952d-a50273b2a3a8",
+    "head": "9b76d08dbcbe5ae305d04a17ca4ae0e4e073624e",
+    "keys": {
+      "the open P0 prevent deletion of local commits made while remote checks are running in src/forge/workflows/task.py": 1
+    },
+    "round": 1
+  },
+  "touch_ids": [
+    "b5296bfb1b2c064649d306a3"
+  ],
+  "touch_tracking": true,
+  "touches": 1,
+  "why": "forge fix drop leaves zero-commit start-only branches on origin, cluttering remotes and confusing teammates.",
+  "worker": "antigravity"
+}

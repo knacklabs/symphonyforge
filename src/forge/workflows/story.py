@@ -437,7 +437,7 @@ def _read(args: Any, top: Path, doc: Path, notes: Path, is_story: bool, config: 
     later = bool(record.get("read_hash"))
     if is_story:
         text = _text(doc)
-        parsed = _parsed(text, rel, warn=lambda problem: print(f"Warning: {rel}: {problem}.", file=sys.stderr))
+        parsed = _parsed(text, rel, top=top, warn=lambda problem: print(f"Warning: {rel}: {problem}.", file=sys.stderr))
         approval = (repo.read_state(target, top) or {}).get("approval") or {}
         if approval.get("hash") != approval_hash(text):
             plan_scope.check(parsed["tasks"], target)
@@ -514,16 +514,32 @@ def _read(args: Any, top: Path, doc: Path, notes: Path, is_story: bool, config: 
     if remote:
         with codex.hold(top, target, "Grill"):
             clock = time.monotonic()
-            with read_notes.record_run(top, target, "read", result, family=reader, **chosen) as activity:
-                said = box_rounds.prepared_round(top, target, remote, chosen, fresh_prompt, paths, retry,
-                                                 read_inputs=(round_number, built["text"], old))
-                activity["outcome"] = "completed"
-            if (is_story and _find_spec(top, target) != built["spec"]
-                    or proof.constitution(top) != built["constitution"]
-                    or repo.git("rev-parse", landed_ref(top), cwd=top) != remote["base"]):
-                repo.refuse(REFUSALS["discarded"], doc=rel, target=target)
-            result["seconds"] = round(time.monotonic() - clock, 3)
-            return read_result(top, target, result, said.strip())
+
+            def _run_remote(call: Callable[[], Any]) -> Any:
+                with read_notes.record_run(top, target, "read", result, family=reader, **chosen) as activity:
+                    output = call()
+                    activity["outcome"] = "completed"
+                    return output
+
+            said = box_rounds.prepared_round(top, target, remote, chosen, fresh_prompt, paths, retry,
+                                             read_inputs=(round_number, built["text"], old),
+                                             wrap_launch=_run_remote)
+            if said is not None:
+                if (is_story and _find_spec(top, target) != built["spec"]
+                        or proof.constitution(top) != built["constitution"]
+                        or repo.git("rev-parse", landed_ref(top), cwd=top) != remote["base"]):
+                    repo.refuse(REFUSALS["discarded"], doc=rel, target=target)
+                result["seconds"] = round(time.monotonic() - clock, 3)
+                return read_result(top, target, result, said.strip())
+        remote = None
+        result["remote"] = False
+        is_native = repo.route(config, reader, command="read", item=target) == "native"
+        result["native"] = is_native
+        models = agent_tools._ready(top, config, "Grill", reader, False, is_native)
+        if is_native:
+            return agent_tools.tool(reader, native=True).read_only(
+                top, target, prompt, result=result, fresh_prompt=fresh_prompt,
+                why=why, models=repo.models(config, "grill", reader))
     said, failed, problem, ran, read_seconds = _run_read_turn(
         top, target, config, reader, later, round_number, prompt, fresh_prompt,
         why, built["session"], gone, chosen, models, result, remember_reader,
@@ -672,7 +688,7 @@ def done(args: Any) -> int:
     text = show(top, ref, doc)
     if text is None:
         repo.refuse(REFUSALS["not_finished"], key=key, problem="its story doc isn't on the default branch yet")
-    tasks = _parsed(text, doc)["tasks"]
+    tasks = _parsed(text, doc, top=top)["tasks"]
     dates = {task["id"]: merged_at(top, ref, repo.state_path(f"{key}/{task['id']}")) for task in tasks}
     waiting = [task for task, date in dates.items() if not date]
     if not tasks or waiting:
@@ -706,7 +722,7 @@ def check_read(target: str, top: Path | None = None) -> None:
     top, doc, notes, is_story = _paths(target, top)
     rel = _rel(top, doc)
     if is_story:
-        parsed = _parsed(_text(doc), rel)
+        parsed = _parsed(_text(doc), rel, top=top)
         approval = (repo.read_state(target, top) or {}).get("approval") or {}
         if approval.get("hash") != approval_hash(_text(doc)):
             plan_scope.check(parsed["tasks"], target)

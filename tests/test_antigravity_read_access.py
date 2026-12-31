@@ -71,7 +71,7 @@ def test_1_ask_and_explore_use_a_throwaway_git_copy(repo, tmp_path, monkeypatch)
         copy = Path(launch["cwd"]).resolve()
         assert not copy.is_relative_to(repo.path.resolve())
         assert launch["argv"] == ["acp", "--gemini-dir", launch["argv"][2]]
-    assert "command(*)" not in json.loads(settings.read_text("utf-8"))["permissions"]["deny"]
+        assert Path(launch["argv"][2]).resolve() != settings.parents[1].resolve()
 
     shell = [row["shell"] for row in calls(log) if "shell" in row]
     assert len(shell) == 6
@@ -149,9 +149,23 @@ def test_2_cold_reads_keep_git_history_and_refuse_destructive_commands(
     else:
         monkeypatch.setenv("STUB_AGY_REVIEW", "1. Advisory: Check the latest basket.")
 
+    read_root = (Path(os.environ["XDG_DATA_HOME"]) / "forge" / "antigravity"
+                 / hashlib.sha256(os.fsencode(repo.path.resolve())).hexdigest()[:12])
+    read_copy = read_root / "read" / "BASKET"
+    stale_settings = (read_root / "read-profile"
+                      / hashlib.sha256(os.fsencode(read_copy.resolve())).hexdigest()[:12]
+                      / "antigravity-cli/settings.json")
+    stale_settings.parent.mkdir(parents=True, exist_ok=True)
+    stale_settings.write_text(json.dumps({"permissions": {"deny": ["command(*)"]}}), encoding="utf-8")
+
     read = repo.forge("read", "BASKET", cwd=shop)
-    copy = Path([row["cwd"] for row in calls(log) if "argv" in row][-1]).resolve()
+    launch = [row for row in calls(log) if "argv" in row][-1]
+    copy = Path(launch["cwd"]).resolve()
+    used_profile = Path(launch["argv"][launch["argv"].index("--gemini-dir") + 1]).resolve()
     assert not copy.is_relative_to(shop.resolve())
+    assert used_profile == stale_settings.parents[1].resolve()
+    assert used_profile.exists()
+    assert "command(*)" not in json.loads(stale_settings.read_text("utf-8"))["permissions"]["deny"]
     assert (copy / ".git").is_dir()
     assert (copy / "AGENTS.md").is_file()
     assert not (copy / ".env.production").exists()

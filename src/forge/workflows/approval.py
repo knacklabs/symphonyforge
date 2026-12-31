@@ -12,10 +12,11 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import uuid
 from contextlib import redirect_stderr, redirect_stdout
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from io import StringIO
 from pathlib import Path
 from typing import Any
@@ -53,6 +54,10 @@ REFUSALS = {
     "no_signoff": ("This client's sign-off isn't recorded yet, so the approval was not recorded.",
                    'forge decision new client-signoff, then forge decision accept client-signoff '
                    '--by "<client name>"'),
+    "slack_history": ("Slack history catch-up messages cannot approve a story plan; "
+                      "send a live approval reply instead.", "forge next"),
+    "slack_stale": ("The Slack approval message is stale or has an invalid timestamp, "
+                    "so nothing was recorded.", "forge next"),
 }
 OTHER_VERSION = ("{repo} pins Forge {pinned}, but {installed} is installed; the approval is recorded "
                  "anyway. {advice}")
@@ -61,6 +66,12 @@ TOOLS = {"claude": "ExitPlanMode", "codex": "request_user_input"}
 QUESTIONS = ("AskUserQuestion", "request_user_input")
 SUCCESS = {"success", "succeeded", "completed"}
 CHOICES = ["Approve plan", "Request changes", "Stop"]
+_SLACK_PREFIX = re.compile(
+    r"^\s*(?:<@[UW][A-Za-z0-9]+(?:\|[^>\s]*)?>(?:[ \t]+[^\s:]+:)?[ \t]+)?"
+)
+_SLACK_TS = re.compile(r"^(\d+)(?:\.(\d+))?$")
+_SLACK_MAX_AGE_SECONDS = 900
+_SLACK_FUTURE_SKEW_SECONDS = 300
 
 
 def codex_guidance(shown: str, key: str, digest: str) -> list[str]:
@@ -454,10 +465,11 @@ def _record_approval(top: Path, payload: dict[str, Any], runtime: str, code: str
                    marker, chat_used, story_used)
 
 
-def _match(top: Path, code: str, named_key: str | None) -> tuple[str, Path, str, dict[str, Any]]:
+def _match(top: Path, code: str, named_key: str | None, *, scoped: bool = False) -> tuple[str, Path, str, dict[str, Any]]:
     matches = []
     dropped = []
-    for checkout in _checkouts(top):
+    checkouts = [machine.main_checkout(top)] if scoped else _checkouts(top)
+    for checkout in checkouts:
         for key, path in story.stories_here(checkout).items():
             if named_key is not None and key != named_key:
                 continue
@@ -479,6 +491,135 @@ def _match(top: Path, code: str, named_key: str | None) -> tuple[str, Path, str,
     return matches[0]
 
 
+def _slack_ts_datetime(value: object) -> datetime | None:
+    raw = _text(value)
+    match = _SLACK_TS.fullmatch(raw)
+    if not match:
+        return None
+    seconds = int(match.group(1))
+    if seconds <= 0:
+        return None
+    micros = int((match.group(2) or "").ljust(6, "0")[:6])
+    try:
+        return datetime.fromtimestamp(seconds, tz=timezone.utc).replace(microsecond=micros)
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def _parse_slack_approve(text: object, top: Path) -> tuple[str, str | None] | None:
+    """Parse an owner Slack `approve <KEY> <6-hex>` line scoped to `top`, ignoring ordinary prose."""
+    if not isinstance(text, str):
+        return None
+    prompt = _SLACK_PREFIX.sub("", text, count=1).strip()
+    prefix = rf"approve[ \t]+({story.KEY.pattern})"
+    start = re.match(prefix + r"(?=\s|$)", prompt, re.I | re.ASCII)
+    if not start:
+        return None
+    line = re.fullmatch(prefix + r"[ \t]+([0-9a-f]{6})", prompt, re.I | re.ASCII)
+    typed_key = start[1]
+    key = typed_key.upper()
+    if not line and typed_key.isalpha() and typed_key.islower() and key not in story.stories_here(
+            machine.main_checkout(top)):
+        return None
+    return key, line[2].lower() if line else None
+
+
+def is_slack_approve(text: object, checkout: Path) -> bool:
+    """Return True when `text` looks like an owner Slack `approve <KEY> ...` command for `checkout`."""
+    if not isinstance(checkout, Path) or not checkout.is_dir():
+        return False
+    try:
+        top = repo.root(checkout)
+    except repo.Refused:
+        return False
+    return _parse_slack_approve(text, top) is not None
+
+
+def record_slack_approval(
+    checkout: Path,
+    receipt: dict[str, Any],
+    *,
+    from_history: bool = False,
+) -> dict[str, Any] | None:
+    """Record a live owner Slack `approve <KEY> <6-hex>` reply strictly scoped to `checkout`."""
+    if not isinstance(receipt, dict) or not isinstance(checkout, Path) or not checkout.is_dir():
+        return None
+    try:
+        top = repo.root(checkout)
+    except repo.Refused:
+        return None
+    parsed = _parse_slack_approve(receipt.get("text"), top)
+    if not parsed:
+        return None
+    parsed_key, code = parsed
+    channel = _text(receipt.get("channel"))
+    event_id = _text(receipt.get("event_id"))
+    ts_raw = _text(receipt.get("ts"))
+    sender = _text(receipt.get("sender"))
+    event_marker = _marker("slack", channel, event_id) if channel and event_id else ""
+    ts_marker = _marker("slack-ts", channel, ts_raw) if channel and ts_raw else ""
+    approvals_dir = repo.forge_dir(top) / "approvals"
+    used_markers = [approvals_dir / name for name in (event_marker, ts_marker) if name]
+
+    def _mark_rejected(reason: str) -> None:
+        for used in dict.fromkeys(used_markers):
+            used.parent.mkdir(exist_ok=True)
+            used.write_text(json.dumps({"rejected": reason, "at": repo.now()}), encoding="utf-8")
+
+    output = StringIO()
+    try:
+        if from_history:
+            repo.refuse(REFUSALS["slack_history"])
+        if not channel or not event_id or not sender:
+            repo.refuse(REFUSALS["no_identity"])
+        ts_at = _slack_ts_datetime(ts_raw)
+        now_at = datetime.fromisoformat(repo.now())
+        if ts_at is None:
+            repo.refuse(REFUSALS["slack_stale"])
+        age = (now_at - ts_at).total_seconds()
+        if age > _SLACK_MAX_AGE_SECONDS or age < -_SLACK_FUTURE_SKEW_SECONDS:
+            repo.refuse(REFUSALS["slack_stale"])
+        if any(used.exists() for used in used_markers):
+            repo.refuse(REFUSALS["replay"])
+        if not code:
+            repo.refuse(REFUSALS["bad_line"])
+        key, path, digest, state = _match(top, code, parsed_key, scoped=True)
+        story_dir = repo.forge_dir(path) / "approvals"
+        story_markers = [story_dir / name for name in (event_marker, ts_marker) if name]
+        if any(used.exists() for used in story_markers):
+            repo.refuse(REFUSALS["replay"])
+        doc = (path / "plans" / f"{key}.md").read_text(encoding="utf-8")
+        if story.approval_hash(doc) != digest:
+            repo.refuse(REFUSALS["no_match"])
+        folder, read = _eligible(key, path, doc)
+        with redirect_stdout(output), redirect_stderr(output):
+            pushed = _save_approval(
+                key, path, doc, digest, state, folder, read, "slack",
+                channel, event_id, event_marker, *used_markers, *story_markers,
+            )
+    except repo.Refused as refusal:
+        reason = str(refusal).partition("\nNext: ")[0]
+        last_refusal(top).write_text(reason, encoding="utf-8")
+        if refusal.entry not in (REFUSALS["replay"], REFUSALS["no_identity"], REFUSALS["slack_stale"],
+                                 REFUSALS["slack_history"]):
+            _mark_rejected(reason)
+        return {"status": "rejected", "key": parsed_key, "message": f"Could not approve {parsed_key}: {reason}"}
+    except (OSError, subprocess.CalledProcessError) as exc:
+        reason = str(exc).strip() or type(exc).__name__
+        last_refusal(top).write_text(reason, encoding="utf-8")
+        return {"status": "rejected", "key": parsed_key, "message": f"Could not approve {parsed_key}: {reason}"}
+    last_refusal(top).unlink(missing_ok=True)
+    title = _title(doc, key)
+    if pushed:
+        message = f"Approved {title} ({key}). Forge recorded and pushed the approval."
+        return {"status": "approved", "key": key, "title": title, "message": message}
+    message = (
+        f"Approved {title} ({key}) locally, but could not push story/{key} to origin. "
+        f"Run `git push origin story/{key}` so tasks see this approval."
+    )
+    return {"status": "approved_local_only", "key": key, "title": title, "message": message}
+
+
 def _eligible(key: str, path: Path, doc: str) -> tuple[str | None, dict[str, Any]]:
     folder = design.check(path, doc)
     story.check_read(key, path)
@@ -494,7 +635,7 @@ def _eligible(key: str, path: Path, doc: str) -> tuple[str | None, dict[str, Any
 
 def _save_approval(key: str, path: Path, doc: str, digest: str, state: dict[str, Any],
                    folder: str | None, read: dict[str, Any], runtime: str, session: str, event: str,
-                   marker: str, *markers: Path) -> None:
+                   marker: str, *markers: Path) -> bool:
     pinned = repo.config(path)["version"]
     approval = {"by": f"human-via-{runtime.capitalize()}", "at": repo.now(), "hash": digest,
                 "runtime": runtime, "session": session, "event": event,
@@ -532,14 +673,18 @@ def _save_approval(key: str, path: Path, doc: str, digest: str, state: dict[str,
         print(OTHER_VERSION.format(repo=checkout, pinned=pinned, installed=installed,
                                    advice=advice), file=sys.stderr)
     # Tasks start from origin, so the approval must reach it; a failed push never undoes the approval.
-    if repo.run("git", "remote", "get-url", "origin", cwd=path).returncode == 0 and repo.run(
-            "git", "push", "-q", "origin", f"story/{key}", cwd=path).returncode:
-        print(f"Forge couldn't push story/{key}; run git push origin story/{key} so tasks see "
-              "this approval.")
+    pushed = False
+    if repo.run("git", "remote", "get-url", "origin", cwd=path).returncode == 0:
+        if repo.run("git", "push", "-q", "origin", f"story/{key}", cwd=path).returncode == 0:
+            pushed = True
+        else:
+            print(f"Forge couldn't push story/{key}; run git push origin story/{key} so tasks see "
+                  "this approval.")
     from forge.workflows import file_queue
     for wait in file_queue.check_story_approval(path, key, doc):
         print(wait.message)
     _to_promoted(key, path)
+    return pushed
 
 
 def _wait_for_claude_read_usage(top: Path, key: str, read_notes_mod: Any) -> None:

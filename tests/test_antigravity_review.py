@@ -147,7 +147,7 @@ def test_3_antigravity_reads_and_reviews_safely_and_own_family_reviews_are_refus
     copy = Path(launch["cwd"])
     assert copy.parts[-2:] == ("read", "BASKET") and not copy.is_relative_to(shop)
     assert launch["argv"] == ["acp", "--gemini-dir", launch["argv"][2]]
-    assert Path(launch["argv"][2]).name == "read-profile"
+    assert Path(launch["argv"][2]).parent.name == "read-profile"
     assert (copy / ".git").is_dir()
     assert (copy / "AGENTS.md").is_file()
     assert not any((copy / path).exists() for path in (
@@ -348,7 +348,7 @@ def test_3_antigravity_reads_and_reviews_safely_and_own_family_reviews_are_refus
         for r in review_events if r.get("item") == item and r.get("event") in ("run end", "usage attempt")
     )
     assert review_copy.parts[-3:] == ("review", item, "1")
-    assert Path(launch["argv"][2]).name == "read-profile"
+    assert Path(launch["argv"][2]).parent.name == "read-profile"
     assert "--dangerously-skip-permissions" not in launch["argv"]
     live_snapshot = next(row for row in reversed(calls(log)[before:]) if "workspace_files" in row)
     assert live_snapshot["workspace_files"]["app.py"] == "print('new greeting')\n"

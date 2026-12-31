@@ -28,6 +28,11 @@ WORK_BRANCH_REFS = ("refs/heads/task/", "refs/heads/fix/", "refs/heads/story/", 
 _command_cache: dict[tuple, Any] | None = None
 _blob_lock = RLock()
 _land_command: ContextVar[str] = ContextVar("land_command", default="")
+_gh_headers: ContextVar[list[dict[str, str]] | None] = ContextVar("gh_headers", default=None)
+_GH_DEBUG_BLOCK = re.compile(r"^\* Request at [^\n]*\n.*?^\* Request took [^\n]*(?:\n|\Z)", re.M | re.S)
+_GH_DEBUG_STATUS = re.compile(r"^< HTTP/\S+ \d{3}[^\n]*$", re.M)
+_GH_DEBUG_HEADER = re.compile(r"^< ([^:\r\n]+):\s*(.*)$")
+_GH_JOB_LOG = re.compile(r"repos/[^/]+/[^/]+/actions/jobs/\d+/logs")
 _SNAPSHOT_PREFIXES = (
     "story/", "origin/story/", "task/", "origin/task/",
     "fix/", "origin/fix/", "forge/", "origin/forge/",
@@ -46,6 +51,34 @@ def land_fetch_recovery(command: str):
         yield
     finally:
         _land_command.reset(token)
+
+
+@contextmanager
+def capture_gh_headers():
+    """Capture HTTP response headers via GH_DEBUG=api for gh calls in this block."""
+    headers: list[dict[str, str]] = []
+    token = _gh_headers.set(headers)
+    try:
+        yield headers
+    finally:
+        _gh_headers.reset(token)
+
+
+def _strip_gh_debug(stderr: str, headers: list[dict[str, str]]) -> str:
+    def take(match: re.Match[str]) -> str:
+        block = match.group(0)
+        statuses = list(_GH_DEBUG_STATUS.finditer(block))
+        if statuses:
+            parsed: dict[str, str] = {}
+            for line in block[statuses[-1].end():].lstrip("\n").splitlines():
+                header = _GH_DEBUG_HEADER.match(line)
+                if not header:
+                    break
+                parsed[header.group(1).lower()] = header.group(2).strip()
+            if parsed:
+                headers.append(parsed)
+        return ""
+    return _GH_DEBUG_BLOCK.sub(take, stderr)
 
 
 @contextmanager
@@ -265,6 +298,16 @@ def run(*args: str, cwd: str | os.PathLike[str] | None = None,
             base_env = os.environ if env is None else env
             call_env = ({**base_env, "GIT_OPTIONAL_LOCKS": "0"} if args[0] == "git"
                         else {**base_env, "FORGE_WORKER": "1"})
+            capture = _gh_headers.get()
+            debug_api = (
+                capture is not None
+                and args[0] == "gh"
+                and "GH_DEBUG" not in base_env
+                and "--include" not in args
+                and not (args[1:2] == ("api",) and ("-i" in args or _GH_JOB_LOG.fullmatch(args[-1])))
+            )
+            if debug_api:
+                call_env["GH_DEBUG"] = "api"
             done = subprocess.run([exe, *args[1:]], cwd=cwd, input=(input or "").encode("utf-8"),
                                   capture_output=True, timeout=timeout, env=call_env)
         except subprocess.TimeoutExpired:
@@ -273,6 +316,9 @@ def run(*args: str, cwd: str | os.PathLike[str] | None = None,
         # Text mode's universal newlines, the same on every OS.
         done.stdout, done.stderr = (data.decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
                                     for data in (done.stdout, done.stderr))
+        if debug_api:
+            assert capture is not None
+            done.stderr = _strip_gh_debug(done.stderr, capture)
         if reading and snapshots is not None:
             snapshots[key] = done
         elif snapshots is not None and args[:2] == ("git", "fetch"):

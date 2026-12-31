@@ -65,17 +65,20 @@ def _turn(key: str, folder: Path, step: str, family: str, cfg: dict, resumed: bo
         prompt += "\nA previous turn stopped. Finish the work in the checkout and keep any edits already there.\n"
     chosen = repo.design_models(cfg, family)
     paths = (f"plans/{key}.md", f"plans/{key}.read.md")
-    result = box_rounds.plan_turn(folder, key, cfg, family, chosen, prompt, paths)
+    def run_local() -> str:
+        driver = agent_tools.tool(family)
+        if problem := driver.health():
+            if driver.route == "cli":
+                repo.refuse((problem, antigravity.INSTALL))
+            refusal = "sdk" if family == "codex" else "claude_sdk"
+            repo.refuse(worker.REFUSALS[refusal], problem=problem, top=repo.quote(folder))
+        return planner(key, folder, family, cfg, chosen, prompt)
+
+    result = box_rounds.plan_turn(folder, key, cfg, family, chosen, prompt, paths, local=run_local)
     if result is not None:
         return result
-    driver = agent_tools.tool(family)
-    if problem := driver.health():
-        if driver.route == "cli":
-            repo.refuse((problem, antigravity.INSTALL))
-        refusal = "sdk" if family == "codex" else "claude_sdk"
-        repo.refuse(worker.REFUSALS[refusal], problem=problem, top=repo.quote(folder))
     with machine.agent_slot(folder, "work", key, **chosen):
-        return planner(key, folder, family, cfg, chosen, prompt)
+        return run_local()
 
 
 planner = box_rounds._planner

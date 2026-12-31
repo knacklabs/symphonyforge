@@ -15,7 +15,7 @@ from typing import Any
 from collections.abc import Callable
 
 from forge.state import score
-from forge.workflows import ask_tool, autoreview, dependency_time, init, owner_choices, pr_block, proof as done_when_proof, read_notes, review, review_cause, review_skip, spotted, task, time_records
+from forge.workflows import ask_tool, autoreview, dependency_time, init, owner_choices, pr_block, proof as done_when_proof, read_notes, review, review_cause, review_records, review_skip, spotted, task, time_records
 from forge.workflows import checks, merge_review, repo_runtime as repo
 from forge.workflows.close_remote import blocked_in_ci, gh as _gh, push_ready as _push_ready
 from forge.workflows.refusals import CLOSE as REFUSALS
@@ -58,8 +58,13 @@ def apply_owner_resolve(
                     item=item, choices=owner_choices.review_choices(state, stuck=stuck))
     plan_updated = False
     if not continued:
-        resolve_title = (title_fn(top, item, state)[0] if "/" in item
-                         else read_notes.plain(state.get("why", "")) or item)
+        _ = title_fn
+        if stuck:
+            first_line = str((state["stop"].get("question") or "")).splitlines()[0] if state["stop"].get("question") else ""
+            resolve_title = (first_line.split(" is stuck.", 1)[0].strip() if " is stuck." in first_line
+                             else review_records.stop_name(top, item, state))
+        else:
+            resolve_title = review_records.stop_name(top, item, state)
         resolve_token = ask_tool.verify_resolve(
             top, item, choice, kind="stuck" if stuck else "review", stop_at=state["stop"].get("at"),
             can_split=not owner_choices.split_fix(state), stop_tool=state["stop"].get("tool", ""),
@@ -312,6 +317,21 @@ def evaluate_review_freshness(
         fresh = False
     elif not (fresh or local_tests or repairs or replayed or switch or skip or records_only):
         fresh = (ci_repair := review.ci_repair_review(top, item, state, base, head, (pr or {}).get("body") or "")) is True
+    test_only_baseline, test_only_base, test_only_paths = (
+        review.test_only_repair_base(
+            top, item, state, base, head, previous, review_ref=review_ref,
+            current_inputs=(review_cause.review_inputs(head, item, top, state, base)
+                            if isinstance(previous.get("review_inputs"), dict) else None),
+        )
+        if not (fresh or repairs or replayed or switch or skip or records_only
+                or stale_migration or mechanical_invalid or decisions or ci_repair is False)
+        else ("", "", frozenset())
+    )
+    full_branch_review = (
+        not fresh and not test_only_paths
+        and not (replayed or repairs or switch or skip or records_only)
+        and review.is_clean_or_scoped_test_previous(previous)
+    )
     refreshed = classified or fresh and (result.get("changed") != changed or
                                          result.get("branch_diff") != branch_diff)
     if fresh:
@@ -328,6 +348,8 @@ def evaluate_review_freshness(
         "decisions": decisions, "records_only": records_only, "replayed": replayed,
         "fresh": fresh, "docs_check": docs_check, "mechanical_invalid": mechanical_invalid,
         "stale_migration": stale_migration, "ci_repair": ci_repair, "refreshed": refreshed,
+        "test_only_baseline": test_only_baseline, "test_only_base": test_only_base,
+        "test_only_paths": test_only_paths, "full_branch_review": full_branch_review,
     }
 
 
@@ -463,6 +485,10 @@ def run_review_and_local_tests(
     publish_fn: Callable[..., dict[str, Any]],
     save_fn: Callable[..., None],
     areas_fn: Callable[..., dict[tuple[str, str], str]],
+    test_only_baseline: str = "",
+    test_only_base: str = "",
+    test_only_paths: frozenset[str] = frozenset(),
+    full_branch_review: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any] | None, tuple[str, str], int, str, str, Any, Any, dict[tuple[str, str], str]]:
     """Run AI/mechanical review and local tests (or local tests alone when review is fresh)."""
     from forge.workflows import fasttest, review_retry, review_screens
@@ -524,7 +550,9 @@ def run_review_and_local_tests(
                     result = review.run(
                         top, item, state, cfg, review_ref, selected,
                         {} if replayed or ci_repair is False or previous.get("skipped") else previous,
-                        light=light, tested=test_note, screen_run=screen_run, cause=cause, after_clean=after_clean)
+                        light=light, tested=test_note, screen_run=screen_run, cause=cause, after_clean=after_clean,
+                        test_only_baseline=test_only_baseline, test_only_base=test_only_base,
+                        test_only_paths=test_only_paths, full_branch_review=full_branch_review)
                     result["review_inputs"] = review_cause.review_inputs(
                         result["commit"], item, top, state, base, result.get("blocking_level"), result.get("findings"))
                     recorded_failure = result.pop("event_recorded", False)

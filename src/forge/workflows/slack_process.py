@@ -95,6 +95,12 @@ def _build_status(directory: Path, data: dict) -> dict:
                     "armed": False,
                     "queued": 0,
                 })
+    raw_missing_scopes = live.get("missing_scopes") if live is not None else None
+    missing_scopes = (
+        [item for item in raw_missing_scopes if isinstance(item, str) and item]
+        if isinstance(raw_missing_scopes, list)
+        else None
+    )
     report: dict = {
         "running": live is not None or lock_held,
         "connected": (
@@ -109,6 +115,7 @@ def _build_status(directory: Path, data: dict) -> dict:
             and not isinstance(live.get("dropped_unlisted_mentions"), bool)
             else (None if (status_unavailable or live is not None) else 0)
         ),
+        "missing_scopes": missing_scopes,
         "projects": projects,
         "sessions": sessions,
     }
@@ -150,6 +157,14 @@ def _format_status(report: dict) -> str:
             )
         else:
             lines.append(f"Dropped unlisted bot mentions: {int(dropped_unlisted)}")
+        missing_scopes = report.get("missing_scopes")
+        if missing_scopes:
+            detail = "file downloads" if missing_scopes == ["files:read"] else "all Slack features"
+            lines.append(
+                f"Missing scopes: {', '.join(missing_scopes)} "
+                f"(apply `forge-slack manifest`, reinstall the Slack app, and restart with "
+                f"`forge-slack stop && forge-slack listen --background` to enable {detail})"
+            )
     else:
         lines = [
             "Slack listener: stopped",

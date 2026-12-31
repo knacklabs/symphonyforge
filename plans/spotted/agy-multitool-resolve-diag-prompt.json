@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/adapters/agy_approval.py\tReject ambiguous call IDs before recording an owner approval\tagy-multitool-resolve-diag-prompt",
+      "kind": "bug",
+      "path": "src/forge/adapters/agy_approval.py",
+      "line": 226,
+      "text": "Reject ambiguous call IDs before recording an owner approval",
+      "from": "blocking",
+      "item": "agy-multitool-resolve-diag-prompt",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_agy_multitool_resolve_diag_prompt.py\tTest: coordinator guides deliver the own-turn instruction to new and existing clients\tagy-multitool-resolve-diag-prompt",
+      "kind": "bug",
+      "path": "tests/test_agy_multitool_resolve_diag_prompt.py",
+      "line": 186,
+      "text": "Test: coordinator guides deliver the own-turn instruction to new and existing clients",
+      "from": "blocking",
+      "item": "agy-multitool-resolve-diag-prompt",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_agy_multitool_resolve_diag_prompt.py\tTest: forge land and forge close --resolve emit the exact same stop prompt string for tasks and fixes\tagy-multitool-resolve-diag-prompt",
+      "kind": "bug",
+      "path": "tests/test_agy_multitool_resolve_diag_prompt.py",
+      "line": 168,
+      "text": "Test: forge land and forge close --resolve emit the exact same stop prompt string for tasks and fixes",
+      "from": "blocking",
+      "item": "agy-multitool-resolve-diag-prompt",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

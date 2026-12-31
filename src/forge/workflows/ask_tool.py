@@ -168,7 +168,7 @@ def worker_question_instruction(text: str, *, target: str = "") -> str:
     qid = resolve_id(target)
     typed = f"resolve {shown_target} <choice>"
     if host == "antigravity":
-        return f"Ask the owner with {ANTIGRAVITY_TOOL} (single-choice) using options: {quoted}."
+        return f"Ask the owner with {ANTIGRAVITY_TOOL} (single-choice) using options: {quoted}. Call {ANTIGRAVITY_TOOL} in its own turn."
     if host == "claude":
         return f"Ask the owner with {CLAUDE_TOOL} (single-choice) using options: {quoted}."
     if host == "codex":
@@ -353,11 +353,35 @@ def _codex_hooks_enabled(top: Path) -> bool:
     return features.get("hooks") is not False
 
 
-def _missing_exchange_reason(top: Path, host: str, session: str) -> str:
+def _agy_diag_reason(top: Path) -> str:
+    for root in (top, *_sibling_checkouts(top)):
+        try:
+            diag = repo.forge_dir(root) / "agy-approval-diag.txt"
+        except (repo.Refused, OSError):
+            continue
+        if diag.is_file():
+            try:
+                text = " ".join(diag.read_text(encoding="utf-8").split())
+            except OSError:
+                continue
+            if text:
+                return text
+    return ""
+
+
+def _missing_exchange_reason(top: Path, host: str | None, session: str) -> str:
     base = "no fresh, unconsumed owner answer matches this stop"
+    if host == "antigravity":
+        diag = _agy_diag_reason(top)
+        if not session:
+            extra = f"; Antigravity approval hook last reported: {diag}" if diag else ""
+            return f"{base} (no active antigravity session id is set in this shell, so chat replies cannot be matched{extra})."
+        return f"{base} (Antigravity approval hook last reported: {diag})." if diag else f"{base}."
     if not session:
         label = host or "host"
-        return f"{base} (no active {label} session id is set in this shell, so chat replies cannot be matched)."
+        diag = _agy_diag_reason(top) if not host else ""
+        extra = f"; Antigravity approval hook last reported: {diag}" if diag else ""
+        return f"{base} (no active {label} session id is set in this shell, so chat replies cannot be matched{extra})."
     if host != "codex":
         return f"{base}."
     if not _codex_hooks_ok(top):
