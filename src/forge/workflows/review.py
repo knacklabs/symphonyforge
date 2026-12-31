@@ -147,6 +147,21 @@ def is_clean_or_scoped_test_previous(previous: dict[str, Any]) -> bool:
                     for _, f in blocking(previous)))
 
 
+def has_mixed_test_and_prod_change(
+    top: Path, previous: dict[str, Any], head: str, state: dict[str, Any],
+) -> bool:
+    """True when edits since previous include both test and non-test product files."""
+    prev_commit = str(previous.get("commit", ""))
+    if (not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", prev_commit)
+            or repo.run("git", "merge-base", "--is-ancestor", prev_commit, head, cwd=top).returncode):
+        return False
+    paths = [path for path in repo.git(
+        "diff", "--name-only", "-z", "--no-renames", prev_commit, head, cwd=top).split("\0")
+             if path and not _is_repair_bookkeeping(path, state)]
+    return (any(TEST_FILE_PATH.fullmatch(path) for path in paths)
+            and any(not TEST_FILE_PATH.fullmatch(path) for path in paths))
+
+
 def test_only_repair_base(
     top: Path, item: str, state: dict[str, Any], base: str, head: str,
     previous: dict[str, Any], *, review_ref: str = "",

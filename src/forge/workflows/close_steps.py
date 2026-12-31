@@ -331,6 +331,8 @@ def evaluate_review_freshness(
         not fresh and not test_only_paths
         and not (replayed or repairs or switch or skip or records_only)
         and review.is_clean_or_scoped_test_previous(previous)
+        and (bool(previous.get("test_only_baseline"))
+             or review.has_mixed_test_and_prod_change(top, previous, head, state))
     )
     refreshed = classified or fresh and (result.get("changed") != changed or
                                          result.get("branch_diff") != branch_diff)

@@ -1,0 +1,92 @@
+{
+  "accounting_since": "2026-12-31T18:28:39.186811+00:00",
+  "base": "a284f0cfde4bbfff805f4c81ed3c43da6a4895d9",
+  "branch": "fix/fix-post-merge-integration-regressions-b",
+  "done_when": "full_branch_review triggers only after a scoped test-only review or mixed test+production edit so conflict and repair reviews keep their narrow prompts, github._wait_for_shared_cooldown skips user resolution when no cooldown file exists, skill.md stays under 61500 bytes, .test_durations matches fix drop help, and SSH Antigravity tests assert isolated profiles.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 1,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "test_6_the_host_reads_the_current_plan_without_writing_it() in tests/test_ssh_read_round.py",
+      "file": "tests/test_ssh_read_round.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 136,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Multi-job SSH Antigravity profile isolation is already proven by tests/test_agy_concurrent_profiles.py (PR #886); these two legacy single-item SSH tests only need to assert the per-item+operation isolated profiles instead of the removed shared antigravity folder.",
+      "round": 1,
+      "security": false,
+      "title": "Test: SSH Antigravity tests assert isolated profiles",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "641f79efd1feb270989966a44c816cf64e2496ea28c7d1be1fd1d2756655ae9e",
+    "changed": "d93a6e61ee967428b1f4cbbd8535745cf674c26e5528ea9d20b4c3fe3cdc7c69",
+    "commit": "3b6b5bbe3da0b4e28eee22dfe9e7e9302152baac",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "811cd134-b8c3-468b-9954-4b6fe3eb04d5",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "5c8c02cf4e005eadab9b4aeace71004780f8a658271b8e02039fccf685b93619",
+      "proof": "e0436985a1b472beb4882834f278812b9b79711f987f8e54178787ad2898e2d7",
+      "requirements": "3eb84f753a1aa94c695bfda47505a25d39467b27187d9e166612d9fdbabaf8f1",
+      "review_level": "P1",
+      "tests_workflows": "34f431133e51126b6c79aa4321faebcb444cd99b0e87f850da221a8d0bb6c667"
+    },
+    "status": "clean"
+  },
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-31T18:28:39.171862+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-31T18:34:34.438690+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T18:37:21.490273+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T18:37:21.502822+00:00",
+      "round": null,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-31T18:41:41.696096+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": null,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-31T19:31:51.884652+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-31T18:37:21.502822+00:00",
+    "by": "owner",
+    "choice": "accept",
+    "file": "tests/test_ssh_read_round.py",
+    "reason": "Multi-job SSH Antigravity profile isolation is already proven by tests/test_agy_concurrent_profiles.py (PR #886); these two legacy single-item SSH tests only need to assert the per-item+operation isolated profiles instead of the removed shared antigravity folder.",
+    "wait_id": "e687cdd4-18ef-47d2-930c-c894ba532781",
+    "worker_round": null
+  },
+  "touch_ids": [
+    "bf9d13f73dd9d3db2da332a1"
+  ],
+  "touch_tracking": true,
+  "touches": 1,
+  "why": "Fix post-merge integration regressions before v1.2.74"
+}

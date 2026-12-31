@@ -1,10 +1,12 @@
 """A Linux cold read can report findings from the current plan without changing it."""
+import hashlib
 import json
 import os
 import shlex
 import signal
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -62,7 +64,10 @@ def test_6_the_host_reads_the_current_plan_without_writing_it(repo, monkeypatch,
     repo.git("config", "user.name", "Laptop Reader")
     host.git("-C", str(clone), "config", "user.name", "Guest Reader")
     host.install_antigravity()
-    profile = clone.parent / "antigravity"
+    legacy_profile = clone.parent / "antigravity"
+    build_profile = clone.parent / "agy-profiles" / hashlib.sha256(b"work:BOARD/PAGE").hexdigest()[:16]
+    read_profile = clone.parent / "agy-profiles" / hashlib.sha256(b"read:READ").hexdigest()[:16]
+    assert len({legacy_profile, build_profile, read_profile}) == 3
     bin_dir = host.home / ".local/bin"
     executable = bin_dir / "agy"
     source = executable.read_text("utf-8")
@@ -79,7 +84,7 @@ def test_6_the_host_reads_the_current_plan_without_writing_it(repo, monkeypatch,
     calls = bin_dir / "agy-calls.jsonl"
     before_read = _stub(calls)
     build_pid = next(call["pid"] for call in before_read if call.get("method") == "session/prompt")
-    assert {"pid": build_pid, "skills": True, "profile": str(profile)} in before_read
+    assert {"pid": build_pid, "skills": True, "profile": str(build_profile)} in before_read
 
     top = _draft_story(repo, "READ")
     local_settings = repo.path / "forge.local.toml"
@@ -98,7 +103,7 @@ def test_6_the_host_reads_the_current_plan_without_writing_it(repo, monkeypatch,
                   or process.poll() is not None, timeout=35)
         first = next((call for call in _stub(calls) if call.get("seen") == "First laptop draft."), None)
         assert first, process.communicate(timeout=5)[0]
-        assert {"pid": first["pid"], "skills": False, "profile": str(profile)} in _stub(calls)
+        assert {"pid": first["pid"], "skills": False, "profile": str(read_profile)} in _stub(calls)
         off = repo.forge("lanes", "--box", "off")
         assert off.returncode != 0 and "so it may still run" in off.stderr, off.stdout + off.stderr
         doc.write_text(draft + "\nSaved owner edit.\n", encoding="utf-8")
@@ -124,7 +129,7 @@ def test_6_the_host_reads_the_current_plan_without_writing_it(repo, monkeypatch,
     assert set(readers.values()) == {"First laptop draft.", "Saved owner edit."}
     assert {call["pid"] for call in observed if call.get("edit_permission") == "no"} == readers.keys()
     for pid in readers:
-        assert {"pid": pid, "skills": False, "profile": str(profile)} in observed
+        assert {"pid": pid, "skills": False, "profile": str(read_profile)} in observed
     for pid in {build_pid, *readers}:
         with pytest.raises(ProcessLookupError):
             os.kill(pid, 0)
