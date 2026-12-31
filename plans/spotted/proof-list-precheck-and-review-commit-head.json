@@ -12,6 +12,28 @@
       "closed_by": null
     },
     {
+      "key": "edge\t.forge/review-tests.py\tFollow-up: CI reuse ignores task proof mappings",
+      "kind": "edge",
+      "path": ".forge/review-tests.py",
+      "line": 613,
+      "text": "Follow-up: CI reuse ignores task proof mappings",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/close_steps.py\tProof reuse can override an unrelated review invalidation",
+      "kind": "edge",
+      "path": "src/forge/workflows/close_steps.py",
+      "line": 315,
+      "text": "Proof reuse can override an unrelated review invalidation",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tsrc/forge/workflows/proof.py\tLocal precheck accepts malformed entries alongside a valid proof line",
       "kind": "edge",
       "path": "src/forge/workflows/proof.py",
