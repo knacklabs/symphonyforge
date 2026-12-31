@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "edge\tsrc/forge/workflows/proof.py\tReusing proof can promote a closest-test reference to unreviewed proof",
+      "kind": "edge",
+      "path": "src/forge/workflows/proof.py",
+      "line": 716,
+      "text": "Reusing proof can promote a closest-test reference to unreviewed proof",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
