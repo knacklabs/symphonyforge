@@ -16,7 +16,7 @@ import threading
 import time
 import tomllib
 from collections.abc import Callable
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager, nullcontext, suppress
 from graphlib import TopologicalSorter
 from pathlib import Path
 
@@ -43,9 +43,9 @@ REFUSALS = {
 }
 # A child of forge land --all: lend its queue place while close waits for CI.
 QUEUED = "FORGE_LAND_QUEUED"
+LANE_ENV = "FORGE_LAND_LANE"
 BUILD_ONLY = "_FORGE_LAND_BUILD_ONLY"
 SLOT_WAIT, SLOT_RESUME, SLOT_POOLS = "::forge-land-wait::", "::forge-land-resume::", "::forge-land-pools::"
-SLOT_LOCAL, SLOT_REMOTE = "::forge-land-local::", "::forge-land-remote::"
 _LAPTOP_FALLBACKS = (
     "Forge will build on this laptop because ",
     "Forge will run this review on this laptop because ",
@@ -199,6 +199,7 @@ def _land(args: argparse.Namespace) -> int:
     if match["key"] and not match["task"]:
         return stops.resume_story(item, tool=tool, note=getattr(args, "note", None))
     queued = os.environ.pop(QUEUED, "") == "1"
+    lane = os.environ.pop(LANE_ENV, "local") if queued else "local"
     if item == merge.ENABLE:
         repo.refuse(merge.REFUSALS["owner_merges"], item=item)
     main_root = repo.root()
@@ -224,14 +225,14 @@ def _land(args: argparse.Namespace) -> int:
                             top = close._worktree(item)
                         runner_claim.verify_checkout(top, claim)
                         with stops.track_refusal(main_root, item, top):
-                            return _land_one(args, item, top, queued)
+                            return _land_one(args, item, top, queued, lane=lane)
                 except runner_claim.ClaimLost as error:
                     say(str(error))
                     return land_outcome.publish(item, "wait", "progress", "claim_aborted", message=str(error))
             if not tool:
                 top = close._worktree(item)
             with stops.track_refusal(main_root, item, top):
-                return _land_one(args, item, top, queued)
+                return _land_one(args, item, top, queued, lane=lane)
     finally:
         _release_lock()
 
@@ -413,14 +414,34 @@ def _handle_merge_refusal(
     raise error
 
 
-def _land_one(args: argparse.Namespace, item: str, top: Path, queued: bool) -> int:
+def _land_one(args: argparse.Namespace, item: str, top: Path, queued: bool, *, lane: str = "local") -> int:
+    from forge.workflows import box_rounds
+    remote_lane = [queued and lane == "remote"]
+
+    def _slot_protocol(waiting: bool | str) -> None:
+        if waiting is False:
+            remote_lane[0] = False
+        _check_slot(waiting)
+
+    _slot_protocol._pools = True  # type: ignore[attr-defined] -- signal CI pool updates to land --all
+
+    def _claim_local_slot() -> None:
+        if remote_lane[0]:
+            _slot_protocol(False)
+
+    with box_rounds.local_slot_wait(_claim_local_slot) if queued else nullcontext():
+        return _run_land_one(args, item, top, queued, _slot_protocol if queued else None)
+
+
+def _run_land_one(args: argparse.Namespace, item: str, top: Path, queued: bool,
+                  check_slot: Callable[[bool | str], None] | None = None) -> int:
     pin = repo.config(top)["version"]
     state, branch = repo.read_state(item, top) or {}, repo.current_branch(top)
     tool = getattr(args, "tool", None)
     step = argparse.Namespace(item=item, dismiss=None, because=None, wait_for_progress=True,
                               note=getattr(args, "note", None), words="land")
-    if queued:
-        step.check_slot = _check_slot
+    if check_slot is not None:
+        step.check_slot = check_slot
     rounds = 0
     conflict_retry = False
     review_retry = False
@@ -961,7 +982,7 @@ def _queue(top: Path, only: set[str], left_out: set[str]) -> int:
                 lane = item_lane_kind.get(item, "local")
                 # Keep queue order: the next change starts once every started one has entered close.
                 if any(child.poll() is None and f"Closing {other}." not in lines
-                       and (lane != "remote" or item_lanes.get(other) == "remote")
+                       and (lane != "remote" or item_lanes.get(other) == "remote" and slots.get(other) == "active")
                        for other, (child, _, lines) in running.items()):
                     continue
                 if lane == "remote":
@@ -1018,7 +1039,7 @@ def _child(top: Path, item: str, slots: dict[str, str], waiter: runner_events.Ev
     code = (f"import sys; sys.path.insert(0, {str(Path(__file__).resolve().parents[2])!r}); "
             "from forge.cli import main; raise SystemExit(main())")
     child = subprocess.Popen([sys.executable, "-c", code, "land", item], cwd=top,
-                             env={**os.environ, QUEUED: "1"},
+                             env={**os.environ, QUEUED: "1", LANE_ENV: lane},
                              stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                              encoding="utf-8", errors="replace")
@@ -1036,16 +1057,9 @@ def _child(top: Path, item: str, slots: dict[str, str], waiter: runner_events.Ev
             elif text in (SLOT_WAIT, SLOT_RESUME):
                 slots[item] = text
                 waiter.signal(("slot", item))
-            elif text in (SLOT_LOCAL, SLOT_REMOTE):
-                if item_lanes is not None:
-                    item_lanes[item] = "remote" if text == SLOT_REMOTE else "local"
-                waiter.signal(("slot", item))
             else:
-                if item_lanes is not None and item_lanes.get(item) == "remote" and text.startswith(_LAPTOP_FALLBACKS):
-                    item_lanes[item] = "local"
-                    if item_lane_kind is not None:
-                        item_lane_kind[item] = "local"
-                    waiter.signal(("slot", item))
+                if item_lane_kind is not None and text.startswith(_LAPTOP_FALLBACKS):
+                    item_lane_kind[item] = "local"
                 lines.append(text)
                 say(f"{item}: {text}")
                 if text == f"Closing {item}.":

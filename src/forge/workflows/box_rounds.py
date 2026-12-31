@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
+from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,20 @@ from forge.workflows import repo_runtime as repo
 from forge.adapters import box
 from forge.adapters.box import TURN_NAMES as TURN_NAMES, Request as Request, Result as Result
 from forge.workflows import lane_state as machine
+
+_local_slot_wait: Callable[[], None] | None = None
+
+
+@contextlib.contextmanager
+def local_slot_wait(wait: Callable[[], None]) -> Any:
+    """Register a queued land child's wait for a local permit before falling back off SSH."""
+    global _local_slot_wait
+    previous = _local_slot_wait
+    _local_slot_wait = wait
+    try:
+        yield
+    finally:
+        _local_slot_wait = previous
 
 
 def record(top: Path, item: str, **fields: Any) -> None:
@@ -76,8 +91,14 @@ def candidate(top: Path, config: dict[str, Any], family: str, merge_first: str, 
         action = "build" if operation == "work" else f"run this {TURN_NAMES[operation]}"
         if problems is None:
             print(f"Forge will {action} on this laptop because {reason}.", flush=True)
+            if _local_slot_wait is not None:
+                _local_slot_wait()
         else:
             problems.append(reason)
+            if (operation == "review" and not allow_busy and _local_slot_wait is not None
+                    and (not isinstance(error, box.ProviderError)
+                         or error.code in ("busy", "setup", "checkout", "ssh", "inspect", "transfer"))):
+                _local_slot_wait()
         return None
     return {**saved, **capacity, "round_id": uuid.uuid4().hex, "tool": family, "operation": operation}
 
@@ -128,16 +149,25 @@ def enter_work_slot(holding: contextlib.ExitStack, top: Path, item: str, chosen:
 
     watcher = box_ssh_rounds.capacity_watcher(remote)
     immediate = None if remote.get("busy") else remote
-    admission = holding.enter_context(machine.agent_slot(
+    slot = machine.agent_slot(
         top, "work", item, chosen.get("model"), chosen.get("effort"),
-        remote=immediate, remote_wait=watcher))
+        remote=immediate, remote_wait=watcher)
+    admission = slot.__enter__()
     if admission.get("provider") == "ssh":
+        holding.push(slot)
         return admission, {key: value for key, value in remote.items()
                            if key not in ("busy", "busy_reason", "wait_reason",
                                           "remote_size", "remote_occupied", "remote_active")}
     reason = remote.get("busy_reason") or f"{remote['host']} is busy"
     action = "build" if operation == "work" else f"run this {TURN_NAMES[operation]}"
     print(f"Forge will {action} on this laptop because {reason}.", flush=True)
+    if _local_slot_wait is not None:
+        slot.__exit__(None, None, None)
+        _local_slot_wait()
+        admission = holding.enter_context(machine.agent_slot(
+            top, "work", item, chosen.get("model"), chosen.get("effort")))
+    else:
+        holding.push(slot)
     return admission, None
 
 
@@ -184,6 +214,8 @@ def fallback_work_slot(holding: contextlib.ExitStack, top: Path, item: str, kind
 
     if reacquire:
         holding.close()
+        if _local_slot_wait is not None:
+            _local_slot_wait()
     if is_native:
         print(building, flush=True)
         if reacquire:
@@ -233,9 +265,6 @@ def launch(top: Path, request: Request, saved: dict[str, Any], admission: dict[s
                   box_round=saved, round_location=saved["host"])
     path = log_path or repo.work_log(top, request.item)
     admission["output_path"] = path.as_posix()
-    queued = os.environ.get("FORGE_LAND_QUEUED") == "1"
-    if queued:
-        print("::forge-land-remote::", flush=True)
     try:
         with path.open("w" if log_path else "a", encoding="utf-8", buffering=1) as log:
             def emit(line: str) -> None:
@@ -249,9 +278,6 @@ def launch(top: Path, request: Request, saved: dict[str, Any], admission: dict[s
         reason = error.message if isinstance(error, box.ProviderError) else str(error)
         label = "build" if request.operation == "work" else TURN_NAMES[request.operation]
         raise repo.Refused(f"Forge lost contact with the {label} on {saved['host']}: {reason}.", retry) from error
-    finally:
-        if queued:
-            print("::forge-land-local::", flush=True)
     machine.finish_remote(admission)
 
 
@@ -586,6 +612,8 @@ def review_attempt(top: Path, tree: Path, item: str, remote: dict[str, Any],
         reason = error.message if isinstance(error, box.ProviderError) else str(error)
         print(f"Forge will run this review on this laptop because it could not send the review "
               f"to {saved['host']}: {reason}.", flush=True)
+        if _local_slot_wait is not None:
+            _local_slot_wait()
         return None
     request = Request("review", item, saved["tool"], model.get("model", ""), model.get("effort", ""),
                       source, base, {"snapshot": snapshot, "snapshot_base": snapshot_base,
