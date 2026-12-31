@@ -803,7 +803,7 @@ on the changed code still blocks under its own Raise line.
 
 ## Dropping a fix
 
-With owner agreement, run `forge fix drop <fix> --because "<reason>"` (commit first, wait for local runs, finish or drop stacked fixes; not for merged fixes). It pushes, closes the PR, hides it from board/next/queue, and removes clean worktrees without kept ignored files. Land saves local commits before replay. Undo with `forge fix drop <fix> --undo`.
+With owner agreement, run `forge fix drop <fix> --because "<reason>"` (commit first, wait for runs, finish/drop stacked fixes; not merged). It pushes, closes the PR, hides it from board/next/queue, and removes clean worktrees. Land saves local commits. Undo with `--undo`; `--delete-remote` removes an empty branch and start tag (no undo).
 
 ## Closing
 

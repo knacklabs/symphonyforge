@@ -29,7 +29,7 @@
 | `forge task feature <plural> --one <singular> --field '<name>:<kind>'` | Builds a feature from the starter |
 | `forge task feature-check <plural>` | Checks that a removed feature left nothing behind |
 | `forge fix start "<why>" --done "<done when>"` | Starts a fix from the freshly fetched remote default branch. `--parent <branch>` uses a local Forge work branch, `--slug <name>` names the fix, `--tool <family>` chooses its builder, and `--regression-of <origin>` (`--escape-kind`) links a confirmed regression |
-| `forge fix drop <fix> --because "<reason>"` / `--undo` | Drops a fix with your reason, or brings it back, keeping its remote branch |
+| `forge fix drop <fix> --because "<reason>"` / `--undo` / `--delete-remote` | Drops a fix with your reason, brings it back, or deletes an empty branch and start tag |
 | `forge fix allow-large "<reason>"` | Records the human's permission for a fix to go over the fix limit |
 | `forge fix amend <fix> --done "<done when>" --because "<why>"` | Shows the old and new Done-when before it writes, or links a confirmed regression with `--regression-of <origin>` (`--escape-kind`). Use --append "<text>" instead of --done to add text. The old text and reason stay in its record |
 | `forge work <item>` | Runs the first build or a fix round; `--tool <family>` chooses the builder family and `--note "<text>"` guides the round |

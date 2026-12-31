@@ -4,6 +4,8 @@ The lifecycle owns board/next/queue visibility, preservation and team propagatio
 Existing fix-start/close tests do not cover dropping. No production seam is used.
 """
 import json
+import pathlib
+import shutil
 import sys
 
 import pytest
@@ -325,3 +327,134 @@ def test_5_drop_refuses_while_a_real_forge_run_holds_the_fix(env, tmp_path):
                           repo.git("ls-remote", "origin", "refs/heads/fix/unwanted"), data.read_bytes())
     finally:
         finish(repo, [worker])
+
+
+@pytest.mark.parametrize("case", ["start-only-no-pr", "start-only-open-pr", "already-dropped"])
+def test_7_delete_remote_removes_empty_fix_branch_and_start_tag(client, case):
+    where = _start(client)
+    data = _github(client, [_pr()] if case == "start-only-open-pr" else [])
+    if case == "already-dropped":
+        dropped = client.forge("fix", "drop", "unwanted", "--because", "No longer needed")
+        assert dropped.returncode == 0, dropped.stdout + dropped.stderr
+        assert not where.exists()
+    deleted = client.forge("fix", "drop", "unwanted", "--delete-remote")
+    assert deleted.returncode == 0, deleted.stdout + deleted.stderr
+    assert "Its remote branch keeps the work." not in deleted.stdout
+    assert "empty remote branch" in deleted.stdout.lower()
+    assert "cannot be undone" in deleted.stdout.lower()
+    assert not where.exists()
+    assert client.git("branch", "--list", "fix/unwanted") == ""
+    assert client.git("tag", "--list", "forge-start/fix/unwanted") == ""
+    assert client.git("ls-remote", "origin", "refs/heads/fix/unwanted") == ""
+    assert client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted") == ""
+    if case == "start-only-open-pr":
+        pr = json.loads(data.read_text("utf-8"))[0]
+        assert pr["state"] == "CLOSED"
+    board = client.forge("board", "--json")
+    assert board.returncode == 0, board.stdout + board.stderr
+    assert "unwanted" not in {row["id"] for row in json.loads(board.stdout)["items"]}
+    assert "unwanted" not in client.forge("next").stdout
+    undo = client.forge("fix", "drop", "unwanted", "--undo")
+    assert undo.returncode == 1
+    assert "has not started" in undo.stderr.lower()
+
+
+@pytest.mark.parametrize("location", ["local", "remote"])
+def test_8_delete_remote_refuses_when_commits_exist_past_start_tag(client, location):
+    where = _start(client)
+    data = _github(client, [_pr()])
+    if location == "local":
+        (where / "greeting.txt").write_text("Hello readers\n", "utf-8")
+        client.git("add", "greeting.txt", cwd=where)
+        client.git("commit", "-qm", "Greet readers", cwd=where)
+    else:
+        peer = client.path.parent / "publisher"
+        client.git("clone", "-q", client.git("remote", "get-url", "origin"), str(peer))
+        client.git("switch", "-q", "fix/unwanted", cwd=peer)
+        (peer / "published.txt").write_text("Published elsewhere\n", "utf-8")
+        client.git("add", "published.txt", cwd=peer)
+        client.git("commit", "-qm", "Publish from another checkout", cwd=peer)
+        client.git("push", "-q", "origin", "fix/unwanted", cwd=peer)
+    before = (client.git("rev-parse", "HEAD", cwd=where),
+              client.git("ls-remote", "origin", "refs/heads/fix/unwanted"),
+              client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted"),
+              data.read_bytes())
+    refused = client.forge("fix", "drop", "unwanted", "--delete-remote")
+    assert refused.returncode == 1, refused.stdout + refused.stderr
+    assert "commits past its start tag" in refused.stderr.lower()
+    assert "Next:" in refused.stderr
+    assert where.exists()
+    assert before == (client.git("rev-parse", "HEAD", cwd=where),
+                      client.git("ls-remote", "origin", "refs/heads/fix/unwanted"),
+                      client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted"),
+                      data.read_bytes())
+
+
+def test_9_delete_remote_refuses_when_combined_with_undo(client):
+    where = _start(client)
+    _github(client, [_pr()])
+    before = (client.git("rev-parse", "HEAD", cwd=where),
+              client.git("ls-remote", "origin", "refs/heads/fix/unwanted"),
+              client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted"))
+    refused = client.forge("fix", "drop", "unwanted", "--delete-remote", "--undo")
+    assert refused.returncode == 1, refused.stdout + refused.stderr
+    assert "--delete-remote" in refused.stderr and "--undo" in refused.stderr
+    assert "Next:" in refused.stderr
+    assert where.exists()
+    assert before == (client.git("rev-parse", "HEAD", cwd=where),
+                      client.git("ls-remote", "origin", "refs/heads/fix/unwanted"),
+                      client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted"))
+
+
+@pytest.mark.parametrize("race", ["during-remote-check", "during-local-cleanup"])
+def test_10_delete_remote_keeps_local_commits_made_during_checks(client, race):
+    where = _start(client)
+    data = _github(client, [_pr()])
+    real_git = shutil.which("git")
+    assert real_git and pathlib.Path(real_git).resolve().parent != client.bin.resolve()
+    marker = client.bin / "raced"
+    late_tip = client.bin / "late-tip.txt"
+    commit_snippet = (
+        f"if not pathlib.Path({json.dumps(marker.as_posix())}).exists():\n"
+        f"    pathlib.Path({json.dumps(marker.as_posix())}).write_text('1', 'utf-8')\n"
+        f"    work = pathlib.Path({json.dumps(where.as_posix())})\n"
+        "    (work / 'late.txt').write_text('Keep this local commit\\n', 'utf-8')\n"
+        f"    subprocess.run([{json.dumps(real_git)}, 'add', 'late.txt'], cwd=work, check=True)\n"
+        f"    subprocess.run([{json.dumps(real_git)}, 'commit', '-qm', 'Late local commit'], cwd=work, check=True)\n"
+        f"    tip = subprocess.check_output([{json.dumps(real_git)}, 'rev-parse', 'HEAD'], cwd=work, text=True).strip()\n"
+        f"    pathlib.Path({json.dumps(late_tip.as_posix())}).write_text(tip, 'utf-8')\n"
+    )
+    if race == "during-remote-check":
+        gh_real = client.bin / "gh-real"
+        (client.bin / "gh").replace(gh_real)
+        _install(client.bin, "gh",
+                 f"#!{sys.executable}\nimport pathlib, subprocess, sys\n"
+                 "if sys.argv[1:3] == ['pr', 'list']:\n"
+                 + "\n".join("    " + line for line in commit_snippet.splitlines()) + "\n"
+                 f"result = subprocess.run([{json.dumps(sys.executable)}, {json.dumps(gh_real.as_posix())}, *sys.argv[1:]])\n"
+                 "sys.exit(result.returncode)\n")
+    else:
+        _install(client.bin, "git",
+                 f"#!{sys.executable}\nimport pathlib, subprocess, sys\n"
+                 "args = sys.argv[1:]\n"
+                 "if 'worktree' in args and 'remove' in args:\n"
+                 + "\n".join("    " + line for line in commit_snippet.splitlines()) + "\n"
+                 f"result = subprocess.run([{json.dumps(real_git)}, *args])\n"
+                 "sys.exit(result.returncode)\n")
+    before_remote = (client.git("ls-remote", "origin", "refs/heads/fix/unwanted"),
+                     client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted"),
+                     data.read_bytes())
+    refused = client.forge("fix", "drop", "unwanted", "--delete-remote")
+    assert marker.exists(), "The simulated concurrent commit did not run"
+    committed = late_tip.read_text("utf-8").strip()
+    assert refused.returncode == 1, refused.stdout + refused.stderr
+    assert "local branch" in refused.stderr.lower()
+    assert "Next:" in refused.stderr
+    assert client.git("rev-parse", "refs/heads/fix/unwanted") == committed
+    assert client.git("show", "refs/heads/fix/unwanted:late.txt") == "Keep this local commit"
+    assert client.git("tag", "--list", "forge-start/fix/unwanted") == "forge-start/fix/unwanted"
+    if race == "during-remote-check":
+        assert where.exists()
+        assert before_remote == (client.git("ls-remote", "origin", "refs/heads/fix/unwanted"),
+                                 client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted"),
+                                 data.read_bytes())
