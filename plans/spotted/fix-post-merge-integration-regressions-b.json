@@ -8,8 +8,8 @@
       "text": "Test: SSH Antigravity tests assert isolated profiles",
       "from": "blocking",
       "item": "fix-post-merge-integration-regressions-b",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     }
   ]
 }
