@@ -1,8 +1,15 @@
 {
   "accounting_since": "2026-12-31T12:34:10.110899+00:00",
+  "amendments": [
+    {
+      "at": "2026-12-31T12:37:37.036052+00:00",
+      "because": "Default forge fix drop preserves origin/fix/<item> for --undo, forge upgrade reuse, and teammate git fetch visibility; --delete-remote (explicitly offered by the owner) safely removes empty start-only branches without breaking those contracts.",
+      "done_when": "forge fix drop automatically deletes the remote branch on origin when the fix has zero commits past its forge-start tag, still preserves remote branches that have commits past forge-start, and regression tests prove both cases."
+    }
+  ],
   "base": "320f1ba312a17384d912a7513095e6430058815e",
   "branch": "fix/fix-drop-empty-remote-branch",
-  "done_when": "forge fix drop automatically deletes the remote branch on origin when the fix has zero commits past its forge-start tag, still preserves remote branches that have commits past forge-start, and regression tests prove both cases.",
+  "done_when": "forge fix drop supports --delete-remote, which deletes origin/fix/<item> and refs/tags/forge-start/fix/<item> (plus local branch/worktree/tag) when the fix has zero work commits past its forge-start tag, refuses loudly if commits exist past forge-start or if combined with --undo, preserves default forge fix drop behavior (remote branch, --undo, forge upgrade), updates templates/guides, and regression tests prove both empty deletion and non-empty refusal.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
   "human_touches": 0,
