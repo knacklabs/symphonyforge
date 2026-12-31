@@ -747,9 +747,15 @@ def for_close(top: Path, item: str, base: str, *, local_tests: bool) -> str:
                 from forge.git.item_records import fix_base
 
                 proof_base = fix_base(top, state, base, "HEAD")
-        passed, lines = check(top, item, proof_base, "", ran=False, head="HEAD")
-        if not passed:
-            raise repo.Refused("\n".join(lines), f"forge work {item}")
+        proof = commit_paragraph(top, proof_base, "Proof list:")
+        if proof:
+            passed, lines = check(top, item, proof_base, "", ran=False, head="HEAD")
+            if not passed:
+                raise repo.Refused("\n".join(lines), f"forge work {item}")
+        elif ("/" not in item
+                and _missing_docs_fix_proof(top, base, "HEAD", proof)
+                and not repo.sample_data(top, ref="HEAD") and not _generated_only(top, base, "HEAD")):
+            raise repo.Refused(DOCS_FIX_PROOF, f"forge work {item}")
     return proof_list(top, base)
 
 
