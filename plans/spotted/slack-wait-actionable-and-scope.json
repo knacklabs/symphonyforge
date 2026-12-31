@@ -45,6 +45,17 @@
       "closed_by": null
     },
     {
+      "key": "edge\tsrc/forge/workflows/slack_process.py\tPreserve armed waits when recommending a Slack listener restart",
+      "kind": "edge",
+      "path": "src/forge/workflows/slack_process.py",
+      "line": 166,
+      "text": "Preserve armed waits when recommending a Slack listener restart",
+      "from": "review",
+      "item": "slack-wait-actionable-and-scope",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\ttests/test_slack_wait_actionable_and_scope.py\tFollow-up: Exercise an armed filtered wait across a listener restart",
       "kind": "edge",
       "path": "tests/test_slack_wait_actionable_and_scope.py",
@@ -83,6 +94,17 @@
       "path": "src/forge/templates/run-reference.md",
       "line": 83,
       "text": "Keep the selected kind filter when documenting how to re-arm wait",
+      "from": "review",
+      "item": "slack-wait-actionable-and-scope",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "improve\tsrc/forge/templates/run-reference.md\tKeep the selected message filter when re-arming a wait",
+      "kind": "improve",
+      "path": "src/forge/templates/run-reference.md",
+      "line": 83,
+      "text": "Keep the selected message filter when re-arming a wait",
       "from": "review",
       "item": "slack-wait-actionable-and-scope",
       "status": "open",

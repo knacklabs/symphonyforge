@@ -111,47 +111,73 @@
       "security": false,
       "title": "Follow-up: Exercise an armed filtered wait across a listener restart",
       "work": 2
+    },
+    {
+      "area": "_format_status() in src/forge/workflows/slack_process.py",
+      "file": "src/forge/workflows/slack_process.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 166,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 5,
+      "security": false,
+      "title": "Preserve armed waits when recommending a Slack listener restart",
+      "work": 1
+    },
+    {
+      "area": "src/forge/templates/run-reference.md",
+      "file": "src/forge/templates/run-reference.md",
+      "gain": 3,
+      "harm": 2,
+      "line": 83,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 5,
+      "security": false,
+      "title": "Keep the selected message filter when re-arming a wait",
+      "work": 1
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "b3546a511085b6602db82356ca0e97fd9c0b522619b69ccf33e2ec8558aaf3c4",
-    "changed": "aaeb026238f3ebf4e8668f5a365e92c272f0e4a2ba40e17ba3501fdf96410412",
-    "commit": "c2f80b3cc8aa17d53de64d8559a17d2d80938878",
+    "branch_diff": "838ea62e6040a7957fa94f0071da856e82f2216591f076d2c5eb6b74b5b82e91",
+    "changed": "33bc34fc9f2ad34c51bf687bf686cca0c969c9ed6445788043e5e34a2b36bf86",
+    "commit": "36638d09f24caabec9685da8d0b6b15728877cbf",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 7,
-      "2": 8
+      "1": 9,
+      "2": 10
     },
     "findings": [
       {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Gate\nCase: normal use - regression testing filtered waits against legacy receipts.\nThe test replaces Forge's own inbox listener with a Python script that decodes requests and fabricates status, subscription and delivery responses at lines 200\u2013225. This breaks the rule \u201cFake only third-party services at their edge.\u201d The script unconditionally removes each receipt, bypassing the actual listener's delivery behavior and coupling the test to its internal protocol. Exercise the legacy receipts through the real inbox implementation while keeping the Slack service fake.",
-        "file": "tests/test_slack_wait_actionable_and_scope.py",
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Functional\nCase: normal use - restoring files:read while coordinator sessions are waiting.\nThe recovery command uses ordinary `forge-slack stop`, which records a manual-stop marker and can terminate armed waits. The run reference at line 80 explicitly documents `--for-restart` for preserving those sessions. Use `forge-slack stop --for-restart && forge-slack listen --background` in the status message and all three guides, and update the regression assertion to match. The test already uses `--for-restart` for its actual restart.",
+        "file": "src/forge/workflows/slack_process.py",
         "follow_up": "Named follow-up at the round limit",
         "gain": 3,
         "harm": 3,
-        "line": 217,
-        "priority": "P1",
-        "title": "Standard: Fake only third-party services at their edge",
-        "work": 2
+        "line": 166,
+        "priority": "P2",
+        "title": "Preserve armed waits when recommending a Slack listener restart",
+        "work": 1
       },
       {
-        "body": "Gain 2, Work 2, Harm 2\nCase: normal use - upgrading the listener while a coordinator has an actionable wait armed.\nThe test finishes the filtered wait at line 124 before restarting the listener at line 129, then starts a new unfiltered process. This checks whether consumed receipts reappear, but the proof list also claims filtering across reconnects. A regression that loses the selected filter when an existing wait reconnects would pass. Keep a filtered wait alive across the restart, send a nonmatching receipt and then verify delivery of a matching one.\nAdds work: exercise filter retention across restart; F 2 x H 2 = 4; 2 x C 1 = 2",
-        "file": "tests/test_slack_wait_actionable_and_scope.py",
-        "gain": 2,
+        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional\nCase: normal use - a coordinator receives its first actionable message and follows the re-arm instructions.\nThe guide introduces filtered waits but explicitly instructs the coordinator to re-arm with `forge-slack wait <session>`. That invocation accepts every kind, so subsequent FYI, shipped and claimed messages wake the coordinator again. Tell users to repeat the original wait command with its selected filter in the template and both generated guides.",
+        "file": "src/forge/templates/run-reference.md",
+        "gain": 3,
         "harm": 2,
-        "line": 129,
-        "priority": "P2",
-        "title": "Follow-up: Exercise an armed filtered wait across a listener restart",
-        "work": 2
+        "line": 83,
+        "priority": "P3",
+        "title": "Keep the selected message filter when re-arming a wait",
+        "work": 1
       }
     ],
-    "id": "1781c5cc-6591-4e93-ad28-3be55b510751",
-    "last_finding_number": 8,
+    "id": "ee833e86-dc73-4deb-92de-4eb319aaaa36",
+    "last_finding_number": 10,
     "review_inputs": {
-      "cited": "dce96902ef3532d214f0aac274b17ae3920c1f4b26d33d7b199277f3ccc307eb",
-      "product": "4055c7129238b71bf74d6022c120e1adedc4c422ccbc1e980012595e892ab55f",
+      "cited": "db50c7b1e0e041f1a14045ddfb6784a7bdf3dbec6b40195c6a78be8ed306cff6",
+      "product": "e63dc6aa520ab34b86baca42949ef5d4967454bd3eea92190c7c6e8920b33c08",
       "proof": "cfbb60d90177d183c46e05b51ef440a4b2d0e6d308e25da8cd6647f9d8974c06",
       "requirements": "df204a85b9efbe9a80b4302d31abecf1b15232d904d77d090f90616fb973159f",
       "review_level": "P1",
@@ -179,6 +205,10 @@
     },
     {
       "at": "2026-12-31T14:49:01.770896+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T15:12:22.137838+00:00",
       "step": "review"
     }
   ],
