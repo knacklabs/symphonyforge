@@ -149,7 +149,7 @@ def _refresh_record(top: Path, item: str, state: dict, pr: dict | None = None,
                      "{action}, then retry this command"),
                     problem="the pull request description is too long",
                     action="shorten the notes outside How it went")
-    if body != (pr.get("body") or ""):
+    if body.replace("\r\n", "\n") != (pr.get("body") or "").replace("\r\n", "\n"):
         path = repo.forge_dir(top) / f"pr-body-{item.replace('/', '-')}.md"
         path.write_bytes(body.encode("utf-8"))
         close_remote.gh(top, "pr", "edit", str(pr["number"]), "--body-file", str(path), item=item)
