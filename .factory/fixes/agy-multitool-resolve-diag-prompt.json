@@ -5,7 +5,7 @@
   "done_when": "Multi-tool Antigravity turns containing one ask_question match by call id or positional order (with GENERIC A1:... verification), forge close --resolve surfaces the last agy-approval-diag.txt reason when no exchange matches, forge land and forge close --resolve emit the exact same stop prompt string for tasks and fixes, Antigravity stop messages and coordinator guides instruct calling ask_question in its own turn (new clients get this at init/adoption and existing clients get it via forge upgrade and forge sync), and regression tests fail pre-fix and pass post-fix.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "status": "started",
   "steps": [
@@ -14,6 +14,10 @@
       "step": "start"
     }
   ],
+  "touch_ids": [
+    "0796da9448ad2232b90c6dfd"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Allow Antigravity ask_question in multi-tool turns, surface agy-approval-diag.txt on --resolve failure, and unify stop prompt wording between land and close --resolve"
 }
