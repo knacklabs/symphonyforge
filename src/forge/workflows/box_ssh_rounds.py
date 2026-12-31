@@ -1,6 +1,7 @@
 """Admission, Git transfer and process supervision for the SSH provider."""
 from __future__ import annotations
 
+import hashlib
 import json
 import posixpath
 import re
@@ -21,7 +22,8 @@ from forge.workflows.box_ssh import tool_problem
 GUEST = "forge.box_rounds"
 
 # Keep the model and its stdin alive when the SSH log connection drops.
-LAUNCHER = """import json, os, subprocess, sys
+LAUNCHER = """import hashlib
+import json, os, subprocess, sys
 from pathlib import Path
 from forge import codex
 
@@ -87,7 +89,8 @@ with (run / 'output.log').open('rb') as log, EventWaiter(prefer_kqueue=True) as 
         waiter.wait()
 """
 
-CAPACITY = """import json, sys, threading, time
+CAPACITY = """import hashlib
+import json, sys, threading, time
 from pathlib import Path
 from forge.workflows import lane_state as machine
 from forge.runner_events import EventWaiter
@@ -177,7 +180,8 @@ with EventWaiter(prefer_kqueue=True) as waiter:
             snapshot = None
 """
 
-STOP = """import json, os, sys
+STOP = """import hashlib
+import json, os, sys
 from pathlib import Path
 from forge import codex
 
@@ -268,6 +272,13 @@ def _remove_run(run_dir, keep_metadata=False):
             if extra.is_symlink() or extra.is_file():
                 extra.unlink(missing_ok=True)
                 removed = True
+        agy_run = run_dir / 'agy-profile'
+        if agy_run.exists() or agy_run.is_symlink():
+            if agy_run.is_symlink() or not agy_run.is_dir():
+                agy_run.unlink(missing_ok=True)
+            else:
+                shutil.rmtree(agy_run, ignore_errors=True)
+            removed = True
     else:
         shutil.rmtree(run_dir, ignore_errors=True)
         removed = True
@@ -302,6 +313,29 @@ if clone.is_dir():
         ['git', '-C', str(clone), 'worktree', 'prune'],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
+
+active_agy_profiles = set()
+for round_id in active_rounds:
+    req_file = runs_dir / round_id / 'request.json'
+    try:
+        req = json.loads(req_file.read_text(encoding='utf-8'))
+        if isinstance(req, dict) and req.get('operation') in ('work', 'plan', 'read') and req.get('item'):
+            raw_key = f"{req['operation']}:{req['item']}".encode('utf-8')
+            active_agy_profiles.add(hashlib.sha256(raw_key).hexdigest()[:16])
+    except (OSError, ValueError):
+        continue
+
+profiles_dir = clone.parent / 'agy-profiles'
+if profiles_dir.is_dir() and not profiles_dir.is_symlink():
+    for prof_dir in list(profiles_dir.iterdir()):
+        if prof_dir.is_symlink() or not prof_dir.is_dir() or prof_dir.name in active_agy_profiles:
+            continue
+        try:
+            if now - prof_dir.stat().st_mtime > max_age:
+                shutil.rmtree(prof_dir, ignore_errors=True)
+                swept += 1
+        except OSError:
+            continue
 
 active_agy_keys = set()
 for raw in active_roots:
@@ -665,14 +699,31 @@ def prepare(top: Path, saved: dict[str, Any]) -> str:
             raise
 
 
+def agy_run_profile(clone: str, operation: str, item: str) -> str:
+    """Return a persistent per-item+operation Antigravity profile directory for resumable remote rounds."""
+    key = hashlib.sha256(f"{operation}:{item}".encode("utf-8")).hexdigest()[:16]
+    return posixpath.join(posixpath.dirname(clone), "agy-profiles", key)
+
+
 def launch(request: Request, saved: dict[str, Any], started: Callable[[int], None],
            emit: Callable[[str], None]) -> None:
     run = shlex.quote(folder(saved))
+    if request.operation in ("work", "plan", "read"):
+        run_profile = shlex.quote(agy_run_profile(saved["clone"], request.operation, request.item))
+        profile_setup = f'''umask 077
+run_profile={run_profile}
+mkdir -p "$run_profile"
+chmod 700 "$run_profile"
+touch "$run_profile"
+export FORGE_BOX_AGY_RUN_PROFILE="$run_profile"'''
+    else:
+        profile_setup = '''umask 077
+export FORGE_BOX_AGY_RUN_PROFILE="$run/agy-profile"'''
     script = f'''set -e
 {PYTHON}
 run={run}
 export FORGE_BOX_AGY_PROFILE={shlex.quote(box_ssh.agy_profile(saved["clone"]))}
-umask 077
+{profile_setup}
 cat > "$run/request.json"
 : > "$run/output.log"
 nohup "$python" -I -c {shlex.quote(LAUNCHER)} "$run" {GUEST} \

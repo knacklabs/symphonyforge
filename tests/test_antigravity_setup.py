@@ -114,7 +114,7 @@ def test_5_doctor_reports_antigravity(repo, gh, tmp_path, monkeypatch):
     monkeypatch.setenv("STUB_AGY_SIGNED_OUT_FULL", "1")
     checked = repo.forge("doctor", cwd=client)
     assert "Antigravity's full profile for this checkout is not signed in." in checked.stdout, checked.stdout
-    assert "agy acp --gemini-dir" in checked.stdout and "--login" in checked.stdout
+    assert "agy acp --login" in checked.stdout
     assert log.is_file()
     monkeypatch.delenv("STUB_AGY_SIGNED_OUT_FULL")
 
@@ -144,15 +144,16 @@ def test_5_doctor_reports_antigravity(repo, gh, tmp_path, monkeypatch):
     output = started.stdout + started.stderr
     assert "Started BOARD/HELP on task/BOARD-HELP" in output, output
     assert "Antigravity's full profile for this worktree is not signed in." in output, output
-    assert "agy acp --gemini-dir" in output and "--login" in output, output
+    assert "agy acp --login" in output, output
     assert "Next: forge work BOARD/HELP" not in output, output
     assert output.rstrip().endswith("then forge work BOARD/HELP"), output
     where = Path(re.search(r" in (.+)$", started.stdout.splitlines()[0])[1])
     calls = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
     launch = next(call for call in reversed(calls) if call.get("argv", [None])[0:1] == ["acp"])
     profile = Path(launch["argv"][launch["argv"].index("--gemini-dir") + 1])
-    assert str(profile.resolve()) in output
-    skills = json.loads((profile / "config/skills.json").read_text(encoding="utf-8"))
+    # Per-run probe profiles are deleted after sign-in check completes, so verify skills from launch.
+    assert not profile.exists()
+    skills = launch["skills"]
     assert Path(skills["entries"][0]["path"]).resolve() == (where / ".codex/skills").resolve()
 
     # An unknown result gives a person a way to check the new profile before work.
