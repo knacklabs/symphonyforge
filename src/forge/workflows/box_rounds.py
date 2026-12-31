@@ -10,10 +10,11 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import uuid
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 from forge.workflows import codex
 from forge.workflows import repo_runtime as repo
@@ -50,14 +51,77 @@ def require_recovered(top: Path, item: str) -> None:
                            f"forge work {item}")
 
 
+def _refuse_no_box() -> NoReturn:
+    raise repo.Refused(
+        'This repo has box_only = true, but SSH build boxes are not turned on (boxes is not "ssh").',
+        'set boxes = "ssh" in forge.local.toml and run forge lanes --box setup --host <name>, '
+        'or set box_only = false',
+    )
+
+
+def _refuse_box_only(label: str, reason: str, host: str = "") -> NoReturn:
+    hint = (f"check {host} and retry" if host
+            else "fix the SSH build box (forge lanes --box setup) and retry")
+    raise repo.Refused(
+        f"Forge cannot run this {label} on the Linux box because {reason.rstrip('.')}, "
+        "and box_only = true prevents running it on this laptop.",
+        f"{hint}, or set box_only = false in forge.local.toml",
+    )
+
+
+def _wait_for_box(saved: dict[str, Any], version: str, family: str, operation: str,
+                  initial_reason: str) -> dict[str, Any]:
+    """Wait for a busy SSH box without spilling onto the laptop (used when box_only = true)."""
+    from forge.workflows import box_ssh_rounds
+
+    host = saved["host"]
+    label = "build" if operation == "work" else TURN_NAMES[operation]
+    watcher = box_ssh_rounds.capacity_watcher({**saved, "wait_reason": initial_reason})
+    event = threading.Event()
+    last_reason = ""
+    try:
+        watcher.start(event.set)
+        while True:
+            if not watcher.active() and watcher.offer() is None:
+                _refuse_box_only(
+                    label,
+                    f"Forge lost contact with {host} while waiting for a free place",
+                    host,
+                )
+            recheck_wait = False
+            if watcher.offer() is not None:
+                try:
+                    return box_ssh_rounds.ready(saved, version, family, operation)
+                except box.ProviderError as error:
+                    if error.code != "busy":
+                        _refuse_box_only(label, error.message, host)
+                    initial_reason = getattr(error, "wait_reason", error.message)
+                    recheck_wait = True
+                except (OSError, repo.Refused) as error:
+                    _refuse_box_only(label, str(error), host)
+            reason = watcher.wait_reason or initial_reason
+            if reason != last_reason:
+                print(f"Waiting for {host} ({reason}) because box_only = true prevents running this {label} on this laptop.",
+                      flush=True)
+                last_reason = reason
+            event.wait(timeout=1.0 if recheck_wait else None)
+            event.clear()
+    finally:
+        watcher.close()
+
+
 def candidate(top: Path, config: dict[str, Any], family: str, merge_first: str, *,
               operation: str = "work", paths: tuple[str, ...] = (),
               problems: list[str] | None = None, allow_busy: bool = False) -> dict[str, Any] | None:
+    box_only = bool(config.get("box_only"))
     if config["boxes"] != "ssh":
+        if box_only:
+            _refuse_no_box()
         return None
     from forge.workflows import box_ssh_rounds
 
     saved = box.record(top)
+    label = "build" if operation == "work" else TURN_NAMES[operation]
     try:
         if not saved:
             raise box.ProviderError("setup", "this clone has no Linux machine set up")
@@ -69,17 +133,33 @@ def candidate(top: Path, config: dict[str, Any], family: str, merge_first: str, 
         capacity = box_ssh_rounds.ready(saved, config["version"], family, operation)
     except (box.ProviderError, OSError, repo.Refused) as error:
         reason = error.message if isinstance(error, box.ProviderError) else str(error)
-        if allow_busy and isinstance(error, box.ProviderError) and error.code == "busy":
-            return {**saved, "round_id": uuid.uuid4().hex, "tool": family, "operation": operation,
-                    "busy": True, "busy_reason": reason,
-                    "wait_reason": getattr(error, "wait_reason", "all worker places are in use")}
+        if isinstance(error, box.ProviderError) and error.code == "busy":
+            wait_reason = getattr(error, "wait_reason", "all worker places are in use")
+            if allow_busy:
+                busy_remote = {**saved, "round_id": uuid.uuid4().hex, "tool": family, "operation": operation,
+                               "busy": True, "busy_reason": reason, "wait_reason": wait_reason}
+                if box_only:
+                    busy_remote["box_only"] = True
+                if pinned_version := getattr(error, "pinned_version", ""):
+                    busy_remote["pinned_version"] = pinned_version
+                return busy_remote
+            if box_only:
+                capacity = _wait_for_box(saved, config["version"], family, operation, wait_reason)
+                return {**saved, **capacity, "round_id": uuid.uuid4().hex, "tool": family,
+                        "operation": operation, "box_only": True}
+        if box_only and (problems is None or not isinstance(error, box.ProviderError)
+                         or error.code in ("setup", "checkout", "ssh")):
+            _refuse_box_only(label, reason, saved["host"] if saved else "")
         action = "build" if operation == "work" else f"run this {TURN_NAMES[operation]}"
         if problems is None:
             print(f"Forge will {action} on this laptop because {reason}.", flush=True)
         else:
             problems.append(reason)
         return None
-    return {**saved, **capacity, "round_id": uuid.uuid4().hex, "tool": family, "operation": operation}
+    result = {**saved, **capacity, "round_id": uuid.uuid4().hex, "tool": family, "operation": operation}
+    if box_only:
+        result["box_only"] = True
+    return result
 
 
 def admit_remote(runs: list[dict[str, Any]], entry: dict[str, Any], remote: dict[str, Any],
@@ -126,7 +206,10 @@ def enter_work_slot(holding: contextlib.ExitStack, top: Path, item: str, chosen:
         return admission, None
     from forge.workflows import box_ssh_rounds
 
+    box_only = bool(remote.get("box_only"))
     watcher = box_ssh_rounds.capacity_watcher(remote)
+    if box_only:
+        watcher.box_only = True  # type: ignore[attr-defined] -- prevents local admission while waiting for the box
     immediate = None if remote.get("busy") else remote
     admission = holding.enter_context(machine.agent_slot(
         top, "work", item, chosen.get("model"), chosen.get("effort"),
@@ -136,6 +219,8 @@ def enter_work_slot(holding: contextlib.ExitStack, top: Path, item: str, chosen:
                            if key not in ("busy", "busy_reason", "wait_reason",
                                           "remote_size", "remote_occupied", "remote_active")}
     reason = remote.get("busy_reason") or f"{remote['host']} is busy"
+    if box_only:
+        _refuse_box_only("build", reason, remote["host"])
     print(f"Forge will build on this laptop because {reason}.", flush=True)
     return admission, None
 
@@ -209,6 +294,8 @@ def prepare(top: Path, remote: dict[str, Any]) -> dict[str, Any] | None:
         reason = error.message if isinstance(error, box.ProviderError) else str(error)
         operation = saved["operation"]
         label = "build" if operation == "work" else TURN_NAMES[operation]
+        if saved.get("box_only"):
+            _refuse_box_only(label, f"it could not send the {label} to {saved['host']}: {reason}", saved["host"])
         action = "build" if operation == "work" else f"run this {label}"
         print(f"Forge will {action} on this laptop because it could not send the {label} to {saved['host']}: {reason}.",
               flush=True)
@@ -492,7 +579,10 @@ def read_candidate(top: Path, item: str, config: dict[str, Any], here: str, reco
     if pending(top, item):
         with codex.hold(top, item, "Grill"):
             clear_prepared(top, item, "read", retry)
+    box_only = bool(config.get("box_only"))
     if config["boxes"] != "ssh":
+        if box_only:
+            _refuse_no_box()
         return None
     problems: list[str] = []
     remote = None
@@ -507,6 +597,8 @@ def read_candidate(top: Path, item: str, config: dict[str, Any], here: str, reco
     agent_tools.read_family(config, here, recorded, available)
     if remote is not None:
         return prepare(top, remote)
+    if box_only:
+        _refuse_box_only("cold read", "; ".join(dict.fromkeys(problems)) or "no SSH build box is ready")
     if problems:
         print("Forge will run this cold read on this laptop because "
               + "; ".join(dict.fromkeys(problems)) + ".", flush=True)
@@ -527,6 +619,8 @@ def review_attempt(top: Path, tree: Path, item: str, remote: dict[str, Any],
         snapshot_base, snapshot = box_ssh_rounds.prepare_review(tree, saved, start)
     except (box.ProviderError, OSError, subprocess.CalledProcessError) as error:
         reason = error.message if isinstance(error, box.ProviderError) else str(error)
+        if saved.get("box_only"):
+            _refuse_box_only("review", f"it could not send the review to {saved['host']}: {reason}", saved["host"])
         print(f"Forge will run this review on this laptop because it could not send the review "
               f"to {saved['host']}: {reason}.", flush=True)
         return None

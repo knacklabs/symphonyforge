@@ -622,7 +622,8 @@ def _wait(entry: dict[str, Any], *, remote_wait: Any = None) -> dict[str, Any]:
                 ]
                 busy = _load_per_core()
                 busy = busy if busy is not None and busy >= LOAD_LIMIT else None
-                local_ready = place <= 0 and busy is None and not low_memory
+                box_only = bool(getattr(remote_wait, "box_only", False))
+                local_ready = False if box_only else (place <= 0 and busy is None and not low_memory)
                 remote_admit = (None if local_ready or remote_wait is None
                                 else remote_wait.try_admit(runs, lane, mine, _admitted))
                 if local_ready:
@@ -643,7 +644,19 @@ def _wait(entry: dict[str, Any], *, remote_wait: Any = None) -> dict[str, Any]:
                 return entry
             if not low_memory and busy is None:
                 pressure_since = None
-            if low_memory or busy is not None:
+            if box_only:
+                if waiter is not None and not remote_wait.active():
+                    raise repo.Refused(
+                        f"Forge lost contact with {remote_wait.host} while waiting for a build slot; "
+                        "box_only = true prevents running on this laptop.",
+                        f"check {remote_wait.host} and rerun forge work {entry.get('item') or ''}".strip(),
+                    )
+                remote_state = ("box_only", remote_wait.host, remote_wait.wait_reason)
+                if said != remote_state:
+                    print(f"Waiting for {remote_wait.host} ({remote_wait.wait_reason}) "
+                          "because box_only = true prevents running this build on this laptop.", flush=True)
+                    said = remote_state
+            elif low_memory or busy is not None:
                 now = time.monotonic()
                 if pressure_since is None:
                     pressure_since = now
@@ -692,7 +705,7 @@ def _wait(entry: dict[str, Any], *, remote_wait: Any = None) -> dict[str, Any]:
                     registered = True
             if registered:
                 continue
-            pressure_blocked = low_memory or busy is not None or runner_blocked or waiter.degraded
+            pressure_blocked = (not box_only) and (low_memory or busy is not None or runner_blocked or waiter.degraded)
             deadline = (time.monotonic() + (1.0 if time.monotonic() - waiting_since < 60 else 2.0)
                         if pressure_blocked else None)
             waiter.wait(deadline=deadline)
