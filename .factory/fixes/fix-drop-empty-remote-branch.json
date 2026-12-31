@@ -55,6 +55,10 @@
       "work": 2
     }
   ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
   "review": {
     "blocking_level": "P1",
     "branch_diff": "2b729025e86c4ea910b13262be12dfe782440041f20f938113bb099a41c92ed7",
@@ -113,7 +117,7 @@
     },
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -128,13 +132,20 @@
     {
       "at": "2026-12-31T13:22:14.423017+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-31T13:22:28.393120+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "2ba40806cb34cd2d0575ead78e68a1b3ee83dcc3",
-    "keys": {},
-    "round": null
+    "close": "cf0c70cb-8dcf-4aa4-952d-a50273b2a3a8",
+    "head": "9b76d08dbcbe5ae305d04a17ca4ae0e4e073624e",
+    "keys": {
+      "the open P0 prevent deletion of local commits made while remote checks are running in src/forge/workflows/task.py": 1
+    },
+    "round": 1
   },
   "touch_ids": [
     "b5296bfb1b2c064649d306a3"
