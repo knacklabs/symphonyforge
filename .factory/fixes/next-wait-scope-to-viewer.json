@@ -14,7 +14,7 @@
       "gain": 5,
       "harm": 3,
       "line": 1032,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -27,7 +27,7 @@
       "gain": 4,
       "harm": 3,
       "line": 988,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -40,7 +40,7 @@
       "gain": 4,
       "harm": 3,
       "line": 988,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -67,75 +67,27 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "e1ca358b776cdd006f1499ea8b6363026f073b7fe631bbec9b88f705056bb1eb",
-    "changed": "97a194d659c918dabb69ad3412c1e2b75dc1881b36a434cefeac718b7cfdd13e",
-    "commit": "4ca9f2e9023a5870421fdf9e9be76dfbaaef526a",
+    "branch_diff": "8f6971516737c3c59e26ec81aab0c89428c934785eaf1597f586077c242d0b1d",
+    "changed": "8325f91567e90729d03a8fb7ac4f4e94e1facd7feb6645d9ed7959892c353a55",
+    "commit": "01ec36225fd55cfbc4cd9a2a010b1b17a89d959d",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4
-    },
-    "findings": [
-      {
-        "body": "Gain 5, Work 3, Harm 3\nRaise: Not done\nCase: normal use - a teammate encounters a worker question on a prerequisite of the viewer's assigned part.\nThe dependency traversal at work_queue.py:1032 gives every prerequisite and parent story full viewer ownership. Both wait_state and _watched_remote_stops consequently surface their worker stops, even when addressed to the teammate. The new test at tests/test_next_wait_scope_to_viewer.py:202 explicitly expects this unwanted wake. Track dependencies for merge detection separately from items whose stops belong to the viewer.",
-        "file": "src/forge/workflows/work_queue.py",
-        "gain": 5,
-        "harm": 3,
-        "line": 1032,
-        "priority": "P1",
-        "title": "Not done: teammate dependency stops wake the viewer before a merge unblocks their work",
-        "work": 3
-      },
-      {
-        "body": "Gain 4, Work 3, Harm 3\nRaise: Not done\nCase: normal use - the viewer starts a part belonging to a teammate's story and subsequently waits from another checkout.\nThe loop returns on the first nonempty login. A different assignee or fallback story owner therefore prevents checking whether started_by or the published stop's recipient matches the viewer. The item is discarded as other despite a viewer-relevant stop. Evaluate the applicable viewer relationships before excluding the item.",
-        "file": "src/forge/workflows/work_queue.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 988,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: an earlier ownership signal hides items started by or addressed to the viewer",
-        "work": 3
-      },
-      {
-        "body": "Gain 4, Work 3, Harm 3\nRaise: Not done\nCase: normal use - the viewer runs next --wait in a fresh clone with their own remote fix and an open PR.\nWhen viewer-login.json is absent, any nonempty PR author, starter or assignee makes the ownership check return other. This also bypasses the Git author email fallback that identifies the viewer's own remote fix in test_2. Opening a PR on that same fix can therefore make the command report no work and miss its stop. Treat unavailable login information separately from a confirmed mismatch and retain the available ownership evidence.",
-        "file": "src/forge/workflows/work_queue.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 988,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: a missing cached login excludes the viewer's own remote PR stops",
-        "work": 3
-      },
-      {
-        "body": "Gain 4, Work 3, Harm 3\nRaise: Test\nCase: normal use - a teammate merges a prerequisite while the viewer waits for their assigned part.\nNeither regression test performs a merge. Test 1 instead requires a wake on the teammate's worker question, so it passes with the dependency filtering defect and cannot establish that a merge wakes the viewer. It also never exercises a stop directly on the assigned part. Test 2 identifies the viewer's remote fix solely by Git email, leaving GitHub started_by matching untested. Add command-level assertions for these promised outcomes, including silence before the prerequisite merges.",
-        "file": "tests/test_next_wait_scope_to_viewer.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 202,
-        "priority": "P1",
-        "title": "Test: prove merge wakeups and viewer ownership through forge next --wait",
-        "work": 3
-      }
-    ],
-    "id": "38fff0fa-e22d-4f73-917d-5c073e0df701",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "c5a93dc3-34e9-4b1e-8219-baf4f588a15c",
     "last_finding_number": 4,
     "review_inputs": {
-      "cited": "8d42c3fa148536a3a23738598d5c625a16a95a22bc7f1cee1e8fb360075c2707",
-      "product": "208725525a8345bd2737229f4c295163b4cc1f70b7477f4bdd08bb1dc3e9586d",
-      "proof": "c08cc10ac5941b6d7a87fe2390cbb9ba2f10f3e00b97d2da5a7f2842e65f4c2e",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "06a4cfabb6d7bd0248857b6351f371dd328a6824a979ab6a7ba5b94f32949bd2",
+      "proof": "8a0d80109b0cf743a6a8ef63e0954a249552465ca8075f395093d0d5953a4940",
       "requirements": "756ffc38567767219cb65dd8103d9bf69881c6add0be7acc6f2a7dc92a7013af",
       "review_level": "P1",
-      "tests_workflows": "805173501b829da9b82275e49c1814ba8aabf53f7e8b291305dae09a8997b7f3"
+      "tests_workflows": "91f4cb254cd5721763c9feb9ad5a09b5dec3408d0f0a6a0c7431789b6445d56d"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 1,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-31T12:33:51.929068+00:00",
@@ -148,6 +100,10 @@
     },
     {
       "at": "2026-12-31T13:27:15.978232+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T13:29:54.346168+00:00",
       "step": "review"
     }
   ],
