@@ -115,6 +115,7 @@ def _times(env, name="pr-view-times.jsonl"):
     return [json.loads(line) for line in path.read_text("utf-8").splitlines()]
 
 
+@pytest.mark.platform
 def test_1_gh_pr_maps_to_graphql_quota_pool(env, fake_clock):
     _advance_wall_clock(env)
     item = _ready_pr(env)
@@ -182,6 +183,7 @@ def test_3_secondary_rate_limits_use_exponential_backoff_with_bounded_jitter(env
         assert base + 1.0 < gap < base + base * 0.05 + 2.0, gaps
 
 
+@pytest.mark.platform
 def test_4_shared_state_across_repos_and_user_isolation(env, fake_clock, monkeypatch):
     _advance_wall_clock(env)
     item, where = env.start_fix()
@@ -284,6 +286,7 @@ def test_4_shared_state_across_repos_and_user_isolation(env, fake_clock, monkeyp
     assert json.loads(res_login_wait.stdout)["waited"] >= 135, res_login_wait.stdout
 
 
+@pytest.mark.platform
 def test_5_queued_merge_skips_pr_edit_when_body_unchanged(env):
     item, where = _ready(env)
     head = env.repo.git("rev-parse", "HEAD", cwd=where)
