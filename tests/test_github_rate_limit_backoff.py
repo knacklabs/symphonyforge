@@ -1,5 +1,4 @@
 """GitHub rate-limit pool routing, Retry-After, backoff, shared state and unchanged PR body skip."""
-import hashlib
 import json
 import os
 import subprocess
@@ -15,28 +14,40 @@ from test_merge_command import _merge_at_github, _ready
 STORY = "github-rate-limit-backoff"
 
 
-def _advance_wall_clock(env):
+def _advance_wall_clock(env, *, seed_random=None):
     """Keep time.time() moving with fake_clock's offset so cooldown timestamps advance across processes."""
     clock = env.tmp / "clock" / "sitecustomize.py"
-    clock.write_text(
-        clock.read_text("utf-8")
-        + '\nreal_time = time.time\n'
-        + 'time.time = lambda: real_time() + float(offset.read_text("utf-8"))\n',
-        encoding="utf-8",
+    extra = (
+        '\nreal_time = time.time\n'
+        'time.time = lambda: real_time() + float(offset.read_text("utf-8"))\n'
     )
+    if seed_random is not None:
+        extra += f'import random\nrandom.seed({seed_random!r})\n'
+    clock.write_text(clock.read_text("utf-8") + extra, encoding="utf-8")
 
 
 def _install_rate_limit_gh(env, *, failures=1, error="HTTP 429: secondary rate limit",
                            core_remaining=5000, graphql_remaining=100,
                            core_reset_offset=3600, graphql_reset_offset=600,
-                           retry_after=None, token_log=False):
+                           retry_after=None, token_log=False, rate_limit_fail=False,
+                           users=None):
     stub = env.repo.bin / "gh"
     first, rest = stub.read_text("utf-8").split("\n", 1)
+    users_map = users or {}
     code = f'''import json, os, pathlib, sys, time
 here = pathlib.Path(__file__).resolve().parent
 args = sys.argv[1:]
 attempts_log = here / "pr-view-times.jsonl"
 rate_log = here / "rate-limit-calls.jsonl"
+if args[:2] == ["api", "user"]:
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+    users_map = {users_map!r}
+    uid = users_map.get(token)
+    if uid is None:
+        print("HTTP 401: Bad credentials", file=sys.stderr)
+        sys.exit(1)
+    print(json.dumps({{"id": uid, "login": "user-" + str(uid)}}))
+    sys.exit(0)
 if args[:2] == ["pr", "view"]:
     count = len(attempts_log.read_text("utf-8").splitlines()) if attempts_log.exists() else 0
     entry = {{"mono": time.monotonic(), "wall": time.time()}}
@@ -47,18 +58,32 @@ if args[:2] == ["pr", "view"]:
     if count < {failures!r}:
         err = {error!r}
         ra = {retry_after!r}
-        if ra == "http-date":
-            from datetime import datetime, timedelta, timezone
-            from email.utils import format_datetime
-            err += "\\nRetry-After: " + format_datetime(
-                datetime.fromtimestamp(time.time() + 185, timezone.utc), usegmt=True)
-        elif ra is not None:
-            err += "\\nRetry-After: " + str(ra)
+        # Real gh omits response headers from its formatted error unless GH_DEBUG=api is set.
+        if ra is not None and os.environ.get("GH_DEBUG") == "api":
+            if ra == "http-date":
+                from datetime import datetime, timezone
+                from email.utils import format_datetime
+                ra_val = format_datetime(
+                    datetime.fromtimestamp(time.time() + 185, timezone.utc), usegmt=True)
+            else:
+                ra_val = str(ra)
+            sys.stderr.write(
+                "* Request at 2026-12-31 12:00:00 +0000 UTC\\n"
+                "* Request to https://api.github.com/graphql\\n"
+                "< HTTP/1.1 429 Too Many Requests\\n"
+                "< Content-Type: application/json\\n"
+                f"< Retry-After: {{ra_val}}\\n\\n"
+                '{{"message": "You have exceeded a secondary rate limit."}}\\n\\n'
+                "* Request took 2ms\\n"
+            )
         print(err, file=sys.stderr)
         sys.exit(1)
 if args[:2] == ["api", "rate_limit"]:
     with rate_log.open("a", encoding="utf-8") as log:
         log.write(json.dumps({{"mono": time.monotonic(), "wall": time.time()}}) + "\\n")
+    if {rate_limit_fail!r}:
+        print("HTTP 500: Internal Server Error", file=sys.stderr)
+        sys.exit(1)
     count = len(attempts_log.read_text("utf-8").splitlines()) if attempts_log.exists() else 0
     recovered = count > {failures!r}
     now = int(time.time())
@@ -125,6 +150,7 @@ def test_2_retry_after_header_is_honored(env, fake_clock, retry_after):
     )
     done = env.repo.forge("merge", item, cwd=env.repo.path)
     assert done.returncode == 0, done.stdout + done.stderr
+    assert "* Request at " not in done.stderr
     attempts = _times(env)
     assert len(attempts) >= 2
     waited = attempts[1]["mono"] - attempts[0]["mono"]
@@ -137,51 +163,55 @@ def test_2_retry_after_header_is_honored(env, fake_clock, retry_after):
 
 
 def test_3_secondary_rate_limits_use_exponential_backoff_with_bounded_jitter(env, fake_clock):
-    _advance_wall_clock(env)
+    # random.seed(0) yields first three uniforms (0.844, 0.758, 0.421), adding >1s jitter each step.
+    _advance_wall_clock(env, seed_random=0)
     item = _ready_pr(env)
     _install_rate_limit_gh(
         env,
         failures=3,
         error="HTTP 429: You have exceeded a secondary rate limit.",
-        core_remaining=100,
-        graphql_remaining=100,
+        rate_limit_fail=True,
     )
     done = env.repo.forge("merge", item, cwd=env.repo.path)
     assert done.returncode == 0, done.stdout + done.stderr
     attempts = _times(env)
     assert len(attempts) >= 4
     gaps = [attempts[i + 1]["mono"] - attempts[i]["mono"] for i in range(3)]
-    assert 59 <= gaps[0] < 65, gaps
-    assert 119 <= gaps[1] < 128, gaps
-    assert 239 <= gaps[2] < 254, gaps
+    for gap, base in zip(gaps, (60, 120, 240)):
+        # Distinguish jittered exponential backoff from plain 60/120/240 doubling when quota lookup fails.
+        assert base + 1.0 < gap < base + base * 0.05 + 2.0, gaps
 
 
 def test_4_shared_state_across_repos_and_user_isolation(env, fake_clock, monkeypatch):
     _advance_wall_clock(env)
     item, where = env.start_fix()
+    token_a1 = "tok-alpha-1"
+    token_a2 = "tok-alpha-2"
+    token_b = "tok-beta"
     _install_rate_limit_gh(
         env,
         failures=0,
         core_remaining=5000,
         graphql_remaining=5000,
         token_log=True,
+        users={token_a1: 1001, token_a2: 1001, "": 1001, token_b: 2002},
     )
-    token_a = "tok-alpha"
-    token_b = "tok-beta"
-    digest_a = hashlib.sha256(f"github.com\0{token_a}".encode("utf-8")).hexdigest()[:16]
     config_root = Path(os.environ["APPDATA" if os.name == "nt" else "XDG_CONFIG_HOME"])
-    shared_a = config_root / "forge" / "github" / f"token-{digest_a}"
+    gh_config = env.tmp / "gh-config"
+    gh_config.mkdir()
+    (gh_config / "hosts.yml").write_text("github.com:\n  user: alice\n", encoding="utf-8")
+    monkeypatch.setenv("GH_CONFIG_DIR", str(gh_config))
+    shared_alice = config_root / "forge" / "github" / "id-1001"
 
-    # Verify check-wait locks and quota cache live under the shared per-user directory, not .git/forge.
-    monkeypatch.setenv("GH_TOKEN", token_a)
+    # Verify check-wait locks and quota cache live under the account-ID directory, not .git/forge.
+    monkeypatch.setenv("GH_TOKEN", token_a1)
     closed = env.repo.forge("close", item, cwd=where)
     assert closed.returncode == 0, closed.stdout + closed.stderr
     assert not (env.repo.path / ".git" / "forge" / "github-quota.json").exists()
     assert not list((env.repo.path / ".git" / "forge").glob("github-check-wait-*.lock"))
-    assert (shared_a / "github-quota.json").exists()
-    assert list(shared_a.glob("github-check-wait-*.lock"))
+    assert (shared_alice / "github-quota.json").exists()
+    assert list(shared_alice.glob("github-check-wait-*.lock"))
 
-    # Second repo sharing XDG_CONFIG_HOME and GH_TOKEN=tok-alpha must reuse the cached quota lookup.
     repo_b = env.tmp / "repo-b"
     repo_b.mkdir()
     subprocess.run(["git", "init", "-q", "-b", "main", str(repo_b)], check=True)
@@ -190,18 +220,26 @@ def test_4_shared_state_across_repos_and_user_isolation(env, fake_clock, monkeyp
         "github._quota(Path(sys.argv[1]))"
     )
     before_rate_calls = len(_times(env, "rate-limit-calls.jsonl"))
-    res = subprocess.run(
+    # Different PAT belonging to the same GitHub account reuses the cached quota lookup.
+    res_a2 = subprocess.run(
         [sys.executable, "-c", probe, str(repo_b)],
-        env={**os.environ, "GH_TOKEN": token_a},
+        env={**os.environ, "GH_TOKEN": token_a2},
         capture_output=True, text=True, timeout=30,
     )
-    assert res.returncode == 0, res.stderr
-    after_rate_calls = len(_times(env, "rate-limit-calls.jsonl"))
-    assert after_rate_calls == before_rate_calls, "second repo should reuse shared per-user quota cache"
+    assert res_a2.returncode == 0, res_a2.stderr
+    # gh login (no GH_TOKEN) belonging to the same GitHub account also reuses the cached quota lookup.
+    login_env = {k: v for k, v in os.environ.items() if k not in ("GH_TOKEN", "GITHUB_TOKEN")}
+    res_login = subprocess.run(
+        [sys.executable, "-c", probe, str(repo_b)],
+        env=login_env,
+        capture_output=True, text=True, timeout=30,
+    )
+    assert res_login.returncode == 0, res_login.stderr
+    assert len(_times(env, "rate-limit-calls.jsonl")) == before_rate_calls
 
-    # Active cooldown written for token_a pauses another repo on token_a, but not token_b.
+    # Active cooldown for account 1001 pauses another PAT and gh login on 1001, but not account 2002.
     future = time.time() + 140
-    (shared_a / "github-cooldown.json").write_text(
+    (shared_alice / "github-cooldown.json").write_text(
         json.dumps({"until": future, "attempts": 1, "updated_at": time.time()}),
         encoding="utf-8",
     )
@@ -214,69 +252,127 @@ def test_4_shared_state_across_repos_and_user_isolation(env, fake_clock, monkeyp
         "print(json.dumps({'waited': time.monotonic() - t0}))"
     )
     clock_dir = str(env.tmp / "clock")
-    probe_env_b = {**os.environ, "GH_TOKEN": token_b, "PYTHONPATH": clock_dir + os.pathsep + os.environ.get("PYTHONPATH", "")}
-    res_b = subprocess.run([sys.executable, "-c", run_probe, str(repo_b)],
-                           env=probe_env_b, capture_output=True, text=True, timeout=30)
+    base_py = clock_dir + os.pathsep + os.environ.get("PYTHONPATH", "")
+    res_b = subprocess.run(
+        [sys.executable, "-c", run_probe, str(repo_b)],
+        env={**os.environ, "GH_TOKEN": token_b, "PYTHONPATH": base_py},
+        capture_output=True, text=True, timeout=30,
+    )
     assert res_b.returncode == 0, res_b.stderr
     assert json.loads(res_b.stdout)["waited"] < 5, res_b.stdout
 
-    probe_env_a = {**os.environ, "GH_TOKEN": token_a, "PYTHONPATH": clock_dir + os.pathsep + os.environ.get("PYTHONPATH", "")}
-    res_a = subprocess.run([sys.executable, "-c", run_probe, str(repo_b)],
-                           env=probe_env_a, capture_output=True, text=True, timeout=30)
-    assert res_a.returncode == 0, res_a.stderr
-    assert json.loads(res_a.stdout)["waited"] >= 135, res_a.stdout
+    res_a2_wait = subprocess.run(
+        [sys.executable, "-c", run_probe, str(repo_b)],
+        env={**os.environ, "GH_TOKEN": token_a2, "PYTHONPATH": base_py},
+        capture_output=True, text=True, timeout=30,
+    )
+    assert res_a2_wait.returncode == 0, res_a2_wait.stderr
+    assert json.loads(res_a2_wait.stdout)["waited"] >= 135, res_a2_wait.stdout
 
-
-def test_5_queued_merge_skips_pr_edit_when_body_unchanged(tmp_path, monkeypatch):
-    from forge.workflows import merge
-
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
-    calls_log = tmp_path / "gh-calls.jsonl"
-    gh_stub = bin_dir / "gh"
-    gh_stub.write_text(
-        f"""#!{sys.executable}
-import json, pathlib, sys
-args = sys.argv[1:]
-with pathlib.Path({calls_log.as_posix()!r}).open("a", encoding="utf-8") as log:
-    log.write(json.dumps(args) + "\\n")
-if args[:2] == ["pr", "edit"]:
-    sys.exit(0)
-if args[:2] == ["api", "graphql"]:
-    print(json.dumps({{"data": {{"enqueuePullRequest": {{"mergeQueueEntry": {{"id": "QE_1"}}}}}}}}))
-    sys.exit(0)
-sys.exit(1)
-""",
+    # Write a fresh cooldown after res_a2_wait cleared the previous one on success.
+    future = time.time() + float((env.tmp / "clock" / "elapsed").read_text("utf-8")) + 140
+    (shared_alice / "github-cooldown.json").write_text(
+        json.dumps({"until": future, "attempts": 1, "updated_at": future - 140}),
         encoding="utf-8",
     )
-    gh_stub.chmod(0o755)
-    monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ["PATH"])
-
-    import argparse
-    body = "Summary\n\nForge-merged: same-body\n\n<!-- forge-queue-head: abc123 R1 -->"
-    pr = {"number": 7, "body": body.replace("\n", "\r\n")}
-    queued_pr = {"id": "PR_7", "last_removal": "R1", "url": "https://github.com/acme/shop/pull/7"}
-    receipt_path = repo / ".git" / "forge" / "ready.json"
-    receipt_path.parent.mkdir(parents=True, exist_ok=True)
-
-    result = merge._submit_and_verify_merge(
-        repo, "same-body", "fix/same-body", "main", pr, queued_pr,
-        "abc123", body, {}, receipt_path, None, False, argparse.Namespace(), False,
+    res_login_wait = subprocess.run(
+        [sys.executable, "-c", run_probe, str(repo_b)],
+        env={**login_env, "PYTHONPATH": base_py},
+        capture_output=True, text=True, timeout=30,
     )
-    assert result == 0
+    assert res_login_wait.returncode == 0, res_login_wait.stderr
+    assert json.loads(res_login_wait.stdout)["waited"] >= 135, res_login_wait.stdout
+
+
+def test_5_queued_merge_skips_pr_edit_when_body_unchanged(env):
+    item, where = _ready(env)
+    head = env.repo.git("rev-parse", "HEAD", cwd=where)
+    state_file = env.repo.bin / "queued-pr.json"
+    state_file.write_text(
+        json.dumps({
+            "number": 7,
+            "id": "PR_7",
+            "state": "OPEN",
+            "baseRefName": "main",
+            "headRefName": "fix/tidy-readme",
+            "headRefOid": head,
+            "title": "Tidy readme",
+            "isDraft": False,
+            "url": "https://github.com/acme/shop/pull/7",
+            "body": "old body",
+            "queued": False,
+        }),
+        encoding="utf-8",
+    )
+    calls_log = env.repo.bin / "queue-gh-calls.jsonl"
+    stub = env.repo.bin / "gh"
+    first, rest = stub.read_text("utf-8").split("\n", 1)
+    code = f'''import json, pathlib, sys
+args = sys.argv[1:]
+state_path = pathlib.Path({state_file.as_posix()!r})
+calls_path = pathlib.Path({calls_log.as_posix()!r})
+def log_call():
+    with calls_path.open("a", encoding="utf-8") as log:
+        log.write(json.dumps(args) + "\\n")
+if args[:2] == ["pr", "view"]:
+    log_call()
+    pr = json.loads(state_path.read_text("utf-8"))
+    if "--jq" in args:
+        print(pr["state"])
+        sys.exit(0)
+    if "--json" in args:
+        fields = [f.strip() for f in args[args.index("--json") + 1].split(",") if f.strip()]
+        print(json.dumps({{k: pr[k] for k in fields if k in pr}}))
+        sys.exit(0)
+if args[:2] == ["pr", "edit"]:
+    log_call()
+    pr = json.loads(state_path.read_text("utf-8"))
+    pr["body"] = pathlib.Path(args[args.index("--body-file") + 1]).read_text("utf-8")
+    state_path.write_text(json.dumps(pr), encoding="utf-8")
+    sys.exit(0)
+if args[:2] == ["api", "graphql"]:
+    log_call()
+    pr = json.loads(state_path.read_text("utf-8"))
+    query = " ".join(args)
+    if "enqueuePullRequest" in query:
+        pr["queued"] = True
+        state_path.write_text(json.dumps(pr), encoding="utf-8")
+        print(json.dumps({{"data": {{"enqueuePullRequest": {{"mergeQueueEntry": {{"id": "QE_1"}}}}}}}}))
+        sys.exit(0)
+    if "mergeQueue" in query:
+        print(json.dumps({{"data": {{"repository": {{
+            "mergeQueue": {{"id": "QUEUE"}},
+            "pullRequest": {{
+                "id": pr["id"],
+                "state": pr["state"],
+                "headRefOid": pr["headRefOid"],
+                "url": pr["url"],
+                "body": pr["body"],
+                "mergeQueueEntry": {{"id": "QE_1"}} if pr["queued"] else None,
+                "timelineItems": {{"nodes": []}},
+            }},
+        }}}}}}))
+        sys.exit(0)
+'''
+    stub.write_text(first + "\n" + code + rest, "utf-8")
+
+    # First run: PR body differs ("old body"), so gh pr edit must run before enqueuePullRequest.
+    first_run = env.repo.forge("merge", item, cwd=env.repo.path)
+    assert first_run.returncode == 0, first_run.stdout + first_run.stderr
+    calls = [json.loads(line) for line in calls_log.read_text("utf-8").splitlines()]
+    edits = [i for i, c in enumerate(calls) if c[:2] == ["pr", "edit"]]
+    enqueues = [i for i, c in enumerate(calls) if c[:2] == ["api", "graphql"] and "enqueuePullRequest" in " ".join(c)]
+    assert edits and enqueues and edits[-1] < enqueues[0], calls
+
+    # Second run: PR body already matches the generated body (with CRLF), so gh pr edit must be skipped.
+    pr = json.loads(state_file.read_text("utf-8"))
+    pr["queued"] = False
+    pr["body"] = pr["body"].replace("\r\n", "\n").replace("\n", "\r\n")
+    state_file.write_text(json.dumps(pr), encoding="utf-8")
+    calls_log.unlink()
+
+    second_run = env.repo.forge("merge", item, cwd=env.repo.path)
+    assert second_run.returncode == 0, second_run.stdout + second_run.stderr
     calls = [json.loads(line) for line in calls_log.read_text("utf-8").splitlines()]
     assert not [c for c in calls if c[:2] == ["pr", "edit"]], calls
-    assert any(c[:2] == ["api", "graphql"] for c in calls), calls
-
-    # When the body actually differs, gh pr edit must still run before enqueuing.
-    calls_log.unlink()
-    changed_result = merge._submit_and_verify_merge(
-        repo, "same-body", "fix/same-body", "main", {**pr, "body": "old body"}, queued_pr,
-        "abc123", body, {}, receipt_path, None, False, argparse.Namespace(), False,
-    )
-    assert changed_result == 0
-    calls = [json.loads(line) for line in calls_log.read_text("utf-8").splitlines()]
-    assert [c[:2] for c in calls[:2]] == [["pr", "edit"], ["api", "graphql"]], calls
+    assert any(c[:2] == ["api", "graphql"] and "enqueuePullRequest" in " ".join(c) for c in calls), calls

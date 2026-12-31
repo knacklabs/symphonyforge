@@ -56,7 +56,7 @@ def _queue_pr(top: Path, item: str, pr: dict) -> dict | None:
         state = current["state"]
         entry = current["mergeQueueEntry"]
         removal = next(iter(current["timelineItems"]["nodes"]), {})
-        submitted = QUEUE_RECORD.search(current["body"].rstrip())
+        submitted = QUEUE_RECORD.search(current["body"].replace("\r\n", "\n").rstrip())
     except (ValueError, KeyError, TypeError):
         repo.refuse(("GitHub did not confirm the merge queue status.", "check GitHub, then try again"))
     if head != pr["headRefOid"]:
@@ -305,7 +305,7 @@ def _build_merge_body(top: Path, item: str, head: str, default: str, pr: dict,
     item_state = story.json_of(story.show(top, head, repo.state_path(item)))
     body = close._refresh_record(top, item, item_state, pr)
     if queued_pr:
-        body = QUEUE_RECORD.sub("", body.rstrip())
+        body = QUEUE_RECORD.sub("", body.replace("\r\n", "\n").rstrip())
     if "/" in item:
         key, tid = item.split("/")
         state = story.json_of(story.show(top, head, repo.state_path(key)))

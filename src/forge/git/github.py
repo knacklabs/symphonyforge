@@ -15,7 +15,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from forge.git import transport
-from forge.state import locks
+from forge.state import Refused, locks
 from forge.state.settings import REFUSALS
 
 wait_for_reset = False  # Shared command setup enables this only for close, merge and land.
@@ -25,7 +25,9 @@ _SECONDARY_BACKOFF_CAP = 600.0
 _SECONDARY_JITTER_FRACTION = 0.05
 _SECONDARY_JITTER_CAP = 30.0
 _SECONDARY_ATTEMPT_WINDOW = 900.0
-_RETRY_AFTER = re.compile(r"(?im)\bretry-after\s*:\s*([^\r\n]+)")
+_IDENTITY_TTL = 86400.0
+_DEFAULT_IDENTITY_TTL = 300.0
+_IDENTITY_FAIL_TTL = 60.0
 
 
 def _gh_host() -> str:
@@ -72,7 +74,7 @@ def _hosts_yml_user(host: str) -> str | None:
     return None
 
 
-def _user_key() -> str:
+def _credential_key() -> str:
     host = _gh_host()
     prefix = f"{_sanitize_key(host)}-" if host != "github.com" else ""
     if token := os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
@@ -83,17 +85,60 @@ def _user_key() -> str:
     return f"{prefix}default"
 
 
-def _github_state_dir() -> Path:
+def _github_state_root() -> Path:
     base = os.environ.get("APPDATA" if os.name == "nt" else "XDG_CONFIG_HOME")
-    root = Path(base or Path.home() / ("AppData/Roaming" if os.name == "nt" else ".config")) / "forge" / "github"
-    folder = root / _user_key()
+    return Path(base or Path.home() / ("AppData/Roaming" if os.name == "nt" else ".config")) / "forge" / "github"
+
+
+def _user_key(cwd=None) -> str:
+    host = _gh_host()
+    prefix = f"{_sanitize_key(host)}-" if host != "github.com" else ""
+    cred = _credential_key()
+    root = _github_state_root()
+    root.mkdir(parents=True, exist_ok=True)
+    cache = root / "identities.json"
+    with locks._one_at_a_time(cache):
+        try:
+            saved = json.loads(cache.read_text(encoding="utf-8"))
+            if not isinstance(saved, dict):
+                saved = {}
+        except (OSError, ValueError, TypeError):
+            saved = {}
+        now = time.time()
+        entry = saved.get(cred)
+        if isinstance(entry, dict) and isinstance(entry.get("at"), (int, float)):
+            user = entry.get("user")
+            ttl = (_IDENTITY_FAIL_TTL if user is None
+                   else _DEFAULT_IDENTITY_TTL if cred == f"{prefix}default"
+                   else _IDENTITY_TTL)
+            if 0 <= now - entry["at"] < ttl:
+                return user if isinstance(user, str) and user else cred
+        resolved = None
+        try:
+            done = transport.run("gh", "api", "user", cwd=cwd, timeout=15)
+            if done.returncode == 0:
+                data = json.loads(done.stdout)
+                uid = data.get("id") if isinstance(data, dict) else None
+                if isinstance(uid, int) and not isinstance(uid, bool) and uid > 0:
+                    resolved = f"{prefix}id-{uid}"
+        except (Refused, OSError, ValueError, TypeError):
+            resolved = None
+        saved[cred] = {"user": resolved, "at": now}
+        temp = cache.with_suffix(".tmp")
+        temp.write_text(json.dumps(saved), encoding="utf-8")
+        temp.replace(cache)
+        return resolved or cred
+
+
+def _github_state_dir(cwd=None) -> Path:
+    folder = _github_state_root() / _user_key(cwd)
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 
 
 def _quota(cwd, fresh=False):
     """One quota lookup per 45 seconds across repos for this GitHub user, including failures."""
-    cache = _github_state_dir() / "github-quota.json"
+    cache = _github_state_dir(cwd) / "github-quota.json"
     with locks._one_at_a_time(cache):
         try:
             saved = json.loads(cache.read_text(encoding="utf-8"))
@@ -148,7 +193,7 @@ def _wait_until(cwd, ready, say, fresh=False, wake=None, stream=None):
 def check_wait(cwd, slot=None, *, poll, item="", write_ci_pool=None):
     """Keep quota admission separate from a borrowed land place."""
     repo_folder = transport.forge_dir(cwd)
-    lock_folder = _github_state_dir()
+    lock_folder = _github_state_dir(cwd)
     held = None
     lent = False
     recorded = False
@@ -254,20 +299,22 @@ def _parse_retry_after_value(raw: str, now: float) -> float | None:
     return None
 
 
-def _retry_after(text: str, now: float | None = None) -> float | None:
+def _retry_after(text: str, now: float | None = None,
+                 captured_headers: list[dict[str, str]] | None = None) -> float | None:
     current = time.time() if now is None else now
+    for headers in reversed(captured_headers or ()):
+        if raw := headers.get("retry-after"):
+            if (parsed := _parse_retry_after_value(raw, current)) is not None:
+                return parsed
     for _, headers, _ in reversed(response_parts(text)):
         if raw := headers.get("retry-after"):
             if (parsed := _parse_retry_after_value(raw, current)) is not None:
                 return parsed
-    for match in reversed(list(_RETRY_AFTER.finditer(text))):
-        if (parsed := _parse_retry_after_value(match.group(1), current)) is not None:
-            return parsed
     return None
 
 
-def _cooldown_path() -> Path:
-    return _github_state_dir() / "github-cooldown.json"
+def _cooldown_path(cwd=None) -> Path:
+    return _github_state_dir(cwd) / "github-cooldown.json"
 
 
 def _read_cooldown(path: Path) -> dict:
@@ -284,9 +331,9 @@ def _write_cooldown(path: Path, data: dict) -> None:
     temp.replace(path)
 
 
-def _record_cooldown(now: float, *, retry_after: float | None = None, jitter: bool = True) -> float:
+def _record_cooldown(now: float, *, cwd=None, retry_after: float | None = None, jitter: bool = True) -> float:
     """Record or reuse the shared secondary rate-limit cooldown, returning its wall-clock end."""
-    path = _cooldown_path()
+    path = _cooldown_path(cwd)
     with locks._one_at_a_time(path):
         saved = _read_cooldown(path)
         existing_until = saved.get("until")
@@ -316,8 +363,8 @@ def _record_cooldown(now: float, *, retry_after: float | None = None, jitter: bo
         return due
 
 
-def _clear_cooldown(waited_until: float) -> None:
-    path = _cooldown_path()
+def _clear_cooldown(waited_until: float, *, cwd=None) -> None:
+    path = _cooldown_path(cwd)
     if not path.exists():
         return
     cutoff = max(time.time(), waited_until)
@@ -339,8 +386,8 @@ def _sleep_until_wall(due_wall: float, failed_at: float, failed_time: float, mes
         time.sleep(min(15.0, remaining))
 
 
-def _wait_for_shared_cooldown() -> float | None:
-    saved = _read_cooldown(_cooldown_path())
+def _wait_for_shared_cooldown(cwd=None) -> float | None:
+    saved = _read_cooldown(_cooldown_path(cwd))
     until = saved.get("until")
     now = time.time()
     if not isinstance(until, (int, float)) or until <= now:
@@ -354,11 +401,11 @@ def _wait_for_shared_cooldown() -> float | None:
     return float(until)
 
 
-def _wait_for_rate_limit_reset(cwd, name, said=""):
+def _wait_for_rate_limit_reset(cwd, name, said="", headers=None):
     failed_at, failed_time = time.monotonic(), time.time()
-    retry_after = _retry_after(said, failed_time) if said else None
+    retry_after = _retry_after(said, failed_time, captured_headers=headers) if (said or headers) else None
     if retry_after is not None:
-        due = _record_cooldown(failed_time, retry_after=retry_after)
+        due = _record_cooldown(failed_time, cwd=cwd, retry_after=retry_after)
         when = datetime.fromtimestamp(due, timezone.utc).strftime("%H:%M:%S UTC")
         _sleep_until_wall(
             due, failed_at, failed_time,
@@ -378,7 +425,7 @@ def _wait_for_rate_limit_reset(cwd, name, said=""):
             remaining, reset = None, 0  # An unavailable lookup still permits the retry backoff.
         if due is None:  # The reading taken just after the failure says which limit it was.
             primary = remaining == 0 and reset > failed_time
-            due = reset if primary else _record_cooldown(failed_time, jitter=remaining is not None)
+            due = reset if primary else _record_cooldown(failed_time, cwd=cwd)
         if remaining is None and primary:  # A failed refresh falls back to the one-minute retry.
             primary, due = False, min(due, failed_time + 60)
         # The wall clock may not move with the monotonic one, so count the wait on the latter.
@@ -401,16 +448,17 @@ def run(args, execute, cwd):
     if not wait_for_reset or args[1:3] == ("api", "rate_limit"):
         return execute()
     name = "graphql" if args[1:3] == ("api", "graphql") or args[1:2] == ("pr",) else "core"
-    waited_until = _wait_for_shared_cooldown()
+    waited_until = _wait_for_shared_cooldown(cwd)
 
     while True:
-        done = execute()
+        with transport.capture_gh_headers() as headers:
+            done = execute()
         said = done.stderr + done.stdout
         if not done.returncode or not RATE_LIMITED.search(said):
             if waited_until is not None and not done.returncode:
-                _clear_cooldown(waited_until)
+                _clear_cooldown(waited_until, cwd=cwd)
             return done
-        waited_until = _wait_for_rate_limit_reset(cwd, name, said=said)
+        waited_until = _wait_for_rate_limit_reset(cwd, name, said=said, headers=headers)
 
 
 DIAL_FAILURE = re.compile(
