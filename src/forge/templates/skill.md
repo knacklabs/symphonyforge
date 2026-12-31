@@ -497,7 +497,7 @@ next step. In Claude Code, delete session timers before `/clear`.
 Step-end events do not start a chat turn. Read completion notices or `forge next --wait` first
 (plain `forge next` for the full list). Never use repeating flow-check timers (`CronCreate` or `/loop`).
 
-When a run is waiting or stopped, read the [run reference](run-reference.md) for
+The [run reference](run-reference.md) covers
 machine queues, board JSON fields and the Claude Code pane. Use `forge next` for
 the current next step. Only a person can stop a run, after host confirmation;
 workers never run `forge stop`.
