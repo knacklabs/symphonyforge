@@ -131,8 +131,15 @@ clone in Codex and uses the saved Antigravity profile for its builds. Relay each
 tool's next step and run setup again after sign-in.
 
 The Linux worker runs `forge test`, streams build output to the laptop and sends back its commits.
-Use `forge stop` to stop a running build. If Linux cannot take the build, Forge gives the reason
-and uses the same tool on the laptop. If the connection drops after the build may have started,
+When the repo pins a different Forge version than the one installed on the Linux machine, Forge
+runs the pinned release there with `uv tool run --from symphony-forge==<pin>` (keeping fast direct
+execution when the versions already match). If `uv` is missing or cannot run that pinned release,
+Forge reports the reason instead of rejecting the box for a version mismatch alone.
+Use `forge stop` to stop a running build. By default (`box_only = false`), if Linux cannot take the
+build, Forge gives the reason and uses the same tool on the laptop. Set `box_only = true` in
+`forge.local.toml` (or `forge.toml`) to prevent fallback to this laptop: Forge waits when the Linux
+machine is busy and stops with the reason and next step when no box is configured, reachable, or
+ready. If the connection drops after the build may have started,
 run `forge work <item>` to check the round and recover its commits before the next round, even
 after setting `boxes = "off"`.
 
