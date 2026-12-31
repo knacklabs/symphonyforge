@@ -89,6 +89,41 @@ def check_tools_and_auth(
         add(str(refused).partition("\nNext: ")[0], install_map["autoreview"])
 
 
+def _origin_rename_warning(top: Path) -> str | None:
+    """Warn when origin points to a renamed GitHub repository; stay quiet on any lookup failure."""
+    try:
+        origin = repo.run("git", "remote", "get-url", "origin", cwd=top)
+        if origin.returncode != 0:
+            return None
+        match = _GITHUB_ORIGIN.fullmatch(origin.stdout.strip())
+        if not match or (match["url_host"] or match["ssh_host"]).lower() not in _GITHUB_HOSTS:
+            return None
+        slug = match["slug"]
+        done = repo.run("gh", "api", f"repos/{slug}", "--jq", ".full_name", cwd=top, timeout=10)
+    except (OSError, subprocess.SubprocessError, repo.Refused):
+        return None
+    full_name = done.stdout.strip()
+    if done.returncode != 0 or not _REPO_SLUG.fullmatch(full_name):
+        return None
+    if full_name.casefold() == slug.casefold():
+        return None
+    canonical_url = f"{match['prefix']}{full_name}{match['suffix']}"
+    return (
+        f"origin points to the renamed GitHub repository {slug}; "
+        f"its current name is {full_name}. "
+        f"Update it with: git remote set-url origin {canonical_url}"
+    )
+
+
+_GITHUB_ORIGIN = re.compile(
+    r"^(?P<prefix>(?:https?|ssh)://(?:[^/@]+@)?(?P<url_host>[^/:@]+)(?::[0-9]+)?/"
+    r"|[^@/:]+@(?P<ssh_host>[^/:@]+):)"
+    r"(?P<slug>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?P<suffix>(?:\.git)?/?)$"
+)
+_REPO_SLUG = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_GITHUB_HOSTS = frozenset({"github.com", "ssh.github.com"})
+
+
 def check_host_hooks_and_ci(
     top: Path,
     cfg: dict[str, Any],
@@ -135,6 +170,8 @@ def check_host_hooks_and_ci(
         from forge.workflows import citime
         if warning := citime.warning(top):
             print(f"- Warning: {warning}")
+        if warning := _origin_rename_warning(top):
+            add(warning, None)
         prs = prs_fn(top, repo.current_branch(top), "--json", "headRefOid,state,number,headRefName")
         for pr in prs if isinstance(prs, list) else []:
             if not isinstance(pr, dict) or pr.get("state") != "OPEN" or not pr.get("headRefOid"):
