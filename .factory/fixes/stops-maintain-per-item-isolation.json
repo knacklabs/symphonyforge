@@ -74,6 +74,10 @@
       "work": 1
     }
   ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
   "review": {
     "blocking_level": "P1",
     "branch_diff": "561493cac82a844bad584999944218571afcb99ac42339a93421322476665f43",
@@ -153,6 +157,7 @@
     },
     "status": "blocked"
   },
+  "round": 1,
   "status": "fixing",
   "steps": [
     {
@@ -162,12 +167,24 @@
     {
       "at": "2026-12-31T07:56:28.261663+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-31T07:56:40.805704+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": "6c8cbb3a-e078-4740-b714-393500ed8f2f",
+    "head": "744a1ee347e9b8b4b7967e318d349e5c9c011965",
+    "keys": {},
+    "round": null
+  },
   "touch_ids": [
     "1c04e1af4b4f62e00763eb0e"
   ],
   "touch_tracking": true,
   "touches": 1,
-  "why": "Isolate per-item errors inside stops.maintain() so one conflicted story branch never freezes the runner for the whole repo"
+  "why": "Isolate per-item errors inside stops.maintain() so one conflicted story branch never freezes the runner for the whole repo",
+  "worker": "antigravity"
 }
