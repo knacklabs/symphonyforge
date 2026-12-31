@@ -75,8 +75,10 @@ Forge needs no hosted service, and git stays the database. An optional connectio
   github.com. Work in every other repository stays on this machine.
 - **What is sent:** which step an item is in, how long it has waited and a fixed reason code, review
   rounds and counts, token counts, the model name, and the pull request number. Item names go only
-  as an unsalted hash, and a short name could be guessed from it.
-- **What is never sent:** code, prompts, plan text, findings, questions, file paths, or emails.
+  as an unsalted hash, and a short name could be guessed from it. At connect, once: the name and
+  email address from your git settings, shown to you before you approve and then to the members of
+  your workspaces.
+- **What is never sent:** code, prompts, plan text, findings, questions, or file paths.
   [SECURITY.md](../SECURITY.md#optional-connection-to-symphony-cloud) lists every field.
 - **See it:** `forge-cloud show --preview` prints what your recent work would become and sends
   nothing. `forge-cloud show` prints the exact rows that wait. `forge-cloud status` says whether

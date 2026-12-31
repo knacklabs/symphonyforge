@@ -7,10 +7,12 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
 import time
+import unicodedata
 import uuid
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -37,6 +39,22 @@ for event in json.loads(sys.stdin.read()):
     else:
         event_log.append(Path.cwd(), event)
 """.format(src=str(ROOT / "src"))
+
+
+def refused_field(body: dict[str, Any]) -> str | None:
+    """The git field Cloud answers 400 to: present, and not a name or an address it accepts."""
+    if "git_name" in body:
+        name = body["git_name"]
+        if (not isinstance(name, str) or name != name.strip() or not 1 <= len(name) <= 100
+                or re.search("[\u202a-\u202e\u2066-\u2069]", name)
+                or any(unicodedata.category(char) in ("Cc", "Zl", "Zp") for char in name)):
+            return "git_name"
+    if "git_email" in body:
+        email = body["git_email"]
+        if (not isinstance(email, str) or not 3 <= len(email) <= 254
+                or not re.fullmatch(r"[!-;=?A-~]+@[!-;=?A-~]+", email)):
+            return "git_email"
+    return None
 
 
 class FakeCloud:
@@ -103,6 +121,7 @@ class FakeCloud:
                 except ValueError:
                     body = raw.decode("utf-8", "replace")
                 fake.requests.append({"method": self.command, "path": self.path, "body": body,
+                                      "at": time.monotonic(),
                                       "headers": {key.lower(): value for key, value in self.headers.items()}})
                 route = f"{self.command} {self.path}"
                 if fake.script.get(route):
@@ -116,7 +135,9 @@ class FakeCloud:
                         return
                 bearer = self.headers.get("Authorization", "").removeprefix("Bearer ")
                 known = bearer in fake.tokens and bearer not in fake.revoked
-                if route == "POST /api/forge/device":
+                if route == "POST /api/forge/device" and (field := refused_field(body or {})):
+                    self._send(400, {"error": "bad_request", "message": field})
+                elif route == "POST /api/forge/device":
                     self._send(200, {
                         "device_code": "d" * 43, "user_code": "BCDF-GHJK", "confirm_code": "QRST",
                         "verification_uri": f"{fake.url}/connect",

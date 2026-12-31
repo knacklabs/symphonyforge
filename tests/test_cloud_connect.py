@@ -55,7 +55,11 @@ def test_1_connect_saves_a_private_token_once_the_person_approves(repo, cloud, t
     assert lines[lines.index("Open this page and approve the request:") - 1] == (
         "Warning: this connects to 127.0.0.1, not symphony.knacklabs.ai.")
     assert "Type the host name" not in done.stdout
-    assert "It never receives code, prompts, plan text, findings, questions, file paths, or emails." in lines
+    assert "It never receives code, prompts, plan text, findings, questions, or file paths." in lines
+    shown = lines.index("It shows the members of your workspaces that this machine is connected, and since when.")
+    assert lines[shown + 1:shown + 3] == [
+        "It also receives the name and email address from your git settings, and shows them to the members",
+        "of your workspaces."]
     assert "Item names are sent only as an unsalted hash. A short name could be guessed from it." in lines
     assert f"  {cloud.url}/connect?code=BCDF-GHJK" in lines
     assert "The page will ask for this confirmation code: QRST" in lines
@@ -66,9 +70,17 @@ def test_1_connect_saves_a_private_token_once_the_person_approves(repo, cloud, t
                           "To disconnect: forge-cloud disconnect"]
     assert not opened.exists(), "stdout is a pipe, so no browser opens"
 
-    # The one text Forge sends that is not from a fixed list is the machine name, held to a pattern.
+    # The only texts Forge sends that are not from a fixed list: the machine name, held to a pattern, and
+    # the name and address from git, which the person reads here first.
     asked = cloud.seen("POST", "/api/forge/device")[0]
-    assert set(asked["body"]) == {"device_name", "os", "forge_version"}
+    assert set(asked["body"]) == {"device_name", "os", "forge_version", "git_name", "git_email"}
+    assert (asked["body"]["git_name"], asked["body"]["git_email"]) == ("Forge Test", "forge-test@example.com")
+    machine = lines.index(f'Check that the page shows the machine name "{asked["body"]["device_name"]}".')
+    assert lines[machine + 1] == ("It will also show what this machine sends from your git settings: "
+                                  "Forge Test, forge-test@example.com")
+    # They are said once, at connect, and not kept.
+    kept = "".join(path.read_text("utf-8") for path in token_file.parent.glob("cloud*"))
+    assert "Forge Test" not in kept and "forge-test@example.com" not in kept
     assert re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}", asked["body"]["device_name"])
     assert asked["body"]["os"] in ("macos", "linux", "windows", "other")
     assert "authorization" not in asked["headers"]
@@ -222,3 +234,37 @@ def test_20_only_a_person_connects_or_disconnects(repo, cloud, tmp_path):
                                       "Symphony Cloud.\nNext: forge-cloud status\n")
     assert {path.name: path.read_bytes() for path in _config(tmp_path).glob("cloud*")} == before
     assert len(cloud.requests) == seen
+
+
+@pytest.mark.parametrize("case", ["unset", "long-name", "name-on-two-lines", "name-that-turns-text", "address-with-space"])
+def test_27_a_git_name_or_address_cloud_would_refuse_is_left_out(repo, cloud, monkeypatch, case):
+    if case == "unset":
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+        sent = {}
+    elif case == "address-with-space":
+        repo.git("config", "user.name", "रवि कुमार")  # any script is a name
+        repo.git("config", "user.email", "ravi kumar@example.com")
+        sent = {"git_name": "रवि कुमार"}
+    else:
+        repo.git("config", "user.name", {"long-name": "R" * 101, "name-on-two-lines": "Ravi\nKumar",
+                                         "name-that-turns-text": "Ravi\u202eramuK"}[case])
+        sent = {"git_email": "forge-test@example.com"}
+    done = connect(repo, cloud)
+
+    body = cloud.seen("POST", "/api/forge/device")[0]["body"]
+    assert {key: value for key, value in body.items() if key.startswith("git_")} == sent
+    lines = done.stdout.splitlines()
+    assert "It shows the members of your workspaces that this machine is connected, and since when." in lines
+    # The person is told about the git settings only when something from them is sent, and told exactly what.
+    assert any(line.startswith("It also receives the name and email address") for line in lines) == bool(sent)
+    assert [line for line in lines if line.startswith("It will also show")] == [
+        f"It will also show what this machine sends from your git settings: {value}" for value in sent.values()]
+
+
+def test_28_a_rate_limit_while_waiting_for_approval_sets_the_next_wait(repo, cloud):
+    # Longer than the 5 seconds a plain slow_down adds, so only the header explains the wait.
+    cloud.answer("POST /api/forge/device/token", {"status": 429, "body": {"error": "rate_limited"},
+                                                  "headers": {"Retry-After": "7"}})
+    connect(repo, cloud)
+    limited, approved = cloud.seen("POST", "/api/forge/device/token")
+    assert approved["at"] - limited["at"] >= 7

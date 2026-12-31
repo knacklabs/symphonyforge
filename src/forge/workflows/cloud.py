@@ -10,8 +10,10 @@ import json
 import os
 import platform
 import re
+import subprocess
 import sys
 import time
+import unicodedata
 import webbrowser
 from datetime import datetime
 from pathlib import Path
@@ -45,14 +47,23 @@ CONSENT = """\
 Symphony Cloud shows your work in progress to everyone in your workspace who can see the
 repository, under your GitHub login: the step each item is in, how long it has waited and why,
 review rounds, tokens, and the model.
-It never receives code, prompts, plan text, findings, questions, file paths, or emails.
+It shows the members of your workspaces that this machine is connected, and since when.
+{git}It never receives code, prompts, plan text, findings, questions, or file paths.
 Item names are sent only as an unsalted hash. A short name could be guessed from it.
 Only repositories your workspace has added to Symphony Cloud report. The rest stay on this machine.
 To see exactly what would be sent: forge-cloud show --preview
 """
+# Printed inside CONSENT only when something from the git settings is sent.
+CONSENT_GIT = """\
+It also receives the name and email address from your git settings, and shows them to the members
+of your workspaces.
+"""
 _TOKEN = re.compile(r"sfc_[A-Za-z0-9_-]{43}")
 _LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,38}")  # managed users carry an underscore
 _CODE = re.compile(r"[A-Z]{4}(?:-[A-Z]{4})?")
+# What Symphony Cloud accepts as an email address and refuses in a name.
+_GIT_EMAIL = re.compile(r"[!-;=?A-~]+@[!-;=?A-~]+")
+_BIDI = set("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
 _LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 
 
@@ -73,6 +84,27 @@ def machine_name() -> str:
     """The host name up to its first dot, held to the pattern Cloud accepts. Never typed."""
     name = re.sub(r"[^A-Za-z0-9 ._-]", "-", platform.node().split(".")[0])[:64]
     return name if re.match(r"[A-Za-z0-9]", name) else "machine"
+
+
+def git_identity() -> dict[str, str]:
+    """The name and email address from this person's git settings, for the connect request.
+
+    A value that is unset, or that Symphony Cloud would refuse, is left out: connect never fails on it.
+    """
+    found: dict[str, str] = {}
+    for field, key in (("git_name", "user.name"), ("git_email", "user.email")):
+        try:
+            value = run("git", "config", "--get", key, timeout=5).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if field == "git_name":
+            usable = (1 <= len(value) <= 100 and not _BIDI & set(value)
+                      and not any(unicodedata.category(char) in ("Cc", "Zl", "Zp") for char in value))
+        else:
+            usable = 3 <= len(value) <= 254 and _GIT_EMAIL.fullmatch(value) is not None
+        if usable:
+            found[field] = value
+    return found
 
 
 def _person_only() -> None:
@@ -144,7 +176,9 @@ def connect(args: argparse.Namespace) -> int:
             refuse(REFUSALS["cloud_host_not_confirmed"], host=host)
     name = machine_name()
     system = {"darwin": "macos", "linux": "linux", "win32": "windows"}.get(sys.platform, "other")
-    started = cloud_http.start_device(base, {"device_name": name, "os": system, "forge_version": __version__})
+    claimed = git_identity()  # shown to the person below and sent here only; Forge keeps neither value
+    started = cloud_http.start_device(base, {"device_name": name, "os": system, "forge_version": __version__,
+                                             **claimed})
     if started.status == 429:
         wait = started.retry_after
         minutes = max(1, round(wait / 60)) if wait and 0 < wait < 86400 else None
@@ -164,12 +198,15 @@ def connect(args: argparse.Namespace) -> int:
                       and device[key] > 0 for key in ("expires_in", "interval")))
     if not usable or not isinstance(page, str) or re.search(r"\s", page):
         refuse(REFUSALS["cloud_unreachable"], url=base)
-    print(CONSENT)
+    print(CONSENT.format(git=CONSENT_GIT if claimed else ""))
     if host != default:
         print(warning)  # directly above the address, where it cannot scroll away
+    from_git = ("It will also show what this machine sends from your git settings: "
+                f"{', '.join(claimed.values())}\n" if claimed else "")
     print(f"Open this page and approve the request:\n  {page}\n"
           f"The page will ask for this confirmation code: {device['confirm_code']}\n"
           f'Check that the page shows the machine name "{name}".\n'
+          f"{from_git}"
           f"Waiting for approval. This request lasts {max(1, round(device['expires_in'] / 60))} minutes.",
           flush=True)
     # For a person at a terminal; never in a pipe or a test, and never for a host they had to type.

@@ -57,6 +57,8 @@ Each type adds:
 
 Each batch also carries the repository's numeric id in Symphony Cloud, the Forge version, and the send time. Item and story names are sent as an unsalted hash of the name. Fix names are short slugs and can be guessed from the hash.
 
+At connect, once: the name and email address from your git settings. They are shown to you before you approve, shown to the members of your workspaces, and deleted when you remove the machine. If git has neither, or Symphony Cloud would not accept a value, it is left out. The members of your workspaces are also shown that this machine is connected, and since when.
+
 Forge never sends:
 
 - Source code, diffs, commit messages, commit hashes, branch names, and file paths.
@@ -66,12 +68,12 @@ Forge never sends:
 - Error messages and the reason text on a run's end or a CI result.
 - The progress step text, command lines, process ids, working directories, and environment values.
 - Provider session and thread ids.
-- The git user name, any email address, and the GitHub login (Symphony Cloud knows the login from the token).
+- In an event: the git user name, any email address, or the GitHub login (Symphony Cloud knows the login from the token).
 - Repository names, owner names, remote URLs, and host names, including a build host's name.
 - CPU, memory, and load figures. Only the fixed reason code for a wait.
 - Any other local event or timing row.
 
-The one value that is not a number, a time, a list member, or a checked identifier is the machine name: derived from the host name, held to letters, digits, spaces, dots, underscores, and hyphens, sent once at connect, and shown to you before you approve.
+Three values are not a number, a time, a list member, or a checked identifier: the machine name and the two git values above. The machine name is derived from the host name and held to letters, digits, spaces, dots, underscores, and hyphens. All three are sent once at connect and shown to you before you approve.
 
 ## Recommendations for public and production repositories
 
