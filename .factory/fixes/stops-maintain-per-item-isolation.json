@@ -5,7 +5,7 @@
   "done_when": "Per-item Refused or git errors inside stops.maintain() (classify, deliver, and share loops) are caught, logged with the failing item and error, and skipped without aborting stop maintenance or freezing runner dispatch for other stories, tasks, and fixes in the repo, and a regression test fails pre-fix and passes post-fix.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 1,
+  "human_touches": 2,
   "kind": "fix",
   "known": [
     {
@@ -113,7 +113,7 @@
     "status": "blocked"
   },
   "round": 1,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-31T07:25:08.272312+00:00",
@@ -136,12 +136,23 @@
       "at": "2026-12-31T08:10:56.932888+00:00",
       "round": 1,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-31T08:19:16.810345+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 1,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-31T08:10:56.932888+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "tests/test_stops_maintain_isolation.py",
-    "wait_id": "fceb2f9e-fdb7-4ee3-8354-2297990b664f"
+    "reason": "Owner chose one more round to cover post-failure story and task dispatch in the regression test",
+    "wait_id": "fceb2f9e-fdb7-4ee3-8354-2297990b664f",
+    "worker_round": 1
   },
   "stuck": {
     "close": "6c8cbb3a-e078-4740-b714-393500ed8f2f",
@@ -150,10 +161,11 @@
     "round": null
   },
   "touch_ids": [
-    "1c04e1af4b4f62e00763eb0e"
+    "1c04e1af4b4f62e00763eb0e",
+    "56c48fa15f392ea4a25b2bde"
   ],
   "touch_tracking": true,
-  "touches": 1,
+  "touches": 2,
   "why": "Isolate per-item errors inside stops.maintain() so one conflicted story branch never freezes the runner for the whole repo",
   "worker": "antigravity"
 }
