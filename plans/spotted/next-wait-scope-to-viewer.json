@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/work_queue.py\tNot done: a missing cached login excludes the viewer's own remote PR stops\tnext-wait-scope-to-viewer",
+      "kind": "bug",
+      "path": "src/forge/workflows/work_queue.py",
+      "line": 988,
+      "text": "Not done: a missing cached login excludes the viewer's own remote PR stops",
+      "from": "blocking",
+      "item": "next-wait-scope-to-viewer",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/work_queue.py\tNot done: an earlier ownership signal hides items started by or addressed to the viewer\tnext-wait-scope-to-viewer",
+      "kind": "bug",
+      "path": "src/forge/workflows/work_queue.py",
+      "line": 988,
+      "text": "Not done: an earlier ownership signal hides items started by or addressed to the viewer",
+      "from": "blocking",
+      "item": "next-wait-scope-to-viewer",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/work_queue.py\tNot done: teammate dependency stops wake the viewer before a merge unblocks their work\tnext-wait-scope-to-viewer",
+      "kind": "bug",
+      "path": "src/forge/workflows/work_queue.py",
+      "line": 1032,
+      "text": "Not done: teammate dependency stops wake the viewer before a merge unblocks their work",
+      "from": "blocking",
+      "item": "next-wait-scope-to-viewer",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
