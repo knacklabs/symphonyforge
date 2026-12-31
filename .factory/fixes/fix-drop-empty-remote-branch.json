@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-31T12:34:10.110899+00:00",
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/fix-drop-empty-remote-branch",
+  "done_when": "forge fix drop automatically deletes the remote branch on origin when the fix has zero commits past its forge-start tag, still preserves remote branches that have commits past forge-start, and regression tests prove both cases.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-31T12:34:10.094850+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "forge fix drop leaves zero-commit start-only branches on origin, cluttering remotes and confusing teammates."
+}
