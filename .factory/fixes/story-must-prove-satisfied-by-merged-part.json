@@ -5,7 +5,7 @@
   "done_when": "Once a merged task on the default branch proves a story read note assigned with must prove all, later tasks in that story treat the note as satisfied in briefs and close/prcheck proof validation without repeating it, and regression tests prove both pre-merge requirement and post-merge satisfaction.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "round": 1,
   "status": "working",
@@ -26,7 +26,11 @@
     "keys": {},
     "round": null
   },
+  "touch_ids": [
+    "63a6d51487afca578f272ebf"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Story read notes marked Disposition: keep - must prove all repeat on every later story part even after an earlier merged part already proved them on the default branch.",
   "worker": "antigravity"
 }
