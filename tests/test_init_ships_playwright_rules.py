@@ -19,7 +19,13 @@ def test_1_init_ships_playwright_rules(repo, gh, tmp_path, actions):
     agents = (client / "AGENTS.md").read_text(encoding="utf-8")
     managed = agents.split("<!-- forge:begin -->", 1)[1].split("<!-- forge:end -->", 1)[0]
     assert ("Leave the required change tests to pull request CI." in managed) == (actions == "yes")
+    assert "`ask_question` in its own turn in Antigravity" in " ".join(managed.split())
     for host in (".claude", ".codex"):
+        forge_skill = " ".join((client / host / "skills/forge/SKILL.md").read_text(encoding="utf-8").split())
+        assert "`ask_question` in its own turn in Antigravity" in forge_skill
+        run_ref = " ".join((client / host / "skills/forge/run-reference.md").read_text(encoding="utf-8").split())
+        assert "host's question tool (`ask_question` in its own turn in Antigravity," in run_ref
+        assert "host's interactive question tool (`ask_question` in its own turn in Antigravity," in run_ref
         skill = client / host / "skills/playwright-tests/SKILL.md"
         assert skill.is_file(), f"Init did not ship {host}'s Playwright rules"
         source = Path(__file__).resolve().parents[1] / "src/forge/templates/skills/playwright-tests/SKILL.md"

@@ -686,11 +686,33 @@ SIGNOFF_CHOICE = ('forge decision accept client-signoff --by "<name>" '
                   '--resolve <accept|more|split> --reason "<human\'s choice>"')
 
 
+def _save_viewer_login(top: Path, login: str) -> None:
+    import os
+    from forge.git.transport import _common_path
+
+    cache = _common_path(top) / "forge" / "viewer-login.json"
+    if not cache.parent.is_dir():
+        return
+    temp = cache.with_name(f"viewer-login-{os.getpid()}.tmp")
+    try:
+        temp.write_text(
+            json.dumps({"fetched_at": datetime.now(timezone.utc).isoformat(), "data": login}),
+            encoding="utf-8",
+        )
+        os.replace(temp, cache)
+    except OSError:
+        pass
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 def github_login(top: Path, *, warn: bool = True) -> str | None:
     def read() -> str | None:
         result = run("gh", "api", "user", "--jq", ".login", cwd=top)
         if not result.returncode and result.stdout.strip():
-            return result.stdout.strip()
+            login = result.stdout.strip()
+            _save_viewer_login(top, login)
+            return login
         if warn:
             print("Could not read your GitHub login; assignment matching is unavailable.", file=sys.stderr)
         return None

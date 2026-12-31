@@ -261,7 +261,7 @@ class _AcpSession:
                 )):
                     step = "run agy and sign in with Google, or with a Gemini API key or Vertex AI"
                     if os.environ.get("SSH_CONNECTION"):
-                        step += f" (over ssh, sign in for Forge's profile: agy acp --gemini-dir {quote(self.folder)} --login)"
+                        step += " (over ssh, sign in once on this machine: agy acp --login)"
                     refuse((SIGNED_OUT, f"{step}, then {{again}}"), again=self.again)
                 refuse(self.unfinished, detail=detail, log=self.log, again=self.again)
         refuse(self.unfinished, detail="no answer", log=self.log, again=self.again)

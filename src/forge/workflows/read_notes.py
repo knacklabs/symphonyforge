@@ -10,6 +10,7 @@ from forge.workflows import repo_runtime as repo
 from forge.state import agychat, score
 from forge.state.item_records import rows as table_rows, sections as record_sections
 from forge.workflows import plan_records
+from forge.workflows.event_log import BOOKKEEPING
 
 ANTIGRAVITY_TOOL = "ask_question"
 CLAUDE_TOOL = "AskUserQuestion"
@@ -63,7 +64,7 @@ def _stop_instruction(prompt: str, options: list[str], *, target: str, codex_cho
     typed = f"resolve {shown_target} <{codex_choices}>"
     extra = f" (or `resolve {shown_target} switch <claude|codex|antigravity>` for another builder)" if switch_note else ""
     if host == "antigravity":
-        return f'Ask the owner with {ANTIGRAVITY_TOOL} (single-choice), prompt "{prompt}", options: {quoted}.'
+        return f'Ask the owner with {ANTIGRAVITY_TOOL} (single-choice), prompt "{prompt}", options: {quoted}. Call {ANTIGRAVITY_TOOL} in its own turn.'
     if host == "claude":
         return f'Ask the owner with {CLAUDE_TOOL} (single-choice), prompt "{prompt}", options: {quoted}.'
     if host == "codex":
@@ -232,7 +233,104 @@ def blocks(top: Path, key: str, head: str | None = None) -> dict[int, str]:
     return _findings(_record(_plan_file(top, key, ".read.md", head))[1])
 
 
-def owed(top: Path, item: str, head: str | None = None) -> list[Note]:
+_PROOF_BLOCK = re.compile(r"^Proof list\b[^\n]*?:.*", re.M | re.S)
+_PROOF_STOP = re.compile(
+    r"^(?:Functional check:|Before coding:|Smoke check:|Human touches:|"
+    r"Forge-[\w-]+:|## |</details>|<!-- forge:)",
+    re.I,
+)
+_NOTE_LINE = re.compile(r"^\s*(?:-\s*)?note\s+(\d+)\s*:\s*(.*)$", re.I)
+_NOTE_TEST = re.compile(
+    r"`?(?:(?:[\w.-]+/)*(?:test_[\w-]*|[\w-]+_test)\.py(?:::(?:[^\s,;`\[]+|\[[^\]]*\])+)?|"
+    r"(?:[\w.-]+/)*[\w.-]+\.[cm]?[jt]sx?(?:::[^`(]+| > [^`(]+)*)"
+)
+_BAD_CLOSE_RESULT = re.compile(
+    r"^\s*not run\b|\((?:[^)]*\b(?:failed|error|skipped|xfail|xpass)\b[^)]*)\s+in close's run\)"
+    r"|\(not run in CI\b",
+    re.I,
+)
+
+
+def _norm_check(text: str) -> str:
+    return " ".join(text.split()).lower()
+
+
+def _proves_note(rest: str) -> bool:
+    text = rest.strip()
+    if not text:
+        return False
+    if text.lower().startswith("check:"):
+        detail = text[len("check:"):].strip()
+        return bool(detail) and not detail.lower().startswith("not reachable in this part")
+    if _BAD_CLOSE_RESULT.search(text):
+        return False
+    return _NOTE_TEST.match(text) is not None
+
+
+def _proven_notes_in_proof(proof_text: str) -> set[str]:
+    entries: dict[str, list[str]] = {}
+    for line in proof_text.splitlines()[1:]:
+        if _PROOF_STOP.match(line.strip()):
+            break
+        if match := _NOTE_LINE.match(line):
+            entries.setdefault(match[1], []).append(match[2])
+    return {number for number, rests in entries.items() if all(_proves_note(rest) for rest in rests)}
+
+
+def _commit_proof_list(top: Path, sha: str, parents: list[str]) -> str:
+    message = repo.git("show", "-s", "--format=%B", sha, cwd=top)
+    if found := _PROOF_BLOCK.search(message):
+        return found[0]
+    if len(parents) >= 2:
+        for parent in parents[1:]:
+            for _, commit_msg, files in repo.commit_log(top, parents[0], parent):
+                if files and all(f.startswith(BOOKKEEPING) for f in files):
+                    continue
+                if found := _PROOF_BLOCK.search(commit_msg):
+                    return found[0]
+    return ""
+
+
+def _proven_all_notes(top: Path, key: str, exclude_part: str, wanted: dict[str, str],
+                      ref: str | None = None) -> set[str]:
+    if not wanted:
+        return set()
+    target_ref = ref or plan_records.landed_ref(top)
+    listed = repo.run("git", "ls-tree", "-z", "--name-only", target_ref, "--",
+                      f".factory/stories/{key}/tasks/", cwd=top)
+    if listed.returncode != 0 or not listed.stdout:
+        return set()
+    excluded = f".factory/stories/{key}/tasks/{exclude_part}.json"
+    paths = [path for path in listed.stdout.split("\0") if path.endswith(".json") and path != excluded]
+    if not paths:
+        return set()
+    remaining = {number: _norm_check(check) for number, check in wanted.items()}
+    satisfied: set[str] = set()
+    for path in paths:
+        if not remaining:
+            break
+        log = repo.run("git", "log", "--first-parent", "--diff-filter=A", "-1",
+                       "--format=%H %P", target_ref, "--", path, cwd=top)
+        if log.returncode != 0 or not log.stdout.strip():
+            continue
+        sha, *parents = log.stdout.strip().split()
+        proof_text = _commit_proof_list(top, sha, parents)
+        if not proof_text:
+            continue
+        candidates = _proven_notes_in_proof(proof_text) & set(remaining)
+        if not candidates:
+            continue
+        old_notes = blocks(top, key, sha)
+        for number in list(candidates):
+            old_match = _assignment(old_notes.get(int(number), ""))
+            if (old_match and not old_match[1] and old_match[2] == "all"
+                    and _norm_check(old_match[4]) == remaining[number]):
+                satisfied.add(number)
+                remaining.pop(number)
+    return satisfied
+
+
+def owed(top: Path, item: str, head: str | None = None, *, ref: str | None = None) -> list[Note]:
     key, _, part = item.partition("/")
     if not part:
         return []
@@ -243,17 +341,25 @@ def owed(top: Path, item: str, head: str | None = None) -> list[Note]:
     waiting = {dep.removeprefix(f"{key}/") for row in rows.values()
                for dep in plan_records.cell_list(row.get("After", ""))}
     leaves = [name for name in rows if name not in waiting]
-    found = []
+    raw: list[tuple[str, str, str, str, str, str]] = []
+    wanted_all: dict[str, str] = {}
     for number, block in notes.items():
         if match := _assignment(block):
             after_merge, target, owner, check = match.groups()
-            if target == part or (target == "all" and part in leaves):
-                if check.strip() and (not after_merge or (owner or "").strip()):
-                    later = leaves[-1] if target == "all" and part != leaves[-1] else ""
-                    title = FINDING.sub("", block.splitlines()[0]).lstrip()
-                    found.append(Note(str(number), title,
-                                      check.strip(), (owner or "").strip(), later))
-    return found
+            stripped = check.strip()
+            if (target == part or (target == "all" and part in leaves)) and stripped and (
+                not after_merge or (owner or "").strip()
+            ):
+                later = leaves[-1] if target == "all" and part != leaves[-1] else ""
+                title = FINDING.sub("", block.splitlines()[0]).lstrip()
+                raw.append((str(number), title, stripped, (owner or "").strip(), later,
+                            target if not after_merge else ""))
+                if target == "all" and not after_merge:
+                    wanted_all[str(number)] = stripped
+    satisfied = _proven_all_notes(top, key, part, wanted_all, ref) if wanted_all else set()
+    return [Note(number, title, check, owner, later)
+            for number, title, check, owner, later, target in raw
+            if not (target == "all" and number in satisfied)]
 
 
 def brief(top: Path, item: str) -> str:

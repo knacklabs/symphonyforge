@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/doctor_checks.py\tPrevent SSH usernames from injecting shell syntax into the suggested command\tdoctor-github-repo-rename-check",
+      "kind": "bug",
+      "path": "src/forge/workflows/doctor_checks.py",
+      "line": 124,
+      "text": "Prevent SSH usernames from injecting shell syntax into the suggested command",
+      "from": "blocking",
+      "item": "doctor-github-repo-rename-check",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/doctor_checks.py\tRemove embedded credentials from the suggested remote URL\tdoctor-github-repo-rename-check",
+      "kind": "bug",
+      "path": "src/forge/workflows/doctor_checks.py",
+      "line": 110,
+      "text": "Remove embedded credentials from the suggested remote URL",
+      "from": "blocking",
+      "item": "doctor-github-repo-rename-check",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/doctor_checks.py\tFollow-up: Query GitHub.com explicitly when checking public GitHub origins",
+      "kind": "edge",
+      "path": "src/forge/workflows/doctor_checks.py",
+      "line": 102,
+      "text": "Follow-up: Query GitHub.com explicitly when checking public GitHub origins",
+      "from": "review",
+      "item": "doctor-github-repo-rename-check",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_doctor_github_repo_rename_check.py\tFollow-up: Preserve Git when simulating a missing GitHub CLI",
+      "kind": "edge",
+      "path": "tests/test_doctor_github_repo_rename_check.py",
+      "line": 141,
+      "text": "Follow-up: Preserve Git when simulating a missing GitHub CLI",
+      "from": "review",
+      "item": "doctor-github-repo-rename-check",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

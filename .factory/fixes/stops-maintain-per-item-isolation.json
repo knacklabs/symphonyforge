@@ -1,0 +1,175 @@
+{
+  "accounting_since": "2026-12-31T07:25:08.285920+00:00",
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/stops-maintain-per-item-isolation",
+  "done_when": "Per-item Refused or git errors inside stops.maintain() (classify, deliver, and share loops) are caught, logged with the failing item and error, and skipped without aborting stop maintenance or freezing runner dispatch for other stories, tasks, and fixes in the repo, and a regression test fails pre-fix and passes post-fix.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 2,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "test_1_stops_maintain_isolates_conflicted_story_and_failed_pr_share() in tests/test_stops_maintain_isolation.py",
+      "file": "tests/test_stops_maintain_isolation.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 79,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Per-item git errors are isolated during stop maintenance",
+      "work": 2
+    },
+    {
+      "area": "test_1_stops_maintain_isolates_conflicted_story_and_failed_pr_share() in tests/test_stops_maintain_isolation.py",
+      "file": "tests/test_stops_maintain_isolation.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 178,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: A failed question delivery must leave subsequent deliveries and runner dispatch working",
+      "work": 2
+    },
+    {
+      "area": "test_1_stops_maintain_isolates_conflicted_story_and_failed_pr_share() in tests/test_stops_maintain_isolation.py",
+      "file": "tests/test_stops_maintain_isolation.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 206,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Delivery and sharing failures must log the error alongside the failing item",
+      "work": 1
+    },
+    {
+      "area": "test_1_stops_maintain_isolates_conflicted_story_and_failed_pr_share() in tests/test_stops_maintain_isolation.py",
+      "file": "tests/test_stops_maintain_isolation.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 150,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Standard: Fake only third-party services at their edge",
+      "work": 2
+    },
+    {
+      "area": "tests/test_stops_maintain_isolation.py",
+      "file": "tests/test_stops_maintain_isolation.py",
+      "gain": 3,
+      "harm": 2,
+      "line": 14,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    }
+  ],
+  "land": {
+    "rounds": 1,
+    "stop": {
+      "at": "2026-12-31T08:10:56.932888+00:00",
+      "by": "owner",
+      "choice": "more",
+      "file": "tests/test_stops_maintain_isolation.py",
+      "reason": "Owner chose one more round to cover post-failure story and task dispatch in the regression test",
+      "wait_id": "fceb2f9e-fdb7-4ee3-8354-2297990b664f",
+      "worker_round": 1
+    }
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "a43c40cef29c71b31c22cd3a264175bfe680a45aa6c967f7999b999bd00ac9fd",
+    "changed": "8dc10eeb8eaad3918dda0c146884d1bc0ec7f4e1753c6e32b22693772f503c41",
+    "commit": "10a26f212b73dd4ac7b0cde020f44cb2688604fa",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "5e0d2445-8c7f-4ce9-9aa2-21ca0e9054df",
+    "last_finding_number": 5,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "93014679a305db3995b38604b41df34e376438b1cbdebbc71f3811dbf794f529",
+      "proof": "136b7cb1ee9963b0ff2483ba09f6df0db1221df07c09eaf09837a788b8d0d2fc",
+      "requirements": "001d684bb3db5e1cdc891c68b8d7a40071298b19b8d493308a63efda30b5fc30",
+      "review_level": "P1",
+      "tests_workflows": "81169f228cff809f30c4f9cc528a2d878520ba745d8f30a90107c98970d651b9"
+    },
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-31T07:25:08.272312+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-31T07:56:28.261663+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T07:56:40.805704+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-31T08:10:56.911002+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T08:10:56.932888+00:00",
+      "round": 1,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-31T08:19:16.810345+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 1,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-31T08:19:45.703448+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-31T08:30:37.133359+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-31T08:10:56.932888+00:00",
+    "by": "owner",
+    "choice": "more",
+    "file": "tests/test_stops_maintain_isolation.py",
+    "reason": "Owner chose one more round to cover post-failure story and task dispatch in the regression test",
+    "wait_id": "fceb2f9e-fdb7-4ee3-8354-2297990b664f",
+    "worker_round": 1
+  },
+  "stuck": {
+    "close": "7fb90255-11a1-43a6-b18e-1c35f3397b6b",
+    "head": "7de93e6f8396a98f700ee6684eb363d0ee724c83",
+    "keys": {},
+    "round": 1
+  },
+  "touch_ids": [
+    "1c04e1af4b4f62e00763eb0e",
+    "56c48fa15f392ea4a25b2bde"
+  ],
+  "touch_tracking": true,
+  "touches": 2,
+  "why": "Isolate per-item errors inside stops.maintain() so one conflicted story branch never freezes the runner for the whole repo",
+  "worker": "antigravity"
+}

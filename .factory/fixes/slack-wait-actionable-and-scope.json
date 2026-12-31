@@ -1,0 +1,217 @@
+{
+  "accounting_since": "2026-12-31T12:34:28.973926+00:00",
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/slack-wait-actionable-and-scope",
+  "done_when": "forge-slack wait supports --kinds and --actionable (ask,blocked,handoff,decision) so non-matching messages stay filtered without exiting wait, forge-slack status reports missing files:read scope when detectable, templates/guides document the new options, and regression tests prove both.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "_matches_wait_filter() in src/forge/workflows/slack.py",
+      "file": "src/forge/workflows/slack.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 345,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: --actionable wakes on messages outside the four requested kinds",
+      "work": 2
+    },
+    {
+      "area": "test_1_wait_actionable_and_kinds_filter_without_replay() in tests/test_slack_wait_actionable_and_scope.py",
+      "file": "tests/test_slack_wait_actionable_and_scope.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 142,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: prove all four actionable kinds and multi-kind selection",
+      "work": 2
+    },
+    {
+      "area": "test_1_wait_actionable_and_kinds_filter_without_replay() in tests/test_slack_wait_actionable_and_scope.py",
+      "file": "tests/test_slack_wait_actionable_and_scope.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 129,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: the restart test cannot detect replayed filtered receipts",
+      "work": 2
+    },
+    {
+      "area": "_format_status() in src/forge/workflows/slack_process.py",
+      "file": "src/forge/workflows/slack_process.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 165,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: tell users to restart the listener after restoring files:read",
+      "work": 1
+    },
+    {
+      "area": "_format_status() in src/forge/workflows/slack_process.py",
+      "file": "src/forge/workflows/slack_process.py",
+      "gain": null,
+      "harm": null,
+      "line": 166,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Preserve armed waits in the scope recovery command",
+      "work": null
+    },
+    {
+      "area": "src/forge/templates/run-reference.md",
+      "file": "src/forge/templates/run-reference.md",
+      "gain": null,
+      "harm": null,
+      "line": 83,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Keep the selected kind filter when documenting how to re-arm wait",
+      "work": null
+    },
+    {
+      "area": "test_1_wait_actionable_and_kinds_filter_without_replay() in tests/test_slack_wait_actionable_and_scope.py",
+      "file": "tests/test_slack_wait_actionable_and_scope.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 217,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 4,
+      "security": false,
+      "title": "Standard: Fake only third-party services at their edge",
+      "work": 2
+    },
+    {
+      "area": "test_1_wait_actionable_and_kinds_filter_without_replay() in tests/test_slack_wait_actionable_and_scope.py",
+      "file": "tests/test_slack_wait_actionable_and_scope.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 129,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 4,
+      "security": false,
+      "title": "Follow-up: Exercise an armed filtered wait across a listener restart",
+      "work": 2
+    },
+    {
+      "area": "_format_status() in src/forge/workflows/slack_process.py",
+      "file": "src/forge/workflows/slack_process.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 166,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 5,
+      "security": false,
+      "title": "Preserve armed waits when recommending a Slack listener restart",
+      "work": 1
+    },
+    {
+      "area": "src/forge/templates/run-reference.md",
+      "file": "src/forge/templates/run-reference.md",
+      "gain": 3,
+      "harm": 2,
+      "line": 83,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 5,
+      "security": false,
+      "title": "Keep the selected message filter when re-arming a wait",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "838ea62e6040a7957fa94f0071da856e82f2216591f076d2c5eb6b74b5b82e91",
+    "changed": "33bc34fc9f2ad34c51bf687bf686cca0c969c9ed6445788043e5e34a2b36bf86",
+    "commit": "36638d09f24caabec9685da8d0b6b15728877cbf",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 9,
+      "2": 10
+    },
+    "findings": [
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Functional\nCase: normal use - restoring files:read while coordinator sessions are waiting.\nThe recovery command uses ordinary `forge-slack stop`, which records a manual-stop marker and can terminate armed waits. The run reference at line 80 explicitly documents `--for-restart` for preserving those sessions. Use `forge-slack stop --for-restart && forge-slack listen --background` in the status message and all three guides, and update the regression assertion to match. The test already uses `--for-restart` for its actual restart.",
+        "file": "src/forge/workflows/slack_process.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 3,
+        "harm": 3,
+        "line": 166,
+        "priority": "P2",
+        "title": "Preserve armed waits when recommending a Slack listener restart",
+        "work": 1
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional\nCase: normal use - a coordinator receives its first actionable message and follows the re-arm instructions.\nThe guide introduces filtered waits but explicitly instructs the coordinator to re-arm with `forge-slack wait <session>`. That invocation accepts every kind, so subsequent FYI, shipped and claimed messages wake the coordinator again. Tell users to repeat the original wait command with its selected filter in the template and both generated guides.",
+        "file": "src/forge/templates/run-reference.md",
+        "gain": 3,
+        "harm": 2,
+        "line": 83,
+        "priority": "P3",
+        "title": "Keep the selected message filter when re-arming a wait",
+        "work": 1
+      }
+    ],
+    "id": "ee833e86-dc73-4deb-92de-4eb319aaaa36",
+    "last_finding_number": 10,
+    "review_inputs": {
+      "cited": "db50c7b1e0e041f1a14045ddfb6784a7bdf3dbec6b40195c6a78be8ed306cff6",
+      "product": "e63dc6aa520ab34b86baca42949ef5d4967454bd3eea92190c7c6e8920b33c08",
+      "proof": "cfbb60d90177d183c46e05b51ef440a4b2d0e6d308e25da8cd6647f9d8974c06",
+      "requirements": "df204a85b9efbe9a80b4302d31abecf1b15232d904d77d090f90616fb973159f",
+      "review_level": "P1",
+      "tests_workflows": "464ae6d4ad4484cf272bb5ea6e0ed2ab29f02a52794ade42eb7fa914b1593cd9"
+    },
+    "status": "clean"
+  },
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-31T12:34:28.952080+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-31T13:22:18.301207+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T13:24:56.624670+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T13:33:16.744759+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T14:49:01.770896+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T15:12:22.137838+00:00",
+      "step": "review"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "forge-slack wait wakes the coordinator on every [fyi], [shipped], and [claimed] message costing extra agent turns, and forge-slack status does not report missing files:read scope proactively."
+}

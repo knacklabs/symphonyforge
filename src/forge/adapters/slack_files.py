@@ -153,6 +153,11 @@ def _headers_missing_files_read(headers: Any) -> bool:
     if headers is None:
         return False
     raw = headers.get("X-OAuth-Scopes")
+    if not isinstance(raw, str) and hasattr(headers, "items"):
+        for key, value in headers.items():
+            if isinstance(key, str) and key.lower() == "x-oauth-scopes":
+                raw = value
+                break
     if not isinstance(raw, str) or not raw.strip():
         return False
     scopes = {part.strip() for part in raw.split(",") if part.strip()}
