@@ -8,8 +8,8 @@
       "text": "Disputed keep: Persistent Antigravity profiles reintroduce shared runs and leave credentials behind",
       "from": "blocking",
       "item": "agy-concurrent-profiles",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\tsrc/forge/workflows/antigravity.py\tHonor the configured Antigravity seed profile when a machine-wide token exists\tagy-concurrent-profiles",
@@ -19,8 +19,8 @@
       "text": "Honor the configured Antigravity seed profile when a machine-wide token exists",
       "from": "blocking",
       "item": "agy-concurrent-profiles",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\tsrc/forge/workflows/antigravity.py\tNot done: Isolate local Antigravity runs and full sign-in probes per run and clean up their profiles\tagy-concurrent-profiles",
