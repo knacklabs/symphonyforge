@@ -186,9 +186,26 @@ def fingerprint(commit: str, item: str, top: Path, state: dict[str, Any], base: 
     return digest.hexdigest()
 
 
+def stop_name(top: Path, item: str, state: dict[str, Any]) -> str:
+    """Return the canonical plain-English stop name shared by stop prompts and --resolve."""
+    if "/" not in item:
+        return read_notes.plain(state.get("why") or item)
+    key, task_id = item.split("/")
+    doc = top / "plans" / f"{key}.md"
+    text = doc.read_text(encoding="utf-8") if doc.is_file() else ""
+    try:
+        row = next((row for row in plan_records.parse(text)["tasks"] if row["id"] == task_id), {})
+    except ValueError:
+        row = {}
+    title = re.search(r"^# (.+)$", text, re.M)
+    return read_notes.plain(row.get("Name") or item) + (
+        f" (part of {read_notes.plain(title[1])})" if title else "")
+
+
 def stop_question(top: Path, item: str, state: dict[str, Any], *, accept: str = "") -> str:
     """A stopped item's question for the human: what it is, its open serious findings, the choices."""
-    name, delivers = read_notes.plain(state.get("why") or item), read_notes.plain(state.get("done_when", ""))
+    name = stop_name(top, item, state)
+    delivers = read_notes.plain(state.get("done_when", ""))
     if "/" in item:  # a task: its row in the story's plan, which its worktree holds
         key, task_id = item.split("/")
         doc = top / "plans" / f"{key}.md"
@@ -197,9 +214,6 @@ def stop_question(top: Path, item: str, state: dict[str, Any], *, accept: str = 
             row = next((row for row in plan_records.parse(text)["tasks"] if row["id"] == task_id), {})
         except ValueError:
             row = {}
-        title = re.search(r"^# (.+)$", text, re.M)
-        name = read_notes.plain(row.get("Name") or item) + (
-            f" (part of {read_notes.plain(title[1])})" if title else "")
         delivers = read_notes.plain(row.get("What it delivers", ""))
     result = state.get("review") or {}
     opened = [id(finding) for finding in score.open_findings(result)

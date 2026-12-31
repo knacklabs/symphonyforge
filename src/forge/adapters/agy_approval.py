@@ -151,7 +151,8 @@ def inspect(payload: dict[str, Any], choices: list[str]) -> tuple[Action | None,
     raw_steps = [(pos, row) for pos, row in enumerate(turn) if row.get("type") != "SYSTEM_MESSAGE"]
     if len(raw_steps) < 2:
         return None, "no completed ask_question exchange in current turn"
-    planner_pos = raw_steps[-2][0]
+    raw_planner_idx = _planner_index(raw_steps)
+    planner_pos = raw_steps[raw_planner_idx][0] if raw_planner_idx is not None else raw_steps[-2][0]
     wakes = [pos for pos, row in enumerate(turn[:planner_pos]) if _valid_system_message(row)]
     current_turn = turn
     if turn[0].get("type") == "USER_INPUT":
@@ -178,39 +179,72 @@ def inspect(payload: dict[str, Any], choices: list[str]) -> tuple[Action | None,
     return _question(steps, session, choices)
 
 
-def _exchange(
-    planner: dict[str, Any], result: dict[str, Any], gap: int = 1,
-) -> tuple[tuple[str, list[dict[str, Any]], list[str]] | None, str]:
-    # PostToolUse runs before the answer reaches disk. The next PreInvocation sees both
-    # steps, but 1.5.30 omits tool IDs, so only a single call at this index is identifiable.
-    calls = planner.get("tool_calls")
-    content = result.get("content")
-    if planner.get("type") != "PLANNER_RESPONSE" or result.get("type") != "GENERIC":
+def _planner_index(steps: list[tuple[int, dict[str, Any]]]) -> int | None:
+    if len(steps) < 2:
+        return None
+    idx = len(steps) - 1
+    if steps[idx][1].get("type") in ("PLANNER_RESPONSE", "USER_INPUT"):
+        return None
+    while idx >= 0 and steps[idx][1].get("type") not in ("PLANNER_RESPONSE", "USER_INPUT"):
+        idx -= 1
+    if idx < 0 or steps[idx][1].get("type") != "PLANNER_RESPONSE":
+        return None
+    return idx
+
+
+def _find_exchange(
+    steps: list[tuple[int, dict[str, Any]]],
+) -> tuple[tuple[int, str, list[dict[str, Any]], list[str]] | None, str]:
+    # PostToolUse runs before the answer reaches disk. The next PreInvocation sees the
+    # owning PLANNER_RESPONSE followed by N contiguous tool-result steps for its N calls.
+    planner_idx = _planner_index(steps)
+    if planner_idx is None:
         return None, "last turn steps are not a planner response and tool result"
+    planner_pos, planner = steps[planner_idx]
+    results = steps[planner_idx + 1:]
+    calls = planner.get("tool_calls")
     if not isinstance(calls, list) or not calls or not all(
             isinstance(call, dict) and isinstance(call.get("name"), str) and call["name"].strip()
             for call in calls):
         return None, "planner tool_calls shape is invalid"
-    if not any(call["name"] == "ask_question" for call in calls):
+    ask_indices = [i for i, call in enumerate(calls) if call["name"] == "ask_question"]
+    if not ask_indices:
         return None, ""
-    if planner["step_index"] + gap != result["step_index"]:
+    if len(results) != len(calls):
+        return None, "ask_question tool result count does not match planner tool_calls"
+    if any(planner["step_index"] + (r_pos - planner_pos) != r_row["step_index"]
+           for r_pos, r_row in results):
         return None, "step_index gap in ask_question exchange"
+    if len(ask_indices) != 1:
+        return None, "multiple ask_question calls in one turn are not supported"
+    ask_idx = ask_indices[0]
+    call = calls[ask_idx]
+    call_id = call.get("id")
+    if call_id is not None:
+        if not isinstance(call_id, str) or not call_id.strip():
+            return None, "ask_question tool_call_id mismatch"
+        matched = [(r_pos, r_row) for r_pos, r_row in results if r_row.get("tool_call_id") == call_id]
+        if len(matched) != 1:
+            return None, "ask_question tool_call_id mismatch"
+        _, result = matched[0]
+    else:
+        _, result = results[ask_idx]
+        if result.get("tool_call_id") is not None:
+            return None, "ask_question tool_call_id mismatch"
+    if result.get("type") != "GENERIC":
+        return None, "last turn steps are not a planner response and tool result"
     if any(row.get("source") != "MODEL" or row.get("status") != "DONE"
            or row.get("cancelled") or row.get("error")
            for row in (planner, result)):
         return None, "ask_question exchange is not completed"
-    if len(calls) != 1 or not isinstance(calls[0], dict) or not isinstance(content, str):
+    content = result.get("content")
+    if not isinstance(content, str):
         return None, "ask_question call or result shape is invalid"
-    call = calls[0]
     args = call.get("args")
     questions = args.get("questions") if isinstance(args, dict) else None
     if (not isinstance(questions, list) or not questions
             or not all(isinstance(q, dict) for q in questions)):
         return None, "ask_question arguments have no valid questions"
-    call_id = call.get("id")
-    if (call_id != result.get("tool_call_id")
-            or call_id is not None and (not isinstance(call_id, str) or not call_id.strip())):
-        return None, "ask_question tool_call_id mismatch"
     event = f"call:{call_id}" if call_id else str(planner["step_index"])
     lines = content.splitlines()
     if len(lines) >= 2 and lines[0].startswith("Created At: ") and lines[1].startswith("Completed At: "):
@@ -225,17 +259,17 @@ def _exchange(
         if not line.startswith(label):
             return None, "ask_question answer format is invalid"
         answers.append(line[len(label):].strip())
-    return (event, questions, answers), ""
+    return (planner_idx, event, questions, answers), ""
 
 
 def _question(
     steps: list[tuple[int, dict[str, Any]]], session: str, choices: list[str],
 ) -> tuple[Action | None, str]:
-    (planner_pos, planner), (result_pos, result) = steps[-2:]
-    exchange, reason = _exchange(planner, result, result_pos - planner_pos)
+    exchange, reason = _find_exchange(steps)
     if not exchange:
         return None, reason
-    event, questions, answers = exchange
+    planner_idx, event, questions, answers = exchange
+    planner_pos, planner = steps[planner_idx]
     answered = tuple(i for i, answer in enumerate(answers) if answer and answer != "User Skipped")
     if not answered:
         return None, "ask_question had no non-skipped answer"
@@ -256,7 +290,7 @@ def _question(
     if (len(questions) != 1 or question.get("options") != choices
             or (multi is not None and multi is not False)):
         return None, "approval ask_question options or multi-select setting invalid"
-    shown_index = len(steps) - 2
+    shown_index = planner_idx
     shown = planner.get("content")
     if not shown and shown_index > 0:
         prior_pos, prior = steps[shown_index - 1]
@@ -273,11 +307,9 @@ def _question(
         return None, "shown plan headings do not match a single story plan"
     # An answered question ends its presentation even when the same user turn continues.
     for i in range(shown_index - 1, -1, -1):
-        row_pos, row = steps[i]
-        if i > 0:
-            prev_pos, prev = steps[i - 1]
-            if _exchange(prev, row, row_pos - prev_pos)[0]:
-                break
+        _, row = steps[i]
+        if i > 0 and _find_exchange(steps[: i + 1])[0]:
+            break
         if row.get("type") == "PLANNER_RESPONSE" and any(
                 line in ("## What changes for you", "## Done when")
                 for line in str(row.get("content", "")).splitlines()):

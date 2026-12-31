@@ -15,7 +15,7 @@ from typing import Any
 from collections.abc import Callable
 
 from forge.state import score
-from forge.workflows import ask_tool, autoreview, dependency_time, init, owner_choices, pr_block, proof as done_when_proof, read_notes, review, review_cause, review_skip, spotted, task, time_records
+from forge.workflows import ask_tool, autoreview, dependency_time, init, owner_choices, pr_block, proof as done_when_proof, read_notes, review, review_cause, review_records, review_skip, spotted, task, time_records
 from forge.workflows import checks, merge_review, repo_runtime as repo
 from forge.workflows.close_remote import blocked_in_ci, gh as _gh, push_ready as _push_ready
 from forge.workflows.refusals import CLOSE as REFUSALS
@@ -58,8 +58,13 @@ def apply_owner_resolve(
                     item=item, choices=owner_choices.review_choices(state, stuck=stuck))
     plan_updated = False
     if not continued:
-        resolve_title = (title_fn(top, item, state)[0] if "/" in item
-                         else read_notes.plain(state.get("why", "")) or item)
+        _ = title_fn
+        if stuck:
+            first_line = str((state["stop"].get("question") or "")).splitlines()[0] if state["stop"].get("question") else ""
+            resolve_title = (first_line.split(" is stuck.", 1)[0].strip() if " is stuck." in first_line
+                             else review_records.stop_name(top, item, state))
+        else:
+            resolve_title = review_records.stop_name(top, item, state)
         resolve_token = ask_tool.verify_resolve(
             top, item, choice, kind="stuck" if stuck else "review", stop_at=state["stop"].get("at"),
             can_split=not owner_choices.split_fix(state), stop_tool=state["stop"].get("tool", ""),
