@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "key": "edge\tsrc/forge/workflows/read_notes.py\tA named test marked as not run can incorrectly satisfy a story note",
+      "kind": "edge",
+      "path": "src/forge/workflows/read_notes.py",
+      "line": 248,
+      "text": "A named test marked as not run can incorrectly satisfy a story note",
+      "from": "review",
+      "item": "story-must-prove-satisfied-by-merged-part",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/read_notes.py\tFollow-up: Linear task merges can lose the proof recorded after task creation",
+      "kind": "edge",
+      "path": "src/forge/workflows/read_notes.py",
+      "line": 312,
+      "text": "Follow-up: Linear task merges can lose the proof recorded after task creation",
+      "from": "review",
+      "item": "story-must-prove-satisfied-by-merged-part",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

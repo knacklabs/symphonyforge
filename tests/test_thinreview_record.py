@@ -222,7 +222,7 @@ def test_1_accepted_notes_reach_only_their_assigned_builder(env, monkeypatch):
     assert built.returncode == 0, built.stdout + built.stderr
     other = calls(log)[-1]["brief"]
     assert "The page must preserve a saved basket" not in other
-    assert "Plan read note 3: The basket must survive sign-out." in other
+    assert "Plan read note 3: The basket must survive sign-out." not in other
     assert "Plan read note 4: The saved basket needs a post-merge check." in other
     assert "After merge: observe the saved basket after merge (owner A Person)" in other
     assert "The page might lose a basket" not in other
@@ -237,22 +237,10 @@ def test_1_accepted_notes_reach_only_their_assigned_builder(env, monkeypatch):
                  "(new; closest none; proves a returning shopper can see the saved basket)\n",
                  cwd=b_worktree)
     marker.unlink(missing_ok=True)
-    refused = env.close("SHOP/B", "--no-review", "--by", "A Person", "--reason",
-                        "Check plan proof without model review")
-    assert refused.returncode == 1
-    assert "note 3" in refused.stdout + refused.stderr
-    assert "note 4" not in refused.stdout + refused.stderr
-    assert marker.is_file(), "close must run the named tests even when model review is skipped"
-    env.repo.git("commit", "--allow-empty", "-q", "-m", "List the plan proof", "-m",
-                 "Proof list:\n- 1: `tests/test_plan_note.py::test_saved_basket_is_visible` "
-                 "(new; closest none; proves the saved basket is visible)\n"
-                 "- 2: `tests/test_plan_note.py::test_saved_basket_is_visible` "
-                 "(new; closest none; proves a returning shopper can see the saved basket)\n"
-                 "- note 3: `tests/test_plan_note.py::test_saved_basket_is_visible`\n",
-                 cwd=b_worktree)
     skipped = env.close("SHOP/B", "--no-review", "--by", "A Person", "--reason",
                         "Check the pending item without model review")
     assert skipped.returncode == 0, skipped.stdout + skipped.stderr
+    assert marker.is_file(), "close must run the named tests even when model review is skipped"
     b_create = next(call for call in reversed(env.gh_calls("pr", "create"))
                     if call[call.index("--head") + 1] == "task/SHOP-B")
     b_body = body(b_create)
