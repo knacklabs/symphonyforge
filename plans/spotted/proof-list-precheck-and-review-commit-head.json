@@ -12,6 +12,28 @@
       "closed_by": null
     },
     {
+      "key": "edge\tsrc/forge/workflows/proof.py\tLocal precheck accepts malformed entries alongside a valid proof line",
+      "kind": "edge",
+      "path": "src/forge/workflows/proof.py",
+      "line": 759,
+      "text": "Local precheck accepts malformed entries alongside a valid proof line",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/proof.py\tProof reuse overlooks additional tests on an existing proof line",
+      "kind": "edge",
+      "path": "src/forge/workflows/proof.py",
+      "line": 745,
+      "text": "Proof reuse overlooks additional tests on an existing proof line",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tsrc/forge/workflows/proof.py\tProof reuse skips review when required new-test justification is removed",
       "kind": "edge",
       "path": "src/forge/workflows/proof.py",
@@ -28,6 +50,17 @@
       "path": "src/forge/workflows/proof.py",
       "line": 716,
       "text": "Reusing proof can promote a closest-test reference to unreviewed proof",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/proof.py\tUnchanged check entries prevent reuse of otherwise reformatted proof",
+      "kind": "edge",
+      "path": "src/forge/workflows/proof.py",
+      "line": 743,
+      "text": "Unchanged check entries prevent reuse of otherwise reformatted proof",
       "from": "review",
       "item": "proof-list-precheck-and-review-commit-head",
       "status": "open",

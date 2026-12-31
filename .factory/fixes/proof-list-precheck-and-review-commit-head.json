@@ -66,26 +66,93 @@
       "security": false,
       "title": "Proof reuse skips review when required new-test justification is removed",
       "work": 2
+    },
+    {
+      "area": "proof_only_reuse() in src/forge/workflows/proof.py",
+      "file": "src/forge/workflows/proof.py",
+      "gain": null,
+      "harm": null,
+      "line": 745,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 4,
+      "security": false,
+      "title": "Proof reuse overlooks additional tests on an existing proof line",
+      "work": null
+    },
+    {
+      "area": "for_close() in src/forge/workflows/proof.py",
+      "file": "src/forge/workflows/proof.py",
+      "gain": null,
+      "harm": null,
+      "line": 759,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 4,
+      "security": false,
+      "title": "Local precheck accepts malformed entries alongside a valid proof line",
+      "work": null
+    },
+    {
+      "area": "proof_only_reuse() in src/forge/workflows/proof.py",
+      "file": "src/forge/workflows/proof.py",
+      "gain": null,
+      "harm": null,
+      "line": 743,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 4,
+      "security": false,
+      "title": "Unchanged check entries prevent reuse of otherwise reformatted proof",
+      "work": null
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "ba6363056c408153bf8f82f442217bb7aa4a91dbc697ff7a0d578c739500d6da",
-    "changed": "5327e8eb6b2fc55784ce0a397d60dc4e21c5a2cdf4c30441a7c57734f8813cfd",
-    "commit": "11977b83425f45f83c70a1a5f9ee7b783d8a7149",
+    "branch_diff": "b17359d9190ca2dd6b14fcdd197bf586cd3d7a629bbb71acbfcc709b3a9d9985",
+    "changed": "49fd3ea0a4856a934ab5649130d0b56cbbbd3b8f76fd3ae05ca705cde98a99c6",
+    "commit": "ccb8001502b51b230935d69e5452ee4df1c2d5e5",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {},
-    "findings": [],
-    "id": "fe1731c1-305c-4fbf-bbf2-d50342f01fcb",
-    "last_finding_number": 4,
+    "finding_numbers": {
+      "1": 5,
+      "2": 6,
+      "3": 7
+    },
+    "findings": [
+      {
+        "body": "The reuse check compares only `found[0]`. A proof line that retains its first test and appends another test can therefore reuse the previous clean review without checking the additional target. The CI implementations have the same problem at `.forge/review-tests.py:610` and `src/forge/templates/review-tests.py:246`, where `match()` accepts only the initial test. Compare every proof target or decline reuse when a line contains multiple targets. The new regression adds its extra test on a separate line, so it misses this case.",
+        "file": "src/forge/workflows/proof.py",
+        "follow_up": "Named follow-up at the round limit",
+        "line": 745,
+        "priority": "P1",
+        "title": "Proof reuse overlooks additional tests on an existing proof line"
+      },
+      {
+        "body": "The precheck verifies that each covered key has a mapped test, but does not reject individual entries that fail to parse. For example, a valid `- Done when:` entry followed by another test bullet missing its key can pass locally with the second test silently omitted. The updated Windows test demonstrates this behavior by placing one valid entry before 6,000 unkeyed bullets. Validate malformed proof entries independently of whether another entry satisfies the same requirement.",
+        "file": "src/forge/workflows/proof.py",
+        "follow_up": "Named follow-up at the round limit",
+        "line": 759,
+        "priority": "P1",
+        "title": "Local precheck accepts malformed entries alongside a valid proof line"
+      },
+      {
+        "body": "A valid proof list can contain named tests and a `check:` result for a plan note. Reformatting just the named test still forces another review because this condition rejects every `check:` entry, even when its key and content are unchanged. Both CI copies of `proof_subset()` reject the same case. Compare unchanged check entries against their previous values while continuing to invalidate reuse when their content changes.",
+        "file": "src/forge/workflows/proof.py",
+        "line": 743,
+        "priority": "P2",
+        "title": "Unchanged check entries prevent reuse of otherwise reformatted proof"
+      }
+    ],
+    "id": "63d03cff-85ec-4ebb-8b49-48d6f65343b9",
+    "last_finding_number": 7,
     "review_inputs": {
-      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "product": "184c0118da4df91f8ddc8d701fc608024fbfd08d8eb14de18d21fad6472c31dc",
+      "cited": "856d1385d31fe5f76f3d4d088c596d2efdea9b045e2537f408a325898c943122",
+      "product": "3f06f1cac4b95c31d1158501123ab640805415c9a1a738fa1fb4faf894909a86",
       "proof": "7f98f354eaf1fc48d892a03c7d8f515dee5fd1bdc639264eba2436002cbf5dd2",
       "requirements": "a391eca05a09d6fe6c789fc5d40fb0a7fcc378f4fa493c4d5b0de06b53de31f7",
       "review_level": "P1",
-      "tests_workflows": "8f45d1119f1e129c5b7c881dfd384f97a5ede3b5540eccf031836a9bf6e99826"
+      "tests_workflows": "abfc93d3bea0bdab98845d378e65c5d7853bde007a15b5947810b59911c5ae58"
     },
     "status": "clean"
   },
@@ -105,6 +172,10 @@
     },
     {
       "at": "2026-12-31T14:51:05.297885+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T16:00:52.643333+00:00",
       "step": "review"
     }
   ],
