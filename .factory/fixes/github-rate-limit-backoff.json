@@ -179,7 +179,7 @@
     },
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -194,13 +194,20 @@
     {
       "at": "2026-12-31T13:23:06.161174+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-31T13:23:16.926822+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "65a510fcde1ff1af755f8e0cf2bdcc14bf1d5429",
-    "keys": {},
-    "round": null
+    "close": "63f81471-0eff-45b2-a816-8b28b21d9713",
+    "head": "0ce1e10dafdac82a472ad50a31f14c918ac0b1b1",
+    "keys": {
+      "the open P0 not done: honor retry-after from real gh pr failures in src/forge/git/github.py": 1
+    },
+    "round": 1
   },
   "touch_ids": [
     "9b1b847cec7aeae7741e01b0"
