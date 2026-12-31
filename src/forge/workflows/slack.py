@@ -35,6 +35,7 @@ from forge.workflows.slack_process import (
 
 MANIFEST = Path(__file__).resolve().parent.parent / "templates" / "slack-app-manifest.json"
 BACKGROUND_START_TIMEOUT = 15.0
+ACTIONABLE_KINDS = frozenset({"ask", "blocked", "handoff", "decision"})
 _FORBIDDEN_TOKEN_FLAGS = frozenset({
     "--app-token",
     "--bot-token",
@@ -293,6 +294,58 @@ def _ensure_listener_running(directory: Path, data: dict, inbox_path: Path) -> N
     _start_background_listener(directory, data, out_stream=sys.stderr)
 
 
+def _parse_wait_kinds(*, actionable: bool, kinds_arg: str | None) -> frozenset[str] | None:
+    if actionable and kinds_arg is not None:
+        raise ValueError("Pass either --actionable or --kinds, not both.")
+    if actionable:
+        return ACTIONABLE_KINDS
+    if kinds_arg is None:
+        return None
+    valid = set(slack_format.INTENT_KINDS)
+    parts = [part.strip().lower() for part in kinds_arg.split(",")]
+    if not parts or any(not part for part in parts):
+        raise ValueError(
+            f"Pass one or more comma-separated kinds to --kinds ({', '.join(slack_format.INTENT_KINDS)})."
+        )
+    invalid = [part for part in parts if part not in valid]
+    if invalid:
+        raise ValueError(
+            f"Invalid --kinds value ({', '.join(invalid)}). "
+            f"Choose from {', '.join(slack_format.INTENT_KINDS)}."
+        )
+    return frozenset(parts)
+
+
+def _receipt_kind(message: dict) -> str | None:
+    raw = message.get("kind")
+    if isinstance(raw, str):
+        cleaned = raw.strip().lower()
+        if cleaned and cleaned != "message":
+            return cleaned
+    text = message.get("text")
+    if isinstance(text, str) and text:
+        envelope = slack_format.parse_bot_envelope(text)
+        body = envelope[3] if envelope is not None else text
+        parsed, _ = slack_format.parse_kind(body, default="")
+        if parsed:
+            return parsed
+    return None
+
+
+def _matches_wait_filter(
+    message: dict,
+    allowed_kinds: frozenset[str] | None,
+    *,
+    actionable: bool = False,
+) -> bool:
+    if allowed_kinds is None:
+        return True
+    kind = _receipt_kind(message)
+    if kind is None:
+        return actionable
+    return kind in allowed_kinds
+
+
 def _wait_with_reconnect(
     path: Path,
     channel: str,
@@ -301,19 +354,25 @@ def _wait_with_reconnect(
     checkout: str | None = None,
     replace: bool = False,
     directory: Path | None = None,
+    allowed_kinds: frozenset[str] | None = None,
+    actionable: bool = False,
 ) -> tuple[dict, int]:
     """Wait for one message, automatically reconnecting across listener restarts."""
     reconnecting = False
+    announced = False
     current_path = path
     current_channel = channel
     current_replace = replace
     delay = 0.1
 
     def announce(dropped: int) -> None:
+        nonlocal announced
         if reconnecting:
             print(f"Reconnected Slack session {session}.", file=sys.stderr, flush=True)
         _warn_dropped(session, dropped)
-        print(f"Waiting for Slack messages on session {session}.", file=sys.stderr, flush=True)
+        if not announced or reconnecting:
+            print(f"Waiting for Slack messages on session {session}.", file=sys.stderr, flush=True)
+            announced = True
 
     while True:
         if reconnecting and directory is not None:
@@ -321,7 +380,7 @@ def _wait_with_reconnect(
                 directory, current_channel, session, checkout,
             )
         try:
-            return slack_inbox.wait_one(
+            message, dropped = slack_inbox.wait_one(
                 current_path, current_channel, session,
                 checkout=checkout, replace=current_replace, on_armed=announce,
             )
@@ -334,6 +393,20 @@ def _wait_with_reconnect(
                 raise
         except ValueError:
             raise
+        else:
+            if _matches_wait_filter(message, allowed_kinds, actionable=actionable):
+                return message, dropped
+            reconnecting = False
+            current_replace = False
+            delay = 0.1
+            kind = _receipt_kind(message) or "untyped"
+            print(
+                f"Skipped non-actionable Slack message ({kind}) on session {session}."
+                if actionable
+                else f"Skipped Slack message ({kind}) on session {session}.",
+                file=sys.stderr, flush=True,
+            )
+            continue
         if directory is not None:
             current_path, current_channel = _revalidate_wait_target(
                 directory, current_channel, session, checkout,
@@ -570,6 +643,14 @@ def _build_parser(sanitize_errors: bool) -> _SafeArgumentParser:
     wait_parser = commands.add_parser("wait", help="Wait for one Slack message for a Claude session")
     wait_parser.add_argument("session")
     wait_parser.add_argument("--replace", action="store_true", help="Take over a Codex-bound session")
+    wait_parser.add_argument(
+        "--actionable", action="store_true",
+        help="Wake only on ask, blocked, handoff, decision, and untyped human messages (skip fyi, shipped, claimed)",
+    )
+    wait_parser.add_argument(
+        "--kinds",
+        help="Comma-separated Slack message kinds to wake on (e.g. ask,blocked,handoff,decision)",
+    )
     bind_parser = commands.add_parser("bind", help="Bind a Codex thread UUID to a Slack session")
     bind_parser.add_argument("session")
     bind_parser.add_argument("--thread", help="Codex thread UUID (defaults to CODEX_THREAD_ID)")
@@ -694,12 +775,18 @@ def main(argv=None) -> int:
                 return 0
             if args.session not in project["sessions"]:
                 raise ValueError("Choose a session listed for this project in slack.toml.")
+            allowed_kinds = (
+                _parse_wait_kinds(actionable=args.actionable, kinds_arg=args.kinds)
+                if args.command == "wait"
+                else None
+            )
             path = slack_inbox.inbox(directory, data["user_id"])
             _ensure_listener_running(directory, data, path)
             if args.command == "wait":
                 message, _ = _wait_with_reconnect(
                     path, project["channel"], args.session,
                     checkout=str(checkout), replace=args.replace, directory=directory,
+                    allowed_kinds=allowed_kinds, actionable=args.actionable,
                 )
                 print(json.dumps(message))
             elif args.command == "bind":
