@@ -33,55 +33,82 @@
       "security": false,
       "title": "Test: forge close does not trip head_changed on Forge's own review-record commit",
       "work": 3
+    },
+    {
+      "area": "for_close() in src/forge/workflows/proof.py",
+      "file": "src/forge/workflows/proof.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 751,
+      "outcome": "open",
+      "reason": "",
+      "round": 2,
+      "security": false,
+      "title": "Not done: forge close skips local validation when the Proof list is entirely missing",
+      "work": 2
+    },
+    {
+      "area": "proof_only_reuse() in src/forge/workflows/proof.py",
+      "file": "src/forge/workflows/proof.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 728,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 2,
+      "security": false,
+      "title": "Proof reuse skips review when required new-test justification is removed",
+      "work": 2
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "9de6ac07d643749f874688150d74885c25cacd818bc50099da3460f819207642",
-    "changed": "b6c5e2cf10bb400dc090c1b47a8d8ca2cd39405be680485a0e949ae9a6c8122a",
-    "commit": "13db7ab1fccad81eb33305867651cae90c267a9f",
+    "branch_diff": "ac6d023c120b429c526dc5cbdb867540d5811bc1338c242cf3bdb352e299c826",
+    "changed": "653bd61f4af7edd7f9254ac8ae1dc1fc6b55f14ff303b0a771abde5b3c080a6f",
+    "commit": "0fda9e72999103e006429e7a31a56a16e19d9e81",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 1,
-      "2": 2
+      "1": 3,
+      "2": 4
     },
     "findings": [
       {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a worker corrects a Proof list after identifying the closest existing test.\nThe old-name extraction scans the entire paragraph, including the required `closest` annotation. For example, an old entry naming test A with `(new; closest tests/test_old.py::test_old; proves ...)` allows a replacement entry naming only test_old to reuse the clean review. For fixes, the mapping check at line 734 is bypassed. The same unrestricted extraction in `.forge/review-tests.py:597` and `src/forge/templates/review-tests.py:233` permits CI reuse. Extract the actual proof targets separately from explanatory references so changing to a previously unproven test triggers fresh checks and review.",
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - a worker commits a code fix without a Proof list.\nAt proof.py:751, `check()` runs only when `commit_paragraph()` returns a nonempty paragraph. The fallback handles only documentation fixes. An ordinary code fix or task with no Proof list therefore bypasses the new precheck and can still reach review and CI before the missing proof is reported. Run the existing validation for missing paragraphs too, preserving applicable exemptions. Extend the command regression with a completely absent Proof list and assert that neither review nor push occurs.",
+        "file": "src/forge/workflows/proof.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 751,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: forge close skips local validation when the Proof list is entirely missing",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a worker reformats a previously reviewed Proof list and drops a new test's justification.\nAt proof.py:728\u2013736, reuse checks the test name and mapping but discards the accompanying explanation. Changing an entry from `(new; closest none; proves the missing outcome)` to `(new)` with the same test name therefore retains the clean review. The supplied proof rules require the reviewer to reject that missing justification, and the new close regression itself shows that `(new)` reaches review. This failure requires no change of test target and is independent of the settled closest-test reference issue. Preserve review freshness only when required proof metadata remains intact or the change is purely formatting.",
         "file": "src/forge/workflows/proof.py",
         "follow_up": "Named follow-up at the round limit",
         "gain": 4,
         "harm": 3,
-        "line": 716,
+        "line": 728,
         "priority": "P1",
-        "title": "Reusing proof can promote a closest-test reference to unreviewed proof",
+        "title": "Proof reuse skips review when required new-test justification is removed",
         "work": 2
-      },
-      {
-        "body": "Gain 3, Work 3, Harm 3\nRaise: Test\nCase: normal use - review finishes and publishes its bookkeeping commit while close waits for CI.\nThe named regression constructs the bookkeeping commit manually and invokes `checks.wait` directly with a supplied command and SHA. It bypasses `forge close`, so it cannot establish that close actually enables the exception and waits on the intended code commit through the review transition. The successful case also never asserts that the fake served the changed head. Exercise the transition through the close command and verify that it observed the new head and reached Ready.",
-        "file": "tests/test_close_overlaps_review_and_ci.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 231,
-        "priority": "P1",
-        "title": "Test: forge close does not trip head_changed on Forge's own review-record commit",
-        "work": 3
       }
     ],
-    "id": "0f2b15b1-33b1-43e1-8b90-5faa4453eb5d",
-    "last_finding_number": 2,
+    "id": "6ea7d417-01dd-4c17-a634-dca29bd82d15",
+    "last_finding_number": 4,
     "review_inputs": {
-      "cited": "77de518364b6e4a0604595a1e7a143ef5cf243121e9ff0b924709119d80eed95",
-      "product": "b067bf233b02c19dfa8282a5f9b2fa2f9ff3c9744ad71a414a946f886ab43f49",
+      "cited": "60a56f5dceb60090203b27743f9619180b6e31ce9d7d30fdeefb1852b257e286",
+      "product": "184c0118da4df91f8ddc8d701fc608024fbfd08d8eb14de18d21fad6472c31dc",
       "proof": "7f98f354eaf1fc48d892a03c7d8f515dee5fd1bdc639264eba2436002cbf5dd2",
       "requirements": "ddc024d05d059c7f7e25d87fdeebc555adb4c00000a0f86a489dad9b3d85e16c",
       "review_level": "P1",
       "tests_workflows": "8f45d1119f1e129c5b7c881dfd384f97a5ede3b5540eccf031836a9bf6e99826"
     },
-    "status": "clean"
+    "status": "blocked"
   },
-  "status": "waiting for checks",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-31T12:51:00.006050+00:00",
@@ -89,6 +116,10 @@
     },
     {
       "at": "2026-12-31T13:26:45.423865+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T14:49:44.122527+00:00",
       "step": "review"
     }
   ],
