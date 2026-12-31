@@ -30,8 +30,8 @@
       "text": "Not done: assigned stops are missed when the viewer login has not been cached",
       "from": "blocking",
       "item": "next-wait-scope-to-viewer",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\tsrc/forge/workflows/work_queue.py\tNot done: teammate dependency stops wake the viewer before a merge unblocks their work\tnext-wait-scope-to-viewer",
