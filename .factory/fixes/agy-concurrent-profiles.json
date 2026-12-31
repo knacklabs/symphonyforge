@@ -46,31 +46,106 @@
       "security": false,
       "title": "Gate: Make the SSH launch regression test executable on Windows",
       "work": 2
+    },
+    {
+      "area": "profile() in src/forge/workflows/antigravity.py",
+      "file": "src/forge/workflows/antigravity.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 259,
+      "outcome": "open",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Honor the configured Antigravity seed profile when a machine-wide token exists",
+      "work": 2
+    },
+    {
+      "area": "_turn() in src/forge/workflows/antigravity.py",
+      "file": "src/forge/workflows/antigravity.py",
+      "gain": 4,
+      "harm": 4,
+      "line": 613,
+      "outcome": "open",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Preserve resumable Antigravity conversations across isolated turns",
+      "work": 3
+    },
+    {
+      "area": "_seed_profile() in src/forge/workflows/antigravity.py",
+      "file": "src/forge/workflows/antigravity.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 215,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 3,
+      "security": false,
+      "title": "Limit profile seeding to the login files needed by Antigravity",
+      "work": 2
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "7166539d197abbf04f3c773a943275e868acc3297de23fd7d16f8d9e9e4a8ca8",
-    "changed": "d4e311ff01e0c3417f0297f9498bb7ef40ca43fa3f5c141f63fcffda7f58009c",
-    "commit": "25ae77c0f212a6d7ca5afc8808a6bf285e65d4f4",
+    "branch_diff": "a4bd34e867771760de90ca89f457609f0810c7c420e473c9d5edbb6aa4c4d3ea",
+    "changed": "5fae88dfe20d4d0f70f77eed335497a9f55f6c92517f7e1632444b98174d415d",
+    "commit": "2b1a2125d3db52d8d876b0714fcb4bc579f962ed",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {},
-    "findings": [],
-    "id": "ff46a69a-f7f7-44dd-a997-f24f3d30ca64",
-    "last_finding_number": 3,
+    "finding_numbers": {
+      "1": 4,
+      "2": 5,
+      "3": 6
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 2, Harm 4\nRaise: Functional\nCase: normal use - A forge-box has an existing Forge login and a separate machine-wide Antigravity login.\nThe existence of the home OAuth token makes `seed_dirs` contain only `default_home`, even when `FORGE_BOX_AGY_PROFILE` points to a signed-in profile. The opposite branch also copies home files over the configured seed. Workers and probes can consequently use the wrong account or fail against a stale home login. Select the configured signed-in seed first and use the machine-wide login only as a fallback. The new test covers an unconfigured repository profile but misses conflicting credentials.",
+        "file": "src/forge/workflows/antigravity.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 259,
+        "priority": "P1",
+        "title": "Honor the configured Antigravity seed profile when a machine-wide token exists",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 3, Harm 4\nRaise: Functional\nCase: normal use - A repair round continues a previous build session or a subsequent read resumes an earlier conversation.\nThe temporary profile is destroyed when `_turn` returns, and `_SEED_SKIP` excludes conversations, brain data and the conversation index from subsequent profiles. Forge still passes the previous session ID through `resume`. [Antigravity stores conversations in its CLI data directory](https://antigravity.google/docs/cli/hub/) and [ACP requires an existing conversation to resume it](https://antigravity.google/docs/ide/extensions/acp/). A fresh profile therefore cannot recover the preceding turn, losing its context or forcing a fresh-session fallback. Preserve the item's resumable conversation state separately from the disposable credentials and configuration, and exercise a repair round with a stub that requires the saved conversation to exist.",
+        "file": "src/forge/workflows/antigravity.py",
+        "gain": 4,
+        "harm": 4,
+        "line": 613,
+        "priority": "P1",
+        "title": "Preserve resumable Antigravity conversations across isolated turns",
+        "work": 3
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Scale\nCase: normal use - A developer runs concurrent builds and sign-in probes on a laptop that also uses Antigravity interactively.\n`_seed_profile` recursively copies every regular file outside a short exclusion list from the entire `.gemini` tree. This includes unrelated application data, scratch projects and [retained conversation database backups](https://antigravity.google/docs/cli/conversations/) under `conversations_precompact`. Four concurrent runs with 1 GB of such data copy 4 GB before starting their sessions, including for simple sign-in probes. Restrict seeding to the authentication files and approved settings needed by the CLI. This also avoids importing personal global instructions and unrelated credentials into Forge profiles.",
+        "file": "src/forge/workflows/antigravity.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 215,
+        "priority": "P1",
+        "title": "Limit profile seeding to the login files needed by Antigravity",
+        "work": 2
+      }
+    ],
+    "id": "380cc558-8267-4872-9e4a-84ace702ea29",
+    "last_finding_number": 6,
     "review_inputs": {
-      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cited": "29fe6960bd3cb6b72e906f7116f27c45fad55b8efce7e529aa80f5bd22d38361",
       "product": "b238e8b7b410e3ccf82d016dd3e395a6dd7a19024f6337b8769f387e481eeab6",
-      "proof": "b9102d9354f2aa9492590b82ec32bc3629f98be7a494dc9d34a6a32adbc871f6",
+      "proof": "c4e87cd550a9bf62fc9fbf1a2af58eac11b95d408281ce942ea83178fa8249c0",
       "requirements": "d1612d53989123033785025199107b20c91c9c1f1557ce26ea296d348b8c5fae",
       "review_level": "P1",
-      "tests_workflows": "f5204acacaea06145c87118ced3d455f5b7957df97d438c4450704b45c1c3133"
+      "tests_workflows": "78cf24594ef04ab07aa8db88bcf0a6be8181df1da81354c2c58be1f79379e654"
     },
-    "status": "clean"
+    "status": "blocked"
   },
   "round": 1,
-  "status": "waiting for checks",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-31T07:24:55.427591+00:00",
@@ -88,8 +163,22 @@
     {
       "at": "2026-12-31T08:23:10.578969+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-31T10:42:50.223905+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T10:42:50.239406+00:00",
+      "round": 1,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-31T10:42:50.239406+00:00",
+    "file": "src/forge/workflows/antigravity.py",
+    "wait_id": "bfd4e826-b3ce-4993-bbd5-90b57c0b7344"
+  },
   "stuck": {
     "close": "01d9c25f-8ce0-4426-8f94-cb09a5de8c0d",
     "head": "f6ea977419da530f10693be0e7312a687febf466",
