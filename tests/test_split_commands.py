@@ -343,7 +343,7 @@ HELP_GOLDEN = {'': 'usage: forge [-h] [--version] command ...\n'
               '  --escape-kind {fix-forward,revert,release-failure}\n'
               '                        confirmed escape kind (defaults to fix-forward with\n'
               '                        --regression-of)\n',
- 'fix drop': 'usage: forge fix drop [-h] [--because REASON] [--undo] FIX\n'
+ 'fix drop': 'usage: forge fix drop [-h] [--because REASON] [--undo] [--delete-remote] FIX\n'
              '\n'
              'Drop a fix with a reason, or restore it with --undo\n'
              '\n'
@@ -353,7 +353,8 @@ HELP_GOLDEN = {'': 'usage: forge [-h] [--version] command ...\n'
              'options:\n'
              '  -h, --help        show this help message and exit\n'
              '  --because REASON\n'
-             '  --undo\n',
+             '  --undo\n'
+             '  --delete-remote\n',
  'fix allow-large': 'usage: forge fix allow-large [-h] reason\n'
                     '\n'
                     "Record the human's permission for this fix to go over the fix limit\n"

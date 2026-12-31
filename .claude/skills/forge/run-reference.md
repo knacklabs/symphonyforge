@@ -553,7 +553,10 @@ branch. Use `forge start "<the idea>"` to explore the idea. Discovery asks a que
 no fix.
 Only the human decides to drop a fix. Leave `forge fix drop <fix> --because "<reason>"`
 to the coordinator after a clear yes. `forge fix drop <fix> --undo` restores it; a restored
-fix needs `forge close` again before it is ready.
+fix needs `forge close` again before it is ready. Use `forge fix drop <fix> --delete-remote`
+to delete an empty fix's remote branch and `forge-start` tag (plus its clean local checkout,
+branch and tag); it refuses if any commits exist past the start tag or with `--undo`, and
+cannot be undone.
 Restore a dropped fix before you start another fix from its checkout.
 Merge and drop keep ignored non-cache files and untracked files, except unchanged Forge hook files.
 The output names the kept folder and up to three paths. Keep those files until the owner decides what to do with them.

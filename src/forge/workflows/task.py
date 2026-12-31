@@ -760,20 +760,124 @@ def require_active(item: str, top: Path | None = None, *, allow_size: bool = Fal
 _restore_settings = task_records._restore_settings
 
 
+def _has_work_past_start(top: Path, start_sha: str, tips: set[str], rel: str) -> bool:
+    for tip in tips:
+        if run("git", "merge-base", "--is-ancestor", start_sha, tip, cwd=top).returncode:
+            return True
+        commits = git("rev-list", f"{start_sha}..{tip}", cwd=top).splitlines()
+        if not commits:
+            continue
+        if json.loads(show(tip, rel, top) or "{}").get("status") != "dropped":
+            return True
+        for sha in commits:
+            parents = git("show", "-s", "--format=%P", sha, cwd=top).split()
+            subject = git("show", "-s", "--format=%s", sha, cwd=top)
+            changed = git("diff-tree", "--no-commit-id", "--name-only", "-r", sha, cwd=top).splitlines()
+            if len(parents) != 1 or not subject.startswith("Drop the fix: ") or changed != [rel]:
+                return True
+    return False
+
+
+def _delete_empty_fix(top: Path, root: Path, item: str, branch: str, rel: str, path: Path | None,
+                      prs: list[dict[str, Any]], because: str | None, command: str,
+                      published_refs: dict[str, str], local_tip: str, cached_remote_tip: str,
+                      local_tag: str) -> None:
+    from forge.workflows import antigravity, close_remote
+
+    head_ref = f"refs/heads/{branch}"
+    tag_ref = f"refs/tags/forge-start/{branch}"
+    remote_tip = published_refs.get(head_ref, "")
+    remote_tag = published_refs.get(tag_ref, "")
+    if local_tag and remote_tag and local_tag != remote_tag:
+        raise repo.Refused(f"Local and remote start tags for {item} differ. Reconcile the branch first.", command)
+    start_sha = local_tag or remote_tag
+    if not start_sha:
+        raise repo.Refused(f"Fix {item} has no forge-start tag to verify it is empty.",
+                           f'forge fix drop {item} --because "<reason>"')
+    tips = {oid for oid in (local_tip, remote_tip or cached_remote_tip) if oid}
+    if _has_work_past_start(top, start_sha, tips, rel):
+        raise repo.Refused(f"Fix {item} has commits past its start tag. Its remote branch will not be deleted.",
+                           f'forge fix drop {item} --because "<reason>"')
+    if path and path.resolve() == root:
+        raise repo.Refused(f"Fix {item} is checked out in the main checkout. Switch to another branch first.",
+                           command)
+    if path and path.resolve() == top.resolve():
+        raise repo.Refused(f"Fix {item} is checked out here. Run the command from another checkout.", command)
+    pr = next((row for row in prs if row.get("state") == "OPEN"), None)
+    if pr:
+        close_remote.gh(top, "pr", "close", str(pr["number"]), "--comment",
+                        because.strip() if because else f"Deleted empty fix {item}.")
+    remove = {ref: oid for ref, oid in ((head_ref, remote_tip), (tag_ref, remote_tag)) if oid}
+    if remove:
+        leases = [f"--force-with-lease={ref}:{oid}" for ref, oid in remove.items()]
+        pushed = run("git", "push", "-q", "--atomic", *leases, "origin",
+                     *(f":{ref}" for ref in remove), cwd=top)
+        if pushed.returncode:
+            raise repo.Refused(
+                f"Could not delete the remote branch for {item} because origin changed or refused the push. "
+                f"{(pushed.stderr or pushed.stdout).strip()}",
+                command,
+            )
+    if not remote_tip and cached_remote_tip:
+        run("git", "update-ref", "-d", f"refs/remotes/origin/{branch}", cwd=top)
+    if local_tag:
+        git("update-ref", "-d", tag_ref, cwd=top)
+    antigravity.clean_item(top, item, path)
+    kept = worktree_files(path) if path else []
+    if path and not kept:
+        git("worktree", "remove", "--force", str(path), cwd=root)
+    if local_tip and not (path and kept):
+        git("branch", "-D", branch, cwd=root)
+    if remote_tip:
+        print(f"Deleted fix {item} and removed its empty remote branch and start tag. This cannot be undone.")
+    else:
+        print(f"Deleted fix {item}. Its remote branch was already gone, and its empty start tag was removed. "
+              "This cannot be undone.")
+    if kept:
+        print(f"Kept the worktree at {path} with local files: {', '.join(kept[:3])}")
+
+
 def fix_drop(args: argparse.Namespace) -> None:
     from forge.workflows import antigravity, story
     from forge.workflows import close_remote
 
     item = args.item
-    command = f'forge fix drop {item} --undo' if args.undo else f'forge fix drop {item} --because "<reason>"'
+    delete_remote = bool(getattr(args, "delete_remote", False))
+    if delete_remote and args.undo:
+        raise repo.Refused("Use either --delete-remote or --undo, not both.",
+                           f"forge fix drop {item} --undo")
+    command = (f'forge fix drop {item} --undo' if args.undo
+               else f'forge fix drop {item} --delete-remote' if delete_remote
+               else f'forge fix drop {item} --because "<reason>"')
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", item):
         raise repo.Refused("Give the name of a fix to drop or restore.", "forge next")
-    if bool(args.undo) == bool(args.because) or (args.because is not None and not _one_line(args.because)):
+    if delete_remote:
+        if args.because is not None and not _one_line(args.because):
+            raise repo.Refused("Give one reason with --because.", command)
+    elif bool(args.undo) == bool(args.because) or (args.because is not None and not _one_line(args.because)):
         raise repo.Refused("Give one reason with --because, or use --undo to restore the fix.", command)
     top = repo.root()
     main = main_ref()
     branch, rel = f"fix/{item}", repo.state_path(item)
     remote = f"origin/{branch}"
+    head_ref = f"refs/heads/{branch}"
+    tag_ref = f"refs/tags/forge-start/{branch}"
+    published_refs: dict[str, str] = {}
+    local_tip = ""
+    cached_remote_tip = ""
+    local_tag = ""
+    if delete_remote:
+        cached_remote_tip = run("git", "rev-parse", "-q", "--verify", f"refs/remotes/{remote}^{{commit}}",
+                                cwd=top).stdout.strip()
+        local_tip = run("git", "rev-parse", "-q", "--verify", f"{head_ref}^{{commit}}", cwd=top).stdout.strip()
+        local_tag = run("git", "rev-parse", "-q", "--verify", f"{tag_ref}^{{commit}}", cwd=top).stdout.strip()
+        for line in git("ls-remote", "--refs", "origin", head_ref, tag_ref, cwd=top).splitlines():
+            oid, ref_name = line.split("\t", 1)
+            published_refs[ref_name] = oid
+        if head_ref in published_refs:
+            git("fetch", "-q", "origin", f"+{head_ref}:refs/remotes/{remote}", cwd=top)
+        if tag_ref in published_refs and not local_tag:
+            git("fetch", "-q", "origin", published_refs[tag_ref], cwd=top)
     trees = _story().worktrees(top)
     path = trees.get(branch)
     local = show(branch, rel, top)
@@ -813,6 +917,11 @@ def fix_drop(args: argparse.Namespace) -> None:
         if dependents:
             raise repo.Refused(f"Open fixes stacked on {item}: {', '.join(sorted(dependents))}. "
                                "Drop or finish them first.", "forge next")
+    if delete_remote:
+        _delete_empty_fix(top, root, item, branch, rel, path, prs, args.because, command,
+                          published_refs, local_tip, cached_remote_tip, local_tag)
+        (repo.forge_dir(top if top.exists() else root) / "prs-cache.json").unlink(missing_ok=True)
+        return
     # Reconcile before writing the record; fast-forward only, so local work is never overwritten.
     if published and local and run("git", "merge-base", "--is-ancestor", remote, branch, cwd=top).returncode:
         if run("git", "merge-base", "--is-ancestor", branch, remote, cwd=top).returncode:
@@ -899,8 +1008,9 @@ COMMANDS = [
     {"words": "fix drop", "run": "fix_drop", "changes_state": True,
      "help": "Drop a fix with a reason, or restore it with --undo",
      "args": [(("item",), {"metavar": "FIX"}), (("--because",), {"metavar": "REASON"}),
-              (("--undo",), {"action": "store_true"})], "position": 115,
-     "listing": '| `forge fix drop <fix> --because "<reason>"` / `--undo` | Drops a fix with your reason, or brings it back, keeping its remote branch |'},
+              (("--undo",), {"action": "store_true"}),
+              (("--delete-remote",), {"action": "store_true"})], "position": 115,
+     "listing": '| `forge fix drop <fix> --because "<reason>"` / `--undo` / `--delete-remote` | Drops a fix with your reason, brings it back, or deletes an empty branch and start tag |'},
     {"words": "fix allow-large", "run": "allow_large", "changes_state": True,
      "help": "Record the human's permission for this fix to go over the fix limit",
      "args": [(('reason',), {})], "position": 120,

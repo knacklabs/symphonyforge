@@ -325,3 +325,80 @@ def test_5_drop_refuses_while_a_real_forge_run_holds_the_fix(env, tmp_path):
                           repo.git("ls-remote", "origin", "refs/heads/fix/unwanted"), data.read_bytes())
     finally:
         finish(repo, [worker])
+
+
+@pytest.mark.parametrize("case", ["start-only-no-pr", "start-only-open-pr", "already-dropped"])
+def test_7_delete_remote_removes_empty_fix_branch_and_start_tag(client, case):
+    where = _start(client)
+    data = _github(client, [_pr()] if case == "start-only-open-pr" else [])
+    if case == "already-dropped":
+        dropped = client.forge("fix", "drop", "unwanted", "--because", "No longer needed")
+        assert dropped.returncode == 0, dropped.stdout + dropped.stderr
+        assert not where.exists()
+    deleted = client.forge("fix", "drop", "unwanted", "--delete-remote")
+    assert deleted.returncode == 0, deleted.stdout + deleted.stderr
+    assert "Its remote branch keeps the work." not in deleted.stdout
+    assert "empty remote branch" in deleted.stdout.lower()
+    assert "cannot be undone" in deleted.stdout.lower()
+    assert not where.exists()
+    assert client.git("branch", "--list", "fix/unwanted") == ""
+    assert client.git("tag", "--list", "forge-start/fix/unwanted") == ""
+    assert client.git("ls-remote", "origin", "refs/heads/fix/unwanted") == ""
+    assert client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted") == ""
+    if case == "start-only-open-pr":
+        pr = json.loads(data.read_text("utf-8"))[0]
+        assert pr["state"] == "CLOSED"
+    board = client.forge("board", "--json")
+    assert board.returncode == 0, board.stdout + board.stderr
+    assert "unwanted" not in {row["id"] for row in json.loads(board.stdout)["items"]}
+    assert "unwanted" not in client.forge("next").stdout
+    undo = client.forge("fix", "drop", "unwanted", "--undo")
+    assert undo.returncode == 1
+    assert "has not started" in undo.stderr.lower()
+
+
+@pytest.mark.parametrize("location", ["local", "remote"])
+def test_8_delete_remote_refuses_when_commits_exist_past_start_tag(client, location):
+    where = _start(client)
+    data = _github(client, [_pr()])
+    if location == "local":
+        (where / "greeting.txt").write_text("Hello readers\n", "utf-8")
+        client.git("add", "greeting.txt", cwd=where)
+        client.git("commit", "-qm", "Greet readers", cwd=where)
+    else:
+        peer = client.path.parent / "publisher"
+        client.git("clone", "-q", client.git("remote", "get-url", "origin"), str(peer))
+        client.git("switch", "-q", "fix/unwanted", cwd=peer)
+        (peer / "published.txt").write_text("Published elsewhere\n", "utf-8")
+        client.git("add", "published.txt", cwd=peer)
+        client.git("commit", "-qm", "Publish from another checkout", cwd=peer)
+        client.git("push", "-q", "origin", "fix/unwanted", cwd=peer)
+    before = (client.git("rev-parse", "HEAD", cwd=where),
+              client.git("ls-remote", "origin", "refs/heads/fix/unwanted"),
+              client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted"),
+              data.read_bytes())
+    refused = client.forge("fix", "drop", "unwanted", "--delete-remote")
+    assert refused.returncode == 1, refused.stdout + refused.stderr
+    assert "commits past its start tag" in refused.stderr.lower()
+    assert "Next:" in refused.stderr
+    assert where.exists()
+    assert before == (client.git("rev-parse", "HEAD", cwd=where),
+                      client.git("ls-remote", "origin", "refs/heads/fix/unwanted"),
+                      client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted"),
+                      data.read_bytes())
+
+
+def test_9_delete_remote_refuses_when_combined_with_undo(client):
+    where = _start(client)
+    _github(client, [_pr()])
+    before = (client.git("rev-parse", "HEAD", cwd=where),
+              client.git("ls-remote", "origin", "refs/heads/fix/unwanted"),
+              client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted"))
+    refused = client.forge("fix", "drop", "unwanted", "--delete-remote", "--undo")
+    assert refused.returncode == 1, refused.stdout + refused.stderr
+    assert "--delete-remote" in refused.stderr and "--undo" in refused.stderr
+    assert "Next:" in refused.stderr
+    assert where.exists()
+    assert before == (client.git("rev-parse", "HEAD", cwd=where),
+                      client.git("ls-remote", "origin", "refs/heads/fix/unwanted"),
+                      client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted"))
