@@ -1,0 +1,106 @@
+{
+  "accounting_since": "2026-12-31T12:52:03.454926+00:00",
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/forge-box-pin-mismatch-and-box-only",
+  "done_when": "forge-box runs the repo's pinned Forge version via uv tool run --from symphony-forge==<pin> instead of refusing on pin mismatch and falling back to the laptop, forge.local.toml supports box_only = true so repos assigned to a build box refuse or wait for the box instead of silently spilling onto the laptop, templates/guides document box_only, and regression tests prove both.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "test_1_box_runs_pinned_version_via_uv_when_remote_differs() in tests/test_box_pin_mismatch_and_box_only.py",
+      "file": "tests/test_box_pin_mismatch_and_box_only.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 156,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Prove the remote worker actually runs the pinned Forge release",
+      "work": 2
+    },
+    {
+      "area": "src/forge/templates/run-reference.md",
+      "file": "src/forge/templates/run-reference.md",
+      "gain": 3,
+      "harm": 3,
+      "line": 140,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Gate: Document box_only in the coordinator or builder template",
+      "work": 1
+    },
+    {
+      "area": "_python_setup() in src/forge/workflows/box_ssh_rounds.py",
+      "file": "src/forge/workflows/box_ssh_rounds.py",
+      "gain": 2,
+      "harm": 3,
+      "line": 448,
+      "outcome": "follow-up",
+      "reason": "Rare case outside normal use",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: Keep the pinned interpreter alive on boxes with uv caching disabled",
+      "work": 2
+    },
+    {
+      "area": "test_2_box_only_refuses_when_box_unusable_and_waits_when_busy() in tests/test_box_pin_mismatch_and_box_only.py",
+      "file": "tests/test_box_pin_mismatch_and_box_only.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 250,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: Bound the busy-box test's wait for subprocess output",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "19d3ae81e539d9a84cb786307a4608c37f0a798342486fb5e9410b9ad557f3cb",
+    "changed": "cbbe56c16f00289cb14c0077e55667b6fd8398a04da2b166bbd40a18c941f605",
+    "commit": "c41332ef1a8094771aaec30518925ad1a2690c36",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "94fe32eb-b6d5-48c5-8f7f-f91b89ee5da6",
+    "last_finding_number": 4,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "3c0ff4760f627d54bfb73a8d615805346864e7bb355fafcaba044188bd79b9a5",
+      "proof": "41fdac0e3484321cb69ffc01069a45fe095f38b333c137d4b1a635e69e487b73",
+      "requirements": "6a9d2fad9abd94dd33b66a5aff1793ff1a6845f6fd2d325ea3384deb479fb618",
+      "review_level": "P1",
+      "tests_workflows": "3f80e9348ffe1cbebf7f0783b5f624f84a1a7bbbaa0ef1e8344579d8d6b6ae64"
+    },
+    "status": "clean"
+  },
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-31T12:52:03.440263+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-31T13:28:21.661907+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T13:32:05.498962+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-31T17:12:17.402301+00:00",
+      "step": "review"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "forge-box rejects runs with wrong Forge version and silently dumps builds onto an overloaded laptop whenever a repo pins an older Forge version."
+}

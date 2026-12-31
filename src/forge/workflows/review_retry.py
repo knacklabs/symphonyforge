@@ -245,6 +245,7 @@ def placement(top: Path, cfg: dict, built_by: str | None, item: str, signoff: bo
 
     remote = None
     problems: list[str] = []
+    box_only = bool(cfg.get("box_only"))
 
     def available(family: str) -> bool:
         nonlocal remote
@@ -252,10 +253,15 @@ def placement(top: Path, cfg: dict, built_by: str | None, item: str, signoff: bo
         return remote is not None
 
     try:
-        family = review_family(cfg, built_by, item, available if not signoff else None)
+        family = review_family(cfg, built_by, item, available if not signoff or box_only else None)
     finally:
-        if remote is None and problems:
+        if remote is None and problems and not box_only:
             print(f"Forge will run this review on this laptop because {problems[0]}.", flush=True)
+    if box_only and remote is None:
+        if cfg["boxes"] != "ssh":
+            box_rounds._refuse_no_box()
+        reason = "; ".join(dict.fromkeys(problems)) or "no SSH build box is ready"
+        box_rounds._refuse_box_only("review", reason)
     return family, remote
 
 
