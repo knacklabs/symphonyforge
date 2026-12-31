@@ -335,15 +335,11 @@ def _receipt_kind(message: dict) -> str | None:
 def _matches_wait_filter(
     message: dict,
     allowed_kinds: frozenset[str] | None,
-    *,
-    actionable: bool = False,
 ) -> bool:
     if allowed_kinds is None:
         return True
     kind = _receipt_kind(message)
-    if kind is None:
-        return actionable
-    return kind in allowed_kinds
+    return kind is not None and kind in allowed_kinds
 
 
 def _wait_with_reconnect(
@@ -394,7 +390,7 @@ def _wait_with_reconnect(
         except ValueError:
             raise
         else:
-            if _matches_wait_filter(message, allowed_kinds, actionable=actionable):
+            if _matches_wait_filter(message, allowed_kinds):
                 return message, dropped
             reconnecting = False
             current_replace = False
@@ -645,7 +641,7 @@ def _build_parser(sanitize_errors: bool) -> _SafeArgumentParser:
     wait_parser.add_argument("--replace", action="store_true", help="Take over a Codex-bound session")
     wait_parser.add_argument(
         "--actionable", action="store_true",
-        help="Wake only on ask, blocked, handoff, decision, and untyped human messages (skip fyi, shipped, claimed)",
+        help="Shorthand for --kinds ask,blocked,handoff,decision (skip fyi, shipped, claimed)",
     )
     wait_parser.add_argument(
         "--kinds",

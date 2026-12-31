@@ -162,7 +162,8 @@ def _format_status(report: dict) -> str:
             detail = "file downloads" if missing_scopes == ["files:read"] else "all Slack features"
             lines.append(
                 f"Missing scopes: {', '.join(missing_scopes)} "
-                f"(apply `forge-slack manifest` and reinstall the Slack app to enable {detail})"
+                f"(apply `forge-slack manifest`, reinstall the Slack app, and restart with "
+                f"`forge-slack stop && forge-slack listen --background` to enable {detail})"
             )
     else:
         lines = [

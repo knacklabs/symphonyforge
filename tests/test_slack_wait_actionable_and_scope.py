@@ -7,7 +7,6 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import time
 
 import pytest
 
@@ -102,7 +101,8 @@ def test_1_wait_actionable_and_kinds_filter_without_replay():
             started = harness.run("listen", "--background", cwd=repo)
             assert started.returncode == 0, started.stderr
 
-            # --actionable skips fyi, shipped, claimed and wakes on untyped human reply.
+            # --actionable skips fyi, shipped, claimed and wakes on all four actionable kinds
+            # (ask, blocked, handoff, decision), including untyped human messages routed as ask.
             w_act = _start_wait_filtered(harness, "main", "--actionable", cwd=repo)
             for idx, kind in enumerate(("fyi", "shipped", "claimed"), start=1):
                 harness.push_event(
@@ -117,39 +117,51 @@ def test_1_wait_actionable_and_kinds_filter_without_replay():
                 assert w_act.poll() is None, f"--actionable wrongly woke on [{kind}]"
 
             harness.push_event(
-                "ev-human",
-                _human_payload("ev-human", "U2", "<@U1> main: quick question here", "1700010000.000400"),
+                "ev-ask",
+                _human_payload("ev-ask", "U2", "<@U1> main: quick question here", "1700010000.000400"),
             )
-            human_rec = harness.finish_wait(w_act)
-            assert human_rec["event_id"] == "ev-human"
+            ask_rec = harness.finish_wait(w_act)
+            assert ask_rec["event_id"] == "ev-ask"
+            assert ask_rec["kind"] == "ask"
 
-            # After listener restart, skipped receipts are not replayed; [decision] wakes --actionable.
+            # After listener restart, re-arm WITHOUT a filter to prove skipped receipts were consumed.
             assert harness.run("stop", "--for-restart", cwd=repo).returncode == 0
             assert harness.run("listen", "--background", cwd=repo).returncode == 0
-            w_act2 = _start_wait_filtered(harness, "main", "--actionable", cwd=repo)
-            time.sleep(0.15)
-            assert w_act2.poll() is None, "skipped messages replayed after restart"
+            w_unfiltered = _start_wait_filtered(harness, "main", cwd=repo)
             harness.push_event(
-                "ev-decision",
+                "ev-after-restart",
                 _bot_payload(
-                    "ev-decision", "B2",
-                    "<@U1> main:\nFrom U2 peer\n[decision] pick A or B",
+                    "ev-after-restart", "B2",
+                    "<@U1> main:\nFrom U2 peer\n[fyi] fresh post",
                     "1700010000.000500",
                 ),
             )
-            dec_rec = harness.finish_wait(w_act2)
-            assert dec_rec["event_id"] == "ev-decision"
-            assert dec_rec["kind"] == "decision"
+            fresh_rec = harness.finish_wait(w_unfiltered)
+            assert fresh_rec["event_id"] == "ev-after-restart"
 
-            # Explicit --kinds matches only the requested kinds.
+            for idx, kind in enumerate(("blocked", "handoff", "decision"), start=6):
+                w_each = _start_wait_filtered(harness, "main", "--actionable", cwd=repo)
+                harness.push_event(
+                    f"ev-act-{kind}",
+                    _bot_payload(
+                        f"ev-act-{kind}", "B2",
+                        f"<@U1> main:\nFrom U2 peer\n[{kind}] action {idx}",
+                        f"1700010000.000{idx}00",
+                    ),
+                )
+                act_rec = harness.finish_wait(w_each)
+                assert act_rec["event_id"] == f"ev-act-{kind}"
+                assert act_rec["kind"] == kind
+
+            # Explicit --kinds matches every requested kind (both blocked and handoff) and skips others.
             w_kinds = _start_wait_filtered(harness, "main", "--kinds", "blocked,handoff", cwd=repo)
-            for idx, kind in enumerate(("ask", "fyi"), start=6):
+            for idx, kind in enumerate(("ask", "fyi"), start=1):
                 harness.push_event(
                     f"ev-kskip-{kind}",
                     _bot_payload(
                         f"ev-kskip-{kind}", "B2",
                         f"<@U1> main:\nFrom U2 peer\n[{kind}] skip me",
-                        f"1700010000.000{idx}00",
+                        f"1700010001.000{idx}00",
                     ),
                 )
                 _wait_rearmed(harness, "main", cwd=repo)
@@ -159,17 +171,29 @@ def test_1_wait_actionable_and_kinds_filter_without_replay():
                 _bot_payload(
                     "ev-blocked", "B2",
                     "<@U1> main:\nFrom U2 peer\n[blocked] waiting on API",
-                    "1700010000.000800",
+                    "1700010001.000300",
                 ),
             )
             blk_rec = harness.finish_wait(w_kinds)
             assert blk_rec["event_id"] == "ev-blocked"
             assert blk_rec["kind"] == "blocked"
+
+            w_handoff = _start_wait_filtered(harness, "main", "--kinds", "blocked,handoff", cwd=repo)
+            harness.push_event(
+                "ev-handoff",
+                _bot_payload(
+                    "ev-handoff", "B2",
+                    "<@U1> main:\nFrom U2 peer\n[handoff] over to you",
+                    "1700010001.000400",
+                ),
+            )
+            hoff_rec = harness.finish_wait(w_handoff)
+            assert hoff_rec["event_id"] == "ev-handoff"
+            assert hoff_rec["kind"] == "handoff"
             harness.stop()
 
             # Legacy/untyped receipts (kind="message", kind="", or omitted):
-            # --actionable skips untyped "[fyi] ..." and wakes on untyped human "hey";
-            # explicit --kinds shipped skips untyped human "hey" and wakes on kind="shipped".
+            # both --actionable and explicit --kinds strictly match the four/requested kinds.
             forge_dir = harness.xdg / "forge"
             ready = root / "legacy-ready"
             seq_script = (
@@ -202,6 +226,8 @@ def test_1_wait_actionable_and_kinds_filter_without_replay():
                 {"event_id": "leg-fyi", "text": "[fyi] untyped tag"},
                 {"event_id": "leg-msg", "text": "owner reply", "kind": "message"},
                 {"event_id": "leg-empty", "text": "owner follow-up", "kind": ""},
+                {"event_id": "leg-ask", "text": "[ask] parsed from text"},
+                {"event_id": "leg-untyped", "text": "no kind here"},
                 {"event_id": "leg-shipped", "text": "merged", "kind": "shipped"},
             ]
             legacy_proc = subprocess.Popen(
@@ -212,7 +238,7 @@ def test_1_wait_actionable_and_kinds_filter_without_replay():
             _wait_until(ready.exists, message="legacy wait stub did not start")
             res1 = harness.run("wait", "main", "--actionable", cwd=repo)
             assert res1.returncode == 0, res1.stderr
-            assert json.loads(res1.stdout)["event_id"] == "leg-msg"
+            assert json.loads(res1.stdout)["event_id"] == "leg-ask"
             res2 = harness.run("wait", "main", "--kinds", "shipped", cwd=repo)
             assert res2.returncode == 0, res2.stderr
             assert json.loads(res2.stdout)["event_id"] == "leg-shipped"
@@ -260,6 +286,7 @@ def test_2_status_reports_missing_files_read_scope_proactively():
             assert "Missing scopes: files:read" in st_plain.stdout
             assert "forge-slack manifest" in st_plain.stdout
             assert "reinstall" in st_plain.stdout
+            assert "forge-slack stop && forge-slack listen --background" in st_plain.stdout
 
             # After adding files:read and reinstalling (restart picks up updated scopes), warning clears.
             assert harness.run("stop", "--for-restart", cwd=repo).returncode == 0
