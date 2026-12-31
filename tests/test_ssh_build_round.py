@@ -22,6 +22,7 @@ are replaced.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shlex
@@ -278,8 +279,12 @@ def test_1_build_tests_logs_and_commits_follow_the_selected_tool(
         assert Path(proof["cwd"]) != run_worktree and proof["worker"] == "1"
         assert not Path(proof["cwd"]).parent.exists()
         calls = [call for call in _stub(host.home / ".local/bin/agy-calls.jsonl") if "argv" in call]
-        assert len({call["cwd"] for call in calls if "/runs/" in call["cwd"]}) == 2
-        assert {Path(call["argv"][2]) for call in calls} == {clone.parent / "antigravity"}
+        run_calls = [call for call in calls if "/runs/" in call["cwd"]]
+        assert len({call["cwd"] for call in run_calls}) == 2
+        expected_profile = (clone.parent / "agy-profiles"
+                            / hashlib.sha256(b"work:BOARD/PAGE").hexdigest()[:16])
+        assert {Path(call["argv"][2]) for call in run_calls} == {expected_profile}
+        assert expected_profile != clone.parent / "antigravity"
     assert not any("pid" in call for call in _stub(local_log))
     assert clone.exists()
     receipts, totals = _receipts(repo.path, "BOARD/PAGE")
