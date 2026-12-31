@@ -148,13 +148,13 @@ def name_hash(token_id: str, owner: str, name: str) -> str:
     return hashlib.sha256(f"{token_id}:{owner}/{name}".lower().encode("utf-8")).hexdigest()
 
 
-def _pinned_older(top: Path) -> bool:
-    """A pin below CLOUD_SINCE runs state-changing commands through a release without the hook."""
+def _pinned_older(top: Path, first: str = cloud_spool.CLOUD_SINCE) -> bool:
+    """A pin below the first release with a feature runs state-changing commands without that feature."""
     try:
         pin = _pin((top / "forge.toml").read_text(encoding="utf-8"))
     except OSError:
         return False
-    release, since = _RELEASE.match(pin), _RELEASE.match(cloud_spool.CLOUD_SINCE)
+    release, since = _RELEASE.match(pin), _RELEASE.match(first)
     return bool(release and since and pin != __version__
                 and tuple(map(int, release.groups())) < tuple(map(int, since.groups())))
 

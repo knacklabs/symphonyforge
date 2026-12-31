@@ -83,6 +83,9 @@ Forge needs no hosted service, and git stays the database. An optional connectio
 - **See it:** `forge-cloud show --preview` prints what your recent work would become and sends
   nothing. `forge-cloud show` prints the exact rows that wait. `forge-cloud status` says whether
   this machine is connected and whether this repository reports.
+- **When your team uses it:** once `plans/cloud.json` is on the default branch, `forge next` tells
+  each person who is not connected about it once per checkout, and `forge doctor` keeps a note.
+  The file holds no address and sends nothing. To hear no more of it, run `forge-cloud disconnect`.
 - **Stop:** `forge-cloud disconnect` revokes the connection and deletes its files from this machine.
   Rows already in Symphony Cloud are deleted after 30 days, or at once from your account page there.
 

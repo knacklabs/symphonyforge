@@ -94,6 +94,11 @@ def ended_file() -> Path:
     return config_dir() / "cloud-needs-connect"
 
 
+def quiet_file() -> Path:
+    """Present once the person disconnected: they have said no, so Forge does not bring Cloud up again."""
+    return config_dir() / "cloud-quiet"
+
+
 def repos_file() -> Path:
     return config_dir() / "cloud-repos.json"
 

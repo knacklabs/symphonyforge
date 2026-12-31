@@ -113,11 +113,6 @@ def _person_only() -> None:
         refuse(REFUSALS["cloud_person_only"])
 
 
-def _quiet_file() -> Path:
-    """Present once the person disconnected: they have said no, so Forge does not bring Cloud up again."""
-    return cloud_spool.config_dir() / "cloud-quiet"
-
-
 def _checkout() -> tuple[Path, Path] | None:
     """This checkout and its Forge directory, or None outside a git repository."""
     found = run("git", "rev-parse", "--show-toplevel")
@@ -223,7 +218,7 @@ def connect(args: argparse.Namespace) -> int:
              "login": login, "device_name": name, "connected_at": now(),
              "expires_at": granted.get("expires_at") if isinstance(granted.get("expires_at"), str) else None}
     cloud_send._private(cloud_spool.token_file(), json.dumps(token, indent=2) + "\n")
-    for flag in (cloud_spool.ended_file(), _quiet_file()):
+    for flag in (cloud_spool.ended_file(), cloud_spool.quiet_file()):
         flag.unlink(missing_ok=True)
     if old:
         cloud_http.revoke(old["base_url"], old["token"])  # the earlier sign-in; a failure changes nothing
@@ -309,7 +304,7 @@ def show(args: argparse.Namespace) -> int:
 def disconnect(args: argparse.Namespace) -> int:
     _person_only()
     connected = cloud_spool.token_file().exists()
-    cloud_send._private(_quiet_file(), "")
+    cloud_send._private(cloud_spool.quiet_file(), "")
     if not connected:
         print("Not connected. Forge will not mention Symphony Cloud on this machine again.")
         return 0
