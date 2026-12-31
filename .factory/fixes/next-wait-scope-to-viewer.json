@@ -5,7 +5,7 @@
   "done_when": "forge next --wait ignores remote-branch stops and teammate-owned items outside the current viewer's GitHub login (own local checkouts, assigned parts, items started by the viewer, and merges unblocking viewer items) while still waking on viewer-relevant stops, with regression tests.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "land": {
     "rounds": 0,
@@ -30,7 +30,11 @@
     "keys": {},
     "round": null
   },
+  "touch_ids": [
+    "513b5fbe1e0ca264513036c0"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "forge next --wait wakes the coordinator whenever teammates start remote branches or hit worker stops on checkouts the viewer does not own.",
   "worker": "antigravity"
 }
