@@ -167,8 +167,8 @@ def fingerprint(commit: str, item: str, top: Path, state: dict[str, Any], base: 
         if branch_diff:
             # Close's reuse key covers the same live plan as the review prompt.
             parts.append(task(top, item)[0])
-        parts.extend(note.render() for note in read_notes.owed(top, item, None if branch_diff else commit)
-                     if not note.owner)
+        parts.extend(note.render() for note in read_notes.owed(
+            top, item, None if branch_diff else commit, ref=ancestor) if not note.owner)
     else:
         parts = [str(state.get("why", "")), str(state.get("done_when", ""))]
     parts.append(commit_paragraph(top, ancestor, "Functional check:", commit))
