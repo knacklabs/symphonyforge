@@ -266,8 +266,8 @@ class CapacityWatch:
                 return None
             return self.host, self._available, self._active
 
-    def admission(self) -> dict[str, Any]:
-        return {**self._admission, "free": True, "admitted": True, "remote_reserved": True}
+    def admission(self, *, remote_reserved: bool = True) -> dict[str, Any]:
+        return {**self._admission, "free": True, "admitted": True, "remote_reserved": remote_reserved}
 
     def try_admit(self, runs: list[dict[str, Any]], lane: list[dict[str, Any]],
                   mine: dict[str, Any], admitted: Callable[[dict[str, Any]], bool]) -> dict[str, Any] | None:
@@ -275,6 +275,10 @@ class CapacityWatch:
         offer = self.offer()
         if offer is not None:
             host, available, active = offer
+            is_work = mine.get("kind") == "work"
+            if not is_work:
+                mine.pop("remote_host", None)
+                return self.admission(remote_reserved=False)
             outstanding = sum(
                 1 for run in runs
                 if admitted(run) and run.get("provider") == "ssh" and run.get("host") == host
@@ -283,7 +287,7 @@ class CapacityWatch:
             ahead = sum(not admitted(run) and run.get("remote_host") == host for run in lane[:lane.index(mine)])
             if outstanding + ahead < available:
                 mine.pop("remote_host", None)
-                return self.admission()
+                return self.admission(remote_reserved=True)
         if self.active():
             mine["remote_host"] = self.host
         else:

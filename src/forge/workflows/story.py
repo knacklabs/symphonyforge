@@ -514,16 +514,32 @@ def _read(args: Any, top: Path, doc: Path, notes: Path, is_story: bool, config: 
     if remote:
         with codex.hold(top, target, "Grill"):
             clock = time.monotonic()
-            with read_notes.record_run(top, target, "read", result, family=reader, **chosen) as activity:
-                said = box_rounds.prepared_round(top, target, remote, chosen, fresh_prompt, paths, retry,
-                                                 read_inputs=(round_number, built["text"], old))
-                activity["outcome"] = "completed"
-            if (is_story and _find_spec(top, target) != built["spec"]
-                    or proof.constitution(top) != built["constitution"]
-                    or repo.git("rev-parse", landed_ref(top), cwd=top) != remote["base"]):
-                repo.refuse(REFUSALS["discarded"], doc=rel, target=target)
-            result["seconds"] = round(time.monotonic() - clock, 3)
-            return read_result(top, target, result, said.strip())
+
+            def _run_remote(call: Callable[[], Any]) -> Any:
+                with read_notes.record_run(top, target, "read", result, family=reader, **chosen) as activity:
+                    output = call()
+                    activity["outcome"] = "completed"
+                    return output
+
+            said = box_rounds.prepared_round(top, target, remote, chosen, fresh_prompt, paths, retry,
+                                             read_inputs=(round_number, built["text"], old),
+                                             wrap_launch=_run_remote)
+            if said is not None:
+                if (is_story and _find_spec(top, target) != built["spec"]
+                        or proof.constitution(top) != built["constitution"]
+                        or repo.git("rev-parse", landed_ref(top), cwd=top) != remote["base"]):
+                    repo.refuse(REFUSALS["discarded"], doc=rel, target=target)
+                result["seconds"] = round(time.monotonic() - clock, 3)
+                return read_result(top, target, result, said.strip())
+        remote = None
+        result["remote"] = False
+        is_native = repo.route(config, reader, command="read", item=target) == "native"
+        result["native"] = is_native
+        models = agent_tools._ready(top, config, "Grill", reader, False, is_native)
+        if is_native:
+            return agent_tools.tool(reader, native=True).read_only(
+                top, target, prompt, result=result, fresh_prompt=fresh_prompt,
+                why=why, models=repo.models(config, "grill", reader))
     said, failed, problem, ran, read_seconds = _run_read_turn(
         top, target, config, reader, later, round_number, prompt, fresh_prompt,
         why, built["session"], gone, chosen, models, result, remember_reader,
