@@ -5,7 +5,7 @@
   "done_when": "Per-item Refused or git errors inside stops.maintain() (classify, deliver, and share loops) are caught, logged with the failing item and error, and skipped without aborting stop maintenance or freezing runner dispatch for other stories, tasks, and fixes in the repo, and a regression test fails pre-fix and passes post-fix.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "status": "started",
   "steps": [
@@ -14,6 +14,10 @@
       "step": "start"
     }
   ],
+  "touch_ids": [
+    "1c04e1af4b4f62e00763eb0e"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Isolate per-item errors inside stops.maintain() so one conflicted story branch never freezes the runner for the whole repo"
 }
