@@ -789,6 +789,23 @@ def ready_items(top: Path, current: str) -> set[str]:
     return close.ready_items(top, current)
 
 
+def _remote_size(top: Path) -> int:
+    """Configured SSH host agent places, or 0 when local-only or unreachable."""
+    try:
+        if repo.config(top)["boxes"] != "ssh":
+            return 0
+        from forge.adapters import box, box_ssh
+        saved = box.record(top)
+        if not saved:
+            return 0
+        probe = box_ssh.ssh(saved["host"], f"{box_ssh.PYTHON}\nforge lanes --json || exit 1")
+        if probe.returncode:
+            return 0
+        return max(0, int(json.loads(probe.stdout)["agents"]["size"]))
+    except (box.ProviderError, OSError, ValueError, KeyError, TypeError, repo.Refused):
+        return 0
+
+
 def land_order(tree: Path, item: str) -> tuple[int, str]:
     return (int(repo.git("log", "-1", "--diff-filter=A", "--format=%ct", "--",
                          repo.state_path(item), cwd=tree) or 0), item)
@@ -815,11 +832,12 @@ def _queue(top: Path, only: set[str], left_out: set[str]) -> int:
     pending_evidence: dict[str, tuple[int, str, str]] = {}
     main_waits: dict[str, str] = {}
     collided: dict[str, int] = {}  # how often an item met another change's git lock
+    remote_limit = _remote_size(top)
 
     with runner_events.EventWaiter(watch_files=False) as waiter:
         while len(finished) < len(changes):
             waiter.begin_pass()
-            before, limit, slot_blocked = len(finished), machine.half_cores(), False
+            before, limit, slot_blocked = len(finished), machine.half_cores() + remote_limit, False
             busy_pools = ci_pools.busy_ci_pools(top)
             # A returning child takes a free place before any new close starts.
             for item, (child, _, _) in running.items():
@@ -894,7 +912,7 @@ def _queue(top: Path, only: set[str], left_out: set[str]) -> int:
                     spawn_child=_child, merged_fn=_merged, stop_fn=_stop, say=say,
                 )
             if len(finished) < len(changes) and len(finished) == before:
-                need_poll = (slot_blocked and sum(value == "active" for value in slots.values()) < machine.half_cores(0)
+                need_poll = (slot_blocked and sum(value == "active" for value in slots.values()) < machine.half_cores(0) + remote_limit
                              or bool(busy_pools) and not (ci_pools.ci_pool_state(top)["waiting_items"] & running.keys()))
                 waiter.wait(time.monotonic() + 1.0 if need_poll else None)
     return land_queue.print_queue_summary(
