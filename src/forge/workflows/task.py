@@ -803,10 +803,25 @@ def _delete_empty_fix(top: Path, root: Path, item: str, branch: str, rel: str, p
                            command)
     if path and path.resolve() == top.resolve():
         raise repo.Refused(f"Fix {item} is checked out here. Run the command from another checkout.", command)
+    def _check_local_tip(*, remote_deleted: bool = False) -> None:
+        current = run("git", "rev-parse", "-q", "--verify", f"{head_ref}^{{commit}}", cwd=top).stdout.strip()
+        if current != local_tip:
+            if remote_deleted:
+                raise repo.Refused(
+                    f"Origin's empty refs for {item} were deleted, but the local branch changed and was kept.",
+                    command,
+                )
+            raise repo.Refused(
+                f"Local branch for {item} changed while checking origin. Its local branch and worktree were kept.",
+                command,
+            )
+
+    _check_local_tip()
     pr = next((row for row in prs if row.get("state") == "OPEN"), None)
     if pr:
         close_remote.gh(top, "pr", "close", str(pr["number"]), "--comment",
                         because.strip() if because else f"Deleted empty fix {item}.")
+        _check_local_tip()
     remove = {ref: oid for ref, oid in ((head_ref, remote_tip), (tag_ref, remote_tag)) if oid}
     if remove:
         leases = [f"--force-with-lease={ref}:{oid}" for ref, oid in remove.items()]
@@ -818,16 +833,24 @@ def _delete_empty_fix(top: Path, root: Path, item: str, branch: str, rel: str, p
                 f"{(pushed.stderr or pushed.stdout).strip()}",
                 command,
             )
+        _check_local_tip(remote_deleted=True)
     if not remote_tip and cached_remote_tip:
         run("git", "update-ref", "-d", f"refs/remotes/origin/{branch}", cwd=top)
-    if local_tag:
-        git("update-ref", "-d", tag_ref, cwd=top)
-    antigravity.clean_item(top, item, path)
     kept = worktree_files(path) if path else []
     if path and not kept:
+        _check_local_tip(remote_deleted=bool(remove))
         git("worktree", "remove", "--force", str(path), cwd=root)
     if local_tip and not (path and kept):
-        git("branch", "-D", branch, cwd=root)
+        deleted = run("git", "update-ref", "-d", head_ref, local_tip, cwd=root)
+        if deleted.returncode:
+            raise repo.Refused(
+                f"Local branch for {item} changed during cleanup and was kept. "
+                f"{(deleted.stderr or deleted.stdout).strip()}",
+                command,
+            )
+    if local_tag:
+        git("update-ref", "-d", tag_ref, local_tag, cwd=top)
+    antigravity.clean_item(top, item, path)
     if remote_tip:
         print(f"Deleted fix {item} and removed its empty remote branch and start tag. This cannot be undone.")
     else:

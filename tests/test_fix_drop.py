@@ -4,6 +4,8 @@ The lifecycle owns board/next/queue visibility, preservation and team propagatio
 Existing fix-start/close tests do not cover dropping. No production seam is used.
 """
 import json
+import pathlib
+import shutil
 import sys
 
 import pytest
@@ -402,3 +404,57 @@ def test_9_delete_remote_refuses_when_combined_with_undo(client):
     assert before == (client.git("rev-parse", "HEAD", cwd=where),
                       client.git("ls-remote", "origin", "refs/heads/fix/unwanted"),
                       client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted"))
+
+
+@pytest.mark.parametrize("race", ["during-remote-check", "during-local-cleanup"])
+def test_10_delete_remote_keeps_local_commits_made_during_checks(client, race):
+    where = _start(client)
+    data = _github(client, [_pr()])
+    real_git = shutil.which("git")
+    assert real_git and pathlib.Path(real_git).resolve().parent != client.bin.resolve()
+    marker = client.bin / "raced"
+    late_tip = client.bin / "late-tip.txt"
+    commit_snippet = (
+        f"if not pathlib.Path({json.dumps(marker.as_posix())}).exists():\n"
+        f"    pathlib.Path({json.dumps(marker.as_posix())}).write_text('1', 'utf-8')\n"
+        f"    work = pathlib.Path({json.dumps(where.as_posix())})\n"
+        "    (work / 'late.txt').write_text('Keep this local commit\\n', 'utf-8')\n"
+        f"    subprocess.run([{json.dumps(real_git)}, 'add', 'late.txt'], cwd=work, check=True)\n"
+        f"    subprocess.run([{json.dumps(real_git)}, 'commit', '-qm', 'Late local commit'], cwd=work, check=True)\n"
+        f"    tip = subprocess.check_output([{json.dumps(real_git)}, 'rev-parse', 'HEAD'], cwd=work, text=True).strip()\n"
+        f"    pathlib.Path({json.dumps(late_tip.as_posix())}).write_text(tip, 'utf-8')\n"
+    )
+    if race == "during-remote-check":
+        gh_real = client.bin / "gh-real"
+        (client.bin / "gh").replace(gh_real)
+        _install(client.bin, "gh",
+                 f"#!{sys.executable}\nimport pathlib, subprocess, sys\n"
+                 "if sys.argv[1:3] == ['pr', 'list']:\n"
+                 + "\n".join("    " + line for line in commit_snippet.splitlines()) + "\n"
+                 f"result = subprocess.run([{json.dumps(sys.executable)}, {json.dumps(gh_real.as_posix())}, *sys.argv[1:]])\n"
+                 "sys.exit(result.returncode)\n")
+    else:
+        _install(client.bin, "git",
+                 f"#!{sys.executable}\nimport pathlib, subprocess, sys\n"
+                 "args = sys.argv[1:]\n"
+                 "if 'worktree' in args and 'remove' in args:\n"
+                 + "\n".join("    " + line for line in commit_snippet.splitlines()) + "\n"
+                 f"result = subprocess.run([{json.dumps(real_git)}, *args])\n"
+                 "sys.exit(result.returncode)\n")
+    before_remote = (client.git("ls-remote", "origin", "refs/heads/fix/unwanted"),
+                     client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted"),
+                     data.read_bytes())
+    refused = client.forge("fix", "drop", "unwanted", "--delete-remote")
+    assert marker.exists(), "The simulated concurrent commit did not run"
+    committed = late_tip.read_text("utf-8").strip()
+    assert refused.returncode == 1, refused.stdout + refused.stderr
+    assert "local branch" in refused.stderr.lower()
+    assert "Next:" in refused.stderr
+    assert client.git("rev-parse", "refs/heads/fix/unwanted") == committed
+    assert client.git("show", "refs/heads/fix/unwanted:late.txt") == "Keep this local commit"
+    assert client.git("tag", "--list", "forge-start/fix/unwanted") == "forge-start/fix/unwanted"
+    if race == "during-remote-check":
+        assert where.exists()
+        assert before_remote == (client.git("ls-remote", "origin", "refs/heads/fix/unwanted"),
+                                 client.git("ls-remote", "origin", "refs/tags/forge-start/fix/unwanted"),
+                                 data.read_bytes())
