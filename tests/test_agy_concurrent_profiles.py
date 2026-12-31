@@ -36,6 +36,11 @@ def _make_seed_profile(tmp_path: Path) -> Path:
         folder = shared / skipped
         folder.mkdir()
         (folder / "old.txt").write_text("do not copy\n", encoding="utf-8")
+    for nested_dir in ("brain", "conversations", "log", "cache", "crashes", "implicit", "annotations", "media_cas", "builtin", "bin"):
+        folder = shared / "antigravity-cli" / nested_dir
+        folder.mkdir(parents=True)
+        (folder / "old.txt").write_text("do not copy nested\n", encoding="utf-8")
+    (shared / "antigravity-cli" / "conversation_summaries.db").write_bytes(b"sqlite-history")
     target = tmp_path / "outside-target.txt"
     target.write_text("outside\n", encoding="utf-8")
     try:
@@ -136,6 +141,9 @@ def test_1_concurrent_box_runs_and_probe_share_seed_profile_without_locking(
         assert "modelProvider" not in settings
         for skipped in ("brain", "logs", "tmp", "cache", ".lock", "linked.txt"):
             assert not (folder / skipped).exists()
+        for nested in ("brain", "conversations", "log", "cache", "crashes", "implicit",
+                       "annotations", "media_cas", "builtin", "bin", "conversation_summaries.db"):
+            assert not (folder / "antigravity-cli" / nested).exists()
 
     build_skills = json.loads((run_build_profile / "config" / "skills.json").read_text(encoding="utf-8"))
     assert build_skills == {"entries": [{"path": str((checkout_build / ".codex" / "skills").resolve())}]}
@@ -150,13 +158,33 @@ def test_1_concurrent_box_runs_and_probe_share_seed_profile_without_locking(
     assert (shared / "antigravity-cli" / "settings.json").read_text(encoding="utf-8") == original_settings
     assert (shared / "config" / "skills.json").read_text(encoding="utf-8") == original_skills
 
+    # Machine-wide ~/.gemini/antigravity-cli/antigravity-oauth-token seeds runs without any per-repo login.
+    (fake_home / ".gemini" / "antigravity-cli" / "antigravity-oauth-token").write_text(
+        "machine-wide-oauth-token", encoding="utf-8",
+    )
+    (fake_home / ".gemini" / "antigravity-cli" / "brain").mkdir(parents=True)
+    (fake_home / ".gemini" / "antigravity-cli" / "brain" / "heavy.txt").write_text("skip", encoding="utf-8")
+    run_home_profile = tmp_path / "run-home" / "agy-profile"
+    home_env = {**base_env, "FORGE_BOX_AGY_PROFILE": str(tmp_path / "unconfigured-repo-profile"),
+                "FORGE_BOX_AGY_RUN_PROFILE": str(run_home_profile)}
+    r_home = _run_python(repo.path, script_turn.format(
+        top=str(repo.path), cwd=str(checkout_build), kind="build", item="home-item", mode="auto"), home_env)
+    assert r_home.returncode == 0, r_home.stdout + r_home.stderr
+    assert (run_home_profile / "antigravity-cli" / "antigravity-oauth-token").read_text(encoding="utf-8") == "machine-wide-oauth-token"
+    assert not (run_home_profile / "antigravity-cli" / "brain").exists()
+    home_settings = json.loads((run_home_profile / "antigravity-cli" / "settings.json").read_text(encoding="utf-8"))
+    assert home_settings["auth"] == {"method": "fallback-home"}
+    assert home_settings["modelProvider"] == "home-provider"
+
     # The probe used its own temporary --gemini-dir and cleaned it up.
     launches = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if '"argv"' in line]
     used_dirs = [Path(row["argv"][row["argv"].index("--gemini-dir") + 1]).resolve() for row in launches]
-    assert len(used_dirs) == 3
-    assert len(set(used_dirs)) == 3
+    assert len(used_dirs) == 4
+    assert len(set(used_dirs)) == 4
     assert shared.resolve() not in used_dirs
-    probe_dir = next(path for path in used_dirs if path not in {run_build_profile.resolve(), run_read_profile.resolve()})
+    probe_dir = next(path for path in used_dirs if path not in {
+        run_build_profile.resolve(), run_read_profile.resolve(), run_home_profile.resolve(),
+    })
     assert not probe_dir.exists()
 
 

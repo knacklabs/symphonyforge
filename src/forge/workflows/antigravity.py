@@ -168,7 +168,11 @@ READ_BLOCKS = {
 }
 
 
-_SEED_SKIP = frozenset({".lock", "config", "brain", "logs", "tmp", "cache"})
+_SEED_SKIP = frozenset({
+    ".lock", "config", "brain", "conversations", "log", "logs", "cache", "crashes",
+    "implicit", "annotations", "media_cas", "builtin", "bin", "tmp", "settings.json",
+    "conversation_summaries.db", "conversation_summaries.db-shm", "conversation_summaries.db-wal",
+})
 
 
 def _write_json_atomic(path: Path, value: dict) -> None:
@@ -189,14 +193,14 @@ def _write_json_atomic(path: Path, value: dict) -> None:
         raise
 
 
-def _seed_profile(source: Path, dest: Path, *, top_level: bool = True) -> None:
+def _seed_profile(source: Path, dest: Path) -> None:
     try:
         entries = list(os.scandir(source))
     except OSError:
         return
     for entry in entries:
         name = entry.name
-        if name == ".lock" or (top_level and name in _SEED_SKIP):
+        if name in _SEED_SKIP:
             continue
         try:
             st = entry.stat(follow_symlinks=False)
@@ -208,7 +212,7 @@ def _seed_profile(source: Path, dest: Path, *, top_level: bool = True) -> None:
                 target.mkdir(mode=0o700, parents=True, exist_ok=True)
             except OSError:
                 continue
-            _seed_profile(Path(entry.path), target, top_level=False)
+            _seed_profile(Path(entry.path), target)
         elif stat.S_ISREG(st.st_mode):
             try:
                 existing = target.lstat()
@@ -237,6 +241,7 @@ def profile(top: Path, mode: str, checkout: Path | None = None, *,
             profile_dir: Path | None = None) -> Path:
     checkout = (checkout or top).resolve()
     root = home(top)
+    default_home = Path.home() / ".gemini"
     shared_env = os.environ.get("FORGE_BOX_AGY_PROFILE")
     shared = Path(shared_env) if shared_env else None
     run_profile = os.environ.get("FORGE_BOX_AGY_RUN_PROFILE")
@@ -250,10 +255,20 @@ def profile(top: Path, mode: str, checkout: Path | None = None, *,
     if os.name != "nt":
         with suppress(OSError):
             folder.chmod(0o700)
-    if shared is not None and shared.is_dir():
+    token_rel = Path("antigravity-cli") / "antigravity-oauth-token"
+    if (default_home / token_rel).is_file():
+        seed_dirs = [default_home]
+        settings_roots = [default_home, *([shared] if shared is not None else [])]
+    elif shared is not None and shared.is_dir():
+        seed_dirs = [shared, *([default_home] if default_home.is_dir() else [])]
+        settings_roots = [shared, default_home]
+    else:
+        seed_dirs = [default_home] if default_home.is_dir() else []
+        settings_roots = [default_home]
+    for seed in seed_dirs:
         with suppress(OSError):
-            if shared.resolve() != folder.resolve():
-                _seed_profile(shared, folder)
+            if seed.is_dir() and seed.resolve() != folder.resolve():
+                _seed_profile(seed, folder)
 
     def write(name: str, value: dict) -> None:
         _write_json_atomic(folder / name, value)
@@ -276,10 +291,8 @@ def profile(top: Path, mode: str, checkout: Path | None = None, *,
         "matcher": tool, "hooks": [{"type": "command", "command": command, "timeout": 60}],
     } for tool in ("run_command", "manage_task")]}})
     settings: dict[str, Any] = {}
-    sources = [Path.home() / ".gemini/antigravity-cli/settings.json"]
-    if shared is not None:
-        sources.insert(0, shared / "antigravity-cli/settings.json")
-    for source_settings in sources:
+    for seed_root in settings_roots:
+        source_settings = seed_root / "antigravity-cli/settings.json"
         if source_settings.is_file():
             with suppress(OSError, ValueError):
                 personal = json.loads(source_settings.read_text(encoding="utf-8-sig"))
