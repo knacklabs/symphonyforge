@@ -7,13 +7,26 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-31T12:34:10.094850+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-31T12:37:31.250791+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "2ba40806cb34cd2d0575ead78e68a1b3ee83dcc3",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "forge fix drop leaves zero-commit start-only branches on origin, cluttering remotes and confusing teammates."
+  "why": "forge fix drop leaves zero-commit start-only branches on origin, cluttering remotes and confusing teammates.",
+  "worker": "antigravity"
 }
