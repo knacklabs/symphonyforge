@@ -76,7 +76,15 @@
   ],
   "land": {
     "rounds": 1,
-    "stop": null
+    "stop": {
+      "at": "2026-12-31T08:10:56.932888+00:00",
+      "by": "owner",
+      "choice": "more",
+      "file": "tests/test_stops_maintain_isolation.py",
+      "reason": "Owner chose one more round to cover post-failure story and task dispatch in the regression test",
+      "wait_id": "fceb2f9e-fdb7-4ee3-8354-2297990b664f",
+      "worker_round": 1
+    }
   },
   "review": {
     "blocking_level": "P1",
@@ -112,7 +120,7 @@
     },
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -143,6 +151,11 @@
       "choice": "more",
       "round": 1,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-31T08:19:45.703448+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stop": {
@@ -155,10 +168,10 @@
     "worker_round": 1
   },
   "stuck": {
-    "close": "6c8cbb3a-e078-4740-b714-393500ed8f2f",
-    "head": "744a1ee347e9b8b4b7967e318d349e5c9c011965",
+    "close": "7fb90255-11a1-43a6-b18e-1c35f3397b6b",
+    "head": "7de93e6f8396a98f700ee6684eb363d0ee724c83",
     "keys": {},
-    "round": null
+    "round": 1
   },
   "touch_ids": [
     "1c04e1af4b4f62e00763eb0e",
