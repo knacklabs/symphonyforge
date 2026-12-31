@@ -7,11 +7,138 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "known": [
+    {
+      "area": "test_1_box_runs_pinned_version_via_uv_when_remote_differs() in tests/test_box_pin_mismatch_and_box_only.py",
+      "file": "tests/test_box_pin_mismatch_and_box_only.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 156,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Prove the remote worker actually runs the pinned Forge release",
+      "work": 2
+    },
+    {
+      "area": "src/forge/templates/run-reference.md",
+      "file": "src/forge/templates/run-reference.md",
+      "gain": 3,
+      "harm": 3,
+      "line": 140,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Gate: Document box_only in the coordinator or builder template",
+      "work": 1
+    },
+    {
+      "area": "_python_setup() in src/forge/workflows/box_ssh_rounds.py",
+      "file": "src/forge/workflows/box_ssh_rounds.py",
+      "gain": 2,
+      "harm": 3,
+      "line": 448,
+      "outcome": "follow-up",
+      "reason": "Rare case outside normal use",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: Keep the pinned interpreter alive on boxes with uv caching disabled",
+      "work": 2
+    },
+    {
+      "area": "test_2_box_only_refuses_when_box_unusable_and_waits_when_busy() in tests/test_box_pin_mismatch_and_box_only.py",
+      "file": "tests/test_box_pin_mismatch_and_box_only.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 250,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: Bound the busy-box test's wait for subprocess output",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "3226ec2310a59f637487b6cc13446d72ca76445d1ebb9cd2929e9def60e52b3d",
+    "changed": "706b7bd842916aa42352ccdc46ad74b4c0c126024fd15d46063cf81617be52a2",
+    "commit": "ac8434bb59cc4bee1bbb7a37f98d9575188b218a",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 4
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Test\nCase: normal use - the installed Forge version differs from the repository pin.\nThe assertions at lines 153\u2013156 establish that uv was invoked and a launch script contains FORGE_PINNED_RUN. The readiness probe already satisfies the uv assertion. Neither assertion verifies which interpreter executes the worker. The two environments contain the same worker code, so launching the installed interpreter while retaining the pinned PATH can escape detection. Make the worker's actual Forge version observable in the fixture and assert it matches the pin.",
+        "file": "tests/test_box_pin_mismatch_and_box_only.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 156,
+        "priority": "P1",
+        "title": "Test: Prove the remote worker actually runs the pinned Forge release",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Gate\nCase: normal use - a coordinator configures a repository to run exclusively on its build box.\nThe patch documents box_only in run-reference.md and its two generated copies. The repository's review rules explicitly require changed settings for coordinators or builders to have a matching update in src/forge/templates/skill.md or src/forge/templates/brief.md. Neither template is updated. Add the setting and its refusal or waiting behavior to the applicable template.",
+        "file": "src/forge/templates/run-reference.md",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 3,
+        "harm": 3,
+        "line": 140,
+        "priority": "P1",
+        "title": "Gate: Document box_only in the coordinator or builder template",
+        "work": 1
+      },
+      {
+        "body": "Gain 2, Work 2, Harm 3\nCase: rare - an SSH build host sets UV_NO_CACHE=1 to limit disk usage.\n_python_setup saves sys.executable from a completed uv invocation and subsequently executes that path. The readiness probe at lines 480\u2013495 does the same. [uv's tool documentation](https://docs.astral.sh/uv/concepts/tools/#tool-environments) places tool environments in its cache, and [its cache documentation](https://docs.astral.sh/uv/concepts/cache/#cache-directory) limits a disabled cache to one invocation. The interpreter can therefore be gone before the trust check or worker launch, causing an avoidable refusal or laptop fallback. Execute the pinned commands within uv's lifetime.\nAdds work: support cache-disabled uv execution; F 1 x H 2 = 2; 2 x C 2 = 4",
+        "file": "src/forge/workflows/box_ssh_rounds.py",
+        "follow_up": "Rare case outside normal use",
+        "gain": 2,
+        "harm": 3,
+        "line": 448,
+        "priority": "P2",
+        "title": "Follow-up: Keep the pinned interpreter alive on boxes with uv caching disabled",
+        "work": 2
+      },
+      {
+        "body": "Gain 2, Work 2, Harm 2\nCase: normal use - a regression leaves forge work waiting without emitting the expected message.\nThe 30-second deadline cannot interrupt the blocking readline() at line 250. The test itself releases the simulated box only after receiving that message, so a silent wait can hang CI indefinitely before communicate(timeout=60) is reached. Use a bounded output read and ensure the subprocess is terminated and reaped in a finally block.\nAdds work: bound the subprocess output wait; F 1 x H 2 = 2; 2 x C 1 = 2",
+        "file": "tests/test_box_pin_mismatch_and_box_only.py",
+        "gain": 2,
+        "harm": 2,
+        "line": 250,
+        "priority": "P2",
+        "title": "Follow-up: Bound the busy-box test's wait for subprocess output",
+        "work": 2
+      }
+    ],
+    "id": "683b4d32-cafa-49f2-897c-d8de5162cc09",
+    "last_finding_number": 4,
+    "review_inputs": {
+      "cited": "53c041d8dc797c494637c3d8a1442739c1615fdbcad828340efbdd1624b84a1b",
+      "product": "e3d1f846a69b0168fc801b45d89f06f3c4baca4c58f82df33c7e75a33c2e5db2",
+      "proof": "cc4d1af156e5c6e92c33d98649bfe3becf907e8890b8e94a03433ccf03997ff6",
+      "requirements": "6a9d2fad9abd94dd33b66a5aff1793ff1a6845f6fd2d325ea3384deb479fb618",
+      "review_level": "P1",
+      "tests_workflows": "7f934761db852d6cfe9c886ca03515b262805118e22adf1449e38122b8904df9"
+    },
+    "status": "blocked"
+  },
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-31T12:52:03.440263+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-31T13:28:21.661907+00:00",
+      "step": "review"
     }
   ],
   "touch_tracking": true,
