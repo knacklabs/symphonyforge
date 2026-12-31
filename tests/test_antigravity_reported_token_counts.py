@@ -1,6 +1,5 @@
 """Antigravity run records preserve reported counts and mark missing cache as unknown."""
 import json
-import os
 
 import pytest
 
@@ -121,25 +120,15 @@ def test_7_antigravity_failed_review_run_records_unknown_counts(repo, monkeypatc
     assert all(key in end and end[key] is None for end in ends for key in COUNTS)
 
 
-def test_9_antigravity_profile_lock_refusal_records_unknown_token_counts(repo, gh, tmp_path,
-                                                                          monkeypatch):
+def test_9_antigravity_worker_refusal_before_session_records_unknown_token_counts(repo, gh,
+                                                                                 monkeypatch):
     setup(repo, gh, monkeypatch)
-    profile = tmp_path / "antigravity-profile"
-    profile.mkdir()
-    monkeypatch.setenv("FORGE_BOX_AGY_PROFILE", str(profile))
+    monkeypatch.setenv("STUB_AGY_SIGNED_OUT", "1")
 
-    with (profile / ".lock").open("ab") as lock:
-        if os.name == "nt":
-            import msvcrt
-            lock.seek(0)
-            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        refused = repo.forge("work", "BOARD/API")
+    refused = repo.forge("work", "BOARD/API")
 
     assert refused.returncode == 1, refused.stdout + refused.stderr
-    assert "Antigravity's profile is busy." in refused.stderr
+    assert "Antigravity is not signed in." in refused.stderr
     ends = [row for row in records(repo, "events.jsonl")
             if row["item"] == "BOARD/API" and row["event"] == "run end"
             and row["kind"] == "worker"]

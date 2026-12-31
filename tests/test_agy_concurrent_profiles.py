@@ -1,0 +1,248 @@
+"""Concurrent Antigravity runs isolate profiles while seeding from one login."""
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import textwrap
+
+import pytest
+
+from test_antigravity_build import install_agy
+
+STORY = "fix-agy-concurrent-profiles"
+pytestmark = pytest.mark.platform
+
+
+def _make_seed_profile(tmp_path: Path) -> Path:
+    shared = tmp_path / "seed-agy"
+    (shared / "antigravity-cli").mkdir(parents=True)
+    (shared / "antigravity-cli" / "settings.json").write_text(
+        json.dumps({"auth": {"method": "seed-oauth"}, "gcp": {"project": "seed-proj"}}),
+        encoding="utf-8",
+    )
+    (shared / "antigravity-cli" / "credentials.json").write_text(
+        json.dumps({"token": "seed-token"}), encoding="utf-8",
+    )
+    (shared / "config").mkdir()
+    (shared / "config" / "skills.json").write_text(
+        json.dumps({"entries": [{"path": "/stale/seed/skills"}]}), encoding="utf-8",
+    )
+    for skipped in ("brain", "logs", "tmp", "cache"):
+        folder = shared / skipped
+        folder.mkdir()
+        (folder / "old.txt").write_text("do not copy\n", encoding="utf-8")
+    target = tmp_path / "outside-target.txt"
+    target.write_text("outside\n", encoding="utf-8")
+    try:
+        (shared / "linked.txt").symlink_to(target)
+    except OSError:
+        pass
+    return shared
+
+
+def _run_python(repo_root: Path, code: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-c", textwrap.dedent(code)],
+        cwd=repo_root, env=env, text=True, capture_output=True, timeout=60,
+    )
+
+
+def _install_lock_holder(shared: Path):
+    handle = (shared / ".lock").open("ab")
+    if os.name == "nt":
+        import msvcrt
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    return handle
+
+
+def test_1_concurrent_box_runs_and_probe_share_seed_profile_without_locking(
+        repo, tmp_path, monkeypatch):
+    log = install_agy(repo, monkeypatch)
+    shared = _make_seed_profile(tmp_path)
+    original_settings = (shared / "antigravity-cli" / "settings.json").read_text(encoding="utf-8")
+    original_skills = (shared / "config" / "skills.json").read_text(encoding="utf-8")
+
+    fake_home = tmp_path / "home"
+    (fake_home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+    (fake_home / ".gemini" / "antigravity-cli" / "settings.json").write_text(
+        json.dumps({"auth": {"method": "fallback-home"}, "modelProvider": "home-provider"}),
+        encoding="utf-8",
+    )
+
+    checkout_build = tmp_path / "wt-build"
+    checkout_read = tmp_path / "wt-read"
+    (checkout_build / ".codex" / "skills").mkdir(parents=True)
+    checkout_read.mkdir(parents=True)
+    run_build_profile = tmp_path / "run-build" / "agy-profile"
+    run_read_profile = tmp_path / "run-read" / "agy-profile"
+
+    base_env = {**os.environ, "HOME": str(fake_home), "USERPROFILE": str(fake_home),
+                "FORGE_BOX_AGY_PROFILE": str(shared)}
+    build_env = {**base_env, "FORGE_BOX_AGY_RUN_PROFILE": str(run_build_profile)}
+    read_env = {**base_env, "FORGE_BOX_AGY_RUN_PROFILE": str(run_read_profile)}
+    probe_env = dict(base_env)
+    probe_env.pop("FORGE_BOX_AGY_RUN_PROFILE", None)
+
+    script_turn = """
+        import json
+        from pathlib import Path
+        from forge.workflows import antigravity
+        top = Path({top!r})
+        cwd = Path({cwd!r})
+        ran = {{"model_kind": {kind!r}}}
+        result = antigravity.turn(
+            top, {item!r}, "hello", cwd=cwd, mode={mode!r}, model="gemini-4-argon",
+            effort="low", again="retry", ran=ran,
+        )
+        print(json.dumps({{"ok": True, "stop": result["stop"]}}))
+    """
+    script_probe = """
+        import json
+        from pathlib import Path
+        from forge.workflows import antigravity
+        signed, reason = antigravity.signed_in(Path({top!r}), mode="read")
+        print(json.dumps({{"signed": signed, "reason": reason}}))
+    """
+
+    with _install_lock_holder(shared), ThreadPoolExecutor(max_workers=3) as pool:
+        f_build = pool.submit(_run_python, repo.path, script_turn.format(
+            top=str(repo.path), cwd=str(checkout_build), kind="build", item="build-item", mode="auto"), build_env)
+        f_read = pool.submit(_run_python, repo.path, script_turn.format(
+            top=str(repo.path), cwd=str(checkout_read), kind="read", item="read-item", mode="read"), read_env)
+        f_probe = pool.submit(_run_python, repo.path, script_probe.format(top=str(repo.path)), probe_env)
+        r_build, r_read, r_probe = f_build.result(), f_read.result(), f_probe.result()
+
+    for done in (r_build, r_read, r_probe):
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert "Antigravity's profile is busy." not in done.stdout + done.stderr
+    assert json.loads(r_probe.stdout) == {"signed": True, "reason": ""}
+
+    # Both runs used their isolated run profile seeded from the single login profile.
+    for folder in (run_build_profile, run_read_profile):
+        creds = json.loads((folder / "antigravity-cli" / "credentials.json").read_text(encoding="utf-8"))
+        assert creds == {"token": "seed-token"}
+        settings = json.loads((folder / "antigravity-cli" / "settings.json").read_text(encoding="utf-8"))
+        assert settings["auth"] == {"method": "seed-oauth"}
+        assert settings["gcp"] == {"project": "seed-proj"}
+        assert "modelProvider" not in settings
+        for skipped in ("brain", "logs", "tmp", "cache", ".lock", "linked.txt"):
+            assert not (folder / skipped).exists()
+
+    build_skills = json.loads((run_build_profile / "config" / "skills.json").read_text(encoding="utf-8"))
+    assert build_skills == {"entries": [{"path": str((checkout_build / ".codex" / "skills").resolve())}]}
+    build_settings = json.loads((run_build_profile / "antigravity-cli" / "settings.json").read_text(encoding="utf-8"))
+    assert "toolPermission" not in build_settings
+
+    assert not (run_read_profile / "config" / "skills.json").exists()
+    read_settings = json.loads((run_read_profile / "antigravity-cli" / "settings.json").read_text(encoding="utf-8"))
+    assert read_settings["toolPermission"] == "strict"
+
+    # Seed profile remained untouched.
+    assert (shared / "antigravity-cli" / "settings.json").read_text(encoding="utf-8") == original_settings
+    assert (shared / "config" / "skills.json").read_text(encoding="utf-8") == original_skills
+
+    # The probe used its own temporary --gemini-dir and cleaned it up.
+    launches = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if '"argv"' in line]
+    used_dirs = [Path(row["argv"][row["argv"].index("--gemini-dir") + 1]).resolve() for row in launches]
+    assert len(used_dirs) == 3
+    assert len(set(used_dirs)) == 3
+    assert shared.resolve() not in used_dirs
+    probe_dir = next(path for path in used_dirs if path not in {run_build_profile.resolve(), run_read_profile.resolve()})
+    assert not probe_dir.exists()
+
+
+def test_2_concurrent_local_and_unlaunched_box_turns_isolate_per_checkout_profiles(
+        repo, tmp_path, monkeypatch):
+    log = install_agy(repo, monkeypatch)
+    shared = _make_seed_profile(tmp_path)
+    checkouts = {name: tmp_path / name for name in ("read-a", "read-b", "full-a", "full-b")}
+    for name, folder in checkouts.items():
+        (folder / ".codex" / "skills").mkdir(parents=True)
+
+    script = """
+        from pathlib import Path
+        from forge.workflows import antigravity
+        antigravity.turn(
+            Path({top!r}), {item!r}, "hello", cwd=Path({cwd!r}), mode={mode!r},
+            model="gemini-4-argon", effort="low", again="retry", ran={{"model_kind": {kind!r}}},
+        )
+    """
+    local_env = {k: v for k, v in os.environ.items()
+                 if k not in ("FORGE_BOX_AGY_PROFILE", "FORGE_BOX_AGY_RUN_PROFILE")}
+    seed_only_env = {**local_env, "FORGE_BOX_AGY_PROFILE": str(shared)}
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = [
+            pool.submit(_run_python, repo.path, script.format(
+                top=str(repo.path), item=name, cwd=str(folder),
+                mode="read" if name.startswith("read") else "full",
+                kind="read" if name.startswith("read") else "build",
+            ), seed_only_env if name.endswith("b") else local_env)
+            for name, folder in checkouts.items()
+        ]
+        results = [future.result() for future in futures]
+
+    for done in results:
+        assert done.returncode == 0, done.stdout + done.stderr
+
+    launches = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if '"argv"' in line]
+    dirs = [Path(row["argv"][row["argv"].index("--gemini-dir") + 1]).resolve() for row in launches]
+    assert len(dirs) == 4 and len(set(dirs)) == 4
+    assert shared.resolve() not in dirs
+    for row in launches:
+        used = Path(row["argv"][row["argv"].index("--gemini-dir") + 1])
+        cwd = Path(row["cwd"]).resolve()
+        assert re.fullmatch(r"[a-f0-9]{12}", used.name)
+        if cwd.name.startswith("read"):
+            assert used.parent.name == "read-profile"
+            assert not (used / "config" / "skills.json").exists()
+            settings = json.loads((used / "antigravity-cli" / "settings.json").read_text(encoding="utf-8"))
+            assert settings["toolPermission"] == "strict"
+        else:
+            assert used.parent.name == "full"
+            skills = json.loads((used / "config" / "skills.json").read_text(encoding="utf-8"))
+            assert skills == {"entries": [{"path": str(cwd / ".codex" / "skills")}]}
+        if cwd.name.endswith("b"):
+            creds = json.loads((used / "antigravity-cli" / "credentials.json").read_text(encoding="utf-8"))
+            assert creds == {"token": "seed-token"}
+
+
+def test_3_box_ssh_launch_exports_run_profile_beside_seed_profile(tmp_path, monkeypatch):
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    captured = tmp_path / "ssh-script.sh"
+    ssh_stub = fake_bin / ("ssh.cmd" if os.name == "nt" else "ssh")
+    ssh_stub.write_text(
+        f"#!{sys.executable}\n"
+        "from pathlib import Path\n"
+        "import sys\n"
+        f"Path({str(captured)!r}).write_text(sys.argv[-1], encoding='utf-8')\n"
+        "sys.stdin.read()\n",
+        encoding="utf-8",
+    )
+    ssh_stub.chmod(0o755)
+    env = {**os.environ, "PATH": str(fake_bin) + os.pathsep + os.environ.get("PATH", "")}
+    code = """
+        from forge.adapters import box, box_ssh
+        from forge.workflows import box_ssh_rounds
+        saved = {"host": "box.example", "clone": "/home/dev/forge-host/app-123456/clone", "round_id": "round-42"}
+        request = box.Request("work", "fix-a", "antigravity", "gemini-4-argon", "low", "fix/a", "abc", {})
+        box_ssh_rounds.launch(request, saved, lambda _pid: None, lambda _line: None)
+        print(box_ssh.agy_profile(saved["clone"]))
+    """
+    done = _run_python(Path(__file__).resolve().parents[1], code, env)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+    script = captured.read_text(encoding="utf-8")
+    seed_profile = done.stdout.strip()
+    assert f"export FORGE_BOX_AGY_PROFILE={seed_profile}" in script
+    assert 'export FORGE_BOX_AGY_RUN_PROFILE="$run/agy-profile"' in script

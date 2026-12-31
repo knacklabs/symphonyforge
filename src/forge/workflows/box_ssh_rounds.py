@@ -268,6 +268,13 @@ def _remove_run(run_dir, keep_metadata=False):
             if extra.is_symlink() or extra.is_file():
                 extra.unlink(missing_ok=True)
                 removed = True
+        agy_run = run_dir / 'agy-profile'
+        if agy_run.exists() or agy_run.is_symlink():
+            if agy_run.is_symlink() or not agy_run.is_dir():
+                agy_run.unlink(missing_ok=True)
+            else:
+                shutil.rmtree(agy_run, ignore_errors=True)
+            removed = True
     else:
         shutil.rmtree(run_dir, ignore_errors=True)
         removed = True
@@ -672,6 +679,7 @@ def launch(request: Request, saved: dict[str, Any], started: Callable[[int], Non
 {PYTHON}
 run={run}
 export FORGE_BOX_AGY_PROFILE={shlex.quote(box_ssh.agy_profile(saved["clone"]))}
+export FORGE_BOX_AGY_RUN_PROFILE="$run/agy-profile"
 umask 077
 cat > "$run/request.json"
 : > "$run/output.log"

@@ -12,7 +12,7 @@ import shutil
 import stat
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from typing import Any
 from collections.abc import Callable
 
@@ -168,19 +168,95 @@ READ_BLOCKS = {
 }
 
 
-def profile(top: Path, mode: str, checkout: Path | None = None) -> Path:
+_SEED_SKIP = frozenset({".lock", "config", "brain", "logs", "tmp", "cache"})
+
+
+def _write_json_atomic(path: Path, value: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as temp:
+        tmp = Path(temp.name)
+        try:
+            temp.write(json.dumps(value))
+            temp.flush()
+        except BaseException:
+            temp.close()
+            tmp.unlink(missing_ok=True)
+            raise
+    try:
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
+def _seed_profile(source: Path, dest: Path, *, top_level: bool = True) -> None:
+    try:
+        entries = list(os.scandir(source))
+    except OSError:
+        return
+    for entry in entries:
+        name = entry.name
+        if name == ".lock" or (top_level and name in _SEED_SKIP):
+            continue
+        try:
+            st = entry.stat(follow_symlinks=False)
+        except OSError:
+            continue
+        target = dest / name
+        if stat.S_ISDIR(st.st_mode):
+            try:
+                target.mkdir(mode=0o700, parents=True, exist_ok=True)
+            except OSError:
+                continue
+            _seed_profile(Path(entry.path), target, top_level=False)
+        elif stat.S_ISREG(st.st_mode):
+            try:
+                existing = target.lstat()
+            except OSError:
+                existing = None
+            if existing is not None and stat.S_ISREG(existing.st_mode) and (
+                existing.st_size == st.st_size and existing.st_mtime_ns >= st.st_mtime_ns
+            ):
+                continue
+            tmp: Path | None = None
+            try:
+                target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                with NamedTemporaryFile("wb", dir=target.parent, delete=False) as out:
+                    tmp = Path(out.name)
+                    with open(entry.path, "rb") as src:
+                        shutil.copyfileobj(src, out)
+                with suppress(OSError):
+                    shutil.copystat(entry.path, tmp)
+                os.replace(tmp, target)
+            except OSError:
+                if tmp is not None:
+                    tmp.unlink(missing_ok=True)
+
+
+def profile(top: Path, mode: str, checkout: Path | None = None, *,
+            profile_dir: Path | None = None) -> Path:
     checkout = (checkout or top).resolve()
     root = home(top)
-    folder = root / ("read-profile" if mode == "read" else "full")
-    if shared := os.environ.get("FORGE_BOX_AGY_PROFILE"):
-        folder = Path(shared)
-    elif mode in ("auto", "full"):
-        folder /= _key(checkout)
+    shared_env = os.environ.get("FORGE_BOX_AGY_PROFILE")
+    shared = Path(shared_env) if shared_env else None
+    run_profile = os.environ.get("FORGE_BOX_AGY_RUN_PROFILE")
+    if profile_dir is not None:
+        folder = Path(profile_dir)
+    elif run_profile:
+        folder = Path(run_profile)
+    else:
+        folder = root / ("read-profile" if mode == "read" else "full") / _key(checkout)
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if os.name != "nt":
+        with suppress(OSError):
+            folder.chmod(0o700)
+    if shared is not None and shared.is_dir():
+        with suppress(OSError):
+            if shared.resolve() != folder.resolve():
+                _seed_profile(shared, folder)
 
     def write(name: str, value: dict) -> None:
-        path = folder / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(value), encoding="utf-8")
+        _write_json_atomic(folder / name, value)
 
     guard = root / f"deny-{__version__}.py"
     if not guard.exists():
@@ -199,16 +275,22 @@ def profile(top: Path, mode: str, checkout: Path | None = None) -> Path:
     write("config/hooks.json", {"forge": {"PreToolUse": [{
         "matcher": tool, "hooks": [{"type": "command", "command": command, "timeout": 60}],
     } for tool in ("run_command", "manage_task")]}})
-    settings = {}
-    source_settings = Path.home() / ".gemini/antigravity-cli/settings.json"
-    if source_settings.is_file():
-        personal = json.loads(source_settings.read_text(encoding="utf-8-sig"))
-        settings = {key: personal[key] for key in ("auth", "gcp", "modelProvider") if key in personal}
+    settings: dict[str, Any] = {}
+    sources = [Path.home() / ".gemini/antigravity-cli/settings.json"]
+    if shared is not None:
+        sources.insert(0, shared / "antigravity-cli/settings.json")
+    for source_settings in sources:
+        if source_settings.is_file():
+            with suppress(OSError, ValueError):
+                personal = json.loads(source_settings.read_text(encoding="utf-8-sig"))
+                if isinstance(personal, dict):
+                    settings = {key: personal[key] for key in ("auth", "gcp", "modelProvider") if key in personal}
+                    if settings:
+                        break
     if mode in ("auto", "full"):
         write("config/skills.json", {"entries": [{"path": str(checkout / ".codex/skills")}]})
     else:
-        if shared:
-            (folder / "config/skills.json").unlink(missing_ok=True)
+        (folder / "config/skills.json").unlink(missing_ok=True)
         settings.update(toolPermission="strict", permissions={
             "deny": [tool for group in READ_BLOCKS.values() for tool in group],
             "ask": ["read_file(*)"],
@@ -233,22 +315,6 @@ def access(mode: str) -> str:
             f"Its {', '.join(blocked[:-1])} and {blocked[-1]} are blocked. "
             "Allowed shell commands can write files outside the copy and reach the network "
             "within host permissions and Forge's command guard.")
-
-
-@contextmanager
-def _profile_lock(again: str):
-    if not (shared := os.environ.get("FORGE_BOX_AGY_PROFILE")):
-        yield
-        return
-    folder = Path(shared)
-    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with (folder / ".lock").open("ab") as handle:
-        if not codex._try_lock(handle):
-            repo.refuse(("Antigravity's profile is busy.", again))
-        try:
-            yield
-        finally:
-            codex._unlock(handle)
 
 
 @contextmanager
@@ -458,7 +524,8 @@ def read(top: Path, target: str, models: dict, prompt: str, fresh: str, *,
         ran["model_kind"] = kind
         kwargs = dict(cwd=cwd, mode="read", model=models["model"], effort=models["effort"],
                       again=again or f"forge read {target}", ran=ran, exact_effort=exact_effort,
-                      usage_activity="read" if kind == "grill" else None)
+                      usage_activity="read" if kind == "grill" else None,
+                      profile_dir=Path(scratch) / "agy-profile" if scratch else None)
         try:
             result = turn(top, target, (prompt if resume else fresh) + suffix, resume=resume, **kwargs)
         except NoSession:
@@ -483,8 +550,11 @@ def signed_in(top: Path, *, mode: str = "read",
               again: str = "forge doctor") -> tuple[bool | None, str]:
     try:
         with TemporaryDirectory() as temp:
+            temp_profile = (Path(temp) / "agy-profile"
+                            if mode == "read" or os.environ.get("FORGE_BOX_AGY_PROFILE")
+                            else None)
             turn(top, "doctor", "", cwd=Path(temp), mode=mode, model="default", effort="",
-                 again=again, ran={}, probe=True)
+                 again=again, ran={}, probe=True, profile_dir=temp_profile)
     except (OSError, NoSession, repo.Refused) as error:
         if isinstance(error, repo.Refused) and error.entry and error.entry[0] == SIGNED_OUT:
             return False, str(error).partition("\nNext: ")[2]
@@ -503,18 +573,18 @@ def turn(top: Path, item: str, prompt: str, *, cwd: Path, mode: str, model: str,
          effort: str, again: str, ran: dict, resume: str | None = None, group: bool = True,
          probe: bool = False, extract_json: Callable[[str], dict] | None = None,
          exact_effort: bool = False, usage_activity: str | None = None,
-         usage_role: str = "primary") -> dict:
-    with _profile_lock(again):
-        return _turn(top, item, prompt, cwd=cwd.resolve(), mode=mode, model=model, effort=effort,
-                     again=again, ran=ran, resume=resume, group=group, probe=probe,
-                     extract_json=extract_json, exact_effort=exact_effort,
-                     usage_activity=usage_activity, usage_role=usage_role)
+         usage_role: str = "primary", profile_dir: Path | None = None) -> dict:
+    return _turn(top, item, prompt, cwd=cwd.resolve(), mode=mode, model=model, effort=effort,
+                 again=again, ran=ran, resume=resume, group=group, probe=probe,
+                 extract_json=extract_json, exact_effort=exact_effort,
+                 usage_activity=usage_activity, usage_role=usage_role, profile_dir=profile_dir)
 
 
 def _turn(top: Path, item: str, prompt: str, *, cwd: Path, mode: str, model: str,
           effort: str, again: str, ran: dict, resume: str | None, group: bool,
           probe: bool, extract_json: Callable[[str], dict] | None, exact_effort: bool,
-          usage_activity: str | None = None, usage_role: str = "primary") -> dict:
+          usage_activity: str | None = None, usage_role: str = "primary",
+          profile_dir: Path | None = None) -> dict:
     from forge.workflows import run_usage
 
     log = cwd / "agy.log" if probe else repo.work_log(top, item)
@@ -527,7 +597,8 @@ def _turn(top: Path, item: str, prompt: str, *, cwd: Path, mode: str, model: str
             result = transport.turn(
                 item, prompt, cwd=cwd, mode=mode, model=model, effort=effort, again=again, ran=ran,
                 resume=resume, group=group, probe=probe, extract_json=extract_json, exact_effort=exact_effort,
-                log=log, kind=ran.pop("model_kind", "build"), profile=lambda: profile(top, mode, top if probe else cwd),
+                log=log, kind=ran.pop("model_kind", "build"),
+                profile=lambda: profile(top, mode, top if probe else cwd, profile_dir=profile_dir),
                 worker_env=lambda: machine.worker_env(family="antigravity"), agent_process=machine.agent_process, worker_step=repo.worker_step,
                 on_usage=(lambda usage: tracker.update(tokens=run_usage.antigravity_tokens(usage)))
                 if tracker is not None else None,

@@ -212,7 +212,16 @@ def _clean_agy_item(top: Path, item: str, checkout: Path | None = None,
             folders = [current[b] for b in branches if b in current]
         main = forge_dir(top).parent.parent
         folders.extend(_branch_folder(main, branch) for branch in branches)
-        paths = [root / "review" / item, root / "read" / item,
+        review_dir = root / "review" / item
+        read_dir = root / "read" / item
+        read_profiles = [root / "read-profile" / _agy_key(read_dir)]
+        if review_dir.is_dir():
+            read_profiles.extend(
+                root / "read-profile" / _agy_key(entry)
+                for entry in review_dir.iterdir()
+                if entry.is_dir()
+            )
+        paths = [review_dir, read_dir, *read_profiles,
                  *(root / "full" / _agy_key(folder) for folder in folders if folder != main)]
         if any(path.is_dir() for path in paths):
             _remove_agy_data(root, paths)
