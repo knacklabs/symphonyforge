@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-31T07:25:20.847711+00:00",
+  "base": "320f1ba312a17384d912a7513095e6430058815e",
+  "branch": "fix/remote-box-independent-slots",
+  "done_when": "Repos configured with boxes = 'ssh' can admit work, plan, and cold-read rounds onto an idle remote SSH box even when laptop load is high and other repos have jobs waiting on the laptop, laptop-only load-paused waiters do not consume or block remote box slots, forge lanes / land track remote box capacity separately from laptop slots, and regression tests prove an idle SSH box admits work while laptop-blocked jobs wait.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-31T07:25:20.834457+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Prevent locally load-paused laptop jobs from starving an idle remote SSH box"
+}
