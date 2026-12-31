@@ -8,11 +8,13 @@ import re
 import shlex
 import socket
 import stat
+import subprocess
 import sys
 
 import pytest
 
-from cloud_fake import cloud, cloud_files, connect, forge_cloud, github_origin, record  # noqa: F401
+from cloud_fake import (AGENT_MARKS, FORGE_CLOUD, cloud, cloud_files, connect, forge_cloud,  # noqa: F401
+                        github_origin, record)
 from test_close import env  # noqa: F401 (pytest fixture)
 
 STORY = "CLOUD-CONNECT"
@@ -49,7 +51,10 @@ def test_1_connect_saves_a_private_token_once_the_person_approves(repo, cloud, t
         assert stat.S_IMODE((token_file.parent / "cloud-repos.json").stat().st_mode) == 0o600
 
     lines = done.stdout.splitlines()
-    assert lines[0] == "Warning: this connects to 127.0.0.1, not symphony.knacklabs.ai."
+    # The warning sits directly above the address, where it cannot scroll away, and a local host asks nothing.
+    assert lines[lines.index("Open this page and approve the request:") - 1] == (
+        "Warning: this connects to 127.0.0.1, not symphony.knacklabs.ai.")
+    assert "Type the host name" not in done.stdout
     assert "It never receives code, prompts, plan text, findings, questions, file paths, or emails." in lines
     assert "Item names are sent only as an unsalted hash. A short name could be guessed from it." in lines
     assert f"  {cloud.url}/connect?code=BCDF-GHJK" in lines
@@ -69,14 +74,14 @@ def test_1_connect_saves_a_private_token_once_the_person_approves(repo, cloud, t
     assert "authorization" not in asked["headers"]
     assert len(cloud.seen("POST", "/api/forge/device/token")) == 3
 
-    # Connecting again replaces the token and revokes the earlier one.
-    cloud.polls = 0
-    connect(repo, cloud, "acme/shop")
+    # Connecting again replaces the token and revokes the earlier one. A managed user's login has an underscore.
+    cloud.polls, cloud.login = 0, "ravi_acme"
+    assert "Connected as @ravi_acme. " in connect(repo, cloud, "acme/shop").stdout
     replaced = json.loads(token_file.read_text("utf-8"))
     assert replaced["token"] != token["token"] and cloud.revoked == {token["token"]}
 
 
-@pytest.mark.parametrize("case", ["denied", "expired", "down"])
+@pytest.mark.parametrize("case", ["denied", "expired", "down", "busy"])
 def test_2_connect_says_why_it_did_not_connect(repo, cloud, tmp_path, case):
     url = cloud.url
     if case == "denied":
@@ -85,6 +90,10 @@ def test_2_connect_says_why_it_did_not_connect(repo, cloud, tmp_path, case):
     elif case == "expired":
         cloud.answer("POST /api/forge/device/token", {"status": 400, "body": {"error": "expired_token"}})
         problem = "The request was not approved within 10 minutes."
+    elif case == "busy":
+        cloud.answer("POST /api/forge/device", {"status": 429, "body": {"error": "rate_limited"},
+                                                "headers": {"Retry-After": "120"}})
+        problem = "Too many connect requests came from this network. Try again in about 2 minutes."
     else:
         url = f"http://127.0.0.1:{_closed_port()}"
         problem = f"Symphony Cloud did not answer at {url}."
@@ -111,6 +120,30 @@ def test_3_connect_goes_only_where_the_person_typed(repo, cloud, tmp_path, monke
     refused = forge_cloud(repo, "connect")
     assert refused.stderr == ("Symphony Cloud did not answer at https://symphony.knacklabs.ai.\n"
                               "Next: forge-cloud connect\n")
+    # Another host must be typed by the person, so a pasted command cannot choose the server.
+    warning = "Warning: this connects to example.com, not symphony.knacklabs.ai.\n"
+    refused = forge_cloud(repo, "connect", "--url", "https://example.com")
+    assert (refused.returncode, refused.stdout) == (1, warning)
+    assert refused.stderr == ("The host name typed did not match example.com, or there was no terminal "
+                              "to type it in.\nNext: forge-cloud connect\n")
+    if os.name == "posix":
+        import pty
+
+        person = {name: value for name, value in os.environ.items() if name not in AGENT_MARKS}
+        for typed, problem in (("example.org", "The host name typed did not match example.com, or there was "
+                                               "no terminal to type it in."),
+                               ("example.com", "Symphony Cloud did not answer at https://example.com.")):
+            terminal, keyboard = pty.openpty()
+            try:
+                os.write(terminal, f"{typed}\n".encode())
+                asked = subprocess.run([sys.executable, "-c", FORGE_CLOUD, "connect", "--url", "https://example.com"],
+                                       cwd=repo.path, env=person, stdin=keyboard, capture_output=True, text=True,
+                                       timeout=60)
+            finally:
+                os.close(terminal)
+                os.close(keyboard)
+            assert asked.stdout == warning + "Type the host name to go on: "
+            assert asked.stderr == f"{problem}\nNext: forge-cloud connect\n"
     assert cloud.requests == []
 
 
@@ -147,24 +180,29 @@ def test_17_disconnect_revokes_the_token_and_deletes_every_file(repo, cloud, tmp
                            f"  {cloud.url}/account\n")
     revoke = cloud.seen("DELETE", "/api/forge/token")
     assert [request["headers"]["authorization"] for request in revoke] == [f"Bearer {token}"]
-    assert not list(_config(tmp_path).glob("cloud*"))
+    # Only the note that this person said no stays behind.
+    assert [path.name for path in _config(tmp_path).glob("cloud*")] == ["cloud-quiet"]
     assert cloud_files(repo) == [] and not list((other / ".git" / "forge").glob("cloud-*"))
 
-    for command in (["disconnect"], ["show"]):
-        refused = forge_cloud(repo, *command)
-        assert refused.returncode == 1
-        assert refused.stderr == ("This machine is not connected to Symphony Cloud.\n"
-                                  "Next: forge-cloud connect\n")
+    refused = forge_cloud(repo, "show")
+    assert refused.returncode == 1
+    assert refused.stderr == "This machine is not connected to Symphony Cloud.\nNext: forge-cloud connect\n"
     assert forge_cloud(repo, "status").stdout == "Not connected to Symphony Cloud.\n"
+    # Disconnecting a machine that is not connected is how a person says no, so it does not refuse.
+    again = forge_cloud(repo, "disconnect")
+    assert (again.returncode, again.stdout, again.stderr) == (
+        0, "Not connected. Forge will not mention Symphony Cloud on this machine again.\n", "")
+    assert len(cloud.seen("DELETE", "/api/forge/token")) == 1
 
     # With Cloud unreachable the local files still go, and the person is told where to finish.
     connect(repo, cloud, "acme/shop")
+    assert not (_config(tmp_path) / "cloud-quiet").exists(), "connecting takes the no back"
     cloud.stop()
     done = forge_cloud(repo, "disconnect")
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[:2] == ["Disconnected on this machine, but could not reach Symphony Cloud.",
                                             f"Remove this machine at {cloud.url}/account"]
-    assert not list(_config(tmp_path).glob("cloud*")) and cloud_files(repo) == []
+    assert [path.name for path in _config(tmp_path).glob("cloud*")] == ["cloud-quiet"] and cloud_files(repo) == []
 
 
 def test_20_only_a_person_connects_or_disconnects(repo, cloud, tmp_path):
@@ -172,11 +210,13 @@ def test_20_only_a_person_connects_or_disconnects(repo, cloud, tmp_path):
     connect(repo, cloud, "acme/shop")
     before = {path.name: path.read_bytes() for path in _config(tmp_path).glob("cloud*")}
     seen = len(cloud.requests)
-    worker = {**os.environ, "FORGE_WORKER": "1"}
-    for command in (["connect", "--url", cloud.url], ["disconnect"]):
-        refused = forge_cloud(repo, *command, env=worker)
-        assert refused.returncode == 1
-        assert refused.stderr == ("Only a person connects or disconnects Symphony Cloud.\n"
-                                  "Next: forge-cloud status\n")
+    person = {name: value for name, value in os.environ.items() if name not in AGENT_MARKS}
+    # A builder, the runner, and a coordinator: each could read the code and approve in the person's browser.
+    for mark in AGENT_MARKS:
+        for command in (["connect", "--url", cloud.url], ["disconnect"]):
+            refused = forge_cloud(repo, *command, env={**person, mark: "1"})
+            assert (refused.returncode, refused.stdout) == (1, ""), mark
+            assert refused.stderr == ("Only a person, in their own terminal, connects, disconnects, or enables "
+                                      "Symphony Cloud.\nNext: forge-cloud status\n")
     assert {path.name: path.read_bytes() for path in _config(tmp_path).glob("cloud*")} == before
     assert len(cloud.requests) == seen

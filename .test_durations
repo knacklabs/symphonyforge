@@ -550,6 +550,7 @@
   "tests/test_cloud_connect.py::test_17_disconnect_revokes_the_token_and_deletes_every_file": 1.4725120000075549,
   "tests/test_cloud_connect.py::test_1_connect_saves_a_private_token_once_the_person_approves": 2.1218946662265807,
   "tests/test_cloud_connect.py::test_20_only_a_person_connects_or_disconnects": 0.8695455000270158,
+  "tests/test_cloud_connect.py::test_2_connect_says_why_it_did_not_connect[busy]": 0.5950541263446212,
   "tests/test_cloud_connect.py::test_2_connect_says_why_it_did_not_connect[denied]": 0.8420362500473857,
   "tests/test_cloud_connect.py::test_2_connect_says_why_it_did_not_connect[down]": 0.5950541263446212,
   "tests/test_cloud_connect.py::test_2_connect_says_why_it_did_not_connect[expired]": 0.847285124938935,

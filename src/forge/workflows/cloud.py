@@ -33,8 +33,14 @@ REFUSALS = {
     "cloud_not_connected": ("This machine is not connected to Symphony Cloud.", "forge-cloud connect"),
     "cloud_bad_url": ("{url} must start with https://, or be a localhost address.",
                       f"forge-cloud connect --url {cloud_spool.DEFAULT_URL}"),
-    "cloud_person_only": ("Only a person connects or disconnects Symphony Cloud.", "forge-cloud status"),
+    "cloud_person_only": ("Only a person, in their own terminal, connects, disconnects, or enables Symphony Cloud.",
+                          "forge-cloud status"),
+    "cloud_host_not_confirmed": ("The host name typed did not match {host}, or there was no terminal to type it in.",
+                                 "forge-cloud connect"),
+    "cloud_busy": ("Too many connect requests came from this network. Try again in {wait}.", "forge-cloud connect"),
 }
+# An agent's shell carries one of these. The same test merge.py uses for owner-only actions.
+_AGENT_MARKS = ("CLAUDECODE", "CODEX_THREAD_ID", "ANTIGRAVITY_CONVERSATION_ID", "FORGE_WORKER", "FORGE_RUNNER")
 CONSENT = """\
 Symphony Cloud shows your work in progress to everyone in your workspace who can see the
 repository, under your GitHub login: the step each item is in, how long it has waited and why,
@@ -45,7 +51,7 @@ Only repositories your workspace has added to Symphony Cloud report. The rest st
 To see exactly what would be sent: forge-cloud show --preview
 """
 _TOKEN = re.compile(r"sfc_[A-Za-z0-9_-]{43}")
-_LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
+_LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,38}")  # managed users carry an underscore
 _CODE = re.compile(r"[A-Z]{4}(?:-[A-Z]{4})?")
 _LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 
@@ -70,8 +76,14 @@ def machine_name() -> str:
 
 
 def _person_only() -> None:
-    if os.environ.get("FORGE_WORKER"):
+    """A builder, the runner, and a coordinator are all refused: it could approve in the person's browser."""
+    if any(os.environ.get(name) for name in _AGENT_MARKS):
         refuse(REFUSALS["cloud_person_only"])
+
+
+def _quiet_file() -> Path:
+    """Present once the person disconnected: they have said no, so Forge does not bring Cloud up again."""
+    return cloud_spool.config_dir() / "cloud-quiet"
 
 
 def _checkout() -> tuple[Path, Path] | None:
@@ -96,13 +108,17 @@ def _approved(base: str, device: dict[str, Any]) -> dict[str, Any]:
     minutes = max(1, round(device["expires_in"] / 60))
     interval = max(0.2, float(device["interval"]))
     deadline = time.monotonic() + device["expires_in"]
-    while time.monotonic() + interval < deadline:
-        time.sleep(interval)
+    pause = interval
+    while time.monotonic() + pause < deadline:
+        time.sleep(pause)
         answer = cloud_http.poll_device(base, device["device_code"])
         if answer.status == 200:
             return answer.data
+        pause = interval
         if answer.status == 429 or answer.error == "slow_down":
             interval += 5
+            # A rate limit names its own wait, for the next poll only.
+            pause = max(interval, min(answer.retry_after or 0, 600)) if answer.status == 429 else interval
         elif answer.error == "access_denied":
             refuse(REFUSALS["cloud_denied"])
         elif answer.error == "expired_token":
@@ -114,28 +130,50 @@ def connect(args: argparse.Namespace) -> int:
     _person_only()
     base = _base_url(args.url or cloud_spool.DEFAULT_URL)
     host = urlsplit(base).hostname
+    default = urlsplit(cloud_spool.DEFAULT_URL).hostname
+    warning = f"Warning: this connects to {host}, not {default}."
+    foreign = host != default and host not in _LOCAL_HOSTS
+    if foreign:
+        # A pasted command cannot send a person to another server: they type its name themselves.
+        print(warning)
+        try:
+            typed = input("Type the host name to go on: ") if sys.stdin.isatty() else None
+        except EOFError:
+            typed = None
+        if typed != host:
+            refuse(REFUSALS["cloud_host_not_confirmed"], host=host)
     name = machine_name()
     system = {"darwin": "macos", "linux": "linux", "win32": "windows"}.get(sys.platform, "other")
     started = cloud_http.start_device(base, {"device_name": name, "os": system, "forge_version": __version__})
+    if started.status == 429:
+        wait = started.retry_after
+        minutes = max(1, round(wait / 60)) if wait and 0 < wait < 86400 else None
+        refuse(REFUSALS["cloud_busy"], wait="a few minutes" if minutes is None else
+               f"about {minutes} {'minute' if minutes == 1 else 'minutes'}")
     device = started.data
     page = device.get("verification_uri_complete")
-    shown = urlsplit(page) if isinstance(page, str) else None
-    usable = (started.status == 200 and shown is not None and isinstance(device.get("device_code"), str)
-              and (shown.scheme, shown.hostname, shown.port) == (urlsplit(base).scheme, host, urlsplit(base).port)
+    try:
+        shown = urlsplit(page) if isinstance(page, str) else None
+        same_place = shown is not None and (shown.scheme, shown.hostname, shown.port) == (
+            urlsplit(base).scheme, host, urlsplit(base).port)
+    except ValueError:
+        same_place = False
+    usable = (started.status == 200 and same_place and isinstance(device.get("device_code"), str)
               and isinstance(device.get("confirm_code"), str) and _CODE.fullmatch(device["confirm_code"])
               and all(isinstance(device.get(key), (int, float)) and not isinstance(device.get(key), bool)
                       and device[key] > 0 for key in ("expires_in", "interval")))
     if not usable or not isinstance(page, str) or re.search(r"\s", page):
         refuse(REFUSALS["cloud_unreachable"], url=base)
-    if host != urlsplit(cloud_spool.DEFAULT_URL).hostname:
-        print(f"Warning: this connects to {host}, not {urlsplit(cloud_spool.DEFAULT_URL).hostname}.")
     print(CONSENT)
+    if host != default:
+        print(warning)  # directly above the address, where it cannot scroll away
     print(f"Open this page and approve the request:\n  {page}\n"
           f"The page will ask for this confirmation code: {device['confirm_code']}\n"
           f'Check that the page shows the machine name "{name}".\n'
           f"Waiting for approval. This request lasts {max(1, round(device['expires_in'] / 60))} minutes.",
           flush=True)
-    if sys.stdout.isatty() and not args.no_browser:  # for a person at a terminal; never in a pipe or a test
+    # For a person at a terminal; never in a pipe or a test, and never for a host they had to type.
+    if sys.stdout.isatty() and not args.no_browser and not foreign:
         webbrowser.open(page, new=2)
     granted = _approved(base, device)
     login = granted.get("login")
@@ -148,12 +186,14 @@ def connect(args: argparse.Namespace) -> int:
              "login": login, "device_name": name, "connected_at": now(),
              "expires_at": granted.get("expires_at") if isinstance(granted.get("expires_at"), str) else None}
     cloud_send._private(cloud_spool.token_file(), json.dumps(token, indent=2) + "\n")
-    cloud_spool.ended_file().unlink(missing_ok=True)
+    for flag in (cloud_spool.ended_file(), _quiet_file()):
+        flag.unlink(missing_ok=True)
     if old:
         cloud_http.revoke(old["base_url"], old["token"])  # the earlier sign-in; a failure changes nothing
     listing, problem = cloud_send.fetch_list(token)
     here = _checkout()
-    bound = cloud_send.bind(here[0], here[1], token, listing, announced=True) if here else None
+    known = not problem or "repos" in listing  # with no list at all, this checkout is not matched yet
+    bound = cloud_send.bind(here[0], here[1], token, listing, announced=True) if here and known else None
     count = len(listing.get("repos") or ())
     if problem:
         print(f"Connected as @{login}.\nSymphony Cloud could not check your repositories just now.")
@@ -180,7 +220,8 @@ def status(args: argparse.Namespace) -> int:
         return 0
     print(f"Connected to {token['base_url']} as @{token.get('login')} since {_day(token.get('connected_at'))}. "
           f"Machine name: {token.get('device_name')}.")
-    if here := _checkout():
+    here = _checkout() if not problem or "repos" in listing else None
+    if here:
         top, folder = here
         bound = cloud_send.bind(top, folder, token, listing, announced=True)
         if bound["state"] == "tracked":
@@ -230,8 +271,11 @@ def show(args: argparse.Namespace) -> int:
 
 def disconnect(args: argparse.Namespace) -> int:
     _person_only()
-    if not cloud_spool.token_file().exists():
-        refuse(REFUSALS["cloud_not_connected"])
+    connected = cloud_spool.token_file().exists()
+    cloud_send._private(_quiet_file(), "")
+    if not connected:
+        print("Not connected. Forge will not mention Symphony Cloud on this machine again.")
+        return 0
     token = cloud_spool.read_token()
     base = token.get("base_url") or cloud_spool.DEFAULT_URL
     reached = bool(token) and cloud_http.revoke(base, token["token"]).status in (204, 401)
@@ -243,10 +287,14 @@ def disconnect(args: argparse.Namespace) -> int:
         listed = []
     for checkout in [Path.cwd(), *(Path(line) for line in listed if line)]:
         try:
-            for path in (_common_path(checkout) / "forge").glob("cloud-*"):
-                path.unlink(missing_ok=True)
+            found = list((_common_path(checkout) / "forge").glob("cloud-*"))
         except Exception:  # a checkout that is gone or is no repository holds nothing to delete
             continue
+        for path in found:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:  # Windows keeps a lock file a live sender holds; the rows still go
+                continue
     if reached:
         print("Disconnected. Nothing more is sent from this machine.")
     else:

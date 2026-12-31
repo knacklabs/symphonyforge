@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -22,6 +23,8 @@ from conftest import ROOT, Repo
 
 FORGE_CLOUD = ("import sys; sys.path.insert(0, {src!r}); from forge.cloud import main; "
                "sys.exit(main())").format(src=str(ROOT / "src"))
+# What an agent's shell carries. forge-cloud refuses when one is set, and the suite sets one itself.
+AGENT_MARKS = ("CLAUDECODE", "CODEX_THREAD_ID", "ANTIGRAVITY_CONVERSATION_ID", "FORGE_WORKER", "FORGE_RUNNER")
 RECORD = """
 import json, sys
 sys.path.insert(0, {src!r})
@@ -166,7 +169,9 @@ def cloud():
 
 def forge_cloud(repo: Repo, *args: str, cwd: Path | None = None, timeout: float = 60,
                 env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
-    """Run the real forge-cloud command, as the installed script does."""
+    """Run the real forge-cloud command, as a person does in their own terminal unless env says otherwise."""
+    if env is None:
+        env = {name: value for name, value in os.environ.items() if name not in AGENT_MARKS}
     return subprocess.run([sys.executable, "-c", FORGE_CLOUD, *args], cwd=cwd or repo.path, env=env,
                           capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL,
                           timeout=timeout)
