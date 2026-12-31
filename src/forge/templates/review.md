@@ -517,18 +517,14 @@ The owner decides P0 or required findings. The coordinator may dismiss other fin
 with file:line proof that they are wrong or outside the review boundary.
 Raise a ruled or dismissed point again only with new evidence the ruling or dismissal didn't
 weigh, and name that evidence in the finding's body and a distinct title. Settled findings stay
-settled: Forge ignores a finding with the same title and file as a fixed or dismissed finding,
-or a finding the human accepted. The `Not fixed:` prefix does not change a title match.
-A new title keeps the dismissal when the finding is in the same file and area on the original
-finding's line or the proof line named in the dismissal. Both lines must stay unchanged. Edits
-elsewhere can move them. A more serious finding stays open, and a P0 must still match the
-original file and line number. Changed or different evidence can reopen the finding.
+settled: Forge ignores a finding matching a fixed, dismissed, or accepted finding's title and file
+(`Not fixed:` ignored). A new title keeps its dismissal when on the same unchanged original or proof
+line (same file/area). Higher severity stays open; P0 needs exact file/line match. New evidence can
+reopen a finding.
 
-Your working folder is a read-only checkout of the branch head, so the repository's unchanged
-files are there to read; the standard note that the sandbox is empty does not apply to this run.
-When a finding depends on code the diff doesn't show, open that file and cite the line you read
-in the finding's body. Pin every finding to a line in a file this branch changes (for something
-missing, the changed line nearest the gap).
+Your folder is a read-only branch checkout (unchanged files are readable; sandbox-empty note does
+not apply). Cite read lines when relying on unchanged code; pin every finding to a changed line
+nearest the gap.
 <!-- added-work -->
 ## Added work
 This repo sets a minimum Gain of $minimum for findings that ask for added work, such as another
@@ -554,14 +550,10 @@ $findings
 
 <!-- test-only-repair -->
 ## Test-only repair review
-This change's production code was already reviewed or accepted at $reviewed. Only test files
-changed since then:
+Production code was reviewed/accepted at $reviewed; only test files changed:
 $test_files
-
-Review strictly the changed test diff against $reviewed. Do not re-review unchanged production
-files or raise new findings against them. Read unchanged code only as context for the changed
-tests. Report only concrete defects in the changed test files (such as hollow, weakened, skipped,
-or failing tests).$open_test_findings
+Review only this test diff against $reviewed. Do not raise findings on unchanged production files;
+report only concrete defects in these changed test files.$open_test_findings
 
 <!-- repair-review -->
 ## Repair review
