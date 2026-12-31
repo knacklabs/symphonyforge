@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "key": "bug\tsrc/forge/workflows/antigravity.py\tDisputed keep: Persistent Antigravity profiles reintroduce shared runs and leave credentials behind\tagy-concurrent-profiles",
+      "kind": "bug",
+      "path": "src/forge/workflows/antigravity.py",
+      "line": 631,
+      "text": "Disputed keep: Persistent Antigravity profiles reintroduce shared runs and leave credentials behind",
+      "from": "blocking",
+      "item": "agy-concurrent-profiles",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tsrc/forge/workflows/antigravity.py\tHonor the configured Antigravity seed profile when a machine-wide token exists\tagy-concurrent-profiles",
       "kind": "bug",
       "path": "src/forge/workflows/antigravity.py",
@@ -34,6 +45,17 @@
       "closed_by": null
     },
     {
+      "key": "edge\tsrc/forge/workflows/antigravity.py\tDo not treat project settings alone as a signed-in Antigravity profile",
+      "kind": "edge",
+      "path": "src/forge/workflows/antigravity.py",
+      "line": 216,
+      "text": "Do not treat project settings alone as a signed-in Antigravity profile",
+      "from": "review",
+      "item": "agy-concurrent-profiles",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tsrc/forge/workflows/antigravity.py\tLimit profile seeding to the login files needed by Antigravity",
       "kind": "edge",
       "path": "src/forge/workflows/antigravity.py",
@@ -50,6 +72,17 @@
       "path": "tests/test_agy_concurrent_profiles.py",
       "line": 251,
       "text": "Gate: Make the SSH launch regression test executable on Windows",
+      "from": "review",
+      "item": "agy-concurrent-profiles",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_agy_concurrent_profiles.py\tGate: Restore regression coverage for per-run profile cleanup",
+      "kind": "edge",
+      "path": "tests/test_agy_concurrent_profiles.py",
+      "line": 362,
+      "text": "Gate: Restore regression coverage for per-run profile cleanup",
       "from": "review",
       "item": "agy-concurrent-profiles",
       "status": "open",
