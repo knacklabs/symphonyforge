@@ -32,6 +32,17 @@
       "item": "test-only-ci-repair-scoped-review",
       "status": "open",
       "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/templates/review.md\tPreserve the requirement that both dismissal evidence lines remain unchanged",
+      "kind": "edge",
+      "path": "src/forge/templates/review.md",
+      "line": 521,
+      "text": "Preserve the requirement that both dismissal evidence lines remain unchanged",
+      "from": "review",
+      "item": "test-only-ci-repair-scoped-review",
+      "status": "open",
+      "closed_by": null
     }
   ]
 }

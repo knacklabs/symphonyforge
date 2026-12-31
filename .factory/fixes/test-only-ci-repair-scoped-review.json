@@ -46,43 +46,46 @@
       "security": false,
       "title": "Test: The mixed-change regression does not prove a full branch review runs",
       "work": 2
+    },
+    {
+      "area": "src/forge/templates/review.md",
+      "file": "src/forge/templates/review.md",
+      "gain": null,
+      "harm": null,
+      "line": 521,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Preserve the requirement that both dismissal evidence lines remain unchanged",
+      "work": null
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "957fd5c21fb874a108815fdfa5ac5294b66da4456283ab65db38029f65a9e11b",
-    "changed": "deef095107251dfa7ffada4d0e83c70716c981f893e76eb77f35ea9a9cdc5909",
-    "commit": "2fbb44e4c670539c79d33c008d30d62a762cf678",
-    "dismissals": [
-      {
-        "accepted": true,
-        "because": "Human accepted the remaining finding: Scoped test-only review, mixed-change full review, and preserved production acceptance across blocked test-only retries are verified; track empty-diff revert edge case as follow-up",
-        "finding": 1
-      }
-    ],
+    "branch_diff": "bebfc09294c2fe15c6ea93946c608a2e8f473441fb5531a3a5a96dd3820ba289",
+    "changed": "58682e48520001d0534f71599580bfda34830d96db95002cbb05db77971943aa",
+    "commit": "4f7f15a122c31ca8952e7851c8075271c64a88d5",
+    "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 2
+      "1": 4
     },
     "findings": [
       {
-        "body": "Gain 4, Work 3, Harm 3\nRaise: Not done\nCase: normal use - A worker resolves a blocking test finding by reverting the offending test edit to its accepted version.\nThe diff against the saved production baseline then contains no changed tests. The empty-scope return at review.py:175 causes close_steps.py:325 to select a full branch review, reopening unchanged production code. The new regression restores an assertion while retaining a test diff against the baseline, so it misses this case. Preserve the accepted production review when a retry removes the last outstanding test change, and cover that transition in the command-level test.",
-        "file": "src/forge/workflows/review.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 175,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: A second test-only repair loses its scope after a blocking test finding",
-        "work": 3
+        "body": "The shortened instructions allow a renamed finding to retain its dismissal when either the original line or the proof line remains unchanged. Previously, both had to remain unchanged. For example, if a coordinator dismissed a finding because a separate guard made a call safe, removing that guard leaves the call unchanged and can incorrectly preserve the dismissal. Restore the explicit requirement that both lines remain unchanged.",
+        "file": "src/forge/templates/review.md",
+        "line": 521,
+        "priority": "P2",
+        "title": "Preserve the requirement that both dismissal evidence lines remain unchanged"
       }
     ],
-    "id": "bec4bb11-e362-4eb3-9afa-4e31f37bce2a",
-    "last_finding_number": 3,
+    "id": "3a2030ac-19bb-4784-b234-7fef018cb3cd",
+    "last_finding_number": 4,
     "review_inputs": {
-      "cited": "c4b1a1842bb287006f68d229004e4a30633d639e8bcfd71e6ba7d9c9a15bf6ce",
-      "product": "d65241a855559a5bba678647bce9e4eb02d3f83b7cd6e4e149daf92e6883d5f7",
-      "proof": "61c7a5f3f29c184914891042f37c02ded1bc68e925ac7af36bb0bb763cebfe4e",
+      "cited": "0c697bb423729d8e3845576758227e2d745a94a88af09f0114e313f423fcb680",
+      "product": "d359a3a3f12d6d12a58ce2c1339891338c1464b456d8776a88a3e2487087a6f3",
+      "proof": "90fbbe53fbea8567fedb6893f0809df37df1693d5cf9f0a046c33c02dfb6bcdd",
       "requirements": "ac5e02c933b25e1481a31ac46777b89fe31fe99f4bc4b018c995e803e86949f7",
       "review_level": "P1",
       "tests_workflows": "3cd3aff82a750c1d5045569c710f3befb0d18e86f03831991da43385569c2901"
@@ -114,6 +117,10 @@
       "choice": "accept",
       "round": null,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-31T14:50:31.010507+00:00",
+      "step": "review"
     }
   ],
   "stop": {
