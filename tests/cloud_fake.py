@@ -244,14 +244,20 @@ def forge_cloud(repo: Repo, *args: str, cwd: Path | None = None, timeout: float 
 
 def forge_cloud_pty(repo: Repo, *args: str, inputs: bytes = b"\n", cwd: Path | None = None,
                     timeout: float = 60, env: dict[str, str] | None = None,
-                    chunks: list[bytes] | None = None) -> tuple[int, str, str]:
-    """Run forge-cloud with both stdin and stdout attached to a real POSIX PTY."""
+                    chunks: list[bytes] | None = None,
+                    respond: Callable[[str], bytes | None] | None = None) -> tuple[int, str, str]:
+    """Run forge-cloud with both stdin and stdout attached to a real POSIX PTY.
+
+    When respond is provided, it is called whenever new output arrives and may return bytes to
+    write to the PTY (return None once done responding). Always kills and reaps the child before
+    closing PTY file descriptors on timeout or error."""
     import pty
 
     run_env = person_env() if env is None else env
     master_fd, slave_fd = pty.openpty()
     out_chunks = [] if chunks is None else chunks
     done_reading = threading.Event()
+    write_lock = threading.Lock()
 
     def _drain() -> None:
         try:
@@ -263,13 +269,24 @@ def forge_cloud_pty(repo: Repo, *args: str, inputs: bytes = b"\n", cwd: Path | N
                 if not chunk:
                     break
                 out_chunks.append(chunk)
+                if respond is not None:
+                    text = b"".join(out_chunks).decode("utf-8", "replace").replace("\r\n", "\n")
+                    reply = respond(text)
+                    if reply is not None:
+                        with write_lock:
+                            try:
+                                os.write(master_fd, reply)
+                            except OSError:
+                                break
         finally:
             done_reading.set()
 
     reader = threading.Thread(target=_drain, daemon=True)
     reader.start()
+    proc: subprocess.Popen[bytes] | None = None
+    stderr_bytes: bytes | None = b""
     try:
-        if inputs:
+        if respond is None and inputs:
             os.write(master_fd, inputs)
         proc = subprocess.Popen(
             [sys.executable, "-c", FORGE_CLOUD, *args],
@@ -282,9 +299,17 @@ def forge_cloud_pty(repo: Repo, *args: str, inputs: bytes = b"\n", cwd: Path | N
         )
         os.close(slave_fd)
         slave_fd = -1
-        _, stderr_bytes = proc.communicate(timeout=timeout)
+        try:
+            _, stderr_bytes = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            raise
         done_reading.wait(timeout=2)
     finally:
+        if proc is not None and proc.poll() is None:
+            proc.kill()
+            proc.wait()
         if slave_fd >= 0:
             os.close(slave_fd)
         os.close(master_fd)

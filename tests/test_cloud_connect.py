@@ -4,6 +4,7 @@ Every test runs real forge-cloud commands against a local FakeCloud on 127.0.0.1
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -32,6 +33,14 @@ from test_close import env  # noqa: F401 -- pytest fixture imported for repo set
 
 STORY = "FORGE-CLOUD-1"
 pytestmark = pytest.mark.platform
+EVENT = {
+    "id": "6f1c0c6e-0000-4000-8000-000000000001",
+    "item": "tidy-readme",
+    "event": "work phase",
+    "at": "2026-12-30T09:00:00+00:00",
+    "round": 1,
+    "phase": "building",
+}
 
 
 def _py(code: str, **kwargs) -> str:
@@ -43,14 +52,6 @@ def _py(code: str, **kwargs) -> str:
     )
     assert done.returncode == 0, done.stdout + done.stderr
     return done.stdout
-EVENT = {
-    "id": "6f1c0c6e-0000-4000-8000-000000000001",
-    "item": "tidy-readme",
-    "event": "work phase",
-    "at": "2026-12-30T09:00:00+00:00",
-    "round": 1,
-    "phase": "building",
-}
 
 
 def _config(tmp_path):
@@ -63,10 +64,20 @@ def _closed_port() -> int:
         return probe.getsockname()[1]
 
 
-def _connect_pty(repo, fake, *names: str, extra_args: tuple[str, ...] = (), chunks: list[bytes] | None = None):
+def _host_confirm(url: str) -> bytes:
+    hostport = url.removeprefix("http://").removeprefix("https://").rstrip("/")
+    return f"{hostport}\n".encode()
+
+
+def _connect_pty(repo, fake, *names: str, extra_args: tuple[str, ...] = (),
+                 chunks: list[bytes] | None = None,
+                 confirm: bytes | None = None,
+                 respond=None):
     fake.names = list(names)
+    inputs = (_host_confirm(fake.url) if confirm is None else confirm) + b"\n"
     code, stdout, stderr = forge_cloud_pty(
-        repo, "connect", "--url", fake.url, *extra_args, inputs=b"\n", chunks=chunks,
+        repo, "connect", "--url", fake.url, *extra_args,
+        inputs=inputs, chunks=chunks, respond=respond,
     )
     assert code == 0, stdout + stderr
     return stdout, stderr
@@ -105,8 +116,12 @@ def test_2_interactive_pty_consent_cancel_approval_and_no_git_identity(repo, clo
     )
 
     # Cancelling at the consent prompt sends 0 HTTP requests and writes no credentials.
-    code, stdout, stderr = forge_cloud_pty(repo, "connect", "--url", cloud.url, inputs=b"\x04")
+    hostport = f"127.0.0.1:{cloud.port}"
+    code, stdout, stderr = forge_cloud_pty(
+        repo, "connect", "--url", cloud.url, inputs=f"{hostport}\n\x04".encode(),
+    )
     assert code == 1
+    assert f"Warning: this connects to {hostport}, not symphony.knacklabs.ai." in stdout
     assert "Forge's Cloud connector never sends code, prompts, plan text, findings, questions, or file paths." in stdout
     assert "Git name: Forge Test" in stdout
     assert "Git email: forge-test@example.com" in stdout
@@ -114,10 +129,33 @@ def test_2_interactive_pty_consent_cancel_approval_and_no_git_identity(repo, clo
     assert cloud.requests == []
     assert not (_config(tmp_path) / "cloud.json").exists()
 
-    # Confirming prints verification_url + user_code BEFORE approval, polls pending -> approved, writes owner-only cloud.json.
+    # Step-by-step interactive confirmation: verify exact disclosed machine name and git identity
+    # BEFORE sending Enter, and verify verification_url + user_code appear BEFORE polling approves.
     cloud.approve_after = 3
     live_chunks: list[bytes] = []
+    disclosed: dict[str, str] = {}
+    sent_host = False
+    sent_enter = False
     saw_destination_before_approval = False
+
+    def _drive(text: str) -> bytes | None:
+        nonlocal sent_host, sent_enter
+        if not sent_host and f"Type {hostport} to go on:" in text:
+            assert cloud.requests == []
+            sent_host = True
+            return f"{hostport}\n".encode()
+        if not sent_enter and "Press Enter to continue, or Ctrl-C to cancel:" in text:
+            assert cloud.requests == []
+            m_name = re.search(r"^Machine name: (.+)$", text, re.M)
+            m_git_name = re.search(r"^Git name: (.+)$", text, re.M)
+            m_git_email = re.search(r"^Git email: (.+)$", text, re.M)
+            assert m_name and m_git_name and m_git_email, text
+            disclosed["device_name"] = m_name.group(1)
+            disclosed["git_name"] = m_git_name.group(1)
+            disclosed["git_email"] = m_git_email.group(1)
+            sent_enter = True
+            return b"\n"
+        return None
 
     def _check_before_poll(poll_no: int) -> None:
         nonlocal saw_destination_before_approval
@@ -131,9 +169,11 @@ def test_2_interactive_pty_consent_cancel_approval_and_no_git_identity(repo, clo
                 time.sleep(0.01)
 
     cloud.on_poll = _check_before_poll
-    stdout, _ = _connect_pty(repo, cloud, "acme/shop", "acme/billing", chunks=live_chunks)
+    stdout, _ = _connect_pty(repo, cloud, "acme/shop", "acme/billing", chunks=live_chunks, respond=_drive)
     cloud.on_poll = None
     assert saw_destination_before_approval, "verification_url and user_code must be printed before approval"
+    assert sent_host and sent_enter
+
     token_file = _config(tmp_path) / "cloud.json"
     token = json.loads(token_file.read_text("utf-8"))
     assert token["token"] in cloud.tokens and token["token_id"] == cloud.tokens[token["token"]]
@@ -151,8 +191,9 @@ def test_2_interactive_pty_consent_cancel_approval_and_no_git_identity(repo, clo
 
     asked = cloud.seen("POST", "/api/forge/device")[0]
     assert set(asked["body"]) == {"device_name", "os", "forge_version", "git_name", "git_email"}
-    assert (asked["body"]["git_name"], asked["body"]["git_email"]) == ("Forge Test", "forge-test@example.com")
-    assert re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}", asked["body"]["device_name"])
+    assert asked["body"]["device_name"] == disclosed["device_name"]
+    assert asked["body"]["git_name"] == disclosed["git_name"]
+    assert asked["body"]["git_email"] == disclosed["git_email"]
 
     # --no-git-identity omits git_name and git_email; reconnecting revokes previous token.
     cloud.polls, cloud.login = 0, "ravi_acme"
@@ -165,13 +206,26 @@ def test_2_interactive_pty_consent_cancel_approval_and_no_git_identity(repo, clo
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX PTY test")
-@pytest.mark.parametrize("case", ["denied", "expired", "down", "busy", "unsafe_js", "unsafe_http"])
-def test_3_connect_refusals_and_unsafe_verification_url(repo, cloud, tmp_path, case, monkeypatch):
+@pytest.mark.parametrize(
+    "case",
+    ["denied", "expired", "unexpected_status", "repos_401", "down", "busy", "unsafe_js", "unsafe_http"],
+)
+def test_3_connect_refusals_preserve_existing_connection(repo, cloud, tmp_path, case, monkeypatch):
+    github_origin(repo)
     opened = tmp_path / "browser-opened"
     monkeypatch.setenv(
         "BROWSER",
         f"{shlex.quote(sys.executable)} -c " + shlex.quote(f"open({str(opened)!r}, 'w')") + " %s",
     )
+    # Establish an existing valid connection first for cases that must preserve it.
+    preserve = case in ("denied", "expired", "unexpected_status")
+    existing_token = None
+    if preserve:
+        cloud.login = "alice"
+        _connect_pty(repo, cloud, "acme/shop")
+        existing_token = json.loads((_config(tmp_path) / "cloud.json").read_text("utf-8"))["token"]
+        cloud.polls = 0
+
     url = cloud.url
     if case == "denied":
         cloud.deny = True
@@ -179,6 +233,23 @@ def test_3_connect_refusals_and_unsafe_verification_url(repo, cloud, tmp_path, c
     elif case == "expired":
         cloud.expire = True
         expected = "The request was not approved within 10 minutes."
+    elif case == "unexpected_status":
+        cloud.answer(
+            "POST /api/forge/device/token",
+            {
+                "status": 200,
+                "body": {
+                    "status": "unexpected",
+                    "token": "sfc_" + "Z" * 43,
+                    "token_id": "99999999-9999-4999-8999-999999999999",
+                    "github_login": "mallory",
+                },
+            },
+        )
+        expected = f"Symphony Cloud did not answer at {url}."
+    elif case == "repos_401":
+        cloud.answer("GET /api/forge/repos", {"status": 401, "body": {"error": "invalid_token"}})
+        expected = "Symphony Cloud rejected the new connection token."
     elif case == "busy":
         cloud.answer(
             "POST /api/forge/device",
@@ -195,15 +266,20 @@ def test_3_connect_refusals_and_unsafe_verification_url(repo, cloud, tmp_path, c
         url = f"http://127.0.0.1:{_closed_port()}"
         expected = f"Symphony Cloud did not answer at {url}."
 
-    code, _, stderr = forge_cloud_pty(repo, "connect", "--url", url, inputs=b"\n")
+    code, _, stderr = forge_cloud_pty(repo, "connect", "--url", url, inputs=_host_confirm(url) + b"\n")
     assert code == 1
     assert expected in stderr
     assert not opened.exists()
-    assert not (_config(tmp_path) / "cloud.json").exists()
+    if preserve:
+        st = forge_cloud(repo, "status")
+        assert st.returncode == 0 and "@alice" in st.stdout
+        assert existing_token not in cloud.revoked
+    else:
+        assert not (_config(tmp_path) / "cloud.json").exists()
 
 
-def test_4_url_validation_foreign_host_and_http_call_scheme_guard(repo, cloud):
-    # Path, query, fragment, userinfo, non-https non-local, and ftp URLs are all rejected.
+def test_4_url_validation_foreign_host_and_http_call_guards(repo, cloud):
+    # Path, query, fragment, userinfo, non-https non-local, and ftp URLs are rejected on all OSes.
     for bad in (
         "http://example.com",
         "http://localhost.evil.com",
@@ -213,86 +289,107 @@ def test_4_url_validation_foreign_host_and_http_call_scheme_guard(repo, cloud):
         "https://symphony.knacklabs.ai#frag",
         "ftp://localhost",
     ):
-        if os.name == "posix":
-            code, _, stderr = forge_cloud_pty(repo, "connect", "--url", bad, inputs=b"\n")
-        else:
-            res = forge_cloud(repo, "connect", "--url", bad)
-            code, stderr = res.returncode, res.stderr
-        assert code == 1, bad
-        assert "must be an https:// origin" in stderr, bad
+        res = forge_cloud(repo, "connect", "--url", bad)
+        assert res.returncode == 1, bad
+        assert "must be an https:// origin" in res.stderr, bad
 
-    # Non-default host and non-default port require typed confirmation on PTY.
+    # Non-default hosts (including loopback with non-default port) require typed confirmation.
     if os.name == "posix":
         for target, warning_host, wrong in (
             ("https://example.com", "example.com", "wrong.example\n"),
             ("https://symphony.knacklabs.ai:8443", "symphony.knacklabs.ai:8443", "symphony.knacklabs.ai\n"),
+            (cloud.url, f"127.0.0.1:{cloud.port}", "127.0.0.1\n"),
         ):
             code, stdout, stderr = forge_cloud_pty(repo, "connect", "--url", target, inputs=wrong.encode())
             assert code == 1
             assert f"Warning: this connects to {warning_host}, not symphony.knacklabs.ai." in stdout
             assert "did not match" in stderr
 
-    # cloud_http._call() refuses cleartext non-loopback HTTP even if cloud.json was tampered.
+    # cloud_http._call() refuses cleartext non-loopback HTTP, file://, and oversized error bodies.
+    cloud.answer("GET /api/forge/repos", {"status": 500, "body": {"blob": "x" * (1024 * 1024 + 64)}})
     out = _py(
-        "import urllib.request\n"
         "from forge.adapters import cloud_http\n"
-        "r1 = cloud_http.repos('http://example.com', 'sfc_secret')\n"
-        "r2 = cloud_http.send_events('file:///etc/passwd', 'sfc_secret', {'v': 1})\n"
+        f"r1 = cloud_http.repos('http://example.com', 'sfc_secret')\n"
+        f"r2 = cloud_http.send_events('file:///etc/passwd', 'sfc_secret', {{'v': 1}})\n"
+        f"r3 = cloud_http.repos({cloud.url!r}, 'sfc_secret')\n"
         "handlers = [type(h).__name__ for h in cloud_http._opener.handlers]\n"
-        "print(json.dumps({'r1': r1.status, 'r2': r2.status, 'handlers': handlers}))\n"
+        "print(json.dumps({'r1': r1.status, 'r2': r2.status, 'r3': r3.status, 'handlers': handlers}))\n"
     )
     info = json.loads(out)
-    assert info["r1"] == 0 and info["r2"] == 0
+    assert info["r1"] == 0 and info["r2"] == 0 and info["r3"] == 0
     assert "FileHandler" not in info["handlers"] and "FTPHandler" not in info["handlers"]
-    assert cloud.requests == []
 
 
-def test_5_keyed_item_hashes_strict_allow_list_and_repo_bound_spool(tmp_path):
+def test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache(tmp_path):
     out = _py(
+        "import os, stat\n"
         "from pathlib import Path\n"
         "from forge.state import cloud_spool\n"
         f"tmp = Path({str(tmp_path)!r})\n"
-        "h1 = cloud_spool.item_hash('fix-billing-bug', key='11111111-1111-4111-8111-111111111111')\n"
+        "cfg = tmp / 'cfg' / 'forge'\n"
+        "os.environ['XDG_CONFIG_HOME'] = str(tmp / 'cfg')\n"
+        "os.environ['APPDATA'] = str(tmp / 'cfg')\n"
+        "tid = '11111111-1111-4111-8111-111111111111'\n"
+        "h1 = cloud_spool.item_hash('fix-billing-bug', key=tid)\n"
         "h2 = cloud_spool.item_hash('fix-billing-bug', key='22222222-2222-4222-8222-222222222222')\n"
         "review_event = {'id': '6f1c0c6e-0000-4000-8000-000000000010', 'item': 'fix-billing-bug', "
         "'event': 'review result', 'at': '2027-01-01T10:00:00+00:00', 'review_round': 1, "
         "'outcome': 'blocked', 'findings': [{'title': 'Secret bug in private/secret.py', 'file': 'private/secret.py'}]}\n"
-        "run_event = {'id': '6f1c0c6e-0000-4000-8000-000000000011', 'item': 'fix-billing-bug', "
+        "run_bad_path = {'id': '6f1c0c6e-0000-4000-8000-000000000011', 'item': 'fix-billing-bug', "
         "'event': 'run start', 'at': '2027-01-01T10:00:01+00:00', 'kind': 'worker', "
-        "'family': 'codex', 'model': 'bad model/private/secret.py', 'effort': 'ultra secret effort'}\n"
-        "bound = {'state': 'tracked', 'owner': 'acme', 'name': 'shop', 'token_id': '11111111-1111-4111-8111-111111111111'}\n"
-        "rows = cloud_spool.rows_for([review_event, run_event], bound)\n"
+        "'family': 'codex', 'model': 'private/secret.py', 'effort': 'ultra secret effort'}\n"
+        "run_good_model = {**run_bad_path, 'id': '6f1c0c6e-0000-4000-8000-000000000013', "
+        "'model': 'anthropic/claude-sonnet-4-5', 'effort': 'high'}\n"
+        "oa = cloud_spool.origin_hash('https://github.com/acme/repo-a.git')\n"
+        "ob = cloud_spool.origin_hash('https://github.com/acme/repo-b.git')\n"
+        "bound = {'state': 'tracked', 'owner': 'acme', 'name': 'repo-a', 'origin': oa, 'token_id': tid}\n"
+        "rows = cloud_spool.rows_for([review_event, run_bad_path, run_good_model], bound)\n"
         "bad_wait = {'id': '6f1c0c6e-0000-4000-8000-000000000012', 'type': 'wait', "
         "'at': '2027-01-01T10:00:02+00:00', 'item': h1, 'story': None, 'kind': 'fix', "
         "'phase': 'start', 'wait_kind': 'owner'}\n"
-        "oa = cloud_spool.origin_hash('https://github.com/acme/repo-a.git')\n"
-        "ob = cloud_spool.origin_hash('https://github.com/acme/repo-b.git')\n"
-        "sa = cloud_spool.spool_file(tmp, bound['token_id'], oa)\n"
-        "sb = cloud_spool.spool_file(tmp, bound['token_id'], ob)\n"
-        "sa.write_text('{\"a\":1}\\n', encoding='utf-8')\n"
+        "repo_dir = tmp / 'repo-forge'\n"
+        "repo_dir.mkdir()\n"
+        "cloud_spool.write_json_private(cloud_spool.token_file(), "
+        "{'token': 'sfc_' + 'A' * 43, 'token_id': tid, 'base_url': 'https://symphony.knacklabs.ai'})\n"
+        "cloud_spool.write_json_private(cloud_spool.binding_file(repo_dir), bound)\n"
+        # Pre-create permissive spool file (0o644) and confirm note() tightens it to 0o600.
+        "sa = cloud_spool.spool_file(repo_dir, tid, oa)\n"
+        "sa.write_text('', encoding='utf-8')\n"
+        "if os.name != 'nt': os.chmod(sa, 0o644)\n"
+        "wrote_a = cloud_spool.note(repo_dir, [review_event], origin=oa)\n"
+        "sa_mode = oct(stat.S_IMODE(sa.stat().st_mode)) if os.name != 'nt' else 'nt'\n"
+        # Switching origin to ob in the same process must NOT queue under repo-a's binding.
+        "wrote_switched = cloud_spool.note(repo_dir, [review_event], origin=ob)\n"
+        # Writing quiet sentinel (simulating disconnect in same process) must stop note() immediately.
+        "cloud_spool.quiet_file().write_text('', encoding='utf-8')\n"
+        "wrote_after_quiet = cloud_spool.note(repo_dir, [review_event], origin=oa)\n"
+        "sb = cloud_spool.spool_file(repo_dir, tid, ob)\n"
         "sb.write_text('{\"b\":2}\\n', encoding='utf-8')\n"
-        "wa = cloud_spool.waiting_rows(tmp, bound['token_id'], oa)\n"
-        "wb = cloud_spool.waiting_rows(tmp, bound['token_id'], ob)\n"
-        "cloud_spool.clear_stale_spools(tmp, keep_token_id=bound['token_id'], keep_origin_digest=ob)\n"
+        "cloud_spool.clear_stale_spools(repo_dir, keep_token_id=tid, keep_origin_digest=ob)\n"
         "print(json.dumps({'h1': h1, 'h2': h2, 'rows': rows, 'bad_wait': cloud_spool.checked(bad_wait), "
-        "'sa_ne_sb': sa != sb, 'wa': wa, 'wb': wb, 'sa_exists': sa.exists(), 'sb_exists': sb.exists()}))\n"
+        "'wrote_a': wrote_a, 'sa_mode': sa_mode, 'wrote_switched': wrote_switched, "
+        "'wrote_after_quiet': wrote_after_quiet, 'sa_exists': sa.exists(), 'sb_exists': sb.exists()}))\n"
     )
     info = json.loads(out)
     # Note #16: two unrelated connections produce distinct hashes for the identical fix name.
     assert info["h1"] != info["h2"] and len(info["h1"]) == 32 and len(info["h2"]) == 32
-    # Note #17: review findings become strictly numeric counts; invalid model/effort are dropped.
+    # Note #17 + Finding #1: numeric finding count; private/secret.py and invalid effort dropped; valid model kept.
     rows = info["rows"]
-    assert len(rows) == 2
     assert rows[0]["findings"] == 1
     assert "model" not in rows[1] and "effort" not in rows[1]
+    assert rows[2]["model"] == "anthropic/claude-sonnet-4-5" and rows[2]["effort"] == "high"
     dumped = json.dumps(rows)
     assert "Secret bug" not in dumped and "private/secret.py" not in dumped and "ultra secret" not in dumped
     assert info["bad_wait"] is None
-    assert info["sa_ne_sb"] and info["wa"] == ['{"a":1}'] and info["wb"] == ['{"b":2}']
+    assert info["wrote_a"] is True
+    if os.name != "nt":
+        assert info["sa_mode"] == "0o600"
+    assert info["wrote_switched"] is False
+    assert info["wrote_after_quiet"] is False
     assert not info["sa_exists"] and info["sb_exists"]
 
 
-def test_6_show_preview_and_fresh_process_status_health(repo, cloud, tmp_path):
+def test_6_show_preview_and_token_scoped_status_health(repo, cloud, tmp_path):
     github_origin(repo)
     record(
         repo,
@@ -313,32 +410,39 @@ def test_6_show_preview_and_fresh_process_status_health(repo, cloud, tmp_path):
     if os.name != "posix":
         return
     _connect_pty(repo, cloud, "acme/shop")
+    tok1 = json.loads((_config(tmp_path) / "cloud.json").read_text("utf-8"))["token_id"]
     ok_status = forge_cloud(repo, "status")
     assert ok_status.returncode == 0
     assert "Connected to" in ok_status.stdout and "Delivery health: ok." in ok_status.stdout
 
     flush_path = repo.path / ".git" / "forge" / "cloud-flush.json"
     flush_path.write_text(
-        json.dumps({"fail_count": 3, "last_error": "HTTP 503", "last_sent_at": "2027-01-01T12:00:00+00:00"}),
+        json.dumps({
+            "token_id": tok1,
+            "fail_count": 3,
+            "last_error": "HTTP 503",
+            "last_sent_at": "2027-01-01T12:00:00+00:00",
+        }),
         encoding="utf-8",
     )
     failing = forge_cloud(repo, "status")
     assert "Delivery health: failing (3 recent failures: HTTP 503)." in failing.stdout
     assert "Last sent 1 Jan 2027." in failing.stdout
 
-    flush_path.write_text(json.dumps({"fail_count": 0, "last_error": None, "last_sent_at": "2027-01-01T12:05:00+00:00"}))
-    recovered = forge_cloud(repo, "status")
-    assert "Delivery health: ok." in recovered.stdout
+    # Switching accounts must not inherit the previous token_id's delivery failure.
+    cloud.polls, cloud.login = 0, "bob"
+    _connect_pty(repo, cloud, "acme/shop")
+    switched = forge_cloud(repo, "status")
+    assert "@bob" in switched.stdout and "Delivery health: ok." in switched.stdout
+    assert "HTTP 503" not in switched.stdout
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX PTY test")
-def test_7_disconnect_revokes_and_sweeps_remembered_repos(repo, cloud, tmp_path):
+def test_7_disconnect_revokes_custom_message_and_sweeps_remembered_repos(repo, cloud, tmp_path):
     github_origin(repo)
     _connect_pty(repo, cloud, "acme/shop")
     token = json.loads((_config(tmp_path) / "cloud.json").read_text("utf-8"))["token"]
     (_config(tmp_path) / "cloud-needs-connect").touch()
-    import hashlib
-
     origin_digest = hashlib.sha256(b"https://github.com/acme/shop.git").hexdigest()
     spool = repo.path / ".git" / "forge" / f"cloud-spool-{cloud.tokens[token][:8]}-{origin_digest[:8]}.jsonl"
     spool.write_text('{"row":1}\n', encoding="utf-8")
@@ -354,40 +458,44 @@ def test_7_disconnect_revokes_and_sweeps_remembered_repos(repo, cloud, tmp_path)
     done = forge_cloud(repo, "disconnect")
     assert done.returncode == 0, done.stderr
     assert "Disconnected. Nothing more is sent from this machine." in done.stdout
+    assert "Remote retention and account removal depend on that receiver." in done.stdout
+    assert f"{cloud.url}/account" not in done.stdout
     assert [r["headers"]["authorization"] for r in cloud.seen("DELETE", "/api/forge/token")] == [f"Bearer {token}"]
     assert [p.name for p in _config(tmp_path).glob("cloud*")] == ["cloud-quiet"]
     assert cloud_files(repo) == []
     assert not list((other / ".git" / "forge").glob("cloud-*"))
 
+    # Even when already disconnected, disconnect retries sweeping leftover private spool files.
+    leftover = other / ".git" / "forge" / "cloud-spool-deadbeef.jsonl"
+    leftover.write_text("{}\n", encoding="utf-8")
     again = forge_cloud(repo, "disconnect")
     assert again.returncode == 0
     assert "Not connected." in again.stdout
+    assert not leftover.exists()
 
-    # Unreachable server still deletes local files and prints account page URL.
+    # Unreachable custom receiver still deletes local files without promising Cloud's account page.
     _connect_pty(repo, cloud, "acme/shop")
     cloud.stop()
     offline = forge_cloud(repo, "disconnect")
     assert offline.returncode == 0
-    assert "could not reach Symphony Cloud" in offline.stdout
-    assert f"{cloud.url}/account" in offline.stdout
+    assert "could not reach the receiver" in offline.stdout
+    assert "/account" not in offline.stdout
     assert [p.name for p in _config(tmp_path).glob("cloud*")] == ["cloud-quiet"]
 
 
-def test_8_private_storage_delegates_to_slack_platform(tmp_path):
-    out = _py(
-        "from pathlib import Path\n"
-        "from forge.state import cloud_spool, slack_platform\n"
-        "calls = []\n"
-        "real_ensure, real_write = slack_platform.ensure_private_dir, slack_platform.write_private_text\n"
-        "slack_platform.ensure_private_dir = lambda p, **kw: (calls.append(('dir', p.name)), real_ensure(p, **kw))[1]\n"
-        "slack_platform.write_private_text = lambda p, pref, c: (calls.append(('write', p.name)), real_write(p, pref, c))[1]\n"
-        f"target = Path({str(tmp_path)!r}) / 'private' / 'cloud.json'\n"
-        "cloud_spool.write_json_private(target, {'ok': True})\n"
-        "print(json.dumps({'calls': calls}))\n"
-    )
-    calls = [tuple(c) for c in json.loads(out)["calls"]]
+def test_8_private_storage_enforces_effective_permissions(tmp_path):
     target = tmp_path / "private" / "cloud.json"
-    assert ("dir", "private") in calls and ("write", "cloud.json") in calls
+    out = _py(
+        "import os\n"
+        "from pathlib import Path\n"
+        "from forge.state import cloud_spool\n"
+        f"target = Path({str(target)!r})\n"
+        "cloud_spool.write_json_private(target, {'ok': True})\n"
+        "if os.name != 'nt': os.chmod(target, 0o644)\n"
+        "cloud_spool.write_json_private(target, {'ok': True, 'v': 2})\n"
+        "print(json.dumps({'exists': target.exists()}))\n"
+    )
+    assert json.loads(out)["exists"] is True
     if os.name == "posix":
         assert stat.S_IMODE(target.stat().st_mode) == 0o600
         assert stat.S_IMODE(target.parent.stat().st_mode) == 0o700
@@ -417,10 +525,11 @@ def test_9_invalid_git_identity_omitted(repo, cloud, monkeypatch, case):
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX PTY test")
 def test_10_poll_rate_limit_honors_retry_after(repo, cloud):
+    # Retry-After: 3 exceeds _approved()'s 1.05s default 429 backoff, proving the header drives the wait.
     cloud.answer(
         "POST /api/forge/device/token",
-        {"status": 429, "body": {"error": "rate_limited"}, "headers": {"Retry-After": "1"}},
+        {"status": 429, "body": {"error": "rate_limited"}, "headers": {"Retry-After": "3"}},
     )
     _connect_pty(repo, cloud)
     limited, approved = cloud.seen("POST", "/api/forge/device/token")
-    assert approved["at"] - limited["at"] >= 1.0
+    assert approved["at"] - limited["at"] >= 3.0

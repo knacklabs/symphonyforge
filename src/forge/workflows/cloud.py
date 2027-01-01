@@ -48,6 +48,9 @@ REFUSALS = {
                    "forge-cloud connect"),
     "cloud_enable_unavailable": ("Team reminder enablement is not available in this Forge build.",
                                  "forge-cloud status"),
+    "cloud_token_rejected": ("Symphony Cloud rejected the new connection token.", "forge-cloud connect"),
+    "cloud_cleanup_incomplete": ("Could not remove all local Symphony Cloud files: {paths}.",
+                                 "forge-cloud disconnect"),
 }
 # Presence (even empty string) indicates an agent shell or worker subprocess.
 _AGENT_MARKS = (
@@ -90,7 +93,6 @@ _RELEASE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 _LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,38}")
 _GIT_EMAIL = re.compile(r"[!-;=?A-~]+@[!-;=?A-~]+")
 _BIDI = set("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
-_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 _LIST_LIMIT = 5000
 
 
@@ -231,7 +233,7 @@ def _bind_checkout(top: Path, folder: Path, token: dict[str, Any], listing: dict
 
 
 def _approved(base: str, device: dict[str, Any]) -> dict[str, Any]:
-    """Poll until status is approved, denied, expired, or the request runs out."""
+    """Poll until status is explicitly approved, denied, expired, or the request runs out."""
     minutes = max(1, round(device["expires_in"] / 60))
     interval = max(0.05, float(device["interval"]))
     deadline = time.monotonic() + float(device["expires_in"])
@@ -250,11 +252,15 @@ def _approved(base: str, device: dict[str, Any]) -> dict[str, Any]:
             if state == "pending":
                 pause = interval
                 continue
-            return answer.data
+            refuse(REFUSALS["cloud_unreachable"], url=base)
         pause = interval
-        if answer.status == 429 or answer.error == "slow_down":
-            interval += 5
-            pause = max(interval, min(answer.retry_after or 0, 600)) if answer.status == 429 else interval
+        if answer.status == 429:
+            interval += 1.0
+            wait = min(answer.retry_after or 0, 600)
+            pause = max(interval, wait)
+        elif answer.error == "slow_down":
+            interval += 5.0
+            pause = interval
         elif answer.error == "access_denied":
             refuse(REFUSALS["cloud_denied"])
         elif answer.error == "expired_token":
@@ -267,8 +273,9 @@ def _display_host(scheme: str, host: str, port: int, default_port: int) -> str:
 
 
 def connect(args: argparse.Namespace) -> int:
-    _person_only(require_tty=True)
+    _person_only(require_tty=False)
     base = _base_url(args.url or cloud_spool.DEFAULT_URL)
+    _person_only(require_tty=True)
     target = _url_identity(base)
     default = _url_identity(cloud_spool.DEFAULT_URL)
     is_default = target == default
@@ -276,16 +283,15 @@ def connect(args: argparse.Namespace) -> int:
     default_host = default[1]
     shown_host = _display_host(scheme, host, port, default[2])
     warning = f"Warning: this connects to {shown_host}, not {default_host}."
-    foreign = not is_default and host not in _LOCAL_HOSTS
-    if foreign:
-        print(warning)
-        expected = shown_host if (host == default_host and port != default[2]) else host
+    if not is_default:
+        print(warning, flush=True)
         try:
-            typed = input("Type the host name to go on: ").strip()
+            print(f"Type {shown_host} to go on: ", end="", flush=True)
+            typed = input().strip()
         except (EOFError, KeyboardInterrupt):
-            refuse(REFUSALS["cloud_host_not_confirmed"], host=expected)
-        if typed != expected:
-            refuse(REFUSALS["cloud_host_not_confirmed"], host=expected)
+            refuse(REFUSALS["cloud_host_not_confirmed"], host=shown_host)
+        if typed != shown_host:
+            refuse(REFUSALS["cloud_host_not_confirmed"], host=shown_host)
 
     name = machine_name()
     system = {"darwin": "macos", "linux": "linux", "win32": "windows"}.get(sys.platform, "other")
@@ -304,7 +310,8 @@ def connect(args: argparse.Namespace) -> int:
     else:
         print("Git identity: (omitted)")
     try:
-        input("Press Enter to continue, or Ctrl-C to cancel: ")
+        print("Press Enter to continue, or Ctrl-C to cancel: ", end="", flush=True)
+        input()
     except (EOFError, KeyboardInterrupt):
         refuse(REFUSALS["cloud_cancelled"])
 
@@ -335,7 +342,7 @@ def connect(args: argparse.Namespace) -> int:
           f"User code: {user_code}\n"
           f"Waiting for approval. This request lasts {max(1, round(device['expires_in'] / 60))} minutes.",
           flush=True)
-    if not args.no_browser and not foreign and is_default:
+    if not args.no_browser and is_default:
         webbrowser.open(page, new=2)
 
     granted = _approved(base, device)
@@ -361,7 +368,20 @@ def connect(args: argparse.Namespace) -> int:
         flag.unlink(missing_ok=True)
     if old:
         cloud_http.revoke(old["base_url"], old["token"])
+    for checkout in _known_checkouts():
+        try:
+            repo_folder = _common_path(checkout) / "forge"
+            cloud_spool.clear_stale_spools(repo_folder, keep_token_id=token["token_id"])
+            fpath = cloud_spool.flush_file(repo_folder)
+            if fpath.exists() and cloud_spool.read_json(fpath).get("token_id") != token["token_id"]:
+                fpath.unlink(missing_ok=True)
+        except Exception:
+            continue
     listing, problem = _fetch_list(token)
+    if problem == "ended":
+        for path in (cloud_spool.token_file(), cloud_spool.repos_file()):
+            path.unlink(missing_ok=True)
+        refuse(REFUSALS["cloud_token_rejected"])
     here = _checkout()
     bound = _bind_checkout(here[0], here[1], token, listing, announced=True) if (
         here and (not problem or "repos" in listing)
@@ -403,7 +423,8 @@ def status(args: argparse.Namespace) -> int:
             print(REASONS[bound["reason"]])
         else:
             print("This repository has not been matched against Symphony Cloud yet.")
-        flush = cloud_spool.read_json(cloud_spool.flush_file(folder))
+        raw_flush = cloud_spool.read_json(cloud_spool.flush_file(folder))
+        flush = raw_flush if raw_flush.get("token_id") == token["token_id"] else {}
         waiting = len(cloud_spool.waiting_rows(folder, token["token_id"]))
         last_sent = flush.get("last_sent_at")
         sent_text = "Nothing sent yet." if not last_sent else f"Last sent {_day(last_sent)}."
@@ -481,26 +502,36 @@ def disconnect(args: argparse.Namespace) -> int:
     was_connected = cloud_spool.token_file().exists()
     slack_platform.ensure_private_dir(cloud_spool.config_dir(), allow_existing_posix=True)
     slack_platform.write_private_text(cloud_spool.quiet_file(), "cloud", "")
-    if not was_connected:
-        print("Not connected. Forge will not mention Symphony Cloud on this machine again.")
-        return 0
-    token = cloud_spool.read_token()
+    token = cloud_spool.read_token() if was_connected else {}
     base = token.get("base_url") or cloud_spool.DEFAULT_URL
     reached = bool(token) and cloud_http.revoke(base, token["token"]).status in (200, 204, 401)
     for path in (cloud_spool.token_file(), cloud_spool.repos_file(), cloud_spool.ended_file()):
         path.unlink(missing_ok=True)
+    remaining: list[Path] = []
     for checkout in _known_checkouts():
         try:
-            cloud_spool.forget_repo(_common_path(checkout) / "forge")
+            remaining.extend(cloud_spool.forget_repo(_common_path(checkout) / "forge"))
         except Exception:
             continue
+    if remaining:
+        refuse(REFUSALS["cloud_cleanup_incomplete"], paths=", ".join(str(p) for p in remaining))
+    if not was_connected:
+        print("Not connected. Forge will not mention Symphony Cloud on this machine again.")
+        return 0
+    is_default = _url_identity(base) == _url_identity(cloud_spool.DEFAULT_URL)
     if reached:
         print("Disconnected. Nothing more is sent from this machine.")
-    else:
+    elif is_default:
         print(f"Disconnected on this machine, but could not reach Symphony Cloud.\n"
               f"Remove this machine at {base}/account")
-    print(f"Rows already in Symphony Cloud are deleted after 30 days, or now from your account page:\n"
-          f"  {base}/account")
+    else:
+        print("Disconnected on this machine, but could not reach the receiver.\n"
+              "Remove this machine on that receiver if it supports revocation.")
+    if is_default:
+        print(f"Rows already in Symphony Cloud are deleted after 30 days, or now from your account page:\n"
+              f"  {base}/account")
+    else:
+        print("Remote retention and account removal depend on that receiver.")
     return 0
 
 

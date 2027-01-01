@@ -104,7 +104,9 @@ def _call(method: str, base_url: str, path: str, *, timeout: float, token: str |
             raw = error.read(ANSWER_LIMIT + 1)
         except OSError:
             raw = b""
-        return Answer(error.code, _json(raw[:ANSWER_LIMIT]), wait)
+        if len(raw) > ANSWER_LIMIT:
+            return Answer(0, {})
+        return Answer(error.code, _json(raw), wait)
     except Exception:  # timeouts, refused connections, TLS and protocol errors alike
         return Answer(0, {})
 

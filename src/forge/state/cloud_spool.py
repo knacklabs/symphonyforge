@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import re
+import stat
 import time
 import uuid
 from collections.abc import Iterator
@@ -51,7 +52,14 @@ _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 _HASH = re.compile(r"[0-9a-f]{32}")
 _NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,31}")
 _TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})")  # as Cloud reads it
-_MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,62}(/[A-Za-z0-9][A-Za-z0-9._:-]{0,62})?")
+_MODEL = re.compile(
+    r"(?:(?:anthropic|openai|google|vertex|bedrock|azure|xai|mistral|cohere|deepseek|meta|qwen|groq|openrouter)/)?"
+    r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}"
+)
+_FILE_EXT = re.compile(
+    r"\.(?:py|ts|tsx|js|jsx|sh|json|md|ya?ml|toml|txt|env|rs|go|java|rb|c|h|cpp|cs|php|sql)$",
+    re.IGNORECASE,
+)
 _REQUIRED, _OPTIONAL = True, False
 # Every key a row may carry, with its rule. Rules: a tuple is a fixed list; the names are below.
 _ENVELOPE = {"id": ("uuid", _REQUIRED), "type": (None, _REQUIRED), "at": ("time", _REQUIRED),
@@ -78,7 +86,7 @@ _FIELDS: dict[str, dict[str, tuple[Any, bool]]] = {
 }
 
 _log = logging.getLogger("forge.cloud")
-_seen: dict[str, Any] = {"at": None, "token_id": None, "bindings": {}}
+_seen: dict[str, Any] = {"at": None, "token_id": None, "token_mtime": None, "bindings": {}}
 _beats: dict[str, float] = {}
 
 
@@ -156,14 +164,26 @@ def read_token() -> dict[str, Any]:
     return token if usable else {}
 
 
+def _clear_seen() -> None:
+    _seen.update(at=None, token_id=None, token_mtime=None, bindings={})
+
+
 def connected() -> str | None:
-    """This machine's token id while it is connected, looked at once every CHECK_SECONDS. Never raises."""
+    """This machine's token id while connected. Always checks disconnect/ended sentinels live."""
+    try:
+        tfile = token_file()
+        if not os.path.exists(tfile) or os.path.exists(ended_file()) or os.path.exists(quiet_file()):
+            _clear_seen()
+            return None
+        mtime = os.stat(tfile).st_mtime_ns
+    except OSError:
+        _clear_seen()
+        return None
     now = time.monotonic()
-    if _seen["at"] is None or now - _seen["at"] >= CHECK_SECONDS:
-        _seen.update(at=now, token_id=None, bindings={})
+    if _seen["at"] is None or _seen["token_mtime"] != mtime or now - _seen["at"] >= CHECK_SECONDS:
+        _seen.update(at=now, token_id=None, token_mtime=mtime, bindings={})
         try:
-            if os.path.exists(token_file()) and not os.path.exists(ended_file()):
-                _seen["token_id"] = read_token().get("token_id")
+            _seen["token_id"] = read_token().get("token_id")
         except Exception:
             _log.debug("Symphony Cloud token not read", exc_info=True)
     return _seen["token_id"]
@@ -292,7 +312,7 @@ def _passes(rule: Any, value: Any) -> bool:
         return isinstance(value, str) and bool(_NAME.fullmatch(value))
     if rule == "model":
         return (isinstance(value, str) and len(value) <= 64 and ".." not in value
-                and bool(_MODEL.fullmatch(value)))
+                and not _FILE_EXT.search(value) and bool(_MODEL.fullmatch(value)))
     if rule == "run_kind":
         return value in RUN_KINDS
     if rule == "outcome":
@@ -340,6 +360,24 @@ def rows_for(events: list[dict[str, Any]], bound: dict[str, Any] | None,
     return [row for event in events if (row := checked(project(event, bound, key=key))) is not None]
 
 
+def _ensure_private_fd(path: Path, handle: int, *, created: bool) -> None:
+    """Lock down and verify owner-only permissions on a newly created or reopened file descriptor."""
+    if os.name != "nt":
+        info = os.fstat(handle)
+        if stat.S_IMODE(info.st_mode) != 0o600:
+            os.fchmod(handle, 0o600)
+            info = os.fstat(handle)
+        slack_platform.private(path, info, stat.S_IFREG, 0o600)
+        return
+    if created:
+        slack_platform.restrict_private_path(path, is_dir=False)
+    try:
+        slack_platform.private(path, os.fstat(handle), stat.S_IFREG, 0o600)
+    except ValueError:
+        slack_platform.restrict_private_path(path, is_dir=False)
+        slack_platform.private(path, os.fstat(handle), stat.S_IFREG, 0o600)
+
+
 @contextmanager
 def spool_lock(folder: Path, wait: float = LOCK_WAIT) -> Iterator[bool]:
     """Try for the spool's lock for a moment. Yields whether it was taken; never blocks longer."""
@@ -348,8 +386,7 @@ def spool_lock(folder: Path, wait: float = LOCK_WAIT) -> Iterator[bool]:
     created = not lock_path.exists()
     fd = os.open(lock_path, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
     with os.fdopen(fd, "r+b") as lock:
-        if created and os.name == "nt":
-            slack_platform.restrict_private_path(lock_path, is_dir=False)
+        _ensure_private_fd(lock_path, lock.fileno(), created=created)
         deadline = time.monotonic() + wait
         taken = _try_lock(lock)
         while not taken and time.monotonic() < deadline:
@@ -371,10 +408,28 @@ def _write_all(handle: int, data: bytes) -> None:
         view = view[written:]
 
 
-def note(folder: Path, events: list[dict[str, Any]]) -> bool:
+def _current_binding(folder: Path, token_id: str) -> dict[str, Any] | None:
+    """Read binding with disk-mtime cache invalidation so updates in-process take effect immediately."""
+    key = str(folder)
+    bpath = binding_file(folder)
+    try:
+        st = os.stat(bpath)
+        stamp: tuple[int, int] | None = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        stamp = None
+    cached = _seen["bindings"].get(key)
+    if cached is not None and cached[0] == stamp and cached[1] == token_id:
+        return cached[2]
+    bound = binding(folder, token_id)
+    _seen["bindings"][key] = (stamp, token_id, bound)
+    return bound
+
+
+def note(folder: Path, events: list[dict[str, Any]], *, origin: str | None = None) -> bool:
     """Spool the rows these just-recorded events become. Returns True when rows were written.
 
-    Never raises and never waits on a network. Checks SPOOL_CAP inside spool_lock via os.fstat."""
+    Never raises and never waits on a network. Checks disconnect/quiet sentinels, binding origin
+    consistency, owner-only permissions, and SPOOL_CAP inside spool_lock via os.fstat."""
     try:
         token_id = connected()
         if token_id is None:
@@ -390,13 +445,18 @@ def note(folder: Path, events: list[dict[str, Any]]) -> bool:
             fresh.append(event)
         if not fresh:
             return False
-        key = str(folder)
-        if key not in _seen["bindings"]:
-            _seen["bindings"][key] = binding(folder, token_id)
-        bound = _seen["bindings"][key]
-        if bound is not None and bound["state"] != "tracked":
-            return False
-        origin_digest = (bound or {}).get("origin") if isinstance((bound or {}).get("origin"), str) else None
+        bound = _current_binding(folder, token_id)
+        if origin is not None:
+            if bound is None or bound.get("state") != "tracked" or bound.get("origin") != origin:
+                _seen["bindings"].pop(str(folder), None)
+                return False
+            origin_digest: str | None = origin
+        elif bound is not None:
+            if bound["state"] != "tracked":
+                return False
+            origin_digest = bound.get("origin") if isinstance(bound.get("origin"), str) else None
+        else:
+            origin_digest = None
         rows = rows_for(fresh, bound, key=token_id)
         if not rows:
             return False
@@ -410,8 +470,7 @@ def note(folder: Path, events: list[dict[str, Any]]) -> bool:
             flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
             handle = os.open(spool, flags, 0o600)
             try:
-                if created and os.name == "nt":
-                    slack_platform.restrict_private_path(spool, is_dir=False)
+                _ensure_private_fd(spool, handle, created=created)
                 if os.fstat(handle).st_size >= SPOOL_CAP:
                     return False
                 _write_all(handle, data)
@@ -464,16 +523,25 @@ def clear_stale_spools(folder: Path, *, keep_token_id: str = "", keep_origin_dig
     return removed
 
 
-def forget_repo(folder: Path) -> None:
-    """Remove Cloud binding, flush state, and queued rows for one repository."""
-    for path in (
+def forget_repo(folder: Path) -> list[Path]:
+    """Remove Cloud binding, flush state, and queued rows for one repository.
+
+    Returns private data files that could not be removed (lock file errors are tolerated)."""
+    remaining: list[Path] = []
+    private_paths = (
         binding_file(folder),
         flush_file(folder),
         *folder.glob("cloud-spool-*.jsonl"),
         *folder.glob("cloud-sending-*.jsonl"),
-        folder / "cloud-spool.lock",
-    ):
+    )
+    for path in private_paths:
         try:
             path.unlink(missing_ok=True)
-        except OSError:  # Windows keeps a lock file a live sender holds; rows still go
-            continue
+        except OSError:
+            if path.exists():
+                remaining.append(path)
+    try:
+        (folder / "cloud-spool.lock").unlink(missing_ok=True)
+    except OSError:  # Windows keeps a lock file a live sender holds; private rows still go
+        pass
+    return remaining
