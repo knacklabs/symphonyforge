@@ -203,6 +203,10 @@ that makes it likely in normal use:
 An edge case is inside the boundary only when a Done-when item names it, when the finding names a
 realistic scenario that makes it likely in normal use, or when it falls under Security or Data
 loss. Every finding you raise names its line as `Raise: <line>` at the start of its evidence.
+Focus on majority-user impact in normal use, not compliance checkboxes or contrived synthetic or
+adversarial parser inputs (e.g. crafted nested quote/escape strings) unless the task or fix targets
+security or parser hardening. Keep rare/synthetic edge cases advisory (`P2`) or omit them unless
+they have a realistic everyday trigger.
 
 Four principles govern every change.
 1. Is it needed at all? Deleting beats fixing.
@@ -523,14 +527,14 @@ same file and area; both lines must stay unchanged. Higher severity stays open; 
 file/line match. New evidence can reopen a finding.
 
 Your working folder is a read-only checkout of the branch head; unchanged files are readable and
-the empty-sandbox note does not apply. Cite read lines from unchanged code; pin every finding to a
-changed line nearest the gap.
+the standard note that the sandbox is empty does not apply to this run. Cite read lines from
+unchanged code. Pin every finding to a line in a file this branch changes (for something
+missing, the changed line nearest the gap).
 <!-- added-work -->
 ## Added work
 This repo sets a minimum Gain of $minimum for findings that ask for added work, such as another
 check, retry, guard or flag for a rarer case. Mark each such finding with a body line
-`Adds work: <what>; F <f> x H <h> = <p>; 2 x C <cost> = <doubled>` (for example,
-`Adds work: retry transient lookup; F 1 x H 2 = 2; 2 x C 2 = 4`). Score it as usual. Forge keeps
+`Adds work: <what>; F <f> x H <h> = <p>; 2 x C <cost> = <doubled>`. Score it as usual. Forge keeps
 an unfloored fix-now finding below this minimum or with F x H < 2 x C as a follow-up. Harm 4 or
 more, Gain 5 and every score floor still hold the work.
 
@@ -665,15 +669,13 @@ $topics
 <!-- sample-signoff -->
 ## Sample-data sign-off gap check
 
-This is one gap check before the demo. It runs once and has no repair rounds. Read the brief,
-the customer's answers, the design material Forge provides, and the app routes Forge provides.
-Find what is missing for the requested demo. Do not review the whole source or ask for a full test
-run. A production choice belongs to a later story.
+One gap check before the demo (no repair rounds). Read the brief, answers, design material and
+app routes Forge provides. Find what the demo needs; skip whole-source review and full tests.
+Production choices belong to later stories.
 
-Judge a prototype as a prototype. A clearly labelled demo tool with only made-up data and no
-back end is not a P0. Browser-held demo codes and other risks that exist only in a later real-data
-build belong to build stories and Known issues. A security hole in a real API or sign-in, or any
-exposed real data, stays a P0.
+Clearly labelled demo tools with sample data only and no back end are not P0s; real-data risks
+(e.g. browser-held demo codes) belong to build stories and Known issues. Real API/sign-in holes
+or exposed real data stay P0.
 
 An absent answer, an open client question, or `ask the client`, `later` or `not known yet` in the
 Answers section is not a finding by itself. Report a concrete gap only when it leaves a needed

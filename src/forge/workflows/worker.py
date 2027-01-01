@@ -607,6 +607,8 @@ def _work(args: argparse.Namespace) -> bool:
         return False  # Land can close the completed build without spending another repair round.
     config = routing.routed(top, repo.config(top))  # the item's own forge.toml, but workers, tools and models from the default branch
     state = repo.read_state(item, top) or {}
+    if removed_notice := stop_records.removed_split_files_notice(top, item, state):
+        print(removed_notice, flush=True)
 
     resolved = _resolve_wait_and_target(
         top, item, match, state, config, args,

@@ -222,10 +222,19 @@ def stop_question(top: Path, item: str, state: dict[str, Any], *, accept: str = 
         (display_number(result, n), read_notes.plain(finding["title"], finding.get("body", "")), score.of(finding))
         for n, finding in enumerate(result.get("findings", []), 1) if id(finding) in opened
     ]
+    is_split = bool(
+        state.get("split_fix")
+        or state.get("split_from")
+        or (state.get("split_depth") or 0) >= 1
+        or item.startswith("review-findings-split-from-")
+        or state.get("why", "").startswith(("Review findings split from ", "Sign-off findings: "))
+    )
     can_split = not (state.get("split_fix") or (state.get("stacked_on") and
                      state.get("why", "").startswith(("Review findings split from ", "Sign-off findings: "))))
     choices = "one more round, split or accept" if can_split else "one more round or accept"
     who = score.who(finding_rows, f"Ask the human to choose {choices} the remaining findings, in these words:")
+    if is_split:
+        who += "\nThis item is already a follow-up split; prefer Accept or Drop instead of spawning another split fix."
     return read_notes.format_stop_question(
         name, delivers, score.table(finding_rows), who,
         accept or f"the {len(finding_rows)} findings listed become follow-ups in Known issues with "
