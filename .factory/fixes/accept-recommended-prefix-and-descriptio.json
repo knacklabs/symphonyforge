@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2027-01-01T02:17:03.848981+00:00",
+  "base": "e4d2a242071336a34a76151494b87c3294ed75ee",
+  "branch": "fix/accept-recommended-prefix-and-descriptio",
+  "done_when": "Antigravity ask_question --resolve verification strips an optional leading (Recommended) prefix and trailing explanation after a dash or em-dash when matching canonical owner choices (One more round, Split, Accept) while still rejecting unrelated answers, and regression tests prove both.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T02:17:03.833814+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Accept Recommended prefix and descriptions in Antigravity ask_question resolve verification"
+}
