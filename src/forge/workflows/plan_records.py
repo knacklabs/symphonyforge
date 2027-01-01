@@ -676,7 +676,7 @@ def unbuilt_fix(item: str, state: dict, top: Path) -> bool:
     if not start:
         return False
     own = set(git("rev-list", "--no-merges", "HEAD", "--not", start,
-                       f"origin/{default_branch(top)}", cwd=top).splitlines())
+                  landed_ref(top), cwd=top).splitlines())
     ignored = {path, IDEAS} - owner_records(state)
     return not any(sha in own and any(file not in ignored for file in files)
                    for sha, _, files in commit_log(top, start))

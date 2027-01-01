@@ -22,7 +22,7 @@ from forge.workflows import repo_runtime as repo
 from forge.workflows import work_queue
 from forge.state import agychat, score
 from forge.workflows import (approval, ask_tool, board_reads as board, board_facts, contextsize, dependency_time, gaps, ideas, machine, migration_warnings,
-                             intake, journey, native, owner_choices, read_notes, records, release_notes, review, routing, spotted, status_facts, stop_records, stops, story, task_records as task, time_records, upgrade)
+                             intake, journey, native, owner_choices, planned_releases, read_notes, records, release_notes, review, routing, spotted, status_facts, stop_records, stops, story, task_records as task, time_records, upgrade)
 from forge.workflows.board_facts import queue_listing as _prs
 from forge.workflows.read_notes import read_loop as _read_loop
 from forge.workflows.task_records import developer, github_login, owner, sections, start_base, unbuilt_fix
@@ -166,6 +166,9 @@ def next_step(args: Any) -> int:
     lines += intake.missing_plan_lines(top, history) + machine.removed_part_lines(top, history)
     step = ([journey.step_line(top, _report_config(top, {}), history, idle=_idle(top)[0] in lines)]
             if (top / "forge.toml").is_file() else [])
+    # Last, so the run that claims a reminder also prints it.
+    notice += planned_releases.next_line(top)
+    notice += planned_releases.reminder(top)
     print("\n".join(owner_choices.first(top, step + notice + lines, (facts["github"] or {}).get("open", []))))
     for key, digest in offered.items():
         approval.handoff_path(top, key).write_text(digest, encoding="utf-8")

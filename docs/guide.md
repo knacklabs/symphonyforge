@@ -210,7 +210,9 @@ settled findings stay settled. New and earlier-adopted clients get the brief rul
 Forge reuses each passed result while what it checked stays unchanged.
 
 Only after accepted client sign-off, create stories with `forge story new`. Specs are optional;
-use `forge roadmap add` when planning from a confirmed spec. Promotion from a fix keeps its
+use `forge roadmap add` when planning from a confirmed spec. To group stories under a name and a target
+date, use `forge roadmap release "<name>" --target <YYYY-MM-DD>` in a fix; new stories then go into the open
+release planned first. Releases are optional, and without one all work sits in Ongoing. Promotion from a fix keeps its
 existing route: its roadmap entry must already be committed in the fix's branch. In a client
 repo, trying either command early tells you to build and demo the prototype and run `forge next`.
 Every new story carries forward the available canvas, Proof and Decisions into

@@ -1,0 +1,81 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/planned_releases.py\tClearing a nonexistent release's target creates a new release\tFORGE-RELEASES-1/RECORDS",
+      "kind": "bug",
+      "path": "src/forge/workflows/planned_releases.py",
+      "line": 161,
+      "text": "Clearing a nonexistent release's target creates a new release",
+      "from": "blocking",
+      "item": "FORGE-RELEASES-1/RECORDS",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/planned_releases.py\tUnfinished stories assigned before a release closes can disappear from the listing\tFORGE-RELEASES-1/RECORDS",
+      "kind": "bug",
+      "path": "src/forge/workflows/planned_releases.py",
+      "line": 111,
+      "text": "Unfinished stories assigned before a release closes can disappear from the listing",
+      "from": "blocking",
+      "item": "FORGE-RELEASES-1/RECORDS",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_planned_releases.py\tGate: proof list\tFORGE-RELEASES-1/RECORDS",
+      "kind": "bug",
+      "path": "tests/test_planned_releases.py",
+      "line": 146,
+      "text": "Gate: proof list",
+      "from": "blocking",
+      "item": "FORGE-RELEASES-1/RECORDS",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_planned_releases.py\tTest: Item 1 does not prove target updates and story assignments are committed in git\tFORGE-RELEASES-1/RECORDS",
+      "kind": "bug",
+      "path": "tests/test_planned_releases.py",
+      "line": 185,
+      "text": "Test: Item 1 does not prove target updates and story assignments are committed in git",
+      "from": "blocking",
+      "item": "FORGE-RELEASES-1/RECORDS",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/state/release_records.py\tFollow-up: Avoid reading every historical release twice on each `forge next`",
+      "kind": "edge",
+      "path": "src/forge/state/release_records.py",
+      "line": 103,
+      "text": "Follow-up: Avoid reading every historical release twice on each `forge next`",
+      "from": "review",
+      "item": "FORGE-RELEASES-1/RECORDS",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/planned_releases.py\tNot done: `forge next` shows landed active releases",
+      "kind": "edge",
+      "path": "src/forge/workflows/planned_releases.py",
+      "line": 284,
+      "text": "Not done: `forge next` shows landed active releases",
+      "from": "review",
+      "item": "FORGE-RELEASES-1/RECORDS",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_planned_releases.py\tStandard: Tests own and clean up every process they start",
+      "kind": "edge",
+      "path": "tests/test_planned_releases.py",
+      "line": 474,
+      "text": "Standard: Tests own and clean up every process they start",
+      "from": "review",
+      "item": "FORGE-RELEASES-1/RECORDS",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
