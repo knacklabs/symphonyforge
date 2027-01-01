@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2027-01-01T15:26:38.081868+00:00",
+  "base": "83a4f0906b7c11e4d4da72f14029e3c83c9f204a",
+  "branch": "fix/closed-pr-merge-overlap",
+  "done_when": "When a merge conflicts in merge_checks.reconcile the merge is aborted cleanly, and file_queue ignores incoming merge-staged files from worktrees with MERGE_HEAD open.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T15:26:38.066676+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Abort failed remote branch merges and exclude incoming merge-staged files from file_queue overlap detection so a conflicted old worktree never blocks unrelated tasks."
+}
