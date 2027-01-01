@@ -1,22 +1,22 @@
 ---
 reader: codex (gpt-6.3-astra)
-read_at: 2027-01-01T11:59:05.445460+00:00
-seconds: 139.502
-read_hash: fefffe07545ea19349b5e287d464abe4531fa967
-round: 1
-passed: no
-doc_seen: fefffe07545ea19349b5e287d464abe4531fa967
+read_at: 2027-01-01T12:04:33.497047+00:00
+seconds: 116.898
+read_hash: 91cefac6597a8b236d5af3c40afe1a07ca2673f6
+round: 2
+passed: yes
+doc_seen: 91cefac6597a8b236d5af3c40afe1a07ca2673f6
 spec_seen: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
-notes_seen: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+notes_seen: bb893d342bbbf339c8f0a1388f15afeed716303e
 answers_seen: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 conversation:
 session:
-loop_choice:
-loop_reason:
+loop_choice: accept
+loop_reason: round limit: builders must prove the open notes
 read_bar: narrow
-run_started_at: 2027-01-01T11:56:45.929813+00:00
-run_ended_at: 2027-01-01T11:58:59.157636+00:00
-usage: {"groups":[{"activity":"read","attempts":1,"billing":"plan","duration_seconds":128.836,"model":"gpt-6.3-astra","price_date":"2027-01-01","tokens":{"cache_read_tokens":652330,"cache_write_1h_tokens":null,"cache_write_5m_tokens":null,"cache_write_tokens":0,"output_tokens":5095,"reasoning_tokens":287,"uncached_input_tokens":75954},"unknown_attempts":0}],"incomplete_history":false,"open_attempts":[{"activity":"read","attempt_id":"legacy:d4654e21-7be7-4e24-badf-686f81406e5a","billing":"unknown","ended_at":"2027-01-01T11:58:59.157636+00:00","model":"gpt-6.3-astra","run_id":"d4654e21-7be7-4e24-badf-686f81406e5a","started_at":"2027-01-01T11:58:59.157636+00:00","status":"completed"}],"settled_attempts":["779ebcb5-f988-4e21-b673-4c931c865414"],"settled_runs":["2c2b783f-be42-4a11-8111-ff2b94a7cdc6"],"until":"2027-01-01T11:58:58.173245+00:00"}
+run_started_at: 2027-01-01T12:02:36.632757+00:00
+run_ended_at: 2027-01-01T12:04:27.409933+00:00
+usage: {"groups":[{"activity":"build","attempts":1,"billing":"unknown","duration_seconds":51.725,"model":"gemini-helium","price_date":"2027-01-01","tokens":{"cache_read_tokens":415065,"cache_write_1h_tokens":null,"cache_write_5m_tokens":null,"cache_write_tokens":0,"output_tokens":6142,"reasoning_tokens":3164,"uncached_input_tokens":69918},"unknown_attempts":0},{"activity":"read","attempts":2,"billing":"plan","duration_seconds":235.376,"model":"gpt-6.3-astra","price_date":"2027-01-01","tokens":{"cache_read_tokens":1416389,"cache_write_1h_tokens":null,"cache_write_5m_tokens":null,"cache_write_tokens":0,"output_tokens":9326,"reasoning_tokens":673,"uncached_input_tokens":170540},"unknown_attempts":0}],"incomplete_history":false,"open_attempts":[{"activity":"read","attempt_id":"legacy:d4654e21-7be7-4e24-badf-686f81406e5a","billing":"unknown","ended_at":"2027-01-01T11:58:59.157636+00:00","model":"gpt-6.3-astra","run_id":"d4654e21-7be7-4e24-badf-686f81406e5a","started_at":"2027-01-01T11:58:59.157636+00:00","status":"completed"},{"activity":"read","attempt_id":"legacy:dccbbddd-b670-4063-b842-552cbf5b731a","billing":"unknown","ended_at":"2027-01-01T12:04:27.409933+00:00","model":"gpt-6.3-astra","run_id":"dccbbddd-b670-4063-b842-552cbf5b731a","started_at":"2027-01-01T12:04:27.409933+00:00","status":"completed"}],"settled_attempts":["10e275e9-8d8c-4b46-8f2e-565aceecf4ea","779ebcb5-f988-4e21-b673-4c931c865414","9af6140a-6117-4101-ac65-e41acc8a2c3c"],"settled_runs":["1248d4be-30eb-4c0e-b1f5-bb32e9613a74","2c2b783f-be42-4a11-8111-ff2b94a7cdc6","8572048b-2be7-4c86-b083-139e2d18bac3"],"until":"2027-01-01T12:04:26.655065+00:00"}
 ---
 # Cold read notes
 
@@ -132,3 +132,67 @@ Only a genuine trade-off goes to the human, as a question with options.
     Raise: Plan gap
     `plans/FORGE-CLOUD-1.md:49–55,67` combines resilient delivery with a separately demonstrable team adoption flow across 11 production files. The reminder and worker refusal can operate with no connected sender. Give that outcome its own task owning `enable`, the marker, `nextstep.py` and `githooks.py`, with the CLI registration pinned by CONNECT.
     Gain 3, Work 2, Harm 2
+
+## Round 2
+
+15. Disputed keep 3: Offline events can be uploaded under a different authorized repository.
+    Raise: Security
+    `plans/FORGE-CLOUD-1.md:53–59,83,93` invalidates the binding when `origin` changes, but queued rows carry no repository identity and their filenames identify only the token. `src/forge/git/transport.py:530–535` keeps the same storage across that change. If both repositories are authorized, the sender can attribute the first repository's offline events to the second. Bind each queued batch to its original repository and test that switching between two authorized repositories never transfers rows between them.
+    Case: normal use - a developer switches from a company repository to an authorized personal fork while offline.
+    Gain 5, Work 3, Harm 5
+   Disposition: keep - must prove all: add a test that proves it
+
+16. Blocking: The specified item hashes do not provide the promised keyed protection.
+    Raise: Security
+    `plans/FORGE-CLOUD-1.md:8,58` promises keyed hashes but specifies a public constant followed by the item or story name, with no key. `src/forge/workflows/task.py:550–556` derives fix names directly from the first 40 characters of the developer's explanation. Identical names therefore produce identical identifiers across unrelated repositories and receivers. Specify the promised keyed protection and its scope, and verify that unrelated connections cannot correlate identical names.
+    Case: normal use - developers work on similarly named private fixes across different organizations.
+    Gain 5, Work 3, Harm 5
+   Disposition: keep - must prove all: add a test that proves it
+
+17. Disputed keep 4: Allowed fields can themselves contain private findings and free text.
+    Raise: Security
+    `plans/FORGE-CLOUD-1.md:57–59,68,94` permits `findings`, `model` and `effort` without specifying their permitted values or transformations. `src/forge/state/score.py:318–341` puts titles, file paths and follow-up explanations inside `findings`. `src/forge/state/settings.py:296–305` accepts arbitrary strings for model and effort. Both existing privacy examples can pass while these fields disclose private text. Require numeric finding counts and closed sets of permitted string values, and inspect an uploaded review containing a private finding.
+    Case: normal use - a connected developer receives a review finding naming a private source file.
+    Gain 5, Work 3, Harm 5
+   Disposition: keep - must prove all: add a test that proves it
+
+18. Blocking: A receiver can supply an unrestricted browser destination during approval.
+    Raise: Security
+    `plans/FORGE-CLOUD-1.md:38–41,65–67` validates the configured HTTP endpoint but leaves the returned `verification_url` unchecked before opening the browser. `src/forge/workflows/board_server.py:607–612` opens a locally constructed URL, whereas this URL comes from an external server. Apply the permitted HTTPS or local HTTP rule to the approval destination before opening it. Refuse unsafe destinations without changing credentials and test that refusal.
+    Case: normal use - a developer connects to a custom receiver that returns an unsafe approval URL.
+    Gain 5, Work 2, Harm 4
+   Disposition: keep - must prove all: add a test that proves it
+
+19. Disputed keep 1: The named Antigravity marker misses the one Forge actually receives.
+    Raise: Security
+    `plans/FORGE-CLOUD-1.md:63,73` names `ANTIGRAVITY_AGENT` and borrows the terminal checks from approval. `src/forge/workflows/approval.py:129–133` and `tests/test_terminal_approval.py:119–133` use `ANTIGRAVITY_CONVERSATION_ID`. A terminal-backed agent carrying only that marker can pass an implementation of the listed checks. Explicitly include the existing marker and exercise it in the terminal refusal test.
+    Case: normal use - Antigravity runs the connection command in an interactive terminal.
+    Gain 5, Work 1, Harm 5
+   Disposition: keep - must prove all: add a test that proves it
+
+20. Blocking: A large offline backlog can be discarded even when every event is valid.
+    Raise: Data loss
+    `plans/FORGE-CLOUD-1.md:43,46,54,92` requires dropping an entire batch on HTTP 413, permits a 2 MiB queue and specifies no maximum request size. HTTP 413 means the request is too large. `src/forge/state/event_log.py:287–310` continually produces progress records during long runs. A compatible receiver with a smaller request limit can reject and lose a valid backlog on recovery. Specify a bounded batch size and preserve valid rows when a batch exceeds the receiver's limit. Prove recovery with a receiver that accepts smaller batches.
+    Case: normal use - a laptop reconnects after accumulating several days of offline events.
+    Gain 5, Work 3, Harm 4
+   Disposition: keep - must prove all: add a test that proves it
+
+21. Advisory: Unproven: item 2: progress from several agent adapters bypasses the proposed sender trigger.
+    Raise: Plan gap
+    `plans/FORGE-CLOUD-1.md:90–98` places the trigger in the workflow progress function and removes the previous explicit progress-delivery test. `src/forge/adapters/codex.py:26,241`, `src/forge/adapters/antigravity.py:18,235` and `src/forge/adapters/autoreview.py:17,144` call the state function directly. `scripts/check_forge_imports.py:13,1024–1028` prevents that layer from importing the workflow sender. Define a trigger that covers those callers and prove a beat reaches the receiver before the foreground run ends.
+    Gain 4, Work 3, Harm 3
+
+22. Advisory: Unproven: item 2: the revised tests no longer check delivery after worktree removal.
+    Raise: Test
+    `plans/FORGE-CLOUD-1.md:90–98` retains the implementation instruction but drops the post-merge delivery test from the previous draft. `src/forge/workflows/merge.py:439,477–485` records completion before removing the worktree, and `src/forge/cli.py:289–291` already accounts for that removal. Every listed sender test can pass if the final event waits indefinitely for another command. Run a merge that removes its worktree and assert the receiver gets the finish event without another Forge invocation.
+    Gain 3, Work 2, Harm 3
+
+23. Advisory: Unproven: item 1: successful polling does not prove a person can complete browser approval.
+    Raise: Test
+    `plans/FORGE-CLOUD-1.md:40–41,65–67,74` supplies a verification URL and user code but never requires displaying the code or verifies that the approval destination reaches the person. A fake server returning `pending` followed by `approved` passes even if the terminal never provides either. `src/forge/workflows/board_server.py:607–612` demonstrates how Forge presents a usable browser destination. Require the terminal to show the approval URL and code before the fake receiver approves.
+    Gain 4, Work 2, Harm 3
+
+24. Advisory: Unproven: item 2: a failed commit hook can leave the team marker staged.
+    Raise: Test
+    `plans/FORGE-CLOUD-1.md:87,98` promises rollback after hook failure but checks unchanged state only on the default branch, before staging. `src/forge/git/item_records.py:98–109` stages paths before committing, and `src/forge/workflows/githooks.py:161–174` can refuse that commit. Force a hook refusal on an eligible work branch and verify the refusal reason, original marker contents and unchanged staging area.
+    Gain 3, Work 2, Harm 3
