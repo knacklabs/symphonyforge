@@ -252,7 +252,7 @@ def resolve_question_problem(question: object) -> str:
     if not answer or answer == "User Skipped":
         return "ask_question had no non-skipped answer"
     if answer not in labels:
-        return f"ask_question answer {answer!r} does not match any offered option"
+        return "ask_question answer does not match any offered option"
     return ""
 
 

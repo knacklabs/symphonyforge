@@ -3,19 +3,21 @@
 Test-audit:
 1. Protects the contract that Antigravity ask_question resolve verification strips an optional
    leading or trailing (Recommended) tag (case-insensitive) and an optional trailing explanation
-   after a spaced dash/en-dash/em-dash (" - ", " – ", " — ") when matching canonical owner choices,
-   while still rejecting unrelated choices, free-text answers not matching an offered option,
-   hyphenated words without surrounding spaces, multi-select questions, and duplicate options that
+   after an em-dash/en-dash (with or without surrounding spaces) or a spaced ASCII hyphen (" - ")
+   when matching canonical owner choices, while still rejecting unrelated choices, free-text answers
+   not matching an offered option (without leaking free-text answers into diagnostics), unspaced
+   ASCII hyphens, empty trailing explanations, multi-select questions, and duplicate options that
    collapse to the same canonical choice.
 2. Regressions: requiring the bare exact option string on Antigravity resolve taps (breaking real
-   chats where agents follow Antigravity's "(Recommended)" instruction), allowing free-text "Other"
-   answers like "Accept — only if we drop tests" to bypass option matching, collapsing duplicate
-   options silently, or hiding diagnostic reasons on refused resolve exchanges.
+   chats where agents follow Antigravity's "(Recommended)" instruction), rejecting unspaced em-dash
+   explanations like "(Recommended) Accept—already done", leaking owner free text into diagnostics,
+   allowing free-text "Other" answers like "Accept — only if we drop tests" to bypass option
+   matching, or collapsing duplicate options silently.
 3. Closest existing tests: test_agy_multitool_resolve_diag_prompt.py and test_ask_tool.py. Neither
-   covers (Recommended) prefixes/suffixes, spaced dash explanations, or duplicate canonical option
+   covers (Recommended) prefixes/suffixes, dash explanations, or duplicate canonical option
    collapsing in Antigravity resolve verification.
 4. Drives the real Antigravity PreInvocation hook and real forge close --resolve CLI commands with
-   no production test seams.
+   no production test seams or private exchange JSON assertions.
 """
 from __future__ import annotations
 
@@ -139,61 +141,56 @@ def test_1_recommended_prefix_and_dash_explanation_verify_resolve(land, tmp_path
     conv = "conv-rec-accept"
     item, tree, state_path, log, prompt = _setup_task_stop(land, tmp_path, monkeypatch, conv)
     forge_dir = _common_forge_dir(land.repo, tree)
-    store = forge_dir / "resolve-exchanges"
 
     cases = [
         (
             ["(Recommended) Accept", "One more round", "Split"],
             "(Recommended) Accept",
             "accept",
-            "Accept",
         ),
         (
             ["(Recommended) Accept — workflow is already exact", "One more round", "Split"],
             "(Recommended) Accept — workflow is already exact",
             "accept",
-            "Accept",
+        ),
+        (
+            ["(Recommended) Accept—already done", "One more round", "Split"],
+            "(Recommended) Accept—already done",
+            "accept",
         ),
         (
             ["(recommended)  One more round - fix the last edge case", "Split", "Accept"],
             "(recommended)  One more round - fix the last edge case",
             "more",
-            "One more round",
         ),
         (
             ["Split (Recommended)", "One more round", "Accept"],
             "Split (Recommended)",
             "split",
-            "Split",
         ),
         (
-            ["(Recommended) Split – break into two PRs", "One more round - retry", "Accept (recommended) — done"],
-            "(Recommended) Split – break into two PRs",
+            ["(Recommended) Split–break into two PRs", "One more round - retry", "Accept (recommended) — done"],
+            "(Recommended) Split–break into two PRs",
             "split",
-            "Split",
         ),
         (
             ["(Recommended) Accept (Recommended) — already verified", "One more round", "Split"],
             "(Recommended) Accept (Recommended) — already verified",
             "accept",
-            "Accept",
         ),
     ]
 
-    for idx, (options, answer, expected_choice, expected_canonical) in enumerate(cases):
+    for idx, (options, answer, expected_choice) in enumerate(cases):
         if idx:
             _reset_stop(land.repo, tree, state_path)
         _send_ask(land.repo, log, conv, tree, idx * 10, prompt, options, answer)
         assert not (forge_dir / "agy-approval-diag.txt").exists()
 
-        unconsumed = [
-            json.loads(p.read_text(encoding="utf-8"))
-            for p in store.glob("*.json")
-            if not json.loads(p.read_text(encoding="utf-8")).get("consumed")
-        ]
-        assert len(unconsumed) == 1
-        assert unconsumed[0]["answer"] == expected_canonical
-        assert sorted(unconsumed[0]["options"]) == sorted(["One more round", "Split", "Accept"])
+        wrong_choice = "more" if expected_choice != "more" else "accept"
+        mismatch = land.close(item, "--resolve", wrong_choice, "--reason", "Wrong choice", verify=False)
+        assert mismatch.returncode == 1
+        assert f"not '{wrong_choice}'" in mismatch.stderr
+        assert json.loads(state_path.read_text(encoding="utf-8"))["stop"].get("choice") is None
 
         resolved = land.close(item, "--resolve", expected_choice, "--reason", "Owner choice", verify=False)
         assert resolved.returncode == 0, resolved.stderr
@@ -204,7 +201,7 @@ def test_2_unrelated_answers_and_duplicate_canonical_options_refused(land, tmp_p
     conv = "conv-rec-refuse"
     item, tree, state_path, log, prompt = _setup_task_stop(land, tmp_path, monkeypatch, conv)
     forge_dir = _common_forge_dir(land.repo, tree)
-    store = forge_dir / "resolve-exchanges"
+    diag = forge_dir / "agy-approval-diag.txt"
 
     cases = [
         # Unrelated option label even with (Recommended) prefix.
@@ -213,20 +210,23 @@ def test_2_unrelated_answers_and_duplicate_canonical_options_refused(land, tmp_p
             "(Recommended) Skip it",
             False,
             "no fresh, unconsumed owner answer matches this stop",
+            None,
         ),
-        # Free-text answer without dash separator does not match any offered option.
+        # Free-text answer without dash separator does not match and must not leak into diagnostics.
         (
             ["(Recommended) Accept — workflow is already exact", "One more round", "Split"],
-            "Accept with changes",
+            "Accept with private note",
             False,
-            "does not match any offered option",
+            "ask_question answer does not match any offered option",
+            "private note",
         ),
-        # Free-text answer WITH dash separator must still match an offered option verbatim.
+        # Free-text answer WITH dash separator must still match an offered option verbatim and not leak.
         (
             ["(Recommended) Accept — workflow is already exact", "One more round", "Split"],
             "Accept — only if we drop tests",
             False,
-            "does not match any offered option",
+            "ask_question answer does not match any offered option",
+            "only if we drop tests",
         ),
         # Duplicate options collapsing to the same canonical choice are refused as ambiguous.
         (
@@ -234,6 +234,7 @@ def test_2_unrelated_answers_and_duplicate_canonical_options_refused(land, tmp_p
             "(Recommended) Accept — first",
             False,
             "duplicate choices mapping to the same canonical option",
+            None,
         ),
         # Multi-select decorated resolve question is still refused.
         (
@@ -241,13 +242,15 @@ def test_2_unrelated_answers_and_duplicate_canonical_options_refused(land, tmp_p
             "(Recommended) Accept — workflow is already exact",
             True,
             "must be single-select",
+            None,
         ),
-        # Hyphenated words without surrounding spaces are NOT stripped to canonical choices.
+        # Unspaced ASCII hyphenated words are NOT stripped to canonical choices.
         (
             ["Accept-now", "One-more-round", "Split"],
             "Accept-now",
             False,
             "no fresh, unconsumed owner answer matches this stop",
+            None,
         ),
         # Trailing dash with no explanation text is NOT stripped to a canonical choice.
         (
@@ -255,39 +258,16 @@ def test_2_unrelated_answers_and_duplicate_canonical_options_refused(land, tmp_p
             "Accept — ",
             False,
             "no fresh, unconsumed owner answer matches this stop",
-        ),
-        # Em-dash without surrounding spaces is NOT stripped.
-        (
-            ["(Recommended) Accept—already done", "One more round", "Split"],
-            "(Recommended) Accept—already done",
-            False,
-            "no fresh, unconsumed owner answer matches this stop",
+            None,
         ),
     ]
 
-    for idx, (options, answer, is_multi, expected_reason) in enumerate(cases):
+    for idx, (options, answer, is_multi, expected_reason, leaked_secret) in enumerate(cases):
         _send_ask(land.repo, log, conv, tree, idx * 10, prompt, options, answer, is_multi_select=is_multi)
-        assert not (store.is_dir() and list(store.glob("*.json"))), (options, answer)
         refused = land.close(item, "--resolve", "accept", "--reason", "Should fail", verify=False)
         assert refused.returncode == 1, (options, answer, refused.stdout, refused.stderr)
         assert expected_reason in refused.stderr, (expected_reason, refused.stderr)
+        if leaked_secret is not None:
+            assert leaked_secret not in refused.stderr
+            assert leaked_secret not in diag.read_text(encoding="utf-8")
         assert json.loads(state_path.read_text(encoding="utf-8"))["stop"].get("choice") is None
-
-    # A tampered raw exchange record whose answer is not in its offered options is also refused.
-    store.mkdir(parents=True, exist_ok=True)
-    (store / "tampered.json").write_text(json.dumps({
-        "runtime": "antigravity",
-        "source": "tool",
-        "session": conv,
-        "item": item,
-        "at": datetime.now(timezone.utc).isoformat(),
-        "consumed": False,
-        "tool": "ask_question",
-        "id": "",
-        "question": prompt,
-        "options": ["(Recommended) Accept — workflow is already exact", "One more round", "Split"],
-        "answer": "Accept — tampered",
-    }), encoding="utf-8")
-    tampered = land.close(item, "--resolve", "accept", "--reason", "Should fail", verify=False)
-    assert tampered.returncode == 1
-    assert json.loads(state_path.read_text(encoding="utf-8"))["stop"].get("choice") is None

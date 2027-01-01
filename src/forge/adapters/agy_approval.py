@@ -19,7 +19,7 @@ _T3_PROVIDERS_ROOT = Path(".t3") / "userdata" / "providers" / "antigravity"
 _HEX64 = re.compile(r"[0-9a-fA-F]{64}")
 _LEADING_RECOMMENDED = re.compile(r"^\(recommended\)[ \t]*", re.I)
 _TRAILING_RECOMMENDED = re.compile(r"[ \t]*\(recommended\)$", re.I)
-_TRAILING_EXPLANATION = re.compile(r"[ \t]+[—–-][ \t]+.*$")
+_TRAILING_EXPLANATION = re.compile(r"(?:[ \t]*[—–][ \t]*|[ \t]+-[ \t]+).+$")
 
 
 def normalize_choice(text: str) -> str:
