@@ -94,11 +94,12 @@ def _antigravity_reason(tool: object) -> str:
 
 def _violation(command: str) -> tuple[str, str] | None:
     command = _without_data(command)
-    # A command that is only rm: nothing before it can change the folder or a variable it uses.
+    # Alone: nothing before rm can swap a folder or variable it uses. Chained commands may still
+    # remove a direct child of the temp folder, since rm never follows a symlink at the leaf.
     alone = not set(command) & ALONE_BREAKERS
     for words in _commands(command):
         for i, word in enumerate(words):  # a program may follow sudo, env, xargs or find -exec
-            rule = _rule(word.rsplit("/", 1)[-1], words[i + 1:], alone and i == 0)
+            rule = _rule(word.rsplit("/", 1)[-1], words[i + 1:], alone and i == 0, direct=i == 0)
             if rule == "antigravity" and not _command_position(words[:i]):
                 continue
             if rule:
@@ -192,13 +193,15 @@ def _run_by(command: list[str], depth: int) -> Iterator[list[str]]:
         return
 
 
-def _rule(program: str, args: list[str], alone: bool = False) -> str | None:
-    """The rule a program and its arguments break, if any. `alone`: this is the whole command."""
+def _rule(program: str, args: list[str], alone: bool = False, direct: bool = False) -> str | None:
+    """The rule a program and its arguments break, if any. `alone`: this is the whole command;
+    `direct`: rm is at command position (not under sudo, env, xargs or find -exec)."""
     if re.fullmatch(r"(agy|antigravity)(\.(exe|cmd|bat))?", program.rsplit("\\", 1)[-1], re.I):
         return "antigravity"
     short = _short(args)
     if program == "rm" and ({"r", "R"} & short or "--recursive" in args) and (
-            "f" in short or "--force" in args) and not (alone and _in_temp(args)):
+            "f" in short or "--force" in args) and not (
+                (alone or direct) and _in_temp(args, direct_only=not alone)):
         return "destructive"
     if program == "git":
         sub, rest = _subcommand(args)
@@ -225,9 +228,10 @@ def _rule(program: str, args: list[str], alone: bool = False) -> str | None:
     return None
 
 
-def _in_temp(args: list[str]) -> bool:
+def _in_temp(args: list[str], *, direct_only: bool = False) -> bool:
     """Whether rm names targets and each one, a literal absolute path with no .. in it, resolves
-    inside the system temp folder."""
+    inside the system temp folder. With direct_only, each target must be a direct child with no
+    trailing slash so a symlink created earlier in the same shell line cannot be traversed."""
     end = args.index("--") if "--" in args else len(args)
     targets = [a for a in args[:end] if not a.startswith("-")] + args[end + 1:]
     roots = [os.path.realpath(r) for r in (os.environ.get("TMPDIR"), "/tmp", "/private/tmp") if r]
@@ -238,6 +242,12 @@ def _in_temp(args: list[str]) -> bool:
         path = os.path.realpath(target)
         if not any(path != root and _under(path, root) for root in roots):
             return False
+        if direct_only:
+            normalized = target.replace("\\", "/")
+            if normalized.endswith("/") or os.path.basename(normalized) in {"", ".", ".."}:
+                return False
+            if os.path.realpath(os.path.dirname(normalized)) not in roots:
+                return False
     return bool(targets)  # no targets: xargs or find supplies them
 
 
