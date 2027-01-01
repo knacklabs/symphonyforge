@@ -59,7 +59,7 @@ if args[:2] == ["api", "graphql"] and {cooldown_on_queue_check!r}:
         cd.write_text(json.dumps({{"until": time.time() + 180, "attempts": 1, "updated_at": time.time()}}), encoding="utf-8")
         record("cooldown-seeded")
 if args[:2] == ["pr", "merge"]:
-    record("pr-merge")
+    record("pr-merge", stdin=sys.stdin.read())
     if {merge_rate_limited!r}:
         print("API rate limit already exceeded for user ID 1.", file=sys.stderr)
         sys.exit(1)
@@ -148,7 +148,9 @@ def test_1_pr_merge_falls_back_to_rest_put_on_graphql_rate_limit(env, fake_clock
     assert payload["merge_method"] == "squash"
     assert payload["sha"] == head
     assert payload["commit_title"] == "Tidy readme"
-    assert "commit_message" in payload and isinstance(payload["commit_message"], str)
+    expected_body = merge_calls[0]["stdin"]
+    assert expected_body and f"Forge-merged: {item}" in expected_body
+    assert payload["commit_message"] == expected_body
     assert env.repo.git("show", "origin/main:app.py") == "print('hello')"
 
 
