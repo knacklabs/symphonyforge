@@ -220,6 +220,23 @@ def _extra_diff_bases(
     return list(dict.fromkeys(bases))
 
 
+def _merge_open_fast(tree: Path) -> bool:
+    """Check MERGE_HEAD via .git without spawning git, falling back to repo.merge_open."""
+    dotgit = tree / ".git"
+    try:
+        if dotgit.is_dir():
+            return (dotgit / "MERGE_HEAD").is_file()
+        if dotgit.is_file():
+            line = dotgit.read_text(encoding="utf-8", errors="replace").splitlines()[0].strip()
+            if line.startswith("gitdir:"):
+                raw = line[len("gitdir:"):].strip()
+                git_dir = Path(raw) if Path(raw).is_absolute() else (tree / raw)
+                return (git_dir / "MERGE_HEAD").is_file()
+    except (OSError, IndexError):
+        pass
+    return repo.merge_open(tree)
+
+
 def _worktree_dirty_paths(tree: Path | None, *, history: dict[str, Any] | None = None) -> tuple[str, ...]:
     if tree is None or not tree.is_dir():
         return ()
@@ -230,7 +247,7 @@ def _worktree_dirty_paths(tree: Path | None, *, history: dict[str, Any] | None =
         has_cached = True
         if cached == ():
             return ()
-    merging = repo.merge_open(tree)
+    merging = _merge_open_fast(tree)
     if not merging and has_cached and cached is not None:
         return tuple(sorted(_norm(path) for path in cached if not _excluded(path)))
     diff_from_merge_head: set[str] | None = None
