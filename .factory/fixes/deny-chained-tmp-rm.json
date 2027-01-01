@@ -54,9 +54,9 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "d13f1f6d45f35c1612af4397b2a9c5cf201717aa52708ebc26a6264339b6e343",
-    "changed": "f9d484331dda7986e2d96e98092bbbef0863eab6a9396a3209ff944daea7963d",
-    "commit": "48624a3e69d236f53c58175b6155523beceb6e8b",
+    "branch_diff": "7a405984daa66005d872d402dd338a629c829fdab77401b9ff7abdcdb603c5cd",
+    "changed": "dedc557833cfff23bf09c992e635ac92d7ff72716c43db3fc015ce6fc874c726",
+    "commit": "6fd68dc33dfe4a51300a9ed181161192101636f9",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
@@ -66,51 +66,51 @@
     },
     "findings": [
       {
-        "body": "Gain 5, Work 3, Harm 5\nRaise: Security\nCase: normal use - a shell chain replaces a directory before cleanup.\nThe parent check resolves symlinks before the shell runs. For example, if `/tmp/current` initially points to `/tmp`, then `/tmp/current/data` passes both checks. An earlier command in the same chain can replace that link with one pointing to the repository, and `rm` will follow the intermediate link and delete repository data. A replaceable custom TMPDIR has the same problem. The leaf-symlink protection does not cover either case. Reject indirect or replaceable parents when their containment cannot be guaranteed through execution.",
+        "body": "Gain 5, Work 3, Harm 5\nRaise: Security\nCase: normal use - a worker runs as root in a development container.\n`_unreplaceable_dir` treats root ownership and directory permissions as proof that an earlier command cannot replace the parent. That assumption fails when the worker itself runs as root. For example, with a root-owned TMPDIR of `/opt/scratch`, an earlier command can rename that directory and replace it with a symlink to the repository before `rm -rf /opt/scratch/data` runs. The preflight checks accept the original directory, allowing deletion outside the temporary root. Account for the execution identity when deciding whether the parent is replaceable.",
         "file": "src/forge/workflows/deny.py",
         "gain": 5,
         "harm": 5,
-        "line": 249,
+        "line": 275,
         "priority": "P1",
         "title": "Prevent chained commands from redirecting temporary deletes outside the temp root",
         "work": 3
       },
       {
-        "body": "Gain 4, Work 3, Harm 3\nRaise: Not done\nCase: normal use - a worker stores Postgres data in `/tmp/worker-42/pgdata`.\nThe requirement says \u201cForge's deny hook allows rm -rf of literal absolute /tmp/... paths in chained commands while still blocking relative paths, variables, globs, parent traversal, and non-temp paths.\u201d Lines 247\u2013250 reject every nested path and trailing slash in a chain, even for `rm -rf /tmp/worker-42/pgdata && echo done`, where no earlier command can change the parent. The new test at line 56 explicitly requires rejection of a literal nested path. Cover safe chained cleanup without silently narrowing the requirement to direct children, while retaining protection against parent substitution.",
+        "body": "Gain 4, Work 3, Harm 3\nRaise: Not done\nCase: normal use - a worker cleans up Postgres before running a command whose output is piped.\n`_has_concurrent` scans the entire command line. Consequently, `rm -rf /tmp/worker-42/pgdata/ && git status | head` receives the direct-child restriction even though the pipeline cannot start until cleanup finishes. Both the nested path and trailing slash are rejected. The new tests cover pipelines involving `rm` itself but miss this sequential case. Determine concurrency relative to the cleanup command so later pipelines do not prevent safe first-in-chain cleanup.",
         "file": "src/forge/workflows/deny.py",
         "gain": 4,
         "harm": 3,
-        "line": 249,
+        "line": 100,
         "priority": "P1",
         "required_done_when": true,
         "title": "Not done: Chained cleanup still rejects literal nested temporary paths and trailing slashes",
         "work": 3
       },
       {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - pytest creates its temporary directory under `/tmp` on Linux.\n`outside_dir` is a sibling of `scratch` under `tmp_path`. When `tmp_path` is under `/tmp`, the link resolves inside the allowed `/tmp` root, and its parent passes the direct-child check against TMPDIR. The denial assertion at line 67 can therefore fail on an ordinary Linux test run and does not establish an escape from all permitted roots. Point the link at a location outside every allowed root and verify that fixture condition.",
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - a developer or worker checks out the repository in a temporary worktree under `/tmp`.\nThe fixture now selects the test source directory as its escape target. In a checkout under `/tmp`, that directory is still inside an allowed root, so the new assertion fails before exercising any hook payload. Select a verified outside directory independently of the checkout location and retain the containment assertion.",
         "file": "tests/test_deny_chained_tmp_rm.py",
         "gain": 3,
         "harm": 3,
-        "line": 34,
+        "line": 49,
         "priority": "P1",
         "title": "Test: The symlink escape fixture can resolve inside an allowed temp root",
         "work": 2
       }
     ],
-    "id": "476651d0-c601-4072-bbea-f823a0bd8ce5",
+    "id": "3d8406e1-5bbf-4b38-b885-73c9b2c125eb",
     "last_finding_number": 3,
     "review_inputs": {
-      "cited": "4509f432ca5fb7fe13badecfb14492f0acbcdf879ebe8cc6f8dd7e07b66598c5",
-      "product": "803d1eefe075bb2ca2a743a4273b0bc42ee91e082d45e52dc8e7537d2c669eab",
-      "proof": "c2282307e6a50cee4f11be881934af646ea0d787a3aeeee50a5f638194275612",
+      "cited": "749ff78e96d04276d657eac2aaf8819de1cfc552197e1772749fe7ff79f76343",
+      "product": "c8ce99cb3f98e369dea9099e3e7f17ba8a8d50123e4b35688347656f306ab88f",
+      "proof": "61c539a06432ecbc0355f58dd5d456f78a5717c006aa9d7a485e408e6d46085a",
       "requirements": "521af1bf5b1686adf19ccf5baab9539eef7cbd4b0a8d504be8523275f00164cb",
       "review_level": "P1",
-      "tests_workflows": "965026a39f266919e3b521ddaf018c373810d8cb92ee45b0f3e48da86b7f7856"
+      "tests_workflows": "f54b4bf8602f7f418c82a754ec656e99a39e9199a4aab823e3af8d6127fbd041"
     },
     "status": "blocked"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2027-01-01T15:26:50.561144+00:00",
@@ -129,8 +129,22 @@
       "at": "2027-01-01T15:36:48.819081+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2027-01-01T15:45:23.702574+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T15:45:23.718726+00:00",
+      "round": 2,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2027-01-01T15:45:23.718726+00:00",
+    "file": "src/forge/workflows/deny.py",
+    "wait_id": "333692d4-fa82-4914-888f-724fee69265e"
+  },
   "stuck": {
     "close": "6d7c6121-d746-4cb7-9d32-e39ed2d3e776",
     "head": "2f91219176d2da86a387afbc1d627255d76b954d",
