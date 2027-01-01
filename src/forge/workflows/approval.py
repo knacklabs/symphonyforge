@@ -153,7 +153,7 @@ def terminal(args: Any) -> int:
     rounds = read["round"]
     changed = _changed_at(plan)
     offered = story._text(handoff_path(top, key)).strip()  # pyright: ignore[reportPrivateUsage] -- shared file read helper
-    parts = len(story.parse(doc)["tasks"])
+    parts = len(story._parsed(doc, f"plans/{key}.md", top=path)["tasks"])  # pyright: ignore[reportPrivateUsage] -- shared plan parser
     print(f"{_title(doc, key)}\nRead cold {rounds} {'time' if rounds == 1 else 'times'} · last changed {changed}")
     sections = story.sections(doc)
     for name in story.APPROVED:
@@ -629,6 +629,7 @@ def record_slack_approval(
 
 
 def _eligible(key: str, path: Path, doc: str) -> tuple[str | None, dict[str, Any]]:
+    story._parsed(doc, f"plans/{key}.md", top=path)  # pyright: ignore[reportPrivateUsage] -- shared plan parser
     folder = design.check(path, doc)
     story.check_read(key, path)
     if repo.is_prototype(path):
