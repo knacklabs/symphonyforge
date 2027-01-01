@@ -356,18 +356,19 @@ def _promote(fix: str, state: dict[str, Any], cfg: dict[str, Any], base: str, he
         if set(digest) != {"0"}:
             hashes[path] = digest
     interfaces = cfg["interfaces"]
-    # Markdown, state and planning documents never count.
+    # Markdown, state, planning documents and test files never count toward the limit or interfaces.
     code = [path for path in changed if path and not (
         path.lower().endswith(".md") or path.startswith((".factory/", "plans/")))]
+    tests = set(git("diff", "--name-only", "--no-renames", "-z", *diff, "--", *repo.TEST_PATHS).split("\0"))
+    code = [path for path in code if path not in tests]
     # ponytail: "**/" also matches zero folders by trying the pattern without it.
     touched = [path for path in code if any(
         fnmatchcase(path, glob) or fnmatchcase(path, glob.replace("**/", "")) for glob in interfaces)]
     if touched:
         refuse(REFUSALS["promote"], fix=fix, problem=f"changes the interface {touched[0]}")
-    # Test files and forge sync's own output don't count toward the size.
-    tests = git("diff", "--name-only", "--no-renames", "-z", *diff, "--", *repo.TEST_PATHS)
+    # Forge sync's own output doesn't count toward the size.
     generated = repo.generated_files(repo.root(), code, head)
-    code = [path for path in code if path not in tests.split("\0") and path not in generated]
+    code = [path for path in code if path not in generated]
     output = set()
     if len(code) > LIMIT:
         from forge.workflows import sync_output as sync

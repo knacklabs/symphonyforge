@@ -200,9 +200,11 @@ def promote_problem(changed: list[str], interfaces: list[str], top: Path, base: 
                     head: str) -> str:
     """Why a fix must become a story, or "": it touches an interfaces path, or more than five code
     files. Markdown, .factory/, plans/, test files and forge sync's own output never count toward
-    the five."""
+    the five or interfaces."""
     code = [path for path in changed
             if not path.lower().endswith(".md") and not path.startswith(review.BOOKKEEPING)]
+    tests = set(repo.git("diff", "--name-only", "--no-renames", base, head, "--", *repo.TEST_PATHS, cwd=top).splitlines())
+    code = [path for path in code if path not in tests]
     for path in code:
         # "/" + path lets "**/routes/**" match a top-level routes/ folder too.
         if any(fnmatch(path, pattern) or fnmatch("/" + path, pattern) for pattern in interfaces):
@@ -210,9 +212,8 @@ def promote_problem(changed: list[str], interfaces: list[str], top: Path, base: 
     from forge.workflows import plan_records
     from forge.workflows import sync_output as sync
 
-    tests = repo.git("diff", "--name-only", "--no-renames", base, head, "--", *repo.TEST_PATHS, cwd=top)
     generated = repo.generated_files(top, code, head)
-    code = [path for path in code if path not in tests.splitlines() and path not in generated]
+    code = [path for path in code if path not in generated]
     if len(code) > CODE_LIMIT:
         # Sync's output for the forge.toml the change pins: an upgrade's check runs that release.
         cfg = repo._config_text(plan_records.show(top, head, "forge.toml") or "")
