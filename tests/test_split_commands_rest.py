@@ -19,6 +19,7 @@ OWNERS = {
     "native": {"handback"},
     "payback": {"spec payback"},
     "planrun": {"read"},
+    "planned_releases": {"roadmap release"},
     "prcheck": {"hook pr-check"},
     "records": {"spec save", "spec confirm", "spec measure", "decision new",
                 "decision accept", "roadmap add", "roadmap retire"},

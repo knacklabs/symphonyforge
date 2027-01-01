@@ -498,8 +498,8 @@ Step-end events do not start a chat turn. Read completion notices or `forge next
 (plain `forge next` for the full list). Never use repeating flow-check timers (`CronCreate` or `/loop`).
 
 When a run is waiting or stopped, read the [run reference](run-reference.md) for
-machine queues, board JSON fields and the Claude Code pane. Use `forge next` for
-the current next step. Only a person can stop a run, after host confirmation;
+machine queues, board JSON fields and the Claude Code pane. Use `forge next` for next step.
+Plan releases: `forge roadmap release`. Only a person can stop a run, after host confirmation;
 workers never run `forge stop`.
 
 Ask owner decisions via the host tool (`ask_question` in its own turn in Antigravity,
