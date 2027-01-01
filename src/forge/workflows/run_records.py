@@ -172,8 +172,8 @@ def run(*args: str, cwd: str | os.PathLike[str] | None = None,
 
     if args[0] != "gh":
         return execute()
-    done = (github.request(args, lambda: github.run(args, execute, cwd))
-            if retry_github else github.run(args, execute, cwd))
+    done = (github.request(args, lambda: github.run(args, execute, cwd, input=input, env=env, timeout=timeout))
+            if retry_github else github.run(args, execute, cwd, input=input, env=env, timeout=timeout))
     if args[:3] == ("gh", "pr", "merge") and not done.returncode:
         # Merges must show at once; other pull request changes wait for the minute cache.
         (transport.forge_dir(cwd) / "prs-cache.json").unlink(missing_ok=True)
