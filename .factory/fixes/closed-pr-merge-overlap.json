@@ -7,13 +7,30 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "land": {
+    "rounds": 0,
+    "stop": null
+  },
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2027-01-01T15:26:38.066676+00:00",
       "step": "start"
+    },
+    {
+      "at": "2027-01-01T15:28:14.409096+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "9de0eb4f2adec7e0b2ffd3c2e661cf297f44a0bf",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Abort failed remote branch merges and exclude incoming merge-staged files from file_queue overlap detection so a conflicted old worktree never blocks unrelated tasks."
+  "why": "Abort failed remote branch merges and exclude incoming merge-staged files from file_queue overlap detection so a conflicted old worktree never blocks unrelated tasks.",
+  "worker": "antigravity"
 }
