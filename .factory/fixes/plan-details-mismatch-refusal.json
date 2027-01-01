@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2027-01-01T15:26:24.944391+00:00",
+  "base": "83a4f0906b7c11e4d4da72f14029e3c83c9f204a",
+  "branch": "fix/plan-details-mismatch-refusal",
+  "done_when": "Both forge read and forge story approve refuse a story plan whose Done-when details entries do not match its Done when numbers with a plain fix message, with no unhandled traceback.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T15:26:24.930956+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Refuse plan Done-when details numbering mismatches cleanly in forge read and forge story approve instead of crashing with an unhandled ValueError traceback."
+}
