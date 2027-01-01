@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2027-01-01T05:27:07.116278+00:00",
+  "base": "2a8fec0ce93469182cec1a52fb9d58c42b200964",
+  "branch": "fix/fix-review-signoff-and-ssh-dispatch-stub",
+  "done_when": "src/forge/templates/review.md restores the sample sign-off wording expected by test_sample_signoff and test_prototype_signoff_bar while staying within 43500 bytes, and tests/test_dispatch.py SSH_DISPATCH emits the pinned flag line expected by box_ssh_rounds.ready() so test_5_runner_dispatches_and_retries_when_capacity_returns passes for both laptop and ssh.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T05:27:07.097189+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Fix sample sign-off wording and SSH dispatch stub"
+}
