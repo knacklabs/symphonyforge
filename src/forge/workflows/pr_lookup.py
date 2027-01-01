@@ -69,7 +69,7 @@ def _pull_request(top: Path, branch: str, *, gh_fn=None) -> dict[str, Any] | Non
     caller = gh_fn or gh
     prs = json.loads(caller(
         top, "pr", "list", "--head", branch, "--state", "all",
-        "--json", "number,state,body,isDraft,mergeable,mergeStateStatus,baseRefName,mergedAt,mergeCommit,mergedBy,headRefOid"))
+        "--json", "number,state,body,isDraft,mergeable,mergeStateStatus,baseRefName,mergedAt,mergeCommit,mergedBy,headRefOid,url"))
     return next((pr for state in ("OPEN", "MERGED") for pr in prs
                  if pr.get("state") == state and (production is None or pr.get("baseRefName") != production)),
                 None)
