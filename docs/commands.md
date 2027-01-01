@@ -57,3 +57,8 @@
 | `forge hook pre-push` | The git pre-push rules |
 | `forge hook merge-roadmap` | Git's merge rule for the roadmap and spotted list |
 | `forge hook pr-check` | The required `forge-pr-check`, run in CI from the base branch |
+| `forge-cloud connect` | Person only (interactive terminal): connects this machine after disclosure confirmation and browser approval (`--url <base>`, `--no-browser`, `--no-git-identity`) |
+| `forge-cloud status` | Says whether this machine is connected, whether this repository reports, waiting row count, and delivery health |
+| `forge-cloud show` | Prints queued rows; `--preview` prints a privacy summary header and what recent local events would become (`--tail <n>`) |
+| `forge-cloud enable` | Person only: commits `plans/cloud.json` on a Forge work branch to tell teammates they can connect |
+| `forge-cloud disconnect` | Person only: revokes the connection best-effort and deletes local credentials and queued rows across remembered repositories |
