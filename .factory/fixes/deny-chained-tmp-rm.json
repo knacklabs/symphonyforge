@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2027-01-01T15:26:50.578662+00:00",
+  "base": "83a4f0906b7c11e4d4da72f14029e3c83c9f204a",
+  "branch": "fix/deny-chained-tmp-rm",
+  "done_when": "Forge's deny hook allows rm -rf of literal absolute /tmp/... paths in chained commands while still blocking relative paths, variables, globs, parent traversal, and non-temp paths.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T15:26:50.561144+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Allow rm -rf of literal absolute paths strictly inside /tmp or TMPDIR even inside chained shell commands so workers can clean up temporary Postgres folders."
+}
