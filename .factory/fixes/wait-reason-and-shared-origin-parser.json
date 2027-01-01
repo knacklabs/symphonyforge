@@ -5,7 +5,7 @@
   "done_when": "Forge records lane waiting and wait_reason on lane admitted events, records the repository slug on pull request published events, shares the origin remote parser in src/forge/git/origin.py across ask_tool and lower layers, and tests/test_cloud_wait_reason.py proves the behavior.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 1,
+  "human_touches": 2,
   "kind": "fix",
   "known": [
     {
@@ -27,8 +27,8 @@
       "gain": 3,
       "harm": 3,
       "line": 58,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Cross-clone HTTPS/SSH resolve is already tested end-to-end in test_codex_resolve_verification.py",
       "round": 1,
       "security": false,
       "title": "Test: Prove shared origin parsing across ask_tool and lower layers",
@@ -57,7 +57,13 @@
     "branch_diff": "35a97f797d550dd5cd7fe5e2f240b60e7c73637835ebec528f9c611d1dd0c805",
     "changed": "e4b91551c95351fd7cd1c402d701d06dbcca52fcd93e7f4bb0a7be589898641b",
     "commit": "23b884fe060d4b99c18c636a229823978bd76e2e",
-    "dismissals": [],
+    "dismissals": [
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Cross-clone HTTPS/SSH resolve is already tested end-to-end in test_codex_resolve_verification.py",
+        "finding": 1
+      }
+    ],
     "family": "codex",
     "finding_numbers": {
       "1": 2
@@ -84,10 +90,10 @@
       "review_level": "P1",
       "tests_workflows": "480c738b1f96e088889d3c05f4a7a309a57e4573a145e72c9b198d9f33028a86"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2027-01-01T11:52:22.725312+00:00",
@@ -115,12 +121,23 @@
       "at": "2027-01-01T12:03:40.438066+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2027-01-01T12:13:04.404385+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2027-01-01T12:03:40.438066+00:00",
+    "by": "owner",
+    "choice": "accept",
     "file": "tests/test_cloud_wait_reason.py",
-    "wait_id": "fda617fc-183f-44b6-abc5-30d8fdef0106"
+    "reason": "Cross-clone HTTPS/SSH resolve is already tested end-to-end in test_codex_resolve_verification.py",
+    "wait_id": "fda617fc-183f-44b6-abc5-30d8fdef0106",
+    "worker_round": 2
   },
   "stuck": {
     "close": "4d072691-135c-4d71-bcc3-6ab3738bf3a6",
@@ -129,10 +146,11 @@
     "round": 1
   },
   "touch_ids": [
-    "14f9bd402c89d5d69d56c43e"
+    "14f9bd402c89d5d69d56c43e",
+    "9d583f84f253f45a17dcfe85"
   ],
   "touch_tracking": true,
-  "touches": 1,
+  "touches": 2,
   "why": "Record wait reasons, PR repo, and share origin remote parser",
   "worker": "antigravity"
 }
