@@ -126,6 +126,9 @@ def results_path(top: Path) -> Path:
 
 LINE = re.compile(r"^\s*(?:-\s*)?(?P<key>\d+(?:\s*,\s*\d+)*|Done when|note\s+\d+)\s*:\s*(?P<rest>.*)$",
                   re.I)
+_GENERATED_FIX_PROOF = re.compile(
+    r"^\s*-\s+.+\bEvidence:\s+.+reports the review result and test evidence\b",
+)
 TEST_NAME = re.compile(r"`?(?P<name>(?:[\w.-]+/)*(?:test_[\w-]*|[\w-]+_test)\.py"
                        r"(?:::(?:[^\s,;`\[]+|\[[^\]]*\])+)?)`?")
 JS_NAME = re.compile(r"`(?P<name>(?:[\w.-]+/)*[\w.-]+\.[cm]?[jt]sx?"
@@ -205,6 +208,8 @@ def _test(rest: str) -> tuple[str, int, int] | None:
 def _line(line: str) -> tuple[list[str], str, tuple[str, int, int] | None] | None:
     match = LINE.match(line)
     if not match:
+        if _GENERATED_FIX_PROOF.match(line):
+            return ["Done when"], f"check: {line.lstrip('- ').strip()}", ("check:", 0, len("check:"))
         return None
     raw = match["key"].strip()
     if raw.lower() == "done when":
