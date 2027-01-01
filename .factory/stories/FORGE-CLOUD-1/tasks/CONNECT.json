@@ -251,6 +251,18 @@
       "work": 1
     }
   ],
+  "land": {
+    "rounds": 1,
+    "stop": {
+      "at": "2027-01-01T14:24:54.163465+00:00",
+      "by": "owner",
+      "choice": "more",
+      "file": "src/forge/state/cloud_spool.py",
+      "reason": "Fix slashless model IDs, os.listdir in forget_repo, and Windows sa ACL test before CI",
+      "wait_id": "3fd01c6a-07cc-41d8-bf3b-e824ad516c99",
+      "worker_round": null
+    }
+  },
   "review": {
     "blocking_level": "P1",
     "branch_diff": "2a23031413dfff9e6f78d732793c9034df4917b418e1275d8fa03a1f66b092b2",
@@ -272,8 +284,8 @@
     },
     "status": "clean"
   },
-  "round": 1,
-  "status": "waiting for checks",
+  "round": 2,
+  "status": "fixing",
   "steps": [
     {
       "at": "2027-01-01T13:32:37.689137+00:00",
@@ -323,6 +335,11 @@
     {
       "at": "2027-01-01T14:34:30.483243+00:00",
       "step": "review"
+    },
+    {
+      "at": "2027-01-01T15:42:35.044367+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stop": {
@@ -335,14 +352,10 @@
     "worker_round": null
   },
   "stuck": {
-    "close": "b9dc2f29-28f1-4bd4-b9e1-500e7e7325a4",
-    "head": "56eab3e4feced6b5c60197f2d55b488e6f805d09",
-    "keys": {
-      "the open P0 not done: 1. disconnect cleanly across remembered repositories in src/forge/workflows/cloud.py": 1,
-      "the open P0 prevent relative file paths from passing the model allow-list in src/forge/state/cloud_spool.py": 1,
-      "the open P0 standard: no internal monkeypatching in tests/test_cloud_connect.py": 1
-    },
-    "round": null
+    "close": "a93f227c-2468-406f-aa54-6eef456056dc",
+    "head": "337f7a8a8f407060203896ad64238abeefeab2d6",
+    "keys": {},
+    "round": 1
   },
   "touch_ids": [
     "46d4c522b14ebb22800a4ab1",
