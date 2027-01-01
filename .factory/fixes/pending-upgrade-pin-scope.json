@@ -7,12 +7,61 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
+  "known": [
+    {
+      "area": "test_1_pending_upgrade_only_bypasses_main_pin_for_repo_wide_or_upgrade_item() in tests/test_pending_upgrade_pin_scope.py",
+      "file": "tests/test_pending_upgrade_pin_scope.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 39,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Delegate to the targeted item's pinned release while an upgrade waits on main",
+      "work": 2
+    }
+  ],
   "land": {
     "rounds": 0,
     "stop": null
   },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "bf27bd8e49feaac5df53159d2352e6771dde1b30d46edbbc05a1ade15a5fc4ee",
+    "changed": "b3ce2220b70cd8d14df2950e59e021dcc7100b78f93c25c2936a847e5a8defbc",
+    "commit": "00646c5245efbc9f602adb2b9a7022b823c91fe1",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Test\nCase: normal use - An item retains an older release after main has upgraded once and another upgrade is pending.\nThe test creates the other worktree from main and confirms both pin OLD. An implementation that always delegates to main's pin for unrelated items would pass every assertion, even when the item's actual pin differs. Give the other worktree a distinct older release and assert that uv runs that release. Keep the missing-item case checking the main pin.",
+        "file": "tests/test_pending_upgrade_pin_scope.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 39,
+        "priority": "P1",
+        "title": "Test: Delegate to the targeted item's pinned release while an upgrade waits on main",
+        "work": 2
+      }
+    ],
+    "id": "44d08bd3-9eb7-45e7-bdf3-4f060bf43975",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "ac3ea3ae8cd4f49bda8733b00db45f2d36d597fc7730fb6a75a7150799f37802",
+      "product": "a9b5fb8170bc0dff8c65a33b322178c9b3b0e908722c13bfd79c73d1bdc9c0e7",
+      "proof": "1855dd19a90a2849f05aaca2d9aed48ed4443695cdf10e27b808d41b9a82b1b5",
+      "requirements": "9ede905a56ad400eafa36046cef2702511ef4a4b06f9fbf1748d156d0a90a1e8",
+      "review_level": "P1",
+      "tests_workflows": "3dc4c43489495745b124e0df814c4016c8a0bbe876b632e0c154a42454b510a8"
+    },
+    "status": "blocked"
+  },
   "round": 1,
-  "status": "working",
+  "status": "fixing",
   "steps": [
     {
       "at": "2027-01-01T15:27:18.804215+00:00",
@@ -22,6 +71,10 @@
       "at": "2027-01-01T15:28:15.988236+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2027-01-01T15:38:43.674369+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
