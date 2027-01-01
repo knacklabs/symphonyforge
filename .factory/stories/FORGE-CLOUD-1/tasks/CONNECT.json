@@ -1,7 +1,7 @@
 {
   "accounting_since": "2027-01-01T13:32:37.705163+00:00",
   "branch": "task/FORGE-CLOUD-1-CONNECT",
-  "human_touches": 1,
+  "human_touches": 2,
   "known": [
     {
       "area": "src/forge/state/cloud_spool.py",
@@ -319,7 +319,7 @@
     },
     "status": "blocked"
   },
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2027-01-01T13:32:37.689137+00:00",
@@ -353,16 +353,28 @@
       "at": "2027-01-01T14:24:54.163465+00:00",
       "round": null,
       "step": "hold"
+    },
+    {
+      "at": "2027-01-01T14:29:12.298847+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": null,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2027-01-01T14:24:54.163465+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "src/forge/state/cloud_spool.py",
-    "wait_id": "3fd01c6a-07cc-41d8-bf3b-e824ad516c99"
+    "reason": "Fix slashless model IDs, os.listdir in forget_repo, and Windows sa ACL test before CI",
+    "wait_id": "3fd01c6a-07cc-41d8-bf3b-e824ad516c99",
+    "worker_round": null
   },
   "touch_ids": [
-    "46d4c522b14ebb22800a4ab1"
+    "46d4c522b14ebb22800a4ab1",
+    "aec7529d45b8016affa30406"
   ],
   "touch_tracking": true,
-  "touches": 1
+  "touches": 2
 }
