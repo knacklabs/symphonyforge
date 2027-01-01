@@ -1,0 +1,104 @@
+{
+  "accounting_since": "2027-01-01T13:32:16.638484+00:00",
+  "branch": "task/FORGE-RELEASES-1-BOARD",
+  "human_touches": 0,
+  "known": [
+    {
+      "area": "collect() in src/forge/workflows/release_forecast.py",
+      "file": "src/forge/workflows/release_forecast.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 291,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Empty releases are reported as both not started and fully merged",
+      "work": 2
+    },
+    {
+      "area": "test_11_board_json_uses_landed_snapshot_excludes_dropped_and_marks_completed_release_on_track() in tests/test_planned_releases.py",
+      "file": "tests/test_planned_releases.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 650,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Landed default-branch forecasts are unproven after committing work-branch edits",
+      "work": 2
+    },
+    {
+      "area": "test_12_releases_tab_renders_planned_releases_and_ongoing_last() in tests/test_planned_releases.py",
+      "file": "tests/test_planned_releases.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 736,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: The Releases tab never proves distinct forecast dates or an active Ongoing forecast",
+      "work": 2
+    },
+    {
+      "area": "test_11_board_json_uses_landed_snapshot_excludes_dropped_and_marks_completed_release_on_track() in tests/test_planned_releases.py",
+      "file": "tests/test_planned_releases.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 572,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Dropped parts in an assigned release are absent from the board coverage",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "a31d5738ebd01f828659efa8744ba7a763ede16b9ab1178f59dbc8bd0b87fb5e",
+    "changed": "e1e4ebfa348a4d4acf986f0589d5ee7901267cef85f5eeddf3952e51a0cfafc9",
+    "commit": "be0b61a08021d494be77ae329803616c0d34acaf",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "bf84de45-1ef7-4daa-a830-6b4eb7af8742",
+    "last_finding_number": 4,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "9835d00463f4eccebd99c9ee994b73a2d9042355551c8aad92908480cb8d45ef",
+      "proof": "426ff176224160299d77ffe87ff8e7db4e1c971c0728ddcc756f2af55aea73fd",
+      "requirements": "ffec880412bdf1ad11b2d51acfe19e2caff61107b477acbf5fbe89bc229734ed",
+      "review_level": "P1",
+      "tests_workflows": "3c77d8150d5f1449f63c1119a55ba6259d605ef1008187fa3aab9132ba312142"
+    },
+    "status": "clean"
+  },
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2027-01-01T12:26:16.941635+00:00",
+      "dependency": "FORGE-RELEASES-1/RECORDS",
+      "ended_at": "2027-01-01T13:31:19Z",
+      "phase": "pre_start",
+      "step": "dependency wait",
+      "wait_id": "b5d77289-83f0-44a9-8e48-0dd7549f8db8"
+    },
+    {
+      "at": "2027-01-01T13:32:16.622037+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2027-01-01T13:43:32.253492+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T13:47:47.077460+00:00",
+      "step": "review"
+    }
+  ],
+  "touch_tracking": true
+}

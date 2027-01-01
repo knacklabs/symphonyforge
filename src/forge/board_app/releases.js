@@ -118,6 +118,30 @@ function upcoming(view) {
     ] : h('p', {}, 'Nothing has merged since the last release. Finished stories and fixes show here until a release carries them.'));
 }
 
+const STATUS = { not_started: 'Not started', in_progress: 'In progress', all_merged: 'All work merged' };
+const AGAINST = { on_track: 'on track', at_risk: 'at risk', late: 'late', past_target: 'past target', unknown: 'unknown' };
+
+// Each open release, and last Ongoing: its stories, its parts, the date a person set, and Forge's estimate.
+function planned(view) {
+  if (!Array.isArray(view.planned_releases)) return null;
+  const open = view.planned_releases.filter((release) => !release.closed_at);
+  return region('planned-releases', 'planned', 'Planned releases',
+    h('div', { class: 'table-scroll' }, h('table', {},
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Release'), h('th', { scope: 'col' }, 'Status'),
+        h('th', { scope: 'col', class: 'num' }, 'Stories done'), h('th', { scope: 'col', class: 'num' }, 'Parts merged'),
+        h('th', { scope: 'col' }, 'Target'))),
+      h('tbody', {}, open.map((release) => [
+        h('tr', {}, h('th', { scope: 'row' }, release.name), h('td', {}, STATUS[release.status] || ''),
+          h('td', { class: 'num' }, `${release.stories.done} of ${release.stories.total}`),
+          h('td', { class: 'num' }, `${release.parts.merged} of ${release.parts.total}`),
+          release.target
+            ? h('td', { class: `target-${release.target_state || 'unknown'}` },
+              `${day(release.target)} ${release.target.slice(0, 4)}, ${AGAINST[release.target_state] || 'unknown'}`)
+            : h('td', {})),
+        h('tr', { class: 'estimate' }, h('td', { colspan: '5' }, release.forecast.words))])))),
+    view.planned_release_note ? h('p', {}, view.planned_release_note) : null);
+}
+
 function past(view) {
   if (!Array.isArray(view.releases)) {
     return region('past-releases', 'fill', 'Past releases', h('p', {}, 'Past releases: unknown.'));
@@ -198,6 +222,6 @@ function known(Board, view) {
 export function install(Board) {
   Board.screens.releases = (main) => load(Board, 'releases', main, (view) => {
     latest = view;
-    return h('div', { class: 'releases' }, h('h1', { class: 'hidden' }, 'Releases'), h('div', {}, upcoming(view), past(view)), known(Board, view));
+    return h('div', { class: 'releases' }, h('h1', { class: 'hidden' }, 'Releases'), h('div', {}, planned(view), upcoming(view), past(view)), known(Board, view));
   });
 }

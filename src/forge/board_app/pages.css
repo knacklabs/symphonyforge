@@ -150,6 +150,14 @@ main > div.insights { height: auto; display: flex; flex-direction: column; gap: 
     tbody th { font-weight: 600; padding: var(--space-2) var(--space-4) var(--space-2) 0; border-top: 1px solid var(--line-soft); }
   }
 
+  .planned { flex: none; }
+  .planned ~ .fill { flex: 1 0 240px; } /* past releases keep a readable height under the planned ones */
+  .planned .estimate td { border-top: 0; padding-top: 0; color: var(--ink-2); }
+  .planned .target-on_track { color: var(--ready); }
+  .planned .target-at_risk { color: var(--needs-you); }
+  .planned .target-late, .planned .target-past_target { color: var(--stuck); }
+  .planned .target-unknown { color: var(--ink-2); }
+
   .known { width: 360px; flex: none; min-height: 0; overflow-y: auto; } /* a long list scrolls in the rail, never the page */
   .known header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   .known h2:focus { outline: none; }

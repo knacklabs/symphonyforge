@@ -1,0 +1,746 @@
+[
+  {
+    "name": "worked example",
+    "today": "2026-12-31",
+    "samples": [
+      40,
+      24,
+      10,
+      42,
+      69,
+      91,
+      105,
+      13
+    ],
+    "remaining": 120,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-01-18",
+      "cautious": "2027-01-25",
+      "words": "Estimate: all work merged likely in the week of 18 Jan 2027, cautious the week of 25 Jan 2027."
+    }
+  },
+  {
+    "name": "46 approved parts in Ongoing",
+    "today": "2026-12-31",
+    "samples": [
+      40,
+      24,
+      10,
+      42,
+      69,
+      91,
+      105,
+      13
+    ],
+    "remaining": 120,
+    "ahead": 0,
+    "beside": 46,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-01-18",
+      "cautious": "2027-02-01",
+      "words": "Estimate: all work merged likely in the week of 18 Jan 2027, cautious the week of 1 Feb 2027. The cautious week allows for 46 approved parts in Ongoing."
+    }
+  },
+  {
+    "name": "200 approved parts in Ongoing",
+    "today": "2026-12-31",
+    "samples": [
+      40,
+      24,
+      10,
+      42,
+      69,
+      91,
+      105,
+      13
+    ],
+    "remaining": 120,
+    "ahead": 0,
+    "beside": 200,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-01-18",
+      "cautious": "2027-03-01"
+    }
+  },
+  {
+    "name": "34 parts left",
+    "today": "2026-12-31",
+    "samples": [
+      40,
+      24,
+      10,
+      42,
+      69,
+      91,
+      105,
+      13
+    ],
+    "remaining": 34,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-01-04",
+      "cautious": "2027-01-11"
+    }
+  },
+  {
+    "name": "3 parts left, floors 2.4 and 9.2 days",
+    "today": "2026-12-31",
+    "samples": [
+      40,
+      24,
+      10,
+      42,
+      69,
+      91,
+      105,
+      13
+    ],
+    "remaining": 3,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [
+      1,
+      1,
+      1,
+      1,
+      2.4,
+      3,
+      3,
+      3,
+      9.2,
+      20
+    ],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-01-04",
+      "cautious": "2027-01-04",
+      "words": "Estimate: all work merged in the week of 4 Jan 2027."
+    }
+  },
+  {
+    "name": "3 parts left, the cautious floor decides",
+    "today": "2026-12-31",
+    "samples": [
+      40,
+      24,
+      10,
+      42,
+      69,
+      91,
+      105,
+      13
+    ],
+    "remaining": 3,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [
+      1,
+      1,
+      1,
+      1,
+      2.4,
+      3,
+      3,
+      3,
+      12.2,
+      20
+    ],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-01-04",
+      "cautious": "2027-01-11"
+    }
+  },
+  {
+    "name": "400 parts left",
+    "today": "2026-12-31",
+    "samples": [
+      40,
+      24,
+      10,
+      42,
+      69,
+      91,
+      105,
+      13
+    ],
+    "remaining": 400,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-03-01",
+      "cautious": "2027-03-15"
+    }
+  },
+  {
+    "name": "a slow project",
+    "today": "2026-12-31",
+    "samples": [
+      3,
+      0,
+      5,
+      2,
+      0,
+      4,
+      1,
+      6
+    ],
+    "remaining": 34,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-03-29",
+      "cautious": "2027-04-26"
+    }
+  },
+  {
+    "name": "even weeks, exactly 4",
+    "today": "2026-12-31",
+    "samples": [
+      5,
+      5,
+      5,
+      5
+    ],
+    "remaining": 20,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-01-25",
+      "cautious": "2027-01-25",
+      "words": "Estimate: all work merged in the week of 25 Jan 2027."
+    }
+  },
+  {
+    "name": "even weeks, one part over",
+    "today": "2026-12-31",
+    "samples": [
+      5,
+      5,
+      5,
+      5
+    ],
+    "remaining": 21,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-02-01",
+      "cautious": "2027-02-01"
+    }
+  },
+  {
+    "name": "3 weeks of history",
+    "today": "2026-12-31",
+    "samples": [
+      4,
+      3,
+      2
+    ],
+    "remaining": 30,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "not_enough_history",
+      "likely": null,
+      "cautious": null,
+      "words": "Not enough history to estimate. It needs 4 full weeks and 10 merged parts; this project has 3 weeks and 9 parts."
+    }
+  },
+  {
+    "name": "9 merged parts",
+    "today": "2026-12-31",
+    "samples": [
+      1,
+      2,
+      3,
+      3
+    ],
+    "remaining": 30,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "not_enough_history",
+      "likely": null,
+      "cautious": null,
+      "words": "Not enough history to estimate. It needs 4 full weeks and 10 merged parts; this project has 4 weeks and 9 parts."
+    }
+  },
+  {
+    "name": "three empty weeks",
+    "today": "2026-12-31",
+    "samples": [
+      0,
+      0,
+      0,
+      10
+    ],
+    "remaining": 25,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-03-15",
+      "cautious": "2027-05-03"
+    }
+  },
+  {
+    "name": "nothing left",
+    "today": "2026-12-31",
+    "samples": [
+      40,
+      24,
+      10,
+      42,
+      69,
+      91,
+      105,
+      13
+    ],
+    "remaining": 0,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "done",
+      "likely": null,
+      "cautious": null,
+      "words": "All planned work is merged."
+    }
+  },
+  {
+    "name": "nothing left that has a plan",
+    "today": "2026-12-31",
+    "samples": [
+      40,
+      24,
+      10,
+      42,
+      69,
+      91,
+      105,
+      13
+    ],
+    "remaining": 0,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 3,
+    "cycle": [],
+    "expected": {
+      "status": "unplanned",
+      "likely": null,
+      "cautious": null,
+      "words": "No estimate: no unmerged work in this release has an approved plan yet. 3 stories wait for a plan."
+    }
+  },
+  {
+    "name": "3 stories without a plan",
+    "today": "2026-12-31",
+    "samples": [
+      40,
+      24,
+      10,
+      42,
+      69,
+      91,
+      105,
+      13
+    ],
+    "remaining": 120,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 3,
+    "cycle": [],
+    "expected": {
+      "status": "partial",
+      "likely": "2027-01-18",
+      "cautious": "2027-01-25",
+      "words": "Estimate: all work merged no earlier than the week of 18 Jan 2027. 3 stories have no approved plan and are not counted."
+    }
+  },
+  {
+    "name": "no creep inside a week",
+    "today": "2027-01-03",
+    "samples": [
+      40,
+      24,
+      10,
+      42,
+      69,
+      91,
+      105,
+      13
+    ],
+    "remaining": 120,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-01-18",
+      "cautious": "2027-01-25"
+    }
+  },
+  {
+    "name": "a new week",
+    "today": "2027-01-04",
+    "samples": [
+      40,
+      24,
+      10,
+      42,
+      69,
+      91,
+      105,
+      13
+    ],
+    "remaining": 120,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-01-25",
+      "cautious": "2027-02-01"
+    }
+  },
+  {
+    "name": "too much to bound",
+    "today": "2026-12-31",
+    "samples": [
+      40,
+      24,
+      10,
+      42,
+      69,
+      91,
+      105,
+      13
+    ],
+    "remaining": 20001,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "unknown",
+      "likely": null,
+      "cautious": null,
+      "words": "No estimate: the plans in this release could not all be read."
+    }
+  },
+  {
+    "name": "Vector A: steady pace, on track",
+    "today": "2027-01-06",
+    "samples": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "remaining": 8,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "target": "2027-02-01",
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-01-18",
+      "cautious": "2027-01-18",
+      "target_state": "on_track",
+      "words": "Estimate: all work merged in the week of 18 Jan 2027."
+    }
+  },
+  {
+    "name": "Vector B: variable pace, at risk",
+    "today": "2027-01-06",
+    "samples": [
+      1,
+      2,
+      3,
+      6
+    ],
+    "remaining": 6,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "target": "2027-01-24",
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-01-18",
+      "cautious": "2027-02-01",
+      "target_state": "at_risk"
+    }
+  },
+  {
+    "name": "Vector B2: variable pace, late",
+    "today": "2027-01-06",
+    "samples": [
+      1,
+      2,
+      3,
+      6
+    ],
+    "remaining": 6,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "target": "2027-01-20",
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-01-18",
+      "cautious": "2027-02-01",
+      "target_state": "late"
+    }
+  },
+  {
+    "name": "Vector C: completed open release ahead of target",
+    "today": "2027-01-10",
+    "samples": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "remaining": 0,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "target": "2027-02-15",
+    "expected": {
+      "status": "done",
+      "likely": null,
+      "cautious": null,
+      "target_state": "on_track",
+      "words": "All planned work is merged."
+    }
+  },
+  {
+    "name": "Vector D: insufficient history with future target",
+    "today": "2027-01-06",
+    "samples": [
+      3,
+      3,
+      3
+    ],
+    "remaining": 5,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "target": "2027-02-15",
+    "expected": {
+      "status": "not_enough_history",
+      "likely": null,
+      "cautious": null,
+      "target_state": "unknown"
+    }
+  },
+  {
+    "name": "Vector D2: insufficient history with no target",
+    "today": "2027-01-06",
+    "samples": [
+      3,
+      3,
+      3
+    ],
+    "remaining": 5,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "target": null,
+    "expected": {
+      "status": "not_enough_history",
+      "likely": null,
+      "cautious": null,
+      "target_state": "none"
+    }
+  },
+  {
+    "name": "Vector E1: first of two open releases with Ongoing",
+    "today": "2027-01-06",
+    "samples": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "remaining": 8,
+    "ahead": 0,
+    "beside": 4,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-01-18",
+      "cautious": "2027-01-25"
+    }
+  },
+  {
+    "name": "Vector E2: second of two open releases waiting on first",
+    "today": "2027-01-06",
+    "samples": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "remaining": 8,
+    "ahead": 8,
+    "beside": 4,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-02-01",
+      "cautious": "2027-02-08"
+    }
+  },
+  {
+    "name": "Vector C+E: later release completed while earlier release has ahead parts",
+    "today": "2027-01-10",
+    "samples": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "remaining": 0,
+    "ahead": 8,
+    "beside": 4,
+    "unplanned": 0,
+    "cycle": [],
+    "target": "2027-02-15",
+    "expected": {
+      "status": "done",
+      "likely": null,
+      "cautious": null,
+      "target_state": "on_track",
+      "words": "All planned work is merged."
+    }
+  },
+  {
+    "name": "Vector F: beyond 104 weeks cautious returns None",
+    "today": "2027-01-06",
+    "samples": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2
+    ],
+    "remaining": 130,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "expected": {
+      "status": "estimate",
+      "likely": "2029-01-01",
+      "cautious": null,
+      "words": "Estimate: all work merged likely in the week of 1 Jan 2029. The cautious date is more than two years away."
+    }
+  },
+  {
+    "name": "Cycle floor: Vector A with ten 28-day cycles moves both dates to 2027-02-01",
+    "today": "2027-01-06",
+    "samples": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "remaining": 8,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28
+    ],
+    "target": "2027-02-01",
+    "expected": {
+      "status": "estimate",
+      "likely": "2027-02-01",
+      "cautious": "2027-02-01",
+      "target_state": "late"
+    }
+  },
+  {
+    "name": "Empty open release with future target",
+    "today": "2027-01-10",
+    "samples": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "remaining": 0,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "empty": true,
+    "target": "2027-02-15",
+    "expected": {
+      "status": "empty",
+      "likely": null,
+      "cautious": null,
+      "target_state": "unknown",
+      "words": "No stories are assigned to this release yet."
+    }
+  }
+]
