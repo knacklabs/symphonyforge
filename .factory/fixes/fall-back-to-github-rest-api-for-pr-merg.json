@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2027-01-01T02:16:40.282596+00:00",
+  "base": "e4d2a242071336a34a76151494b87c3294ed75ee",
+  "branch": "fix/fall-back-to-github-rest-api-for-pr-merg",
+  "done_when": "When gh pr merge or gh pr edit hits a GraphQL rate limit (or while a shared GraphQL cooldown is active), Forge performs the equivalent GitHub REST PUT /pulls/{n}/merge or PATCH /pulls/{n} call instead of stalling on GraphQL mutation backoff, and regression tests prove merge, body edit, base edit, and active-cooldown bypass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T02:16:40.266628+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Fall back to GitHub REST API for pr merge and pr edit on GraphQL rate limits"
+}
