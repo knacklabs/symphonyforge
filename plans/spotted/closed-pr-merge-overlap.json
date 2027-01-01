@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "key": "bug\tsrc/forge/workflows/merge_checks.py\tAvoid aborting a pre-existing merge when runner reconciliation fails\tclosed-pr-merge-overlap",
+      "kind": "bug",
+      "path": "src/forge/workflows/merge_checks.py",
+      "line": 243,
+      "text": "Avoid aborting a pre-existing merge when runner reconciliation fails",
+      "from": "blocking",
+      "item": "closed-pr-merge-overlap",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tsrc/forge/workflows/merge_checks.py\tNot done: Abort conflicting merges in merge_checks.reconcile outside runner mode\tclosed-pr-merge-overlap",
       "kind": "bug",
       "path": "src/forge/workflows/merge_checks.py",
