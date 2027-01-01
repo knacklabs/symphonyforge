@@ -718,5 +718,29 @@
       "cautious": "2027-02-01",
       "target_state": "late"
     }
+  },
+  {
+    "name": "Empty open release with future target",
+    "today": "2027-01-10",
+    "samples": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "remaining": 0,
+    "ahead": 0,
+    "beside": 0,
+    "unplanned": 0,
+    "cycle": [],
+    "empty": true,
+    "target": "2027-02-15",
+    "expected": {
+      "status": "empty",
+      "likely": null,
+      "cautious": null,
+      "target_state": "unknown",
+      "words": "No stories are assigned to this release yet."
+    }
   }
 ]

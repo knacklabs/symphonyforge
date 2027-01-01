@@ -521,7 +521,8 @@ from forge.workflows import release_forecast
 for case in json.load(sys.stdin):
     today = date.fromisoformat(case["today"])
     facts = release_forecast.forecast(today, case["samples"], case["remaining"], **{
-        key: case[key] for key in ("ahead", "beside", "unplanned", "cycle")})
+        key: case[key] for key in ("ahead", "beside", "unplanned", "cycle")},
+        empty=case.get("empty", False))
     out = {**facts, "words": release_forecast.words(facts, merged=sum(case["samples"]))}
     if "target" in case:
         out["target_state"] = release_forecast.target_state(case["target"], today, facts)
@@ -579,11 +580,18 @@ def test_11_board_json_uses_landed_snapshot_excludes_dropped_and_marks_completed
         return json.dumps({"name": name, "created_at": f"2026-12-0{day_num}T00:00:00+00:00", **more})
 
     # 6 remaining parts at steady 2/week -> week 3 = 2027-01-25 (ends 2027-01-31 <= 2027-02-01).
+    # T7 is dropped inside SHOP's own plan and must be excluded from SHOP's part count and forecast.
+    shop_with_dropped = SIX_PARTS.replace(
+        "| T6 | Copy a basket | A shopper can copy a basket | 2 | `copy.py` | `tests/test_copy.py` | — | no |",
+        "| T6 | Copy a basket | A shopper can copy a basket | 2 | `copy.py` | `tests/test_copy.py` | — | no |\n"
+        "| T7 | Dropped basket idea | Never built | 2 | `drop.py` | `tests/test_drop.py` | — | no |",
+    )
     due = (monday + timedelta(weeks=3)).date()
     target = (due + timedelta(days=6)).isoformat()
     _commit_main(env, repo, {
-        "plans/SHOP.md": SIX_PARTS,
+        "plans/SHOP.md": shop_with_dropped,
         ".factory/stories/SHOP/story.json": json.dumps({"status": "approved", "approval": {"at": "2027-01-01T00:00:00+00:00"}}),
+        ".factory/stories/SHOP/tasks/T7.json": json.dumps({"kind": "task", "status": "dropped"}),
         "plans/DONE-2.md": _story_doc("Done later release story", ("T1", "Shipped part")),
         ".factory/stories/DONE-2/story.json": json.dumps({"status": "done", "finished": "2027-01-05T10:00:00+00:00"}),
         ".factory/stories/DONE-2/tasks/T1.json": json.dumps({"kind": "task", "status": "merged", "steps": [
@@ -598,6 +606,7 @@ def test_11_board_json_uses_landed_snapshot_excludes_dropped_and_marks_completed
         "plans/releases/v1-5.json": rel_file("v1.5", 1, closed_at="2026-12-05T00:00:00+00:00"),
         "plans/releases/v1-6.json": rel_file("v1.6", 2, target=target),
         "plans/releases/v1-7.json": rel_file("v1.7", 3, target="2027-02-15"),
+        "plans/releases/v1-8.json": rel_file("v1.8", 4, target="2027-03-01"),
         "plans/releases/broken.json": "{",
     }, "Commit landed releases and stories", at="2027-01-05T10:00:00+00:00")
 
@@ -609,7 +618,7 @@ def test_11_board_json_uses_landed_snapshot_excludes_dropped_and_marks_completed
         assert after[key] == before[key]
 
     shown = {one["slug"]: one for one in after["planned_releases"]}
-    assert list(shown) == ["v1-5", "v1-6", "v1-7", "ongoing"]
+    assert list(shown) == ["v1-5", "v1-6", "v1-7", "v1-8", "ongoing"]
     assert after["planned_release_note"] == "Forge could not read plans/releases/broken.json, so it is not shown."
     first = shown["v1-6"]
     assert first["stories"] == {"total": 1, "done": 0, "unplanned": 0, "dropped": 1}
@@ -630,23 +639,34 @@ def test_11_board_json_uses_landed_snapshot_excludes_dropped_and_marks_completed
     assert later["forecast"]["ahead_parts"] == 0
     assert later["forecast"]["words"] == "All planned work is merged."
 
+    # Empty open release must NOT claim all planned work is merged or on track.
+    empty_rel = shown["v1-8"]
+    assert (empty_rel["status"], empty_rel["target_state"]) == ("not_started", "unknown")
+    assert empty_rel["stories"] == {"total": 0, "done": 0, "unplanned": 0, "dropped": 0}
+    assert empty_rel["forecast"]["status"] == "empty"
+    assert empty_rel["forecast"]["likely"] is None and empty_rel["forecast"]["cautious"] is None
+    assert empty_rel["forecast"]["words"] == "No stories are assigned to this release yet."
+
     assert (shown["v1-5"]["status"], shown["v1-5"]["forecast"]["words"]) == ("closed", "Closed on 5 Dec 2026.")
     stated = {row["id"]: row["planned_release"] for row in after["items"] if row["kind"] == "story"}
     assert (stated["SHOP"], stated["DONE-2"], stated["LATE"]) == ("v1-6", "v1-7", "ongoing")
     assert shown["ongoing"]["target_state"] is None
     assert shown["ongoing"]["forecast"]["words"] == "Ongoing has no end date."
 
-    # Conflicting local edits on a work branch MUST NOT change the landed default-branch forecast.
+    # Conflicting COMMITTED edits on a work branch MUST NOT change the landed default-branch forecast.
     repo.git("checkout", "-q", "-b", "fix/local-edits")
     repo.write("plans/SHOP.md", _story_doc("Locally bloated", *((f"X{i}", f"Extra {i}") for i in range(12))))
     repo.write(".factory/stories/DONE-2/story.json", json.dumps({"status": "draft"}))
     repo.write("plans/releases/v1-6.json", rel_file("v1.6", 2, target="2099-01-01"))
-    repo.write("plans/releases/local-only.json", rel_file("Local Only", 4, target="2027-03-01"))
+    repo.write("plans/releases/local-only.json", rel_file("Local Only", 5, target="2027-03-01"))
     repo.write("plans/roadmap.json", json.dumps({"items": [
         item("SHOP", release="ongoing"),
         item("DONE-2", release="v1-6"),
         item("GIFT", status="done"),
     ]}))
+    repo.git("add", "-A")
+    repo.git("-c", "core.hooksPath=no-hooks", "commit", "-q", "-m", "Conflicting local branch edits")
+    assert repo.git("rev-parse", "HEAD") != repo.git("rev-parse", "origin/main")
     on_branch = board(repo)
     assert on_branch["planned_releases"] == after["planned_releases"]
     assert on_branch["planned_release_note"] == after["planned_release_note"]
@@ -696,8 +716,8 @@ def test_12_releases_tab_renders_planned_releases_and_ongoing_last(env, monkeypa
     monkeypatch.setenv("FORGE_NOW", today.isoformat())
     monday = datetime(today.year, today.month, today.day, tzinfo=timezone.utc) - timedelta(days=today.weekday())
     env.commit(repo.path, ".factory/stories/OLD/story.json", '{"status": "done"}', "Older story done")
-    # 1 part before window; 1, 2, 3, 2, 1, 2, 3, 2 merged across 8 weeks gives a spread for likely vs cautious.
-    for week, count in zip(range(9, 0, -1), (1, 1, 2, 3, 2, 1, 2, 3, 2)):
+    # 1 part before window; [1, 2, 3, 6, 1, 2, 3, 6] gives likely=2027-01-11 (3 left) vs cautious=2027-02-01 (3+3).
+    for week, count in zip(range(9, 0, -1), (1, 1, 2, 3, 6, 1, 2, 3, 6)):
         for n in range(count):
             merged(env, monkeypatch, monday - timedelta(weeks=week) + timedelta(days=1, hours=n),
                    f".factory/stories/OLD/tasks/W{week}{n}.json", {"kind": "task", "status": "merged"})
@@ -706,6 +726,8 @@ def test_12_releases_tab_renders_planned_releases_and_ongoing_last(env, monkeypa
         ".factory/stories/PAY/story.json": json.dumps({"status": "approved", "approval": {"at": "2027-01-01T00:00:00+00:00"}}),
         ".factory/stories/PAY/tasks/A.json": json.dumps({"kind": "task", "status": "merged", "steps": [
             {"step": "merge", "at": "2027-01-05T09:00:00+00:00"}]}),
+        "plans/KEEP.md": _story_doc("Ongoing approved", ("K1", "Keep 1"), ("K2", "Keep 2"), ("K3", "Keep 3")),
+        ".factory/stories/KEEP/story.json": json.dumps({"status": "approved", "approval": {"at": "2027-01-01T00:00:00+00:00"}}),
         "plans/DONE-R.md": _story_doc("Ready story", ("T1", "Done part")),
         ".factory/stories/DONE-R/story.json": json.dumps({"status": "done", "finished": "2027-01-05T10:00:00+00:00"}),
         ".factory/stories/DONE-R/tasks/T1.json": json.dumps({"kind": "task", "status": "merged", "steps": [
@@ -713,6 +735,7 @@ def test_12_releases_tab_renders_planned_releases_and_ongoing_last(env, monkeypa
         "plans/roadmap.json": json.dumps({"items": [
             item("PAY", release="spring-launch"),
             item("DONE-R", release="summer"),
+            item("KEEP"),
             item("GIFT"),
         ]}),
         "plans/releases/spring-launch.json": json.dumps({
@@ -720,6 +743,15 @@ def test_12_releases_tab_renders_planned_releases_and_ongoing_last(env, monkeypa
         "plans/releases/summer.json": json.dumps({
             "name": "Summer", "created_at": "2026-12-02T00:00:00+00:00", "target": "2027-02-20"}),
     }, "Plan releases for Releases tab", at="2027-01-05T10:00:00+00:00")
+
+    spring_words = (
+        "Estimate: all work merged likely in the week of 11 Jan 2027, cautious the week of 1 Feb 2027. "
+        "The cautious week allows for 3 approved parts in Ongoing."
+    )
+    ongoing_words = (
+        "Estimate for the work approved so far: merged likely in the week of 11 Jan 2027, "
+        "cautious the week of 1 Feb 2027. Ongoing has no end date."
+    )
 
     with live(repo) as url:
         status, _, body = get(url, "/board.json?page=releases")
@@ -730,10 +762,14 @@ def test_12_releases_tab_renders_planned_releases_and_ongoing_last(env, monkeypa
         spring, summer, ongoing = planned
         assert spring["stories"]["done"] == 0 and spring["stories"]["total"] == 1
         assert spring["parts"]["merged"] == 1 and spring["parts"]["total"] == 4
+        assert (spring["forecast"]["likely"], spring["forecast"]["cautious"]) == ("2027-01-11", "2027-02-01")
+        assert spring["forecast"]["words"] == spring_words
         assert summer["status"] == "all_merged" and summer["target_state"] == "on_track"
-        assert ongoing["stories"]["total"] == 2 and ongoing["stories"]["done"] == 1
+        assert ongoing["stories"]["total"] == 3 and ongoing["stories"]["done"] == 1
         assert ongoing["stories"]["unplanned"] == 1
-        assert spring["forecast"]["likely"] and spring["forecast"]["cautious"]
+        assert ongoing["parts"]["merged"] == 0 and ongoing["parts"]["total"] == 3
+        assert (ongoing["forecast"]["likely"], ongoing["forecast"]["cautious"]) == ("2027-01-11", "2027-02-01")
+        assert ongoing["forecast"]["words"] == ongoing_words
         browse(RELEASES_PLANNED_SCRIPT, url, {
             "names": ["Spring Launch", "Summer", "Ongoing"],
             "text": [
@@ -741,12 +777,13 @@ def test_12_releases_tab_renders_planned_releases_and_ongoing_last(env, monkeypa
                 "0 of 1",
                 "1 of 4",
                 "15 Feb 2027, on track",
-                spring["forecast"]["words"],
+                spring_words,
                 "All work merged",
                 "1 of 1",
                 "20 Feb 2027, on track",
-                summer["forecast"]["words"],
-                "1 of 2",
-                ongoing["forecast"]["words"],
+                "All planned work is merged.",
+                "1 of 3",
+                "0 of 3",
+                ongoing_words,
             ],
         })

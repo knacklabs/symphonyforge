@@ -49,13 +49,15 @@ def _floor(cycle: list[float], share: float) -> int:
 
 def forecast(today: date, samples: list[int], remaining: int, *, ahead: int = 0, beside: int = 0,
              unplanned: int = 0, cycle: list[float] | None = None, closed: bool = False,
-             ongoing: bool = False) -> Item:
+             ongoing: bool = False, empty: bool = False) -> Item:
     facts: Item = {"status": "", "likely": None, "cautious": None, "remaining_parts": remaining,
                    "ahead_parts": ahead, "beside_parts": beside, "unplanned_stories": unplanned,
                    "weeks_used": len(samples), "week_low": min(samples, default=None),
                    "week_high": max(samples, default=None)}
     if closed:
         return {**facts, "status": "closed"}
+    if empty:
+        return {**facts, "status": "empty"}
     # A finished open release does not wait behind an earlier unfinished release.
     if not ongoing and remaining == 0:
         return {**facts, "status": "unplanned" if unplanned else "done"}
@@ -88,6 +90,8 @@ def words(facts: Item, *, merged: int = 0, ahead_name: str = "", closed_on: str 
     stories = facts["unplanned_stories"]
     if status == "closed":
         return f"Closed on {day_words(closed_on)}."
+    if status == "empty":
+        return "No stories are assigned to this release yet."
     if status == "done":
         return "All planned work is merged."
     if status == "unknown":
@@ -292,7 +296,8 @@ def collect(top: Path, history: Item, items: dict[str, Item]) -> Item:
                          beside=sum(left(other["slug"]) for other in before) if ongoing else left(ONGOING),
                          unplanned=count["unplanned"] + sum(totals[other["slug"]]["stories"]["unplanned"]
                                                             for other in first),
-                         cycle=cycle, closed=bool(closed_on), ongoing=ongoing)
+                         cycle=cycle, closed=bool(closed_on), ongoing=ongoing,
+                         empty=not ongoing and not closed_on and count["total"] == 0)
         facts["words"] = words(facts, merged=sum(samples), closed_on=closed_on, ahead_name=" and ".join(
             other["name"] for other in first if left(other["slug"])))
         status = ("ongoing" if ongoing else "closed" if closed_on else
