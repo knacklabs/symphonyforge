@@ -14,7 +14,7 @@
       "gain": 4,
       "harm": 3,
       "line": 655,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -54,63 +54,40 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "094e45125548b2a01a3d5d41b3dc0a1a3f0243a94c0c86f5995e942a2a2f02f5",
-    "changed": "a2df521de49de2186524b0cdd5a39923819d5939bee0554d8089f357bbbab729",
-    "commit": "74acf096082c0cdf3bcd81edd0f09a28ef31d7bd",
+    "branch_diff": "35a97f797d550dd5cd7fe5e2f240b60e7c73637835ebec528f9c611d1dd0c805",
+    "changed": "e4b91551c95351fd7cd1c402d701d06dbcca52fcd93e7f4bb0a7be589898641b",
+    "commit": "23b884fe060d4b99c18c636a229823978bd76e2e",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3
+      "1": 2
     },
     "findings": [
       {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - A worker waits three seconds for an occupied place and then starts.\nThe five-second threshold suppresses the `lane waiting` event entirely in this case, even though admission records `worker_places_full`. The history therefore has a reason without the corresponding waiting event. The test shortens the threshold to 0.3 seconds and misses this gap. Record the first blocked transition immediately and retain the existing deduplication of unchanged reasons.",
-        "file": "src/forge/workflows/lane_state.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 655,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: Forge records lane waiting and wait_reason on lane admitted events",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - Sibling checkouts use HTTPS and SSH URLs for the same hosted repository.\nThe proof list claims coverage of shared origin parsing, but none of the three tests exercises origin normalization or sibling-checkout matching. The publication test checks a GitHub pull request URL, which uses the separate `_opened_in` parser. All assertions would still pass if ask_tool stopped using the shared parser and normalized equivalent remotes differently. Add coverage of the promised matching behavior through the consuming entry points.",
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - Sibling checkouts use HTTPS and SSH URLs for the same hosted repository.\nThe new test creates real Git repositories but calls `_sibling_checkouts`, `_normalize_origin` and `_origin_key` directly. Its assertions can pass even if the resolution command bypasses sibling matching and rejects equivalent remotes. Conversely, removing `_origin_key` during a behavior-preserving refactor would break the test. Exercise matching and rejection through the cross-clone resolution entry point and assert which request Forge resolves.",
         "file": "tests/test_cloud_wait_reason.py",
         "gain": 3,
         "harm": 3,
-        "line": 58,
+        "line": 125,
         "priority": "P1",
         "title": "Test: Prove shared origin parsing across ask_tool and lower layers",
         "work": 2
-      },
-      {
-        "body": "Gain 3, Work 3, Harm 3\nRaise: Test\nCase: normal use - A run waits for a remote build host whose reason differs from the local reason.\nThe wait-code test reads `mine[\"wait_code\"]` directly from `update_wait_state`. It never inspects a recorded remote waiting or admission event. The only event-level test calls `lane_state.join` directly after replacing internal resource checks and exercises only local worker capacity. Both tests would pass if event recording always emitted `worker_places_full` or included the remote host in another field. Exercise a real Forge command with the remote service faked at its boundary and verify the persisted events contain the expected fixed reason and no host name.",
-        "file": "tests/test_cloud_wait_reason.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 42,
-        "priority": "P1",
-        "title": "Test: Verify wait reasons and build-host privacy through recorded lane events",
-        "work": 3
       }
     ],
-    "id": "bc673ce8-4f2b-4f0f-87ba-51dacb025d90",
+    "id": "b04b7b6a-33e8-4e15-8cc9-49c5b7d726d3",
     "last_finding_number": 3,
     "review_inputs": {
-      "cited": "2f0aa1acc8fa4a3059efd413b2886246a22b6d8f73f221bb0760937e1f668da8",
-      "product": "bbba80ea3e97ca88d32d84a61c6df6021b2cc59398bd685217e6cd1e4913943a",
-      "proof": "ddc42882ea2c489f81225b3262fdfaecabb77cfa105bbf0ac7527c4eb8072105",
+      "cited": "91d12d558440f7eb1caa33a5223d29fffe14ed763d0fbdb6bd9d0a89cb573863",
+      "product": "90be9a330bad2603479abcb7b484e793775bb05be219d25db41551620c7fcf6e",
+      "proof": "88fe768556795f9762d8c64594f6f9d7a273a1843ceb9c625c05d27693f17449",
       "requirements": "6514b124edb3ee0fc5bcdf7abf428476a2ad73e33ddbbf1b1297f7086d0e8f17",
       "review_level": "P1",
-      "tests_workflows": "344d33785575bf953c6230f81068110614315dba0ffe73d2b5d5cec2de57a2a3"
+      "tests_workflows": "480c738b1f96e088889d3c05f4a7a309a57e4573a145e72c9b198d9f33028a86"
     },
     "status": "blocked"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2027-01-01T11:52:22.725312+00:00",
@@ -129,8 +106,22 @@
       "at": "2027-01-01T11:59:19.847948+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2027-01-01T12:03:40.422348+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T12:03:40.438066+00:00",
+      "round": 2,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2027-01-01T12:03:40.438066+00:00",
+    "file": "tests/test_cloud_wait_reason.py",
+    "wait_id": "fda617fc-183f-44b6-abc5-30d8fdef0106"
+  },
   "stuck": {
     "close": "4d072691-135c-4d71-bcc3-6ab3738bf3a6",
     "head": "c78a660980e7b4dd2d5bf1a4d170b209a35cf69e",
