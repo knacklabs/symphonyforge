@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "key": "edge\tsrc/forge/templates/review.md\tPreserve explicitly scoped and security findings in the new review guidance",
+      "kind": "edge",
+      "path": "src/forge/templates/review.md",
+      "line": 208,
+      "text": "Preserve explicitly scoped and security findings in the new review guidance",
+      "from": "review",
+      "item": "tighten-review-bar-against-contrived-edg",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/stop_records.py\tAvoid recommending a drop for files introduced by an unmerged parent",
+      "kind": "edge",
+      "path": "src/forge/workflows/stop_records.py",
+      "line": 146,
+      "text": "Avoid recommending a drop for files introduced by an unmerged parent",
+      "from": "review",
+      "item": "tighten-review-bar-against-contrived-edg",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/stop_records.py\tDetect settled split findings when the cited file still exists",
+      "kind": "edge",
+      "path": "src/forge/workflows/stop_records.py",
+      "line": 142,
+      "text": "Detect settled split findings when the cited file still exists",
+      "from": "review",
+      "item": "tighten-review-bar-against-contrived-edg",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/stop_records.py\tInclude extensionless files and framework route paths in split citations",
+      "kind": "edge",
+      "path": "src/forge/workflows/stop_records.py",
+      "line": 73,
+      "text": "Include extensionless files and framework route paths in split citations",
+      "from": "review",
+      "item": "tighten-review-bar-against-contrived-edg",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

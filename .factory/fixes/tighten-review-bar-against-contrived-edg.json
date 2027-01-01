@@ -7,11 +7,125 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "known": [
+    {
+      "area": "src/forge/templates/review.md",
+      "file": "src/forge/templates/review.md",
+      "gain": null,
+      "harm": null,
+      "line": 208,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Preserve explicitly scoped and security findings in the new review guidance",
+      "work": null
+    },
+    {
+      "area": "removed_split_files_notice() in src/forge/workflows/stop_records.py",
+      "file": "src/forge/workflows/stop_records.py",
+      "gain": null,
+      "harm": null,
+      "line": 142,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Detect settled split findings when the cited file still exists",
+      "work": null
+    },
+    {
+      "area": "removed_split_files_notice() in src/forge/workflows/stop_records.py",
+      "file": "src/forge/workflows/stop_records.py",
+      "gain": null,
+      "harm": null,
+      "line": 146,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Avoid recommending a drop for files introduced by an unmerged parent",
+      "work": null
+    },
+    {
+      "area": "src/forge/workflows/stop_records.py",
+      "file": "src/forge/workflows/stop_records.py",
+      "gain": null,
+      "harm": null,
+      "line": 73,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Include extensionless files and framework route paths in split citations",
+      "work": null
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "ebdf12257148e530cd6b46fe6f8896ffff895377eaa893c6e18793f23f8e8bae",
+    "changed": "df2e5dcbbf44afb4fe1d39f5e65c683134a181851f6fef20d08f1da9cc3375d3",
+    "commit": "da1d6cab66e56c3802218c69b77fda5f38c21dfa",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 4
+    },
+    "findings": [
+      {
+        "body": "The new instruction makes rare or synthetic cases advisory or omittable unless they have an everyday trigger. That contradicts the preceding exceptions for explicit Done-when requirements, security and data loss. For example, a parser fix explicitly required to reject a crafted input could fail that requirement and still receive only a P2. Apply the new threshold only outside those exceptions, including explicitly scoped compliance work.",
+        "file": "src/forge/templates/review.md",
+        "follow_up": "Named follow-up at the round limit",
+        "line": 208,
+        "priority": "P1",
+        "title": "Preserve explicitly scoped and security findings in the new review guidance"
+      },
+      {
+        "body": "The guard immediately returns when a cited path exists on main. A separate fix that resolves the reported defect in that file while the split is queued therefore produces no warning. File deletion covers only one way a finding becomes settled. The new test exercises deletion and an unchanged live file, leaving the in-place resolution case uncovered.",
+        "file": "src/forge/workflows/stop_records.py",
+        "line": 142,
+        "priority": "P2",
+        "title": "Detect settled split findings when the cited file still exists"
+      },
+      {
+        "body": "Existence at the split's base is treated as proof that a missing file was removed on main. Follow-ups are explicitly stacked on the current branch in close.py, so their base can contain a newly introduced file that main has never had. In that case Forge recommends dropping a valid finding. Require evidence that the file previously existed on the default branch before issuing the removal notice.",
+        "file": "src/forge/workflows/stop_records.py",
+        "line": 146,
+        "priority": "P2",
+        "title": "Avoid recommending a drop for files introduced by an unmerged parent"
+      },
+      {
+        "body": "The citation pattern requires a filename extension and excludes characters used in ordinary repository paths, such as brackets in `pages/[id].tsx`. A finding citing only `Dockerfile` receives no removal warning. More importantly, a split citing a deleted Python file and a still-live `Dockerfile` incorrectly recommends dropping the entire split because only the Python path was recorded. Preserve all cited paths when evaluating whether every file is gone.",
+        "file": "src/forge/workflows/stop_records.py",
+        "line": 73,
+        "priority": "P2",
+        "title": "Include extensionless files and framework route paths in split citations"
+      }
+    ],
+    "id": "5f29d64c-7c73-4a32-82dd-cd902550e037",
+    "last_finding_number": 4,
+    "review_inputs": {
+      "cited": "217cbb4183282664ad0d7196d8b3bfcec1cb7afa842ef102994332f634feb9cd",
+      "product": "e9ea55c7e45716096c771bf9c7967bdfa3eb2e923f2b6fdf0cfc573ad69853e8",
+      "proof": "41dd9f0c48cb9e96b1f5ef6ddd93797152e4432f73b77b914f78c00c2e4a46d1",
+      "requirements": "17bee47c1162256d5262b7fc260307f9a0062232d950fa24ed6737206cf655b3",
+      "review_level": "P1",
+      "tests_workflows": "647a136cf1e0f9de68537e71e162388af4232152c3a95610716382728ab92b21"
+    },
+    "status": "clean"
+  },
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2027-01-01T02:17:27.464245+00:00",
       "step": "start"
+    },
+    {
+      "at": "2027-01-01T02:26:38.031561+00:00",
+      "step": "review"
     }
   ],
   "touch_tracking": true,
