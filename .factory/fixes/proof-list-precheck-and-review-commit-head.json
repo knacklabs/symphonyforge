@@ -131,22 +131,45 @@
       "security": false,
       "title": "Follow-up: CI reuse ignores task proof mappings",
       "work": 2
+    },
+    {
+      "area": "_line() in src/forge/workflows/proof.py",
+      "file": "src/forge/workflows/proof.py",
+      "gain": null,
+      "harm": null,
+      "line": 211,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 7,
+      "security": false,
+      "title": "Generated-proof recognition can silently discard a named test",
+      "work": null
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "967aa2b6a39149645abd8cdb0751c4f986d53d88de2f5be77b8dc733b56b847d",
-    "changed": "52ff8637dc7568f0bb41c1039436bbe50b2b9a65297812238467dbe94c0c78da",
-    "commit": "c8a1083772134c99614b60aa3ee537a422e7170c",
+    "branch_diff": "fca3d9ebc172b988217a9e6bce455d9cb1483b325f0a8ee77a02311c23d8a8e0",
+    "changed": "170b74dede253501aa2c023348e4b765a5f529ac2db6729b4b6ca7d476db28bc",
+    "commit": "3864f70c79508a1b0353d33a6d3eec0d365f3650",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {},
-    "findings": [],
-    "id": "c3ba0700-931e-47a1-b023-1e2317eef3b4",
-    "last_finding_number": 9,
+    "finding_numbers": {
+      "1": 10
+    },
+    "findings": [
+      {
+        "body": "The fallback treats any unkeyed bullet containing the evidence phrase as a `check:` entry, without verifying that Forge generated it. For example, a worker editing a generated proof to name `tests/test_missing.py::test_example` while retaining the generated Evidence sentence will bypass test-name validation. This defeats the local precheck for precisely the missing-test case the fix promises to catch. Preserve the explicit `Done when: check:` marker in generated proof or otherwise distinguish generated entries from worker-supplied test references.",
+        "file": "src/forge/workflows/proof.py",
+        "line": 211,
+        "priority": "P2",
+        "title": "Generated-proof recognition can silently discard a named test"
+      }
+    ],
+    "id": "15ab652e-62cb-4298-9d80-bfa9dfcf8831",
+    "last_finding_number": 10,
     "review_inputs": {
-      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "product": "479dd54310f6726757b574ddd227061b93523e458eb2a30b37ca441b15ac0523",
+      "cited": "290f90b511a7bbdaab9017b2440720b39b578db2782abc3de3000a530ae6771c",
+      "product": "37d9804d58b8094ce3084f6f3c0c73969e58d80acd653d194e2e23d15f9b4a78",
       "proof": "7f98f354eaf1fc48d892a03c7d8f515dee5fd1bdc639264eba2436002cbf5dd2",
       "requirements": "a391eca05a09d6fe6c789fc5d40fb0a7fcc378f4fa493c4d5b0de06b53de31f7",
       "review_level": "P1",
@@ -182,6 +205,10 @@
     },
     {
       "at": "2026-12-31T17:12:15.472660+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T05:43:52.107417+00:00",
       "step": "review"
     }
   ],

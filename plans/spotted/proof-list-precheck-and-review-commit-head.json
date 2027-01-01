@@ -34,6 +34,17 @@
       "closed_by": null
     },
     {
+      "key": "edge\tsrc/forge/workflows/proof.py\tGenerated-proof recognition can silently discard a named test",
+      "kind": "edge",
+      "path": "src/forge/workflows/proof.py",
+      "line": 211,
+      "text": "Generated-proof recognition can silently discard a named test",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tsrc/forge/workflows/proof.py\tLocal precheck accepts malformed entries alongside a valid proof line",
       "kind": "edge",
       "path": "src/forge/workflows/proof.py",
