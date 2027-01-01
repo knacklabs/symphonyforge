@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/deny.py\tNot done: Chained cleanup still rejects literal nested temporary paths and trailing slashes\tdeny-chained-tmp-rm",
+      "kind": "bug",
+      "path": "src/forge/workflows/deny.py",
+      "line": 249,
+      "text": "Not done: Chained cleanup still rejects literal nested temporary paths and trailing slashes",
+      "from": "blocking",
+      "item": "deny-chained-tmp-rm",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/deny.py\tPrevent chained commands from redirecting temporary deletes outside the temp root\tdeny-chained-tmp-rm",
+      "kind": "bug",
+      "path": "src/forge/workflows/deny.py",
+      "line": 249,
+      "text": "Prevent chained commands from redirecting temporary deletes outside the temp root",
+      "from": "blocking",
+      "item": "deny-chained-tmp-rm",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_deny_chained_tmp_rm.py\tTest: The symlink escape fixture can resolve inside an allowed temp root\tdeny-chained-tmp-rm",
+      "kind": "bug",
+      "path": "tests/test_deny_chained_tmp_rm.py",
+      "line": 34,
+      "text": "Test: The symlink escape fixture can resolve inside an allowed temp root",
+      "from": "blocking",
+      "item": "deny-chained-tmp-rm",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
