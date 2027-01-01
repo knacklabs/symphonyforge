@@ -201,15 +201,21 @@ def check_pin(cwd: str | os.PathLike[str] | None = None, item: str = "", words: 
             and landed_ref == f"origin/{default_branch(top)}" and _older(pinned, landed)):
         return
     branch = current_branch(top)
-    if not opening and branch == default_branch(top) and _older(pinned) and _older(landed):
-        upgrade = next((branch[4:] for branch, path in trees.items()
-                        if branch.startswith("fix/") and here.get(path) == __version__), "")
-        if upgrade and not retired:  # else the old pin reads it
-            print(f"Forge v{__version__} runs here while the upgrade in fix {upgrade} waits for its "
-                  "merge.", file=sys.stderr)
-            return
     branches = (f"fix/{item}", f"forge/{item}", f"task/{item.replace('/', '-')}", f"story/{item}")
-    folder = next((trees[branch] for branch in branches if item and branch in trees), None)
+    folder = next((trees[b] for b in branches if item and b in trees), None)
+    if not opening and branch == default_branch(top) and _older(pinned) and _older(landed):
+        upgrade = next((b[4:] for b, path in trees.items()
+                        if b.startswith("fix/") and here.get(path) == __version__), "")
+        if upgrade and not retired:  # else the old pin reads it
+            target_pin = (here.get(folder, "") if folder is not None else
+                          next((_pin(text) for b in branches
+                                if item and (text := plan_records.show(top, b, "forge.toml"))), ""))
+            if target_pin and _older(target_pin):
+                pinned = target_pin
+            else:
+                print(f"Forge v{__version__} runs here while the upgrade in fix {upgrade} waits for its "
+                      "merge.", file=sys.stderr)
+                return
     if not opening and folder is not None and folder != top and here.get(folder) == __version__:
         refuse(SETTINGS_REFUSALS["pin_elsewhere"], item=item, folder=folder, installed=f"v{__version__}",
                pinned=f"v{pinned}", words=words)

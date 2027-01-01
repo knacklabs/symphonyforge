@@ -357,7 +357,7 @@ def _norm_rel(text: str) -> str:
 
 
 def _norm_name(text: str) -> str:
-    return _clean_text(text).lower().rstrip(".?!").strip()
+    return _clean_text(text).replace("`", "").lower().rstrip(".?!").strip()
 
 
 def _ident_pattern(ident: str) -> str:
@@ -393,7 +393,7 @@ _DOC_PATH = re.compile(r"(?<![a-z0-9._-])[a-z0-9._-]+(?:/[a-z0-9._-]+)+\.md(?![a
 
 
 def _strip_doc_paths(text: str, pending: list[dict[str, Any]]) -> str:
-    text = _DOC_PATH.sub(" ", _norm_rel(text))
+    text = _DOC_PATH.sub(" ", _norm_rel(text).replace("`", ""))
     rels = sorted({_norm_rel(_clean_text(s.get("rel")).lower()) for s in pending if s.get("rel")}, key=len, reverse=True)
     for rel in rels:
         text = re.sub(_ident_pattern(rel), " ", text)
