@@ -1,0 +1,45 @@
+{
+  "accounting_since": "2027-01-01T05:27:07.116278+00:00",
+  "base": "2a8fec0ce93469182cec1a52fb9d58c42b200964",
+  "branch": "fix/fix-review-signoff-and-ssh-dispatch-stub",
+  "done_when": "src/forge/templates/review.md restores the sample sign-off wording expected by test_sample_signoff and test_prototype_signoff_bar while staying within 43500 bytes, and tests/test_dispatch.py SSH_DISPATCH emits the pinned flag line expected by box_ssh_rounds.ready() so test_5_runner_dispatches_and_retries_when_capacity_returns passes for both laptop and ssh.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "25342cb33a3af9b57abd379b286cab02d53afda40965f807dba603afa4a5425d",
+    "changed": "1d17eb312e2d1cbd481f25d2311703003b8aa11eef63498698ed4bffbf32456a",
+    "commit": "30e7afcdf66bc4079dd79da081fad5972528286d",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "8699c568-300e-4380-aa06-41eb40acb3d4",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "4a669d56b558684c5d7fc3d512e28a0d0f56d2d03ac9258f1021073b2ff95583",
+      "proof": "de073d432bfc8f98c54cb815b2514608f3fa074820a11e88b767dd017e3cda19",
+      "requirements": "c744477bc13b424104ce67d905c887404c776083923a18bd4c0428dd75e4f29a",
+      "review_level": "P1",
+      "tests_workflows": "55de35f43b29b2bba4845851bf1db9952516134931e891ce7a92588d2cef532a"
+    },
+    "status": "clean"
+  },
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2027-01-01T05:27:07.097189+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2027-01-01T05:31:21.939198+00:00",
+      "step": "review"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Fix sample sign-off wording and SSH dispatch stub"
+}

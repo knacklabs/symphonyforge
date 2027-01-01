@@ -670,12 +670,12 @@ $topics
 ## Sample-data sign-off gap check
 
 One gap check before the demo (no repair rounds). Read the brief, answers, design material and
-app routes Forge provides. Find what the demo needs; skip whole-source review and full tests.
-Production choices belong to later stories.
+app routes Forge provides. Find what is missing for the requested demo. Do not review the whole
+source or ask for a full test run. Production choices belong to later stories.
 
 Clearly labelled demo tools with sample data only and no back end are not P0s; real-data risks
-(e.g. browser-held demo codes) belong to build stories and Known issues. Real API/sign-in holes
-or exposed real data stay P0.
+(e.g. browser-held demo codes) belong to build stories and Known issues.
+A security hole in a real API or sign-in, or any exposed real data, stays a P0.
 
 An absent answer, an open client question, or `ask the client`, `later` or `not known yet` in the
 Answers section is not a finding by itself. Report a concrete gap only when it leaves a needed
