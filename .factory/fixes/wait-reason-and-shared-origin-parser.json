@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2027-01-01T11:52:22.739923+00:00",
+  "base": "4ec9cb9ee586a8178beb54257b21391d4c34174e",
+  "branch": "fix/wait-reason-and-shared-origin-parser",
+  "done_when": "Forge records lane waiting and wait_reason on lane admitted events, records the repository slug on pull request published events, shares the origin remote parser in src/forge/git/origin.py across ask_tool and lower layers, and tests/test_cloud_wait_reason.py proves the behavior.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T11:52:22.725312+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Record wait reasons, PR repo, and share origin remote parser"
+}
