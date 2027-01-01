@@ -1,5 +1,6 @@
 {
   "accounting_since": "2027-01-01T07:10:42.324116+00:00",
+  "allow_large": "Release v1.2.74 updates the version pin and synced release files consistently with no interface change",
   "base": "61aa8ffee43e9b17ef3834055df0173d5e7cf065",
   "branch": "fix/release-v1-2-74",
   "done_when": "Version bumped to v1.2.74 across repo files, release notes added at src/forge/release-notes/v1.2.74.md covering all shipped changes since v1.2.73, synced repo files refreshed, and .github/release-notes-check.py passes.",
