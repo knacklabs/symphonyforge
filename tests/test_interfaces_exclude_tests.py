@@ -49,6 +49,7 @@ def test_1_pre_commit_allows_route_tests_and_refuses_route_code(repo):
     )
 
 
+@pytest.mark.platform
 def test_2_pr_check_allows_route_tests_and_refuses_route_code(env):
     item, ok_folder = env.start_fix(dict(ROUTE_TESTS))
     assert env.close(item).returncode == 0
