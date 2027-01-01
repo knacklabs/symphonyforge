@@ -22,7 +22,7 @@
       "gain": 5,
       "harm": 5,
       "line": 396,
-      "outcome": "open",
+      "outcome": "fixed in round 3",
       "reason": "",
       "round": 1,
       "security": true,
@@ -230,93 +230,96 @@
       "gain": 5,
       "harm": 5,
       "line": 221,
-      "outcome": "open",
+      "outcome": "fixed in round 3",
       "reason": "",
       "round": 2,
       "security": false,
       "title": "Gate: test_3_connect_refusals_preserve_existing_connection",
       "work": 2
+    },
+    {
+      "area": "test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache() in tests/test_cloud_connect.py",
+      "file": "tests/test_cloud_connect.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 459,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 3,
+      "security": false,
+      "title": "Gate: test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache",
+      "work": 1
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "57306e99ec110bce2a310c8f48b193417f2bf36421c97845f51c0e417626684b",
-    "changed": "60a103a7c89705caee7145b65e2f0e2aa3cd00e76aeae771b07db1da5456902c",
-    "commit": "4b28d6d21ae8c31e4d0eab656cdc3a4092e1d7f6",
+    "branch_diff": "48e88396dcdfd7a06f2fcb05dfc11cc0107d2e12f3945224effc716a7fba9305",
+    "changed": "fe5e20d9e133c7859a87be82d05ca8aa6bfb0c134cd186e7cdd8e0e145bc06ad",
+    "commit": "324839eead1ba9a9f3335def450b0a448b6cd22f",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
       "1": 1,
-      "2": 2,
-      "3": 18,
-      "4": 5,
-      "5": 12
+      "2": 5,
+      "3": 12,
+      "4": 19
     },
     "findings": [
       {
-        "body": "Gain 5, Work 2, Harm 5\nRaise: Security\nThe revised pattern still accepts relative model paths such as `meta/customer-private.gguf`. The directory matches an allowed provider and the filename passes the unrestricted identifier suffix and extension blacklist. Both run and progress rows therefore retain the path. Restrict model values to recognized identifiers and test a provider-named directory containing a local model file.\nCase: normal use - a developer configures a locally stored model using a relative path.",
+        "body": "Gain 5, Work 2, Harm 5\nRaise: Security\nThe new pattern validates a model-family prefix but still accepts arbitrary suffixes. For example, `meta/llama-acme-private` passes both `_MODEL` and `_ALPHA_EXT`. A relative path to a local fine-tuned model directory can therefore disclose its private name in run and progress rows. Restrict accepted values to recognized model identifiers and cover an extensionless local model path with a recognized family prefix.\nCase: normal use - a developer runs a locally fine-tuned model from a provider-named directory.",
         "file": "src/forge/state/cloud_spool.py",
         "gain": 5,
         "harm": 5,
-        "line": 57,
+        "line": 58,
         "priority": "P1",
         "title": "Prevent relative file paths from passing the model allow-list",
         "work": 2
       },
       {
-        "body": "Gain 5, Work 3, Harm 5\nRaise: Security\nThe origin check remains optional. When `origin` is omitted or `None`, `note()` trusts the saved binding's origin or creates a token-only queue if no binding exists. Removing a remote can therefore leave the previous repository's queue accepting new events. Require a verified current origin and matching tracked binding before writing. Extend the recording test to cover missing origins and missing bindings.\nCase: normal use - a developer removes or replaces a checkout's origin during a running Forge process.",
-        "file": "src/forge/state/cloud_spool.py",
-        "gain": 5,
-        "harm": 5,
-        "line": 449,
-        "priority": "P1",
-        "title": "Prevent events from being queued under an obsolete repository binding",
-        "work": 3
-      },
-      {
-        "body": "Gain 5, Work 2, Harm 5\nRaise: Gate\nThe proof claims that a repository-list 401 preserves an existing connection, but `preserve` excludes `repos_401`. In `src/forge/workflows/cloud.py:366\u2013384`, reconnect replaces the credentials, revokes the previous token and purges its queued rows before checking the new token. A 401 then deletes the replacement credentials too. Validate the replacement before retiring the current connection and exercise this refusal with an existing account and queued rows.\nCase: normal use - a connected developer switches receivers and the new receiver rejects its freshly issued token.",
-        "file": "tests/test_cloud_connect.py",
-        "gain": 5,
-        "harm": 5,
-        "line": 221,
-        "priority": "P1",
-        "title": "Gate: test_3_connect_refusals_preserve_existing_connection",
-        "work": 2
-      },
-      {
-        "body": "Gain 5, Work 3, Harm 4\nRaise: Not done\nDisconnect now retries cleanup and reports individual unlink failures, but the checkout-level exception handler still silently continues. A remembered checkout whose Git directory cannot be resolved or whose Cloud state cannot be inspected can retain private rows while the command reports successful cleanup. Include failed remembered checkouts in the incomplete-cleanup refusal and verify that a subsequent disconnect succeeds after access is restored.\nCase: normal use - a remembered repository temporarily loses access to its Git state directory during disconnect.\nRaise: Security",
+        "body": "Gain 5, Work 3, Harm 4\nRaise: Not done\nRaise: Security\nThe cleanup still treats an unsuccessful directory scan as an empty queue. `forget_repo()` at `src/forge/state/cloud_spool.py:529\u2013530` uses `Path.glob()`, which suppresses directory permission errors, including in [Python 3.11](https://github.com/python/cpython/blob/3.11/Lib/pathlib.py#L322-L348). If the directory permits traversal and deletion but denies listing, the known binding and flush files can be removed successfully while private spool files remain undiscovered. Disconnect then reports success. Use directory enumeration that surfaces access errors and report incomplete cleanup so the user can retry. The new mode-000 test exercises failed unlinks but misses this case.\nCase: normal use - a remembered checkout has restricted directory-listing permissions during disconnect.",
         "file": "src/forge/workflows/cloud.py",
         "gain": 5,
         "harm": 4,
-        "line": 514,
+        "line": 521,
         "priority": "P1",
         "title": "Not done: 1. disconnect cleanly across remembered repositories",
         "work": 3
       },
       {
-        "body": "Gain 4, Work 2, Harm 4\nRaise: Gate\nThe internal monkeypatches have been removed, but the required Windows permission verification remains unresolved. On Windows this test asserts only that `cloud.json` exists. The reopened-spool test likewise skips its permission assertion there. Both would pass with a file readable by other users. Verify effective owner-only ACLs after creation and reopening on Windows, using the real storage boundary.\nCase: normal use - a Windows developer stores credentials or queued rows under a directory with permissive inherited ACLs.",
+        "body": "Gain 4, Work 2, Harm 4\nRaise: Gate\nThe Windows permission assertion checks `sb`, which the test creates directly with `write_text()` at line 408. The spool reopened by `note()` is `sa`, and `clear_stale_spools()` deletes it before the assertion. Consequently, the Windows test measures the fixture's inherited ACL and cannot establish that reopening a permissive spool restricts access. Verify the effective ACL of `sa` after `note()` and before deleting it, starting with a demonstrably permissive ACL.\nCase: normal use - a Windows developer reopens a queue that inherited permissions granting other users access.",
         "file": "tests/test_cloud_connect.py",
         "gain": 4,
         "harm": 4,
-        "line": 499,
+        "line": 442,
         "priority": "P1",
         "title": "Standard: No internal monkeypatching",
         "work": 2
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Gate\nThe new POSIX reopening subprocess imports `os`, `stat`, `Path` and `cloud_spool`, then calls `json.dumps()` without importing `json` in that subprocess. The snippet raises `NameError` before returning the path for the permission assertion. Import `json` in the snippet or print the path directly.\nCase: normal use - the POSIX test suite runs the repaired spool-permission test.",
+        "file": "tests/test_cloud_connect.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 3,
+        "harm": 3,
+        "line": 459,
+        "priority": "P1",
+        "title": "Gate: test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache",
+        "work": 1
       }
     ],
-    "id": "894cf1e1-a2b5-40fa-bf65-3ff96265a390",
-    "last_finding_number": 18,
+    "id": "bb357231-a3ab-4aea-ad0c-7ced994a257b",
+    "last_finding_number": 19,
     "review_inputs": {
-      "cited": "e209baaeee1ddee1e9ca292f3c92ccee574eb9c9b750fac0e6f020311cb769a3",
-      "product": "49b33ad8616208d285f53efccc393ecec8659de2c583cce956c9c049a4051a31",
-      "proof": "095e4bd0978b12750e756674d76bf958aaeaaa99c9e45710b2668625fb334798",
+      "cited": "b25ec61f0fef4b0920b5e468a759113f06fcd562565cbd3339253935710c9802",
+      "product": "c2a72a3ad109d15809d45217fa3919c5c9062248462b5371a156ef9a6b83a5cf",
+      "proof": "c9625c7f0df239c57cf5fc13231dbfcc147b0064d22d78b99c78460e5a438d5a",
       "requirements": "d43303e2bcd2d0956b4b7cd1da18e97acf86eaa982c576a30aeb8bbe1dda2d0d",
       "review_level": "P1",
-      "tests_workflows": "7becedc9ae8eccdb7de5fddd8cfc6cb9ef3828bd641624d738eb26958d25876a"
+      "tests_workflows": "a345b4ac0b552efa96c4bca69f803e015640f90657f42074c325b67c760c8d47"
     },
     "status": "blocked"
   },
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2027-01-01T13:32:37.689137+00:00",
@@ -341,16 +344,21 @@
       "choice": "more",
       "round": null,
       "step": "owner decision"
+    },
+    {
+      "at": "2027-01-01T14:24:54.161876+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T14:24:54.163465+00:00",
+      "round": null,
+      "step": "hold"
     }
   ],
   "stop": {
-    "at": "2027-01-01T13:54:13.303687+00:00",
-    "by": "owner",
-    "choice": "more",
+    "at": "2027-01-01T14:24:54.163465+00:00",
     "file": "src/forge/state/cloud_spool.py",
-    "reason": "Fix all 5 remaining security and test items before ROLLOUT builds on CONNECT",
-    "wait_id": "4d07f242-94f3-4fc6-964e-635b8ab082f2",
-    "worker_round": null
+    "wait_id": "3fd01c6a-07cc-41d8-bf3b-e824ad516c99"
   },
   "touch_ids": [
     "46d4c522b14ebb22800a4ab1"

@@ -197,6 +197,17 @@
       "item": "FORGE-CLOUD-1/CONNECT",
       "status": "open",
       "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_cloud_connect.py\tGate: test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache",
+      "kind": "edge",
+      "path": "tests/test_cloud_connect.py",
+      "line": 459,
+      "text": "Gate: test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache",
+      "from": "review",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
     }
   ]
 }
