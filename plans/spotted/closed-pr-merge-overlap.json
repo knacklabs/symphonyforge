@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/merge_checks.py\tNot done: Abort conflicting merges in merge_checks.reconcile outside runner mode\tclosed-pr-merge-overlap",
+      "kind": "bug",
+      "path": "src/forge/workflows/merge_checks.py",
+      "line": 242,
+      "text": "Not done: Abort conflicting merges in merge_checks.reconcile outside runner mode",
+      "from": "blocking",
+      "item": "closed-pr-merge-overlap",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/file_queue.py\tPreserve genuine staged local changes during an open merge",
+      "kind": "edge",
+      "path": "src/forge/workflows/file_queue.py",
+      "line": 256,
+      "text": "Preserve genuine staged local changes during an open merge",
+      "from": "review",
+      "item": "closed-pr-merge-overlap",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
