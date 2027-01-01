@@ -1,0 +1,15 @@
+{
+  "accounting_since": "2027-01-01T11:54:02.851050+00:00",
+  "doc": "plans/FORGE-CLOUD-1.md",
+  "human_touches": 0,
+  "status": "planning",
+  "steps": [
+    {
+      "at": "2027-01-01T11:54:02.835686+00:00",
+      "step": "start"
+    }
+  ],
+  "title": "Optional Symphony Cloud live sync and team rollout",
+  "touch_tracking": true,
+  "touches": 0
+}

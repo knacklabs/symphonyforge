@@ -1248,6 +1248,11 @@
       "key": "FORGE-BOARD-CTO-2",
       "title": "CTO executive insights for productivity, AI unit economics, rework tax, and per-developer efficiency",
       "order": 154
+    },
+    {
+      "key": "FORGE-CLOUD-1",
+      "title": "Optional Symphony Cloud live sync and team rollout",
+      "order": 155
     }
   ],
   "epics": [
