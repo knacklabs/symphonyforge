@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2027-01-01T15:27:04.838781+00:00",
+  "base": "83a4f0906b7c11e4d4da72f14029e3c83c9f204a",
+  "branch": "fix/interfaces-exclude-tests",
+  "done_when": "A fix changing only test files under tests/routes/ passes both the pre-commit hook and forge-pr-check without requiring forge fix allow-large.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T15:27:04.824272+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Exclude test files from interfaces glob matching in pre-commit and forge-pr-check so test-only commits under tests/routes/ are not blocked as interface changes."
+}
