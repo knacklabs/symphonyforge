@@ -299,6 +299,7 @@ script = sys.argv[-1]
 busy = root / "ssh-full"
 if "forge lanes --json" in script:
     print(sys.argv[1])
+    print("0")
     print(json.dumps(dict(busy=busy.exists(), agents=dict(size=1, entries=[]))))
 elif "last_sent" in script:
     closed = threading.Event()
