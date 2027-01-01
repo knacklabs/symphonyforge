@@ -7,13 +7,30 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "land": {
+    "rounds": 0,
+    "stop": null
+  },
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2027-01-01T15:26:50.561144+00:00",
       "step": "start"
+    },
+    {
+      "at": "2027-01-01T15:28:16.413631+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "350fca9189652f671e067c61940379f9525758d3",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Allow rm -rf of literal absolute paths strictly inside /tmp or TMPDIR even inside chained shell commands so workers can clean up temporary Postgres folders."
+  "why": "Allow rm -rf of literal absolute paths strictly inside /tmp or TMPDIR even inside chained shell commands so workers can clean up temporary Postgres folders.",
+  "worker": "antigravity"
 }
