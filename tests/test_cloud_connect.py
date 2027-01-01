@@ -395,15 +395,22 @@ def test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache(tmp_p
         "wrote_untracked = cloud_spool.note(repo_dir, [review_event], origin=oa)\n"
         "spools_before_valid = list(repo_dir.glob('cloud-spool-*.jsonl'))\n"
         "cloud_spool.write_json_private(cloud_spool.binding_file(repo_dir), bound)\n"
-        # Pre-create permissive spool file and confirm note() tightens it before returning.
+        # Pre-create permissive spool file (inherited ACE on Windows, 0o644 on POSIX) and confirm note() tightens it before returning.
         "sa = cloud_spool.spool_file(repo_dir, tid, oa)\n"
-        "sa.write_text('', encoding='utf-8')\n"
         "if os.name == 'nt':\n"
         "  import subprocess as _sp\n"
         "  _ic = os.path.join(os.environ.get('SystemRoot', r'C:\\Windows'), 'System32', 'icacls.exe')\n"
-        "  _sp.run([_ic, str(sa), '/grant', '*S-1-1-0:R'], check=True, capture_output=True)\n"
+        "  _sp.run([_ic, str(repo_dir), '/grant', '*S-1-1-0:(OI)(CI)R'], check=True, capture_output=True)\n"
+        "  sa.write_text('', encoding='utf-8')\n"
         "else:\n"
+        "  sa.write_text('', encoding='utf-8')\n"
         "  os.chmod(sa, 0o644)\n"
+        "from forge.state import slack_platform\n"
+        "try:\n"
+        "  slack_platform.private(sa, sa.stat(), stat.S_IFREG, 0o600)\n"
+        "  permissive_before = False\n"
+        "except ValueError:\n"
+        "  permissive_before = True\n"
         "wrote_a = cloud_spool.note(repo_dir, [review_event], origin=oa)\n"
         "wrote_origin_none_after_bind = cloud_spool.note(repo_dir, [review_event], origin=None)\n"
         # Switching origin to ob in the same process must NOT queue under repo-a's binding.
@@ -415,6 +422,7 @@ def test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache(tmp_p
         "print(_json.dumps({'h1': h1, 'h2': h2, 'rows': rows, 'bad_wait': cloud_spool.checked(bad_wait), "
         "'wrote_no_origin': wrote_no_origin, 'wrote_no_binding': wrote_no_binding, "
         "'wrote_untracked': wrote_untracked, 'spools_before_valid': len(spools_before_valid), "
+        "'permissive_before': permissive_before, "
         "'wrote_a': wrote_a, 'sa': str(sa), 'wrote_origin_none_after_bind': wrote_origin_none_after_bind, "
         "'wrote_switched': wrote_switched, 'wrote_after_quiet': wrote_after_quiet}))\n"
     )
@@ -439,6 +447,7 @@ def test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache(tmp_p
     assert info["bad_wait"] is None
     assert info["wrote_no_origin"] is False and info["wrote_no_binding"] is False
     assert info["wrote_untracked"] is False and info["spools_before_valid"] == 0
+    assert info["permissive_before"] is True
     assert info["wrote_a"] is True
     assert info["wrote_origin_none_after_bind"] is False
     assert info["wrote_switched"] is False

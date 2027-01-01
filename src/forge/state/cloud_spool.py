@@ -521,10 +521,10 @@ def forget_repo(folder: Path) -> list[Path]:
     PermissionError when directory listing is denied (e.g. mode 0300). Returns private data
     files (or the folder itself if unreadable) that could not be removed."""
     remaining: list[Path] = []
-    if not folder.exists():
-        return remaining
     try:
         entries = os.listdir(folder)
+    except FileNotFoundError:
+        return remaining
     except OSError:
         return [folder]
     private_paths = [
