@@ -370,6 +370,8 @@ def test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache(tmp_p
         "'model': 'meta/customer-private.gguf', 'effort': 'high'}\n"
         "run_bad_slash = {**run_bad_path, 'id': '6f1c0c6e-0000-4000-8000-000000000018', "
         "'model': 'meta/llama-acme-private', 'effort': 'high'}\n"
+        "run_bad_h5 = {**run_bad_path, 'id': '6f1c0c6e-0000-4000-8000-000000000019', "
+        "'model': 'gpt-acme-private.h5', 'effort': 'high'}\n"
         "run_good_models = [\n"
         "  {**run_bad_path, 'id': '6f1c0c6e-0000-4000-8000-000000000013', 'model': 'o4-mini', 'effort': 'high'},\n"
         "  {**run_bad_path, 'id': '6f1c0c6e-0000-4000-8000-000000000015', 'model': 'gpt-6.2-sol', 'effort': 'medium'},\n"
@@ -379,7 +381,7 @@ def test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache(tmp_p
         "oa = cloud_spool.origin_hash('https://github.com/acme/repo-a.git')\n"
         "ob = cloud_spool.origin_hash('https://github.com/acme/repo-b.git')\n"
         "bound = {'state': 'tracked', 'owner': 'acme', 'name': 'repo-a', 'origin': oa, 'token_id': tid}\n"
-        "rows = cloud_spool.rows_for([review_event, run_bad_path, run_bad_gguf, run_bad_slash, *run_good_models], bound)\n"
+        "rows = cloud_spool.rows_for([review_event, run_bad_path, run_bad_gguf, run_bad_slash, run_bad_h5, *run_good_models], bound)\n"
         "bad_wait = {'id': '6f1c0c6e-0000-4000-8000-000000000012', 'type': 'wait', "
         "'at': '2027-01-01T10:00:02+00:00', 'item': h1, 'story': None, 'kind': 'fix', "
         "'phase': 'start', 'wait_kind': 'owner'}\n"
@@ -437,13 +439,14 @@ def test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache(tmp_p
     assert "model" not in rows[1] and "effort" not in rows[1]
     assert "model" not in rows[2] and rows[2]["effort"] == "high"
     assert "model" not in rows[3] and rows[3]["effort"] == "high"
-    assert [r["model"] for r in rows[4:]] == [
+    assert "model" not in rows[4] and rows[4]["effort"] == "high"
+    assert [r["model"] for r in rows[5:]] == [
         "o4-mini", "gpt-6.2-sol", "claude-sonnet-5-6", "gemini-helium",
     ]
     dumped = json.dumps(rows)
     assert "Secret bug" not in dumped and "private/secret.py" not in dumped
     assert "customer-private.gguf" not in dumped and "llama-acme-private" not in dumped
-    assert "ultra secret" not in dumped
+    assert "gpt-acme-private.h5" not in dumped and "ultra secret" not in dumped
     assert info["bad_wait"] is None
     assert info["wrote_no_origin"] is False and info["wrote_no_binding"] is False
     assert info["wrote_untracked"] is False and info["spools_before_valid"] == 0
@@ -562,6 +565,16 @@ def test_7_disconnect_revokes_custom_message_and_sweeps_remembered_repos(repo, c
             assert str(forge_subdir) in blocked.stderr
         finally:
             os.chmod(forge_subdir, 0o700)
+        # Mode 0o000 on .git makes Path.exists() return False while os.listdir() raises PermissionError.
+        git_dir = other / ".git"
+        os.chmod(git_dir, 0o000)
+        try:
+            blocked_parent = forge_cloud(repo, "disconnect")
+            assert blocked_parent.returncode == 1
+            assert "Could not remove all local Symphony Cloud files" in blocked_parent.stderr
+            assert str(other) in blocked_parent.stderr
+        finally:
+            os.chmod(git_dir, 0o700)
     again = forge_cloud(repo, "disconnect")
     assert again.returncode == 0
     assert "Not connected." in again.stdout

@@ -53,10 +53,16 @@ _HASH = re.compile(r"[0-9a-f]{32}")
 _NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,31}")
 _TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})")  # as Cloud reads it
 _MODEL = re.compile(
-    r"^(?:claude|gpt|o[1-9]|gemini|codex|sonnet|opus|haiku)[a-z0-9._:-]{0,48}$",
-    re.IGNORECASE,
+    r"^(?:"
+    r"claude-(?:opus|sonnet|haiku)-\d+(?:[.-]\d+)*(?:-\d{8})?|"
+    r"gpt-\d+(?:\.\d+)?(?:-(?:sol|astra|luna|mini|nano|turbo|pro|codex|preview|max|instant))*|"
+    r"o[1-9](?:-(?:mini|pro|preview))?|"
+    r"gemini-(?:\d+(?:\.\d+)?-(?:pro|flash|flash-lite|ultra)|helium|neon|carbon|hydrogen|argon)"
+    r"(?:-(?:preview|exp|lite|pro|flash|high|xhigh|medium|low))*|"
+    r"codex(?:-(?:mini|pro|\d+(?:\.\d+)*))?"
+    r")$",
+    re.I,
 )
-_ALPHA_EXT = re.compile(r"\.[a-z]{2,}", re.IGNORECASE)
 _REQUIRED, _OPTIONAL = True, False
 # Every key a row may carry, with its rule. Rules: a tuple is a fixed list; the names are below.
 _ENVELOPE = {"id": ("uuid", _REQUIRED), "type": (None, _REQUIRED), "at": ("time", _REQUIRED),
@@ -308,8 +314,7 @@ def _passes(rule: Any, value: Any) -> bool:
     if rule == "name":
         return isinstance(value, str) and bool(_NAME.fullmatch(value))
     if rule == "model":
-        return (isinstance(value, str) and len(value) <= 64 and ".." not in value
-                and not _ALPHA_EXT.search(value) and bool(_MODEL.fullmatch(value)))
+        return isinstance(value, str) and len(value) <= 64 and bool(_MODEL.fullmatch(value))
     if rule == "run_kind":
         return value in RUN_KINDS
     if rule == "outcome":
