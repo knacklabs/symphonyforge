@@ -49,7 +49,7 @@
     }
   ],
   "land": {
-    "rounds": 0,
+    "rounds": 1,
     "stop": null
   },
   "review": {
@@ -109,7 +109,7 @@
     },
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -124,13 +124,20 @@
     {
       "at": "2027-01-01T15:36:34.783696+00:00",
       "step": "review"
+    },
+    {
+      "at": "2027-01-01T15:36:48.819081+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "350fca9189652f671e067c61940379f9525758d3",
-    "keys": {},
-    "round": null
+    "close": "6d7c6121-d746-4cb7-9d32-e39ed2d3e776",
+    "head": "2f91219176d2da86a387afbc1d627255d76b954d",
+    "keys": {
+      "the open P0 prevent chained commands from redirecting temporary deletes outside the temp root in src/forge/workflows/deny.py": 1
+    },
+    "round": 1
   },
   "touch_tracking": true,
   "why": "Allow rm -rf of literal absolute paths strictly inside /tmp or TMPDIR even inside chained shell commands so workers can clean up temporary Postgres folders.",
