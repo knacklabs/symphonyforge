@@ -1,0 +1,21 @@
+{
+  "accounting_since": "2027-01-01T13:32:16.638484+00:00",
+  "branch": "task/FORGE-RELEASES-1-BOARD",
+  "human_touches": 0,
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T12:26:16.941635+00:00",
+      "dependency": "FORGE-RELEASES-1/RECORDS",
+      "ended_at": "2027-01-01T13:31:19Z",
+      "phase": "pre_start",
+      "step": "dependency wait",
+      "wait_id": "b5d77289-83f0-44a9-8e48-0dd7549f8db8"
+    },
+    {
+      "at": "2027-01-01T13:32:16.622037+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true
+}
