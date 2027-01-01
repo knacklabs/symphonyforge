@@ -629,8 +629,8 @@ def record_slack_approval(
 
 
 def _eligible(key: str, path: Path, doc: str) -> tuple[str | None, dict[str, Any]]:
-    folder = design.check(path, doc)
     story.check_read(key, path)
+    folder = design.check(path, doc)
     if repo.is_prototype(path):
         repo.refuse(REFUSALS["no_signoff"])
     notes = story._record(story._text(path / "plans" / f"{key}.read.md"))[0]  # pyright: ignore[reportPrivateUsage] -- shared read-notes parser

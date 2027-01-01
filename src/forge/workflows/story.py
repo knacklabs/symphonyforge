@@ -257,6 +257,8 @@ def _resolve_read_choice(
     )
     if is_story:
         plan_scope.say(_text(doc), top)
+    if choice == "accept" and is_story:
+        _parsed(_text(doc), rel, top=top)
     folder = design.check(top, _text(doc)) if choice == "accept" and is_story else None
     reason = " ".join(reason.split())
     record.update(loop_choice=choice, loop_reason=reason)
@@ -555,6 +557,8 @@ def _accept_read_limit(top: Path, doc: Path, notes: Path, record: dict[str, str]
     text = _text(doc)
     if problem := read_notes.invalid(findings, text):
         repo.refuse(REFUSALS["bad_must_prove"], number=problem[0], notes=_rel(top, notes), reason=problem[1])
+    if is_story:
+        _parsed(text, _rel(top, doc), top=top)
     folder = design.check(top, text) if is_story else None
     changed = [_rel(top, doc), _rel(top, notes), *([folder] if folder else [])]
     if isolated:
