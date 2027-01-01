@@ -7,13 +7,30 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "land": {
+    "rounds": 0,
+    "stop": null
+  },
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2027-01-01T15:27:18.804215+00:00",
       "step": "start"
+    },
+    {
+      "at": "2027-01-01T15:28:15.988236+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "746de763fdcf6624cf949080a4520287070ffcac",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Do not bypass an older branch pin for another item while an upgrade fix waits on main, and strip markdown backticks when matching Antigravity ask_question titles."
+  "why": "Do not bypass an older branch pin for another item while an upgrade fix waits on main, and strip markdown backticks when matching Antigravity ask_question titles.",
+  "worker": "antigravity"
 }
