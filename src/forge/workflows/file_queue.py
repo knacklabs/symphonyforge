@@ -220,13 +220,65 @@ def _extra_diff_bases(
     return list(dict.fromkeys(bases))
 
 
+def _filter_incoming_merge_staged(
+    tree: Path,
+    dirty: tuple[str, ...],
+    *,
+    status_stdout: str | None = None,
+) -> tuple[str, ...]:
+    """Exclude cleanly staged incoming merge files when MERGE_HEAD is open."""
+    if not dirty:
+        return ()
+    if repo.run("git", "rev-parse", "-q", "--verify", "MERGE_HEAD", cwd=tree).returncode != 0:
+        return dirty
+    diff_merge = repo.run(
+        "git", "diff", "--cached", "--name-only", "--no-renames", "-z", "MERGE_HEAD",
+        cwd=tree,
+    )
+    if diff_merge.returncode != 0:
+        return dirty
+    if status_stdout is None:
+        status = repo.run(
+            "git", "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=no",
+            cwd=tree,
+        )
+        if status.returncode != 0:
+            return dirty
+        status_stdout = status.stdout
+    keep = {_norm(p) for p in _split_z(diff_merge.stdout)}
+    staged_only: set[str] = set()
+    entries = status_stdout.split("\0")
+    i = 0
+    while i < len(entries):
+        entry = entries[i]
+        i += 1
+        if len(entry) < 4:
+            continue
+        code = entry[:2]
+        paths_for_entry = [_norm(entry[3:])]
+        if ("R" in code or "C" in code) and i < len(entries) and entries[i]:
+            paths_for_entry.append(_norm(entries[i]))
+            i += 1
+        if code[0] in ("M", "A", "D", "R", "C", "T") and code[1] == " ":
+            for path in paths_for_entry:
+                if path not in keep:
+                    staged_only.add(path)
+        else:
+            keep.update(paths_for_entry)
+    incoming = staged_only - keep
+    if not incoming:
+        return dirty
+    return tuple(path for path in dirty if path not in incoming)
+
+
 def _worktree_dirty_paths(tree: Path | None, *, history: dict[str, Any] | None = None) -> tuple[str, ...]:
     if tree is None or not tree.is_dir():
         return ()
     if history is not None and "worktree_status" in history and tree in history["worktree_status"]:
         cached = history["worktree_status"][tree]
         if cached is not None:
-            return tuple(sorted(_norm(path) for path in cached if not _excluded(path)))
+            dirty = tuple(sorted(_norm(path) for path in cached if not _excluded(path)))
+            return _filter_incoming_merge_staged(tree, dirty)
     result = repo.run(
         "git", "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=no",
         cwd=tree,
@@ -247,7 +299,8 @@ def _worktree_dirty_paths(tree: Path | None, *, history: dict[str, Any] | None =
             if i < len(entries) and entries[i]:
                 paths.add(entries[i])
             i += 1
-    return tuple(sorted(_norm(path) for path in paths if not _excluded(path)))
+    dirty = tuple(sorted(_norm(path) for path in paths if not _excluded(path)))
+    return _filter_incoming_merge_staged(tree, dirty, status_stdout=result.stdout)
 
 
 def _own_changed_paths(top: Path, main: str, item: str, refs: Sequence[str], tree: Path | None,

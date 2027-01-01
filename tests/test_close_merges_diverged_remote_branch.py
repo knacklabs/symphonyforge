@@ -42,7 +42,11 @@ def test_1_close_merges_diverged_branch_and_pushes_without_losing_history(env, p
     assert repo.git("status", "--porcelain", cwd=where) == ""
 
 
-def test_2_close_leaves_conflicting_merge_for_resolution_and_can_resume(env):
+def test_2_close_aborts_conflicting_merge_cleanly_and_can_resume(env):
+    # Contract changed from leaving MERGE_HEAD open to aborting the conflicting remote merge
+    # so the checkout stays clean and never blocks unrelated tasks in file_queue.
+    import subprocess
+
     item, where = env.start_fix()
     repo = env.repo
     repo.git("push", "-q", "origin", "fix/tidy-readme", cwd=where)
@@ -57,14 +61,19 @@ def test_2_close_leaves_conflicting_merge_for_resolution_and_can_resume(env):
     assert closed.returncode == 1
     assert "The local and remote branches diverged" in closed.stdout
     assert "Their trees differ." in closed.stdout
-    assert "The merge of the remote branch conflicts in app.py." in closed.stderr
-    assert "resolve the conflicts and commit the merge" in closed.stderr
+    assert "The merge of the remote branch conflicts in app.py; the merge was aborted." in closed.stderr
+    assert "merge origin/fix/tidy-readme, resolve the conflicts and commit the merge" in closed.stderr
     assert f"then forge close {item}" in closed.stderr
     assert "forge doctor" not in closed.stderr
     assert repo.git("rev-parse", "HEAD", cwd=where) == local
-    assert repo.git("rev-parse", "MERGE_HEAD", cwd=where) == remote
+    assert subprocess.run(["git", "rev-parse", "-q", "--verify", "MERGE_HEAD"],
+                          cwd=where, capture_output=True).returncode != 0
+    assert repo.git("status", "--porcelain", cwd=where) == ""
     assert repo.git("ls-remote", "origin", "fix/tidy-readme").split()[0] == remote
     assert not env.review_calls()
+    merged = subprocess.run(["git", "merge", "--no-edit", "origin/fix/tidy-readme"],
+                            cwd=where, capture_output=True, text=True)
+    assert merged.returncode != 0
     env.commit(where, "app.py", "print('resolved')\n", "Resolve the merge")
     resumed = env.close(item)
     assert resumed.returncode == 0, resumed.stdout + resumed.stderr

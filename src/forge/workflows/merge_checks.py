@@ -238,10 +238,11 @@ def reconcile(top: Path, branch: str) -> None:
     if merged.returncode:
         files = repo.git("diff", "--name-only", "--diff-filter=U", cwd=top).splitlines()
         if files:
+            repo.git("merge", "--abort", cwd=top)
             item = (branch_item(branch, top) or (branch, {}))[0]
-            repo.refuse(("The merge of the remote branch conflicts in {files}.",
-                         "in {path}, resolve the conflicts and commit the merge, then forge close {item}"),
-                        files=", ".join(files), path=top, item=item)
+            repo.refuse(("The merge of the remote branch conflicts in {files}; the merge was aborted.",
+                         "in {path}, merge {target}, resolve the conflicts and commit the merge, then forge close {item}"),
+                        files=", ".join(files), path=top, target=f"origin/{branch}", item=item)
         repo.refuse(("The merge of the remote branch failed: {problem}",
                      "in {path}, finish or abort the merge, then retry this command"),
                     problem=merged.stderr.strip(), path=top)
