@@ -19,8 +19,8 @@
       "text": "Test: Prove shared origin parsing across ask_tool and lower layers",
       "from": "blocking",
       "item": "wait-reason-and-shared-origin-parser",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     }
   ]
 }
