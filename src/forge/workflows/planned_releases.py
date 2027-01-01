@@ -276,22 +276,34 @@ def _active_roadmap_on_ref(top: Path, ref: str) -> list[dict[str, Any]]:
 
 
 def _read_origin_url(top: Path) -> str:
-    """Read remote.origin.url from common git config without spawning git when there are no includes."""
+    """Read remote.origin.url from common git config without spawning git for unambiguous configs."""
     try:
-        config_path = repo._common_path(top) / "config"
+        common = repo._common_path(top)
+        config_path = common / "config"
         text = config_path.read_text(encoding="utf-8", errors="replace")
+        has_worktree_cfg = (common / "config.worktree").exists() or (top / ".git" / "config.worktree").exists()
     except (OSError, repo.Refused):
-        text = ""
-    if text and not re.search(r"(?mi)^\s*\[include(?:If\b|\])", text):
+        text, has_worktree_cfg = "", True
+    if (text and not has_worktree_cfg
+            and not re.search(r"(?mi)^\s*\[include(?:If\b|\])|worktreeconfig\b", text)):
+        urls: list[str] = []
         in_origin = False
+        ambiguous = False
         for line in text.splitlines():
             stripped = line.strip()
+            if not stripped or stripped.startswith(("#", ";")):
+                continue
             if stripped.startswith("["):
                 in_origin = stripped.lower() == '[remote "origin"]'
                 continue
             if in_origin and (match := re.match(r"url\s*=\s*(.+)$", stripped, re.I)):
-                return match.group(1).strip()
-        return ""
+                raw = match.group(1).strip()
+                if any(ch in raw for ch in ('"', "\\", "#", ";")):
+                    ambiguous = True
+                    break
+                urls.append(raw)
+        if not ambiguous and len(urls) == 1:
+            return urls[0]
     try:
         origin = repo.run("git", "config", "--get", "remote.origin.url", cwd=top)
     except (OSError, subprocess.SubprocessError, repo.Refused):
