@@ -17,6 +17,20 @@ _HOME_APP_DATA_ROOTS = (
 )
 _T3_PROVIDERS_ROOT = Path(".t3") / "userdata" / "providers" / "antigravity"
 _HEX64 = re.compile(r"[0-9a-fA-F]{64}")
+_LEADING_RECOMMENDED = re.compile(r"^\(recommended\)[ \t]*", re.I)
+_TRAILING_RECOMMENDED = re.compile(r"[ \t]*\(recommended\)$", re.I)
+_TRAILING_EXPLANATION = re.compile(r"[ \t]+[—–-][ \t]+.*$")
+
+
+def normalize_choice(text: str) -> str:
+    """Strip optional (Recommended) tag and trailing dash explanation from an option label."""
+    cleaned = text.strip()
+    if "\n" in cleaned or "\r" in cleaned:
+        return cleaned
+    cleaned = _LEADING_RECOMMENDED.sub("", cleaned)
+    cleaned = _TRAILING_EXPLANATION.sub("", cleaned)
+    cleaned = _TRAILING_RECOMMENDED.sub("", cleaned)
+    return cleaned.strip()
 
 
 @dataclass(frozen=True)

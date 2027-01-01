@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
+from forge.adapters.agy_approval import normalize_choice
 from forge.workflows import lane_state, repo_runtime as repo
 from forge.workflows.ask_tool_matching import (
     REVIEW_OPTIONS as REVIEW_OPTIONS,
@@ -21,6 +22,7 @@ from forge.workflows.ask_tool_matching import (
     _BUILDERS as _BUILDERS,
     _RESOLVE_OPTION_SETS as _RESOLVE_OPTION_SETS,
     _answer_to_choice as _answer_to_choice,
+    _canonical_option_labels as _canonical_option_labels,
     _clean_text as _clean_text,
     _is_fresh as _is_fresh,
     _is_multi_target_question as _is_multi_target_question,
@@ -224,11 +226,34 @@ def is_resolve_question(question: object) -> bool:
     """Return True when a single question offers a complete Forge resolve option set."""
     if not isinstance(question, dict):
         return False
+    labels = _canonical_option_labels(question.get("options"))
+    return labels is not None and frozenset(labels) in _RESOLVE_OPTION_SETS
+
+
+def resolve_question_problem(question: object) -> str:
+    """Return a diagnostic reason when a resolve-like question cannot be recorded, or ''."""
+    if not isinstance(question, dict):
+        return ""
     raw = question.get("options")
     if not isinstance(raw, list):
-        return False
+        return ""
     labels = _option_labels(raw)
-    return len(labels) == len(raw) == len(set(labels)) and frozenset(labels) in _RESOLVE_OPTION_SETS
+    if len(labels) != len(raw):
+        return ""
+    normalized = [normalize_choice(label) for label in labels]
+    if not all(normalized) or frozenset(normalized) not in _RESOLVE_OPTION_SETS:
+        return ""
+    if len(set(labels)) != len(labels) or len(set(normalized)) != len(normalized):
+        return "ask_question options contain duplicate choices mapping to the same canonical option"
+    multi = question.get("is_multi_select")
+    if multi is not None and multi is not False:
+        return "ask_question resolve choice must be single-select"
+    answer = _clean_text(question.get("answer"))
+    if not answer or answer == "User Skipped":
+        return "ask_question had no non-skipped answer"
+    if answer not in labels:
+        return f"ask_question answer {answer!r} does not match any offered option"
+    return ""
 
 
 def is_resolve_exchange(tool_name: str, payload: dict[str, Any] | None = None) -> bool:
@@ -681,9 +706,10 @@ def record_hook_exchange(top: Path, payload: dict[str, Any], *, item: str = "") 
         is_multi = question.get("is_multi_select")
         if (multi is not None and multi is not False) or (is_multi is not None and is_multi is not False):
             continue
-        options = _option_labels(question.get("options"))
+        raw_options = _option_labels(question.get("options"))
+        options = _canonical_option_labels(question.get("options"))
         answer = _single_answer(question, answers)
-        if not answer or answer not in options:
+        if not options or not answer or answer not in raw_options:
             continue
         record = {
             "runtime": runtime,
@@ -696,7 +722,7 @@ def record_hook_exchange(top: Path, payload: dict[str, Any], *, item: str = "") 
             "id": _clean_text(question.get("id")),
             "question": _clean_text(question.get("question")),
             "options": options,
-            "answer": answer,
+            "answer": normalize_choice(answer),
         }
         ev = event if single else f"{event}:{idx}"
         written = _write_exchange(top, marker(runtime, session, ev), record)
@@ -753,9 +779,10 @@ def record_antigravity_exchange(
         multi = ex.get("is_multi_select")
         if multi is not None and multi is not False:
             continue
-        options = _option_labels(ex.get("options"))
+        raw_options = _option_labels(ex.get("options"))
+        options = _canonical_option_labels(ex.get("options"))
         answer = _clean_text(ex.get("answer"))
-        if not answer or answer == "User Skipped" or answer not in options:
+        if not options or not answer or answer == "User Skipped" or answer not in raw_options:
             continue
         record = {
             "runtime": "antigravity",
@@ -768,7 +795,7 @@ def record_antigravity_exchange(
             "id": "",
             "question": _clean_text(ex.get("question")),
             "options": options,
-            "answer": answer,
+            "answer": normalize_choice(answer),
         }
         ev = clean_event if single else f"{clean_event}:{idx}"
         written = _write_exchange(top, marker("antigravity", clean_session, ev), record)
@@ -897,7 +924,8 @@ def verify_resolve(
                 continue
             if len(matched) != 1 or not _same_stop(matched[0], target, kind, identity):
                 if (eligible and source == "tool" and _is_fresh(rec.get("at"), stop_at)
-                        and frozenset(rec.get("options") or ()) in _valid_option_sets(kind, can_split=can_split, stop_tool=stop_tool)):
+                        and (canon_opts := _canonical_option_labels(rec.get("options"))) is not None
+                        and frozenset(canon_opts) in _valid_option_sets(kind, can_split=can_split, stop_tool=stop_tool)):
                     key = (_parse_at(rec.get("at"), 0.0), path.name)
                     if key >= conflict_key:
                         conflict_key = key
