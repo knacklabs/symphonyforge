@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "edge\tsrc/forge/workflows/planned_releases.py\tFollow-up: Preserve Git's origin lookup semantics in the config fast path",
+      "kind": "edge",
+      "path": "src/forge/workflows/planned_releases.py",
+      "line": 297,
+      "text": "Follow-up: Preserve Git's origin lookup semantics in the config fast path",
+      "from": "review",
+      "item": "planned-releases-ci-integration",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
