@@ -1,0 +1,15 @@
+{
+  "accounting_since": "2027-01-01T11:53:53.925289+00:00",
+  "doc": "plans/FORGE-RELEASES-1.md",
+  "human_touches": 0,
+  "status": "planning",
+  "steps": [
+    {
+      "at": "2027-01-01T11:53:53.907490+00:00",
+      "step": "start"
+    }
+  ],
+  "title": "Planned releases and board delivery forecasts",
+  "touch_tracking": true,
+  "touches": 0
+}
