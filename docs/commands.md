@@ -48,7 +48,6 @@
 | `forge decision answer --from <file> --by "<name>"` or `forge decision answer --defaults` | Records client answers or past-due defaults and marks each source |
 | `forge roadmap add <spec>` | Adds roadmap items from a confirmed spec |
 | `forge roadmap retire <KEY> --by <spec>` | Marks a pending roadmap item superseded by the spec that replaces it; `forge next` and the board stop showing it |
-| `forge roadmap release "<name>"` | On the owner's instruction, plans a release, a named group of stories: `--target <YYYY-MM-DD>` or `--no-target` sets its date, `--add <KEY> ...` adds stories (`"Ongoing"` takes them out), and `--close` closes it, with `--rest-to "<other>"` for unfinished stories and `--version <tag>` for the tag it shipped as. With no name or flags, lists open releases and story counts. It publishes nothing |
 | `forge hook context` | Session start: prints `forge next` and the story's state |
 | `forge hook handoff` | Saves current state before context compaction |
 | `forge hook approval` | After the plan and question tools: records approvals and counts human touches |
@@ -58,8 +57,3 @@
 | `forge hook pre-push` | The git pre-push rules |
 | `forge hook merge-roadmap` | Git's merge rule for the roadmap and spotted list |
 | `forge hook pr-check` | The required `forge-pr-check`, run in CI from the base branch |
-| `forge-cloud connect` | Person only (interactive terminal): connects this machine after disclosure confirmation and browser approval (`--url <base>`, `--no-browser`, `--no-git-identity`) |
-| `forge-cloud status` | Says whether this machine is connected, whether this repository reports, waiting row count, and delivery health |
-| `forge-cloud show` | Prints queued rows; `--preview` prints a privacy summary header and what recent local events would become (`--tail <n>`) |
-| `forge-cloud enable` | Person only: commits `plans/cloud.json` on a Forge work branch to tell teammates they can connect |
-| `forge-cloud disconnect` | Person only: revokes the connection best-effort and deletes local credentials and queued rows across remembered repositories |

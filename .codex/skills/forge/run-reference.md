@@ -901,13 +901,6 @@ state matches the verified copy or clean head. If Git already unregistered the c
 left a folder behind, Forge keeps that folder, its pending row naming the location, and the
 verified copy so the owner can inspect and remove the leftover folder manually.
 
-## Reminders in forge next
-
-`forge next` may print, once, that no release is planned for a GitHub repo that has roadmap stories,
-or that this repo's team uses Symphony Cloud. Pass the line on to the owner in your next message.
-Do not start work because of it, do not choose a release name or date yourself, and do not run
-`forge-cloud`: a person runs it in their own interactive terminal.
-
 ## Confirmed regressions
 
 When a fix repairs a confirmed regression from a merged change on the default branch, pass
