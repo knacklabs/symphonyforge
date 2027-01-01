@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shlex
+import stat
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -32,7 +33,6 @@ REFUSALS = {
 
 OPERATORS = set(";&|()<>")
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "eval", "cmd", "powershell", "pwsh"}
-ALONE_BREAKERS = OPERATORS | set("`'\\\n{}=")
 COMMIT_VALUES = {"--message", "--file", "--author", "--date", "--template", "--reuse-message",
                  "--reedit-message", "--fixup", "--squash", "--trailer", "--cleanup",
                  "--pathspec-from-file"}
@@ -94,17 +94,30 @@ def _antigravity_reason(tool: object) -> str:
 
 def _violation(command: str) -> tuple[str, str] | None:
     command = _without_data(command)
-    # Alone: nothing before rm can swap a folder or variable it uses. Chained commands may still
-    # remove a direct child of the temp folder, since rm never follows a symlink at the leaf.
-    alone = not set(command) & ALONE_BREAKERS
+    # Before any earlier or concurrent command runs, nothing in this line can swap a parent
+    # directory or variable. After one runs, only a direct child of an unreplaceable system temp
+    # root (no trailing slash or indirect parent) is allowed so rm never follows a swapped link.
+    concurrent = _has_concurrent(command)
+    prior = False
     for words in _commands(command):
         for i, word in enumerate(words):  # a program may follow sudo, env, xargs or find -exec
-            rule = _rule(word.rsplit("/", 1)[-1], words[i + 1:], alone and i == 0, direct=i == 0)
+            rule = _rule(word.rsplit("/", 1)[-1], words[i + 1:],
+                         not prior and not concurrent and i == 0, direct=i == 0)
             if rule == "antigravity" and not _command_position(words[:i]):
                 continue
             if rule:
                 return rule, " ".join(words)
+        if words:
+            prior = True
     return None
+
+
+def _has_concurrent(text: str) -> bool:
+    """Whether the command uses substitutions, pipes, or backgrounding that can run before or
+    alongside the first rm."""
+    if re.search(r"\$\(|<\(|>\(|`", text):
+        return True
+    return bool(re.search(r"(?<!\|)\|(?!\|)|(?<![>&])&(?!([>&]))", text))
 
 
 def _command_position(prefix: list[str]) -> bool:
@@ -230,11 +243,12 @@ def _rule(program: str, args: list[str], alone: bool = False, direct: bool = Fal
 
 def _in_temp(args: list[str], *, direct_only: bool = False) -> bool:
     """Whether rm names targets and each one, a literal absolute path with no .. in it, resolves
-    inside the system temp folder. With direct_only, each target must be a direct child with no
-    trailing slash so a symlink created earlier in the same shell line cannot be traversed."""
+    inside the system temp folder. With direct_only, each target must be a direct child of an
+    unreplaceable temp root with no trailing slash or indirect parent."""
     end = args.index("--") if "--" in args else len(args)
     targets = [a for a in args[:end] if not a.startswith("-")] + args[end + 1:]
-    roots = [os.path.realpath(r) for r in (os.environ.get("TMPDIR"), "/tmp", "/private/tmp") if r]
+    raw_roots = [r.rstrip("/") or "/" for r in (os.environ.get("TMPDIR"), "/tmp", "/private/tmp") if r]
+    roots = [os.path.realpath(r) for r in raw_roots]
     for target in targets:
         if (not os.path.isabs(target) or set(target) & set("$`*?[]{}")
                 or ".." in target.replace("\\", "/").split("/")):
@@ -244,11 +258,60 @@ def _in_temp(args: list[str], *, direct_only: bool = False) -> bool:
             return False
         if direct_only:
             normalized = target.replace("\\", "/")
-            if normalized.endswith("/") or os.path.basename(normalized) in {"", ".", ".."}:
+            if not normalized.startswith("/") or normalized.startswith("//"):
                 return False
-            if os.path.realpath(os.path.dirname(normalized)) not in roots:
+            parts = normalized[1:].split("/")
+            if len(parts) < 2 or any(part in {"", ".", ".."} for part in parts):
+                return False
+            parent = "/" + "/".join(parts[:-1])
+            if parent not in raw_roots or not _unreplaceable_dir(parent):
                 return False
     return bool(targets)  # no targets: xargs or find supplies them
+
+
+def _unreplaceable_dir(path: str) -> bool:
+    """Whether a POSIX directory and every ancestor (or missing suffix) cannot be replaced by
+    a non-root command earlier in the same shell chain."""
+    if os.name != "posix" or not path.startswith("/") or path.startswith("//"):
+        return False
+    pending = [part for part in path.split("/") if part]
+    if not pending or any(part in {".", ".."} for part in pending):
+        return False
+    try:
+        root_st = os.lstat("/")
+    except OSError:
+        return False
+    if root_st.st_uid != 0 or not stat.S_ISDIR(root_st.st_mode) or (root_st.st_mode & 0o022):
+        return False
+    cur, cur_st, hops = "/", root_st, 0
+    while pending:
+        name = pending.pop(0)
+        nxt = f"/{name}" if cur == "/" else f"{cur}/{name}"
+        try:
+            st = os.lstat(nxt)
+        except FileNotFoundError:
+            # Missing suffix (e.g. /private/tmp on Linux) stays safe if cur cannot be written.
+            return not (cur_st.st_mode & 0o022)
+        except OSError:
+            return False
+        if cur_st.st_mode & 0o022 or st.st_uid != 0:
+            return False
+        if stat.S_ISLNK(st.st_mode):
+            hops += 1
+            if hops > 8:
+                return False
+            link = os.readlink(nxt)
+            parts = [part for part in link.split("/") if part]
+            if link.startswith("/"):
+                cur, cur_st = "/", root_st
+            elif any(part in {".", ".."} for part in parts):
+                return False
+            pending = parts + pending
+            continue
+        if not stat.S_ISDIR(st.st_mode):
+            return False
+        cur, cur_st = nxt, st
+    return True
 
 
 def _under(path: str, root: str) -> bool:

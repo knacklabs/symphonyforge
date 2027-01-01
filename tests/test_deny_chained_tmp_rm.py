@@ -1,11 +1,23 @@
-"""The deny hook allows chained rm -rf on direct temp children while blocking unsafe targets."""
+"""The deny hook allows safe chained rm -rf on temp paths while blocking parent substitution."""
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 STORY = "FIX-DENY-CHAINED-TMP-RM"
 DESTROY = "because it can destroy work that cannot be recovered."
+
+
+def _outside_all_roots(path: Path, roots: list[str]) -> bool:
+    real = os.path.realpath(path)
+    for root in roots:
+        try:
+            if os.path.commonpath([real, root]) == root:
+                return False
+        except ValueError:  # on Windows, a path on another drive
+            continue
+    return True
 
 
 def _check_all(repo, claude_payload, codex_payload, command: str, cwd: Path, *, allow: bool):
@@ -26,34 +38,55 @@ def _check_all(repo, claude_payload, codex_payload, command: str, cwd: Path, *, 
         assert data["decision"] == "deny" and DESTROY in data["reason"], command
 
 
-def test_1_chained_rm_rf_allows_direct_temp_children_and_blocks_escapes(
+def test_1_chained_rm_rf_allows_safe_temp_paths_and_blocks_escapes(
     repo, claude_payload, codex_payload, tmp_path, monkeypatch
 ):
     scratch = tmp_path / "scratch"
     scratch.mkdir()
-    outside_dir = tmp_path / "outside"
-    outside_dir.mkdir()
-    (scratch / "outside-link").symlink_to(outside_dir)
+    outside = Path(__file__).resolve().parent
+    allowed_roots = [os.path.realpath(r) for r in (str(scratch), "/tmp", "/private/tmp")]
+    assert _outside_all_roots(outside, allowed_roots), f"{outside} must sit outside {allowed_roots}"
+    (scratch / "outside-link").symlink_to(outside)
+    link_to_tmp = tmp_path / "current"
+    link_to_tmp.symlink_to("/tmp")
+    assert os.path.realpath(link_to_tmp) == os.path.realpath("/tmp")
     monkeypatch.setenv("TMPDIR", str(scratch))
     tmpdir = scratch.as_posix()
-    outside = Path(__file__).resolve().parent
+    outside_posix = outside.as_posix()
+    current_posix = link_to_tmp.as_posix()
 
     allowed = (
+        "rm -rf /tmp/worker-42/pgdata && echo done",
+        "rm -rf /tmp/worker-42/pgdata/ && echo done",
+        "rm -rf /tmp/worker-42/pgdata; echo done",
+        "rm -rf /tmp/worker-42/pgdata || true",
+        "(rm -rf /tmp/worker-42/pgdata) && echo done",
+        "rm -rf /tmp/worker-42/pgdata >/dev/null 2>&1 && echo done",
+        f"rm -rf {tmpdir}/worker-42/pgdata && echo done",
+        f"rm -rf {tmpdir}/worker-42/pgdata/ && echo done",
+        f"rm -rf {tmpdir}/pg-test-123 && echo done",
+        f"rm -fr -- {tmpdir}/pg-test-123 /tmp/pg-test-456 && echo done",
         "pg_ctl -D /tmp/pg-test-123 stop && rm -rf /tmp/pg-test-123",
         "cmd; rm -rf /tmp/pg-test-123",
         "cmd || rm -rf /tmp/pg-test-123",
         "git status && rm -rf /tmp/a",
         "(rm -rf /tmp/a)",
         "pg_ctl -D /private/tmp/pg-test-123 stop && rm -rf /private/tmp/pg-test-123",
-        f"pg_ctl stop && rm -rf {tmpdir}/pg-test-123",
-        f"pg_ctl stop && rm -fr -- {tmpdir}/pg-test-123 /tmp/pg-test-456",
         "pg_ctl stop && /bin/rm -rf /tmp/pg-test-123 >/dev/null 2>&1",
     )
     blocked = (
+        f"ln -sfn {outside_posix} {current_posix} && rm -rf {current_posix}/data",
+        f"echo ok && rm -rf {current_posix}/data",
+        f"pg_ctl stop && rm -rf {tmpdir}/pg-test-123",
+        f"pg_ctl stop && rm -fr -- {tmpdir}/pg-test-123 /tmp/pg-test-456",
         "ln -s /repo /tmp/link && rm -rf /tmp/link/sub",
         "ln -s /repo /tmp/link && rm -rf /tmp/link/",
         "ln -s /repo /tmp/link && rm -rf /tmp/link/.",
         "echo ok && rm -rf /tmp/a/b",
+        "echo ok && rm -rf /tmp/pg-test-123/",
+        "rm -rf /tmp/worker-42/pgdata <(ln -s /repo /tmp/worker-42)",
+        "rm -rf /tmp/worker-42/pgdata | ln -s /repo /tmp/worker-42",
+        "rm -rf /tmp/worker-42/pgdata & ln -s /repo /tmp/worker-42",
         "echo ok && rm -rf \"$PGDATA\"",
         "echo ok && rm -rf /tmp/$PGDATA",
         "echo ok && rm -rf /tmp/*",
@@ -65,8 +98,10 @@ def test_1_chained_rm_rf_allows_direct_temp_children_and_blocks_escapes(
         "echo ok && sudo rm -rf /tmp/pg-test-123",
         "echo build | xargs rm -rf /tmp/pg-test-123",
         f"echo ok && rm -rf {tmpdir}/outside-link",
+        f"rm -rf {tmpdir}/outside-link && echo done",
         "ln -s /repo /tmp/link && bash -c 'rm -rf /tmp/link/sub'",
         "pg_ctl stop && rm -rf /tmp/pg-test-123 && rm -rf /Users/foo",
+        "rm -rf /tmp/worker-42/pgdata && rm -rf /Users/foo",
     )
     for command in allowed:
         _check_all(repo, claude_payload, codex_payload, command, outside, allow=True)
