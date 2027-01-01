@@ -115,6 +115,11 @@ def _saved(repo, path=SPRING_FILE):
     return json.loads((repo.path / path).read_text("utf-8"))
 
 
+def _committed(repo, path):
+    assert repo.git("status", "--porcelain") == "", "committed state must leave a clean checkout"
+    return json.loads(repo.git("show", f"HEAD:{path}"))
+
+
 def _reminded(repo):
     done = repo.forge("next")
     assert done.returncode == 0, done.stdout + done.stderr
@@ -160,6 +165,7 @@ def test_1_spring_launch_create_scan_ref_update_clear_duplicate_and_listing(repo
         "closed_at": None,
         "version": None,
     }
+    assert _committed(repo, SPRING_FILE) == _saved(repo)
     assert _changed(repo) == [SPRING_FILE]
 
     # scan_ref reads from git rather than working-tree files.
@@ -172,22 +178,24 @@ def test_1_spring_launch_create_scan_ref_update_clear_duplicate_and_listing(repo
     # Assigning a story writes its slug on the roadmap and updates listing counts.
     assert _release(repo, "Spring Launch", "--add", "PAY-1") == "Added PAY-1 to Spring Launch."
     assert _labels(repo) == {"PAY-1": "spring-launch", "PAY-2": None, "PAY-3": None}
+    assert _committed(repo, "plans/roadmap.json")["items"][0]["release"] == "spring-launch"
     assert _release(repo) == "Spring Launch (target 15 Feb 2027): 1 story\nOngoing: 0 stories"
     assert _release(repo, "Spring Launch", "--add", "PAY-1") == "Spring Launch already has PAY-1."
 
-    # Update target on open release keeps unknown future keys.
+    # Update target on open release keeps unknown future keys and commits the new target.
     repo.write(SPRING_FILE, json.dumps({**_saved(repo), "purpose": "Launch"}))
     repo.git("add", SPRING_FILE)
     repo.git("commit", "-q", "-m", "Add extra key")
     assert _release(repo, "spring launch", "--target", "2027-03-01") == (
         "Spring Launch now has the target 1 Mar 2027."
     )
-    assert _saved(repo)["target"] == "2027-03-01" and _saved(repo)["purpose"] == "Launch"
+    assert _committed(repo, SPRING_FILE)["target"] == "2027-03-01"
+    assert _committed(repo, SPRING_FILE)["purpose"] == "Launch"
     assert _release(repo) == "Spring Launch (target 1 Mar 2027): 1 story\nOngoing: 0 stories"
 
     # Clear target with --no-target and verify committed null target + listing.
     assert _release(repo, "Spring Launch", "--no-target") == "Spring Launch now has no target date."
-    assert _saved(repo)["target"] is None
+    assert _committed(repo, SPRING_FILE)["target"] is None
     assert _release(repo) == "Spring Launch (no target date): 1 story\nOngoing: 0 stories"
 
     # Bare duplicate reports already planned with zero new commit.
@@ -195,9 +203,9 @@ def test_1_spring_launch_create_scan_ref_update_clear_duplicate_and_listing(repo
     assert _release(repo, "Spring Launch") == "Spring Launch is already planned, no target date."
     assert repo.git("rev-parse", "HEAD") == head_before
 
-    # Moving a story back to Ongoing removes the roadmap release key entirely.
+    # Moving a story back to Ongoing removes the roadmap release key in git.
     assert _release(repo, "Ongoing", "--add", "PAY-1") == "Added PAY-1 to Ongoing."
-    items = json.loads((repo.path / "plans/roadmap.json").read_text("utf-8"))["items"]
+    items = _committed(repo, "plans/roadmap.json")["items"]
     assert "release" not in items[0]
     assert _release(repo) == "Spring Launch (no target date): 0 stories\nOngoing: 1 story"
 
@@ -222,6 +230,10 @@ def test_2_wrong_name_date_flags_or_unreadable_file_is_refused(repo):
         ["v1.6", "--version", "v1.0.0"],
     ):
         assert _refused(repo, *flags)[0].startswith("Use one of --target")
+    assert _refused(repo, "Typo", "--no-target") == [
+        "This repo has no open release called Typo. Open releases: none.", "Next: forge board"
+    ]
+    assert not (repo.path / "plans/releases/typo.json").exists()
     repo.write(SPRING_FILE, "not json\n")
     repo.git("add", SPRING_FILE)
     repo.git("commit", "-q", "-m", "Corrupt file")
@@ -324,6 +336,15 @@ def test_4_mixed_close_keeps_finished_excludes_dropped_and_moves_only_unfinished
     unfin = next(entry for entry in items if entry["key"] == "UNFIN-1")
     assert "release" not in unfin
 
+    # An unfinished story still carrying a closed release slug is listed under Ongoing,
+    # while finished stories stay on their closed release.
+    roadmap_data = json.loads((repo.path / "plans/roadmap.json").read_text("utf-8"))
+    roadmap_data["items"].append(item("STRANDED-1", release="spring-launch"))
+    repo.write("plans/roadmap.json", json.dumps(roadmap_data, indent=2) + "\n")
+    repo.git("add", "plans/roadmap.json")
+    repo.git("commit", "-q", "-m", "Leave unfinished story on closed release")
+    assert _release(repo) == "Ongoing: 2 stories"
+
 
 @pytest.mark.parametrize("planned", [False, True])
 def test_5_new_story_and_roadmap_add_pick_first_open_release(repo, planned):
@@ -368,20 +389,28 @@ def test_5_new_story_and_roadmap_add_pick_first_open_release(repo, planned):
         assert _labels(repo)["WALL-1"] == "v1-6"
 
 
-def test_6_forge_next_hides_unmerged_release_on_local_feature_branch(repo):
+def test_6_forge_next_hides_unmerged_release_on_local_feature_branch(repo, monkeypatch):
     # Remove origin so landed_ref falls back to local default branch (never HEAD).
     repo.git("remote", "remove", "origin")
     _lane(repo, item("PAY-1"), push=False)
+    monkeypatch.setenv("FORGE_NOW", "2026-12-31T10:00:00+00:00")
     _release(repo, "Spring Launch", "--target", "2027-02-15")
+    monkeypatch.setenv("FORGE_NOW", "2026-12-31T11:00:00+00:00")
+    _release(repo, "Summer")
     before = repo.forge("next")
     assert before.returncode == 0, before.stderr
     assert "Planned release Spring Launch" not in before.stdout
+    assert "Planned release Summer" not in before.stdout
 
     repo.git("checkout", "-q", "main")
     repo.git("merge", "-q", "--no-edit", "fix/plan-it")
     after = repo.forge("next")
     assert after.returncode == 0, after.stderr
-    assert "Planned release Spring Launch, target 15 Feb 2027." in after.stdout
+    release_lines = [line for line in after.stdout.splitlines() if line.startswith("Planned release ")]
+    assert release_lines == [
+        "Planned release Spring Launch, target 15 Feb 2027.",
+        "Planned release Summer, no target date.",
+    ]
 
 
 @pytest.mark.parametrize("case", [

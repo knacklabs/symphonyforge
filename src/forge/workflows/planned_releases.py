@@ -102,13 +102,18 @@ def release(args: argparse.Namespace) -> None:
 def _list(top: Path) -> None:
     releases, unreadable = scan(top)
     open_releases = [one for one in releases if one["closed_at"] is None]
+    open_slugs = {one["slug"] for one in open_releases}
     items = [item for item in repo.roadmap(top) if item.get("status") not in ("dropped", "superseded")]
     for one in open_releases:
         count = sum(1 for item in items if item.get("release") == one["slug"])
         goal = f"target {day_words(one['target'])}" if one["target"] else "no target date"
         noun = "story" if count == 1 else "stories"
         print(f"{one['name']} ({goal}): {count} {noun}")
-    ongoing_count = sum(1 for item in items if not item.get("release") or item.get("release") == ONGOING)
+    ongoing_count = sum(
+        1 for item in items
+        if (not item.get("release") or item.get("release") == ONGOING
+            or (item.get("release") not in open_slugs and _story(top, item) == "open"))
+    )
     noun = "story" if ongoing_count == 1 else "stories"
     print(f"{ONGOING_NAME}: {ongoing_count} {noun}")
     for rel in unreadable:
@@ -161,6 +166,8 @@ def _plan(top: Path, found: list[dict[str, Any]], name: str, target: str | None,
     if one is None:
         if (top / rel).exists():
             repo.refuse(REFUSALS["release_file"], rel=rel)
+        if no_target:
+            _open(found, name)
         one = {"slug": slug_of(name), "name": name, "target": target, "created_at": repo.now(),
                "closed_at": None, "version": None}
         repo.commit_state(f"Plan the release {name}", _save(top, one), top=top)
@@ -281,11 +288,12 @@ def _is_github_origin(top: Path) -> bool:
 
 def next_line(top: Path) -> list[str]:
     ref = plan_records.landed_ref(top)
-    now = current(scan_ref(top, ref)[0])
-    if now is None:
-        return []
-    goal = f"target {day_words(now['target'])}" if now["target"] else "no target date"
-    return [f"Planned release {now['name']}, {goal}."]
+    open_releases = [one for one in scan_ref(top, ref)[0] if one["closed_at"] is None]
+    return [
+        f"Planned release {one['name']}, "
+        + (f"target {day_words(one['target'])}." if one["target"] else "no target date.")
+        for one in open_releases
+    ]
 
 
 def _admin(top: Path) -> bool | None:
