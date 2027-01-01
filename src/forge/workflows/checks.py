@@ -230,7 +230,7 @@ def wait(top: Path, item: str, sha: str, names: list[str], *, branch: str,
                     tests_run = _wait(top, item, sha, names, branch, progress, result, waiting, admit,
                                       watch, report_pools=report_pools, retry_review=command == "close",
                                       tests_pr=tests_pr, stop_on_merged=command == "merge",
-                                      pr_number=pr_number)
+                                      pr_number=pr_number, allow_record_head=command == "close")
             report_time = not (isinstance(tests_run, dict) and tests_run.get("merged"))
         except repo.Refused as error:
             report_time = error.entry in (REFUSALS["red"], REFUSALS["timeout"])
@@ -386,11 +386,32 @@ def _pr_merged(top: Path, pr_number: int | None) -> bool:
     return done.returncode == 0 and done.stdout.strip() == "MERGED"
 
 
+def _own_record_head(top: Path, sha: str, new_head: str) -> bool:
+    """True when new_head only adds Forge bookkeeping commits on this checkout's branch above sha."""
+    if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", new_head):
+        return False
+    if (repo.run("git", "cat-file", "-e", f"{new_head}^{{commit}}", cwd=top).returncode != 0
+            or repo.run("git", "merge-base", "--is-ancestor", sha, new_head, cwd=top).returncode != 0
+            or repo.run("git", "merge-base", "--is-ancestor", new_head, "HEAD", cwd=top).returncode != 0):
+        return False
+    changed = repo.run("git", "diff", "--name-only", "-z", "--no-renames", sha, new_head, cwd=top)
+    if changed.returncode != 0:
+        return False
+    paths = [path for path in changed.stdout.split("\0") if path]
+    if not paths or not all(path.startswith((".factory/", "plans/spotted/")) for path in paths):
+        return False
+    log = repo.run("git", "rev-list", "--parents", f"{sha}..{new_head}", cwd=top)
+    if log.returncode != 0:
+        return False
+    return all(len(line.split()) == 2 for line in log.stdout.splitlines() if line)
+
+
 def _wait(top: Path, item: str, sha: str, names: list[str], branch: str, progress: bool,
           result: dict[str, Any], waiting: Callable[[bool], None], admit: Callable[[], None],
           watch: github_watch.Subscription, *, report_pools: Callable[..., None] | None = None,
           retry_review: bool = False, tests_pr: int | None = None,
-          stop_on_merged: bool = False, pr_number: int | None = None) -> dict[str, Any] | None:
+          stop_on_merged: bool = False, pr_number: int | None = None,
+          allow_record_head: bool = False) -> dict[str, Any] | None:
     # ponytail: an env override is the whole wait seam (tests set 0 to look once).
     timeout = float(os.environ.get("FORGE_CHECKS_WAIT", "1800" if progress else "600"))
     deadline = time.monotonic() + timeout
@@ -431,14 +452,18 @@ def _wait(top: Path, item: str, sha: str, names: list[str], branch: str, progres
                     result["outcome"] = "merged"
                     return {"merged": True}
                 _watch_refusal(item, error)
-            if pr.get("headRefOid") == sha:
+            pr_head = pr.get("headRefOid")
+            own_record = False
+            if pr_head == sha:
                 matched_head = True
-            elif matched_head and pr.get("headRefOid"):
-                repo.refuse(REFUSALS["head_changed"], item=item)
+            elif matched_head and pr_head:
+                own_record = allow_record_head and _own_record_head(top, sha, pr_head)
+                if not own_record:
+                    repo.refuse(REFUSALS["head_changed"], item=item)
             if progress and snapshot != previous:
                 previous = snapshot
                 deadline = time.monotonic() + timeout
-            mergeable = pr.get("mergeable") if pr.get("headRefOid") == sha else None
+            mergeable = pr.get("mergeable") if (pr_head == sha or own_record) else None
             if mergeable == "CONFLICTING":
                 repo.refuse(REFUSALS["conflict"], item=item)
             if tests_run is None:

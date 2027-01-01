@@ -567,6 +567,55 @@ def effective_proof(base: str | None, head: str) -> str:
     return ""
 
 
+_PROOF_LINE = re.compile(
+    r"^\s*(?:-\s*)?(?P<key>\d+(?:\s*,\s*\d+)*|Done when|note\s+\d+)\s*:\s*(?P<rest>.*)$", re.I)
+_PROOF_PY = re.compile(
+    r"`?(?P<name>(?:[\w.-]+/)*(?:test_[\w-]*|[\w-]+_test)\.py"
+    r"(?:::(?:[^\s,;`\[]+|\[[^\]]*\])+)?)`?")
+_PROOF_JS = re.compile(
+    r"`(?P<name>(?:[\w.-]+/)*[\w.-]+\.[cm]?[jt]sx?"
+    r"(?:::[^`]+| > [^`]+)*)`|(?P<plain>(?:[\w.-]+/)*[\w.-]+\.[cm]?[jt]sx?)")
+
+
+def _proof_test_names(text: str) -> set[str]:
+    names = {match["name"] for match in _PROOF_PY.finditer(text)}
+    for match in _PROOF_JS.finditer(text):
+        name = match["name"] or match["plain"]
+        if name and re.search(r"\.(?:test|spec)\.[cm]?[jt]sx?|__tests__/", name):
+            names.add(name)
+    return names
+
+
+def proof_subset(old_proof: str, new_proof: str) -> bool:
+    """True when new_proof only reformats or narrows tests already named in old_proof."""
+    if old_proof == new_proof:
+        return True
+    if not old_proof or not new_proof:
+        return False
+    if names_plan_test(new_proof) and not names_plan_test(old_proof):
+        return False
+    old_names = _proof_test_names(old_proof)
+    if not old_names:
+        return False
+    body_lines = [line for line in new_proof.splitlines()[1:] if line.strip()]
+    if not body_lines:
+        return False
+    for line in body_lines:
+        parsed = _PROOF_LINE.match(line)
+        if not parsed:
+            return False
+        rest = parsed["rest"].lstrip()
+        if rest.lower().startswith("check:"):
+            return False
+        match = _PROOF_PY.match(rest) or _PROOF_JS.match(rest)
+        if not match:
+            return False
+        name = match["name"] or match.groupdict().get("plain")
+        if not name or name not in old_names:
+            return False
+    return True
+
+
 def reuse() -> str:
     if int(os.environ.get("GITHUB_RUN_ATTEMPT", "1")) > 1:
         return ""
@@ -610,7 +659,7 @@ def reuse() -> str:
             continue
         paths = run("git", "diff", "--name-only", "--no-renames", candidate, head).splitlines()
         if (all(path.startswith((".factory/", "plans/spotted/")) for path in paths)
-                and effective_proof(base, candidate) == current_proof):
+                and proof_subset(effective_proof(base, candidate), current_proof)):
             same_code_heads.add(candidate)
     same_code = [result for result in matching if result.get("head_sha") in same_code_heads]
     # GitHub returns a run ID's latest attempt and conclusion. An active retry means the

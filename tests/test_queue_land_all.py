@@ -275,6 +275,8 @@ def _fix(env, monkeypatch, slug: str, day: int, files: dict[str, str], status: s
     record.write_text(json.dumps({**json.loads(record.read_text("utf-8")), "status": status, **state}),
                       encoding="utf-8")
     env.repo.git("add", "-A", cwd=where)
+    if "Proof list:" not in message:
+        message = f"{message}\n\nProof list:\n- Done when: check: {slug} is changed"
     env.repo.git("commit", "-q", "-m", message, cwd=where)
     return where
 

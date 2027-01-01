@@ -97,7 +97,8 @@ def test_1_a_bounded_pull_request_body_reaches_github_with_unchanged_newlines(
     monkeypatch.setenv("PYTHONPATH", str(windows))
     item, where = env.start_fix()
     # Thousands of distinct proof lines: the body is cut to GitHub's limit but keeps its newlines.
-    message = "Greet readers\n\nProof list:\n" + "".join(f"- checked greeting {n}\n" for n in range(6_000))
+    message = ("Greet readers\n\nProof list:\n- Done when: check: greeting\n"
+               + "".join(f"- checked greeting {n}\n" for n in range(6_000)))
     message_file = env.tmp / "proof-message.txt"
     message_file.write_bytes(message.encode("utf-8"))
     env.repo.git("commit", "-q", "--amend", "--file", str(message_file), cwd=where)

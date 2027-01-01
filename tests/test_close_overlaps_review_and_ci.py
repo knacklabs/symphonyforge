@@ -147,3 +147,103 @@ def test_3_close_counts_overlapping_review_and_ci_once_through_ready(env):
     env.repo.git("clone", "-q", env.repo.git("remote", "get-url", "origin"), str(peer))
     env.repo.path = peer
     assert row(env.repo, item)["item_time"] == item_time
+
+
+@pytest.mark.parametrize("case", [
+    "own-record-close", "code-commit-close", "external-record-close", "own-record-merge",
+])
+def test_4_checks_wait_allows_own_review_record_commit_above_code_head(env, case):
+    # Closest: test_github_watch.py::test_5 proves external pushes refuse head_changed;
+    # this proves close tolerates Forge's own bookkeeping commit on HEAD while still
+    # refusing code commits, external bookkeeping commits, and merge head changes.
+    import subprocess
+    import sys
+
+    item, where = env.start_fix()
+    code_sha = env.repo.git("rev-parse", "HEAD", cwd=where)
+    record_rel = f".factory/fixes/{item}.json"
+    record_text = (where / record_rel).read_text("utf-8")
+    if case == "external-record-close":
+        env.repo.git("commit", "-q", "--allow-empty", "-m", "Other local tip", cwd=where)
+        # Build an external bookkeeping commit not contained in HEAD.
+        parent = env.repo.git("rev-parse", code_sha, cwd=where)
+        blob = subprocess.run(["git", "hash-object", "-w", "--stdin"], cwd=where,
+                              input=json.dumps({**json.loads(record_text), "external": True}),
+                              capture_output=True, text=True, check=True).stdout.strip()
+        env_idx = {**os.environ, "GIT_INDEX_FILE": str(env.tmp / "ext.idx")}
+        subprocess.run(["git", "read-tree", code_sha], cwd=where, env=env_idx, check=True)
+        subprocess.run(["git", "update-index", "--cacheinfo", "100644", blob, record_rel],
+                       cwd=where, env=env_idx, check=True)
+        ext_tree = subprocess.run(["git", "write-tree"], cwd=where, env=env_idx,
+                                  capture_output=True, text=True, check=True).stdout.strip()
+        new_head = subprocess.run(["git", "commit-tree", ext_tree, "-p", parent, "-m",
+                                   f"Review of {item}: clean"], cwd=where, env=env_idx,
+                                  capture_output=True, text=True, check=True).stdout.strip()
+    elif case == "code-commit-close":
+        new_head = env.commit(where, "app.py", "print('changed again')\n", "Extra code edit")
+    else:
+        data = json.loads(record_text)
+        data["status"] = "waiting for checks"
+        new_head = env.commit(where, record_rel, json.dumps(data, indent=2) + "\n",
+                              f"Review of {item}: clean")
+
+    polls = env.tmp / "polls.txt"
+    polls.write_text("0", "utf-8")
+    pending = [run("tests", None, "in_progress"), run("forge-pr-check")]
+    green = [run("tests", "success"), run("forge-pr-check")]
+    env.checks(green)
+    # Replace the gh stub with a minimal script returning pending+code_sha on poll 1,
+    # then green+new_head on poll 2.
+    gh_script = f"""#!{sys.executable}
+import json, pathlib, sys
+args = sys.argv[1:]
+poll_file = pathlib.Path({polls.as_posix()!r})
+if args[:2] == ["pr", "view"]:
+    count = int(poll_file.read_text("utf-8")) + 1
+    poll_file.write_text(str(count), "utf-8")
+    head_oid = {code_sha!r} if count == 1 else {new_head!r}
+    sys.stdout.write(json.dumps({{"number": 7, "headRefName": "fix/{item}", "headRefOid": head_oid, "mergeable": "MERGEABLE"}}))
+    sys.exit(0)
+if args[:1] == ["api"] and "/check-runs?" in args[-1]:
+    count = int(poll_file.read_text("utf-8"))
+    rows = {pending!r} if count == 0 else {green!r}
+    sys.stdout.write("HTTP/2 200\\n\\n" + "".join(json.dumps(r) + "\\n" for r in rows))
+    sys.exit(0)
+if args[:1] == ["api"] and "/status?" in args[-1]:
+    sys.stdout.write("HTTP/2 200\\n\\n")
+    sys.exit(0)
+if args[:1] == ["api"] and "actions/runs" in args[-1]:
+    sys.stdout.write("HTTP/2 200\\n\\n{{\\"workflow_runs\\": []}}")
+    sys.exit(0)
+sys.stdout.write("")
+"""
+    gh = env.repo.bin / "gh"
+    gh.write_text(gh_script, "utf-8")
+    gh.chmod(0o755)
+
+    command = "merge" if case == "own-record-merge" else "close"
+    # Catch Refused and print it so the subprocess check sees the refusal message.
+    runner = (
+        "import sys\n"
+        "from pathlib import Path\n"
+        "from forge.workflows import checks, repo_runtime as repo\n"
+        "try:\n"
+        f"    checks.wait(Path({where.as_posix()!r}), {item!r}, {code_sha!r}, "
+        f"['tests', 'forge-pr-check'], branch='fix/{item}', command={command!r})\n"
+        "except repo.Refused as error:\n"
+        "    print(error, file=sys.stderr)\n"
+        "    sys.exit(1)\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", runner],
+        cwd=where,
+        env={**os.environ, "PATH": str(env.repo.bin) + os.pathsep + os.environ["PATH"],
+             "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src"),
+             "FORGE_CHECKS_WAIT": "10", "FORGE_CHECKS_POLL": "0.05"},
+        capture_output=True, text=True, timeout=30,
+    )
+    if case == "own-record-close":
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+    else:
+        assert proc.returncode != 0, proc.stdout + proc.stderr
+        assert "The pull request has a new commit." in proc.stdout + proc.stderr

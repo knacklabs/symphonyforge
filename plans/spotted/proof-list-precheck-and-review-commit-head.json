@@ -1,0 +1,103 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/proof.py\tNot done: forge close skips local validation when the Proof list is entirely missing\tproof-list-precheck-and-review-commit-head",
+      "kind": "bug",
+      "path": "src/forge/workflows/proof.py",
+      "line": 751,
+      "text": "Not done: forge close skips local validation when the Proof list is entirely missing",
+      "from": "blocking",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\t.forge/review-tests.py\tFollow-up: CI reuse ignores task proof mappings",
+      "kind": "edge",
+      "path": ".forge/review-tests.py",
+      "line": 613,
+      "text": "Follow-up: CI reuse ignores task proof mappings",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/close_steps.py\tProof reuse can override an unrelated review invalidation",
+      "kind": "edge",
+      "path": "src/forge/workflows/close_steps.py",
+      "line": 315,
+      "text": "Proof reuse can override an unrelated review invalidation",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/proof.py\tGenerated-proof recognition can silently discard a named test",
+      "kind": "edge",
+      "path": "src/forge/workflows/proof.py",
+      "line": 211,
+      "text": "Generated-proof recognition can silently discard a named test",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/proof.py\tLocal precheck accepts malformed entries alongside a valid proof line",
+      "kind": "edge",
+      "path": "src/forge/workflows/proof.py",
+      "line": 759,
+      "text": "Local precheck accepts malformed entries alongside a valid proof line",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/proof.py\tProof reuse overlooks additional tests on an existing proof line",
+      "kind": "edge",
+      "path": "src/forge/workflows/proof.py",
+      "line": 745,
+      "text": "Proof reuse overlooks additional tests on an existing proof line",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/proof.py\tProof reuse skips review when required new-test justification is removed",
+      "kind": "edge",
+      "path": "src/forge/workflows/proof.py",
+      "line": 728,
+      "text": "Proof reuse skips review when required new-test justification is removed",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/proof.py\tReusing proof can promote a closest-test reference to unreviewed proof",
+      "kind": "edge",
+      "path": "src/forge/workflows/proof.py",
+      "line": 716,
+      "text": "Reusing proof can promote a closest-test reference to unreviewed proof",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/proof.py\tUnchanged check entries prevent reuse of otherwise reformatted proof",
+      "kind": "edge",
+      "path": "src/forge/workflows/proof.py",
+      "line": 743,
+      "text": "Unchanged check entries prevent reuse of otherwise reformatted proof",
+      "from": "review",
+      "item": "proof-list-precheck-and-review-commit-head",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

@@ -62,8 +62,9 @@ def test_2_close_delivers_the_whole_proof_list_to_pr_and_first_review(env, kind)
     else:
         item, where = env.start_approved_task(
             (env.repo.path / "plans/SHOP.md").read_text("utf-8"))
+    key = "Done when" if kind == "fix" else "1"
     label = "Proof list (run on this commit with -n 2: 3 passed):" if kind == "task-worded-label" else "Proof list:"
-    proof = label + "\n- Greeting, including returning readers: the greeting check passed\n- Empty greeting: missing"
+    proof = label + f"\n- {key}: check: the greeting check passed\n- {key}: check: missing"
     env.repo.git("commit", "--allow-empty", "--allow-empty", "-q", "-m", "List the proof", "-m", proof, cwd=where)
     closed = env.close(item)
     assert closed.returncode == 0, closed.stdout + closed.stderr
@@ -74,7 +75,7 @@ def test_2_close_delivers_the_whole_proof_list_to_pr_and_first_review(env, kind)
     assert "Report every missing case you find in this round" in flat(prompt)
     assert checked(proof) in body(env.gh_calls("pr", "create")[-1])
     # An empty proof-only commit changes the review input even when the code stays identical.
-    changed = proof.replace("Empty greeting: missing", "Empty greeting: the empty greeting check passed")
+    changed = proof.replace("check: missing", "check: the empty greeting check passed")
     env.repo.git("commit", "--allow-empty", "--allow-empty", "-q", "-m", "Complete the proof", "-m", changed, cwd=where)
     assert env.close(item).returncode == 0
     assert len(env.review_calls()) == 2
@@ -86,3 +87,35 @@ def test_2_close_delivers_the_whole_proof_list_to_pr_and_first_review(env, kind)
     assert len(env.review_calls()) == 2
     assert checked(changed) in env.prompt()
     assert "missing list or entry is a P1" in env.prompt()
+
+
+def test_3_close_reuses_review_for_reformatted_or_narrowed_proof_only_commit(env):
+    # Closest: test_2 above proves prose additions re-review; this proves formatting fixes
+    # and narrowing to already-named tests reuse the clean review while new tests re-review.
+    item, where = env.start_fix({
+        "app.py": "def greet(): return 'hi'\n",
+        "tests/test_greeting.py": "def test_1_greets(): pass\ndef test_2_farewell(): pass\n",
+        "tests/test_other.py": "def test_other(): pass\n",
+    })
+    env.repo.git("commit", "--allow-empty", "-q", "-m", "Initial proof", "-m",
+                 "Proof list:\n- Done when: tests/test_greeting.py::test_1_greets\n"
+                 "- Done when: tests/test_greeting.py::test_2_farewell",
+                 cwd=where)
+    first = env.close(item)
+    assert first.returncode == 0, first.stdout + first.stderr
+    assert len(env.review_calls()) == 1
+
+    env.repo.git("commit", "--allow-empty", "-q", "-m", "Reformat and narrow proof", "-m",
+                 "Proof list:\n- Done when: `tests/test_greeting.py::test_1_greets` (reuse)",
+                 cwd=where)
+    second = env.close(item)
+    assert second.returncode == 0, second.stdout + second.stderr
+    assert len(env.review_calls()) == 1
+
+    env.repo.git("commit", "--allow-empty", "-q", "-m", "Add unproven test", "-m",
+                 "Proof list:\n- Done when: `tests/test_greeting.py::test_1_greets` (reuse)\n"
+                 "- Done when: `tests/test_other.py::test_other` (new)",
+                 cwd=where)
+    third = env.close(item)
+    assert third.returncode == 0, third.stdout + third.stderr
+    assert len(env.review_calls()) == 2

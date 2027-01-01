@@ -49,7 +49,8 @@ def test_1_close_squashes_only_intermediate_conflicts(env, kind):
     env.reviews(CLEAN)
     second = env.close(item)
     assert second.returncode == 0, second.stdout + second.stderr
-    proof = "Functional check: read the final value.\n\nProof list: tests/test_work.py::test_value"
+    proof_key = "1" if kind == "part" else "Done when"
+    proof = f"Functional check: read the final value.\n\nProof list:\n- {proof_key}: check: tests/test_work.py::test_value"
     env.commit(part, path, "VALUE = 3\n", "Keep the final value\n\n" + proof)
     if kind == "fix":
         land_on_default(repo, parent)

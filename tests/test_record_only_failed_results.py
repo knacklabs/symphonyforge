@@ -165,7 +165,7 @@ def _run_workflow_step(script, client, variables):
 @pytest.mark.parametrize("history", [
     "all-records", "pending-ancestor", "merge-second-parent", "business-code",
     "retry-success", "retry-failure", "retry-in-progress", "proof-changed",
-    "record-proof-changed",
+    "proof-reformatted", "proof-narrowed", "record-proof-changed",
 ])
 def test_6_record_history_reuses_the_newest_finished_same_code_run(
         env, tmp_path, monkeypatch, history):
@@ -179,8 +179,11 @@ def test_6_record_history_reuses_the_newest_finished_same_code_run(
     state = {"branch": "fix/record-history", "kind": "fix", "why": "Keep CI stable",
              "done_when": "Record history reuses finished tests", "status": "working"}
     worker_message = "Build code"
-    if history in {"proof-changed", "record-proof-changed"}:
+    if history in {"proof-changed", "proof-reformatted", "record-proof-changed"}:
         worker_message += "\n\nProof list:\n1: tests/test_old.py::test_old"
+    elif history == "proof-narrowed":
+        worker_message += ("\n\nProof list:\n- Done when: `tests/test_old.py::test_old` (reuse)\n"
+                           "- Done when: `tests/test_extra.py::test_extra` (reuse)")
     _commit(env.repo, client, {fix_record: json.dumps(state),
                                "ci-visible-code.py": "value = 1\n"}, worker_message)
     parent = env.repo.git("rev-parse", "HEAD", cwd=client)
@@ -246,6 +249,14 @@ def test_6_record_history_reuses_the_newest_finished_same_code_run(
         head = env.repo.git("rev-parse", "HEAD", cwd=client)
         rows = [_parent_run(1, parent, base, "success")]
         expected_conclusion = ""
+    elif history in {"proof-reformatted", "proof-narrowed"}:
+        # Formatting or narrowing to already-named tests on an unchanged tree reuses green CI.
+        env.repo.git("commit", "-q", "--allow-empty", "-m",
+                     "Fix proof list\n\nProof list:\n- Done when: `tests/test_old.py::test_old` (reuse)",
+                     cwd=client)
+        head = env.repo.git("rev-parse", "HEAD", cwd=client)
+        rows = [_parent_run(1, parent, base, "success")]
+        expected_conclusion = "success"
     elif history == "record-proof-changed":
         # The reviewer skips proof text on a records-only commit, so its new text
         # cannot change the effective worker proof for the same tree.
