@@ -59,58 +59,73 @@
       "security": false,
       "title": "Include extensionless files and framework route paths in split citations",
       "work": null
+    },
+    {
+      "area": "removed_split_files_notice() in src/forge/workflows/stop_records.py",
+      "file": "src/forge/workflows/stop_records.py",
+      "gain": 2,
+      "harm": 3,
+      "line": 146,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 2,
+      "security": false,
+      "title": "Follow-up: Avoid recommending that owners drop findings after a file rename",
+      "work": 2
+    },
+    {
+      "area": "test_3_split_followup_warns_when_all_cited_files_removed_on_main() in tests/test_review_bar_and_split_chain_guard.py",
+      "file": "tests/test_review_bar_and_split_chain_guard.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 154,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 2,
+      "security": false,
+      "title": "Follow-up: Verify that live-file split commands proceed successfully",
+      "work": 1
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "ebdf12257148e530cd6b46fe6f8896ffff895377eaa893c6e18793f23f8e8bae",
+    "branch_diff": "d28afd07fdf8380119d37147b95918b786f4bc5b617747345a6e075a71ff49f7",
     "changed": "df2e5dcbbf44afb4fe1d39f5e65c683134a181851f6fef20d08f1da9cc3375d3",
-    "commit": "da1d6cab66e56c3802218c69b77fda5f38c21dfa",
+    "commit": "b072b7b1a38bbdf9679c9641d9063ab1d7cf9f0e",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4
+      "1": 5,
+      "2": 6
     },
     "findings": [
       {
-        "body": "The new instruction makes rare or synthetic cases advisory or omittable unless they have an everyday trigger. That contradicts the preceding exceptions for explicit Done-when requirements, security and data loss. For example, a parser fix explicitly required to reject a crafted input could fail that requirement and still receive only a P2. Apply the new threshold only outside those exceptions, including explicitly scoped compliance work.",
-        "file": "src/forge/templates/review.md",
-        "follow_up": "Named follow-up at the round limit",
-        "line": 208,
-        "priority": "P1",
-        "title": "Preserve explicitly scoped and security findings in the new review guidance"
-      },
-      {
-        "body": "The guard immediately returns when a cited path exists on main. A separate fix that resolves the reported defect in that file while the split is queued therefore produces no warning. File deletion covers only one way a finding becomes settled. The new test exercises deletion and an unchanged live file, leaving the in-place resolution case uncovered.",
+        "body": "Gain 2, Work 2, Harm 3\nIf main renames src/cart.py to src/basket.py without changing its contents, the old path is absent and its history exists. The guard therefore recommends dropping the split even though the reported defect survives unchanged. Check for renames before recommending a drop, or explicitly ask the owner to verify whether the code moved.\nAdds work: distinguish renamed files from deleted files; F 2 x H 2 = 4; 2 x C 2 = 4",
         "file": "src/forge/workflows/stop_records.py",
-        "line": 142,
-        "priority": "P2",
-        "title": "Detect settled split findings when the cited file still exists"
-      },
-      {
-        "body": "Existence at the split's base is treated as proof that a missing file was removed on main. Follow-ups are explicitly stacked on the current branch in close.py, so their base can contain a newly introduced file that main has never had. In that case Forge recommends dropping a valid finding. Require evidence that the file previously existed on the default branch before issuing the removal notice.",
-        "file": "src/forge/workflows/stop_records.py",
+        "gain": 2,
+        "harm": 3,
         "line": 146,
         "priority": "P2",
-        "title": "Avoid recommending a drop for files introduced by an unmerged parent"
+        "title": "Follow-up: Avoid recommending that owners drop findings after a file rename",
+        "work": 2
       },
       {
-        "body": "The citation pattern requires a filename extension and excludes characters used in ordinary repository paths, such as brackets in `pages/[id].tsx`. A finding citing only `Dockerfile` receives no removal warning. More importantly, a split citing a deleted Python file and a still-live `Dockerfile` incorrectly recommends dropping the entire split because only the Python path was recorded. Preserve all cited paths when evaluating whether every file is gone.",
-        "file": "src/forge/workflows/stop_records.py",
-        "line": 73,
+        "body": "Gain 2, Work 1, Harm 2\nThe live-file assertions check only that the removal warning is absent. Both commands could fail before reaching the guard and the test would still pass. In particular, worker.py can return before the new check when the build is already complete. Exercise work on an active split and assert the expected command outcomes alongside the absence of the warning.",
+        "file": "tests/test_review_bar_and_split_chain_guard.py",
+        "gain": 2,
+        "harm": 2,
+        "line": 154,
         "priority": "P2",
-        "title": "Include extensionless files and framework route paths in split citations"
+        "title": "Follow-up: Verify that live-file split commands proceed successfully",
+        "work": 1
       }
     ],
-    "id": "5f29d64c-7c73-4a32-82dd-cd902550e037",
-    "last_finding_number": 4,
+    "id": "e09cc7fb-df8d-4d7f-8a34-ee8ba688f2eb",
+    "last_finding_number": 6,
     "review_inputs": {
-      "cited": "217cbb4183282664ad0d7196d8b3bfcec1cb7afa842ef102994332f634feb9cd",
+      "cited": "bd36004d9312c038836c9d0439368509fe66acff47c7f21a136c9a9f6a0acadc",
       "product": "e9ea55c7e45716096c771bf9c7967bdfa3eb2e923f2b6fdf0cfc573ad69853e8",
-      "proof": "41dd9f0c48cb9e96b1f5ef6ddd93797152e4432f73b77b914f78c00c2e4a46d1",
+      "proof": "2852d20666dcf79342d57463c5efe5393b098b54539590a0beae1012e643e7b7",
       "requirements": "17bee47c1162256d5262b7fc260307f9a0062232d950fa24ed6737206cf655b3",
       "review_level": "P1",
       "tests_workflows": "647a136cf1e0f9de68537e71e162388af4232152c3a95610716382728ab92b21"
@@ -125,6 +140,10 @@
     },
     {
       "at": "2027-01-01T02:26:38.031561+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T02:37:58.294069+00:00",
       "step": "review"
     }
   ],
