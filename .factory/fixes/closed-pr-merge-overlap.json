@@ -1,8 +1,15 @@
 {
   "accounting_since": "2027-01-01T15:26:38.081868+00:00",
+  "amendments": [
+    {
+      "at": "2027-01-01T15:36:45.666358+00:00",
+      "because": "Interactive forge close keeps MERGE_HEAD open for human conflict resolution per test_close_merges_diverged_remote_branch.py; only FORGE_RUNNER=1 aborts automatically.",
+      "done_when": "When a merge conflicts in merge_checks.reconcile the merge is aborted cleanly, and file_queue ignores incoming merge-staged files from worktrees with MERGE_HEAD open."
+    }
+  ],
   "base": "83a4f0906b7c11e4d4da72f14029e3c83c9f204a",
   "branch": "fix/closed-pr-merge-overlap",
-  "done_when": "When a merge conflicts in merge_checks.reconcile the merge is aborted cleanly, and file_queue ignores incoming merge-staged files from worktrees with MERGE_HEAD open.",
+  "done_when": "When a merge conflicts in merge_checks.reconcile under FORGE_RUNNER=1 the merge is aborted cleanly, and file_queue ignores cleanly staged incoming MERGE_HEAD files while preserving genuine locally staged changes when MERGE_HEAD is open.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
   "human_touches": 0,
