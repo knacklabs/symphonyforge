@@ -130,6 +130,7 @@
     },
     "status": "blocked"
   },
+  "round": 1,
   "status": "fixing",
   "steps": [
     {
@@ -139,8 +140,22 @@
     {
       "at": "2027-01-01T02:29:19.855803+00:00",
       "step": "review"
+    },
+    {
+      "at": "2027-01-01T02:32:50.036947+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": "298bd1e7-e170-4fd8-8d56-0248075f5799",
+    "head": "b0311167b62e811f98d0ffce432d11c8433077bd",
+    "keys": {
+      "the open P0 standard: keep owner free-text answers out of diagnostics in src/forge/workflows/ask_tool.py": 1
+    },
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Accept Recommended prefix and descriptions in Antigravity ask_question resolve verification"
+  "why": "Accept Recommended prefix and descriptions in Antigravity ask_question resolve verification",
+  "worker": "antigravity"
 }
