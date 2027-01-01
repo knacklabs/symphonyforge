@@ -53,9 +53,7 @@ _HASH = re.compile(r"[0-9a-f]{32}")
 _NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,31}")
 _TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})")  # as Cloud reads it
 _MODEL = re.compile(
-    r"^(?:(?:anthropic|openai|google|vertex|bedrock|azure|xai|mistral|cohere|deepseek|meta|qwen|groq|openrouter)/)?"
-    r"(?:claude|gpt|o[1-9]|gemini|llama|mistral|mixtral|codestral|command|deepseek|qwen|grok|sonnet|opus|haiku|nova|titan|phi|gemma|jamba|sonar|minimax|kimi|glm)"
-    r"[a-z0-9._:-]{0,50}$",
+    r"^(?:claude|gpt|o[1-9]|gemini|codex|sonnet|opus|haiku)[a-z0-9._:-]{0,48}$",
     re.IGNORECASE,
 )
 _ALPHA_EXT = re.compile(r"\.[a-z]{2,}", re.IGNORECASE)
@@ -519,18 +517,26 @@ def clear_stale_spools(folder: Path, *, keep_token_id: str = "", keep_origin_dig
 def forget_repo(folder: Path) -> list[Path]:
     """Remove Cloud binding, flush state, and queued rows for one repository.
 
-    Returns private data files (or the folder itself if unreadable) that could not be removed.
-    Lock file unlink errors are tolerated."""
+    Uses os.listdir() rather than Path.glob() because Python 3.11's glob silently swallows
+    PermissionError when directory listing is denied (e.g. mode 0300). Returns private data
+    files (or the folder itself if unreadable) that could not be removed."""
     remaining: list[Path] = []
+    if not folder.exists():
+        return remaining
     try:
-        private_paths = (
-            binding_file(folder),
-            flush_file(folder),
-            *folder.glob("cloud-spool-*.jsonl"),
-            *folder.glob("cloud-sending-*.jsonl"),
-        )
+        entries = os.listdir(folder)
     except OSError:
         return [folder]
+    private_paths = [
+        binding_file(folder),
+        flush_file(folder),
+        *(
+            folder / name
+            for name in entries
+            if (name.startswith("cloud-spool-") or name.startswith("cloud-sending-"))
+            and name.endswith(".jsonl")
+        ),
+    ]
     for path in private_paths:
         try:
             path.unlink(missing_ok=True)
