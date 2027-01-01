@@ -45,6 +45,17 @@
       "closed_by": null
     },
     {
+      "key": "bug\tsrc/forge/state/slack_platform.py\trestrict_private_path runs icacls /inheritance:r /grant:r without removing explicit ACEs granted to other trustees on Windows.",
+      "kind": "bug",
+      "path": "src/forge/state/slack_platform.py",
+      "line": 220,
+      "text": "restrict_private_path runs icacls /inheritance:r /grant:r without removing explicit ACEs granted to other trustees on Windows.",
+      "from": "worker",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tsrc/forge/workflows/cloud.py\tAvoid promising a retention policy for arbitrary Cloud receivers\tFORGE-CLOUD-1/CONNECT",
       "kind": "bug",
       "path": "src/forge/workflows/cloud.py",
