@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import time
@@ -237,11 +238,24 @@ def reconcile(top: Path, branch: str) -> None:
     merged = repo.run("git", "merge", "--no-edit", target, cwd=top)
     if merged.returncode:
         files = repo.git("diff", "--name-only", "--diff-filter=U", cwd=top).splitlines()
+        aborted = (
+            os.environ.get("FORGE_RUNNER") == "1"
+            and repo.merge_open(top)
+            and repo.run("git", "merge", "--abort", cwd=top).returncode == 0
+        )
         if files:
             item = (branch_item(branch, top) or (branch, {}))[0]
+            if aborted:
+                repo.refuse(("The merge of the remote branch conflicts in {files}; the merge was aborted.",
+                             "in {path}, merge origin/{branch}, resolve the conflicts and commit, then forge close {item}"),
+                            files=", ".join(files), path=top, branch=branch, item=item)
             repo.refuse(("The merge of the remote branch conflicts in {files}.",
                          "in {path}, resolve the conflicts and commit the merge, then forge close {item}"),
                         files=", ".join(files), path=top, item=item)
+        if aborted:
+            repo.refuse(("The merge of the remote branch failed; the merge was aborted: {problem}",
+                         "fix the problem in {path}, then retry this command"),
+                        problem=merged.stderr.strip(), path=top)
         repo.refuse(("The merge of the remote branch failed: {problem}",
                      "in {path}, finish or abort the merge, then retry this command"),
                     problem=merged.stderr.strip(), path=top)

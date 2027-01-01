@@ -223,10 +223,16 @@ def _extra_diff_bases(
 def _worktree_dirty_paths(tree: Path | None, *, history: dict[str, Any] | None = None) -> tuple[str, ...]:
     if tree is None or not tree.is_dir():
         return ()
+    cached: tuple[str, ...] | None = None
+    has_cached = False
     if history is not None and "worktree_status" in history and tree in history["worktree_status"]:
         cached = history["worktree_status"][tree]
-        if cached is not None:
-            return tuple(sorted(_norm(path) for path in cached if not _excluded(path)))
+        has_cached = True
+        if cached == ():
+            return ()
+    merging = repo.merge_open(tree)
+    if not merging and has_cached and cached is not None:
+        return tuple(sorted(_norm(path) for path in cached if not _excluded(path)))
     result = repo.run(
         "git", "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=no",
         cwd=tree,
@@ -242,11 +248,16 @@ def _worktree_dirty_paths(tree: Path | None, *, history: dict[str, Any] | None =
         if len(entry) < 4:
             continue
         status = entry[:2]
-        paths.add(entry[3:])
+        second = ""
         if "R" in status or "C" in status:
-            if i < len(entries) and entries[i]:
-                paths.add(entries[i])
-            i += 1
+            if i < len(entries):
+                second = entries[i]
+                i += 1
+        if merging and not ("U" in status or status in ("AA", "DD") or status == "??" or status[1] != " "):
+            continue
+        paths.add(entry[3:])
+        if second:
+            paths.add(second)
     return tuple(sorted(_norm(path) for path in paths if not _excluded(path)))
 
 
