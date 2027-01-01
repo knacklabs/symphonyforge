@@ -7,7 +7,6 @@ import json
 import os
 import re
 import sys
-import threading
 import time
 import uuid
 from collections.abc import Callable, Iterable, Iterator
@@ -43,7 +42,6 @@ _WAIT_REASONS = {
 }
 
 LOAD_LIMIT = 1.5
-LANE_WAIT_NOTED = 5.0  # seconds in line before the wait and its reason are recorded
 MEMORY_FLOOR = 1_500_000_000
 
 
@@ -596,7 +594,7 @@ def _wait(entry: dict[str, Any], *, remote_wait: Any = None) -> dict[str, Any]:
     notified = False
     queue_path = _repos_file().parent / "agent-runs.json"
     waiter: Any = None
-    waited_for = recorded_wait = noted = None
+    waited_for = recorded_wait = None
     try:
         said: int | str | tuple = 0
         while True:
@@ -652,8 +650,7 @@ def _wait(entry: dict[str, Any], *, remote_wait: Any = None) -> dict[str, Any]:
                 if notified:
                     event_log._notify("Forge", f"{entry.get('item') or 'This run'} starts.")
                 return entry
-            if waited_for != recorded_wait and time.monotonic() - waiting_since >= LANE_WAIT_NOTED:
-                # Median waits are a fraction of a second, so only a real wait gets its own event.
+            if waited_for != recorded_wait:
                 _lane_event(entry, "lane waiting", wait_reason=waited_for)
                 recorded_wait = waited_for
             if not low_memory and busy is None:
@@ -712,10 +709,6 @@ def _wait(entry: dict[str, Any], *, remote_wait: Any = None) -> dict[str, Any]:
                     waiter.watch_process(proc["pid"], identity=proc, tag=("pid", proc["pid"]))
                 if remote_wait is not None:
                     remote_wait.start(lambda w=waiter: w.signal("remote"))
-                # One wake, off the waiting thread, to record a wait that reaches the floor. Not a poll.
-                noted = threading.Timer(LANE_WAIT_NOTED, waiter.signal, ("noted",))
-                noted.daemon = True
-                noted.start()
                 continue
             registered = False
             for proc in watched:
@@ -733,8 +726,6 @@ def _wait(entry: dict[str, Any], *, remote_wait: Any = None) -> dict[str, Any]:
     finally:
         if remote_wait is not None:
             remote_wait.close()
-        if noted is not None:
-            noted.cancel()
         if waiter is not None:
             waiter.close()
 

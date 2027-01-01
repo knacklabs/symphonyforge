@@ -1,9 +1,10 @@
-"""Forge records why a run waited in line, and which repository a pull request opened in.
+"""Forge records why a run waited in line, which repo a PR opened in, and shares origin parsing.
 
-Both are local history only. A wait gets a fixed reason code, never the sentence, because with a
-build host that sentence names the host.
+Wait reasons and pull request repository slugs are local history only. A wait gets a fixed reason
+code, never the sentence, because with a build host that sentence names the host.
 """
 import json
+import os
 import subprocess
 import sys
 
@@ -23,9 +24,8 @@ os.getloadavg = lambda: (0.0, 0.0, 0.0)
 lane_state.memory = lambda: dict(total_bytes=16_000_000_000, available_bytes=8_000_000_000)
 lane_state.busy_runners = lambda: 0
 lane_state.half_cores = lambda runners=None: 1
-lane_state.LANE_WAIT_NOTED = 0.3  # the five-second floor, shortened for the test
 first = lane_state.join("work", Path.cwd(), "first-fix", None, None)
-threading.Timer(1.5, lane_state.leave, [first]).start()
+threading.Timer(0.5, lane_state.leave, [first]).start()
 second = lane_state.join("work", Path.cwd(), "second-fix", None, None)
 lane_state.leave(second)
 """
@@ -87,4 +87,70 @@ def test_3_each_wait_has_one_fixed_code_and_a_build_host_is_never_named(repo):
         "memory_low", "load_high", "test_line_full", "test_places_full", "worker_places_full",
         "worker_places_full",  # the build host waits for the same reason as this laptop
         "other",               # the reasons differ, and the sentence would name the host
+    ]
+
+
+ORIGIN_MATCH = """
+import json, subprocess, sys
+sys.path.insert(0, {src!r})
+from pathlib import Path
+from forge.git import origin
+from forge.workflows import ask_tool, lane_state
+
+root = Path({root!r})
+repos = []
+for name in ("repo-a", "repo-b"):
+    path = root / name
+    path.mkdir()
+    subprocess.run(["git", "init", "-q", str(path)], check=True)
+    subprocess.run(["git", "remote", "add", "origin", "https://github.com/Acme/Shop.git"], cwd=path, check=True)
+    (path / "forge.toml").write_text('version = "v1.2.74"\\n', encoding="utf-8")
+    lane_state.remember(path)
+    repos.append(path)
+
+repo_a, repo_b = repos
+cases = [
+    ("https://github.com/Acme/Shop.git", "git@github.com:acme/shop.git", True),
+    ("https://github.com/Acme/Shop.git", "ssh://git@ssh.github.com:443/acme/shop.git", True),
+    ("https://github.com/Acme/Shop.git", "ssh://git@github.com:22/acme/shop.git", True),
+    ("https://github.com/Acme/Shop.git", "git@github.com:acme/other.git", False),
+    ("ssh://git@server.example/shop.git", "git@server.example:/shop.git", True),
+    ("ssh://git@server.example/shop.git", "git@server.example:shop.git", False),
+    ("alice@server.example:shop.git", "bob@server.example:shop.git", False),
+]
+results = []
+for remote_a, remote_b, _expected in cases:
+    subprocess.run(["git", "remote", "set-url", "origin", remote_a], cwd=repo_a, check=True)
+    subprocess.run(["git", "remote", "set-url", "origin", remote_b], cwd=repo_b, check=True)
+    sibling_matched = repo_b.resolve() in {{p.resolve() for p in ask_tool._sibling_checkouts(repo_a)}}
+    key_a = origin._normalize_origin(remote_a, base=repo_a)
+    key_b = origin._normalize_origin(remote_b, base=repo_b)
+    results.append([sibling_matched, key_a == key_b, ask_tool._origin_key(repo_a) == key_a])
+print(json.dumps(results))
+"""
+
+
+def test_4_sibling_checkouts_share_the_origin_remote_parser(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    env = {
+        **os.environ,
+        "HOME": str(home),
+        "USERPROFILE": str(home),
+        "XDG_CONFIG_HOME": str(home / ".config"),
+        "APPDATA": str(home / "AppData" / "Roaming"),
+    }
+    done = subprocess.run(
+        [sys.executable, "-c", ORIGIN_MATCH.format(src=str(ROOT / "src"), root=str(tmp_path))],
+        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == [
+        [True, True, True],    # HTTPS vs SCP SSH for the same hosted repo
+        [True, True, True],    # HTTPS vs alt SSH port 443
+        [True, True, True],    # HTTPS vs explicit SSH port 22
+        [False, False, True],  # different hosted repo slug
+        [True, True, True],    # equivalent generic SSH absolute paths
+        [False, False, True],  # absolute vs home-relative generic SSH paths
+        [False, False, True],  # distinct SSH users
     ]
