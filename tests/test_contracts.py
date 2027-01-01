@@ -689,7 +689,7 @@ def test_9_nothing_changes_outside_a_pull_request(env, claude_payload, monkeypat
                  ("spec", "measure", "carts", "--result", "72%"), ("decision", "new", "carts"),
                  ("decision", "accept", "carts", "--by", "Ravi"),
                  ("decision", "answer", "--defaults"), ("roadmap", "add", "carts"),
-                 ("roadmap", "retire", "CARTS-1", "--by", "carts")):
+                 ("roadmap", "retire", "CARTS-1", "--by", "carts"), ("roadmap", "release", "Winter")):
         done = repo.forge(*args)
         if args[:2] == ("fix", "drop"):
             # Both successful transitions must leave the default branch untouched.
