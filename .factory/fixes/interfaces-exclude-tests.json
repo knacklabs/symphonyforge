@@ -7,13 +7,30 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "land": {
+    "rounds": 0,
+    "stop": null
+  },
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2027-01-01T15:27:04.824272+00:00",
       "step": "start"
+    },
+    {
+      "at": "2027-01-01T15:28:15.625559+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "3a6ccfb7f682a1d5de647fc845db052b49ce91ef",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Exclude test files from interfaces glob matching in pre-commit and forge-pr-check so test-only commits under tests/routes/ are not blocked as interface changes."
+  "why": "Exclude test files from interfaces glob matching in pre-commit and forge-pr-check so test-only commits under tests/routes/ are not blocked as interface changes.",
+  "worker": "antigravity"
 }
