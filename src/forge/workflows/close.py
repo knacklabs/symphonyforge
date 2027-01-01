@@ -158,6 +158,8 @@ def _close(args: argparse.Namespace, top: Path, finish: Callable[..., None]) -> 
         return close_steps.finish_already_merged(
             top, item, state, branch, default, cfg, pr, adopting, retried_history, finish,
             attach_fn=_attach, refresh_record_fn=_refresh_record, merged_fn=_merged, pass_default=True)
+    if removed_notice := stops.removed_split_files_notice(top, item, state):
+        print(removed_notice, flush=True)
     close_steps.merge_default_or_record_conflict(
         args, top, item, state, branch, default, pr, cfg, refreshed=refreshed,
         finish=finish, merge_default_fn=_merge_default, refresh_record_fn=_refresh_record,
@@ -309,12 +311,26 @@ def _areas(top: Path, result: dict[str, Any]) -> dict[tuple[str, str], str]:
 
 
 def _start_follow_up(top: Path, state: dict[str, Any], why: str, done: str) -> str:
+    source_item = (m.group(1) if (m := re.match(r"^Review findings split from ([^:\s]+):", why))
+                   else (task.branch_item(repo.current_branch(top), top) or ("fix", {}))[0])
+    root, parent_depth = stops.split_origin(source_item, state)
+    depth = parent_depth + 1
+    slug = stops.split_slug(root)
+    files = stops.cited_split_files({"why": why, "done_when": done})
+    if depth >= 2:
+        print(
+            f"Warning: {source_item} is already a follow-up split (depth {depth}); "
+            "prefer Accept or Drop instead of spawning another split fix.",
+            flush=True,
+        )
     out, here = io.StringIO(), os.getcwd()
     try:
         os.chdir(top)
         with contextlib.redirect_stdout(out):
-            task.fix_start(argparse.Namespace(why=why, done=done, slug=None, parent=repo.current_branch(top),
-                                              kind=state.get("fix_kind") or "mechanical", split_fix=True))
+            task.fix_start(argparse.Namespace(
+                why=why, done=done, slug=slug, parent=repo.current_branch(top),
+                kind=state.get("fix_kind") or "mechanical", split_fix=True,
+                split_from=root, split_depth=depth, split_files=files))
     finally:
         os.chdir(here)
     return re.search(r"Started fix (\S+)", out.getvalue())[1]
