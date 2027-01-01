@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 
+import pytest
+
 STORY = "FIX-DENY-CHAINED-TMP-RM"
 DESTROY = "because it can destroy work that cannot be recovered."
 
@@ -38,6 +40,7 @@ def _check_all(repo, claude_payload, codex_payload, command: str, cwd: Path, *, 
         assert data["decision"] == "deny" and DESTROY in data["reason"], command
 
 
+@pytest.mark.platform
 def test_1_chained_rm_rf_allows_safe_temp_paths_and_blocks_escapes(
     repo, claude_payload, codex_payload, tmp_path, monkeypatch
 ):
