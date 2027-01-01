@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from forge.adapters.agy_approval import normalize_choice
 from forge.workflows import repo_runtime as repo
 from forge.workflows.read_notes import _stop_instruction, resolve_id
 
@@ -162,6 +163,19 @@ def _option_labels(raw: object) -> list[str]:
         if text:
             labels.append(text)
     return labels
+
+
+def _canonical_option_labels(raw: object) -> list[str] | None:
+    """Return uniquely normalized option labels, or None if invalid or ambiguous."""
+    if not isinstance(raw, list):
+        return None
+    labels = _option_labels(raw)
+    if len(labels) != len(raw) or len(set(labels)) != len(labels):
+        return None
+    normalized = [normalize_choice(label) for label in labels]
+    if not all(normalized) or len(set(normalized)) != len(normalized):
+        return None
+    return normalized
 
 
 def _target_matches(candidate: str, target: str) -> bool:
@@ -459,8 +473,14 @@ def _question_matches_stop(question: str, stop: dict[str, Any], pending: list[di
 def _tool_record_matches_stop(rec: dict[str, Any], stop: dict[str, Any], pending: list[dict[str, Any]]) -> bool:
     if not _is_fresh(rec.get("at"), stop.get("stop_at")):
         return False
-    options = frozenset(rec.get("options") or ())
-    if options not in _valid_option_sets(stop["kind"], can_split=stop["can_split"], stop_tool=stop["stop_tool"]):
+    raw_options = _option_labels(rec.get("options"))
+    options = _canonical_option_labels(rec.get("options"))
+    if options is None or frozenset(options) not in _valid_option_sets(
+        stop["kind"], can_split=stop["can_split"], stop_tool=stop["stop_tool"]
+    ):
+        return False
+    answer = _clean_text(rec.get("answer"))
+    if answer and answer not in raw_options:
         return False
     rec_item = _clean_text(rec.get("item"))
     rec_id = _clean_text(rec.get("id"))
@@ -486,11 +506,12 @@ def _typed_or_slack_matches_stop(rec: dict[str, Any], stop: dict[str, Any]) -> b
 
 def _answer_to_choice(kind: str, answer: str) -> tuple[str, str]:
     """Return (choice, switch_dest) for a tool answer label."""
+    clean = normalize_choice(answer)
     if kind in ("review", "read", "signoff"):
-        return REVIEW_OPTIONS.get(answer, ""), ""
-    mapped = STUCK_OPTIONS.get(answer, "")
-    if mapped == "switch" and answer.lower().startswith("switch to "):
-        return "switch", answer[len("Switch to "):].strip().lower()
+        return REVIEW_OPTIONS.get(clean, ""), ""
+    mapped = STUCK_OPTIONS.get(clean, "")
+    if mapped == "switch" and clean.lower().startswith("switch to "):
+        return "switch", clean[len("Switch to "):].strip().lower()
     return mapped, ""
 
 

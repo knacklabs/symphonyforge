@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/adapters/agy_approval.py\tNot done: Antigravity --resolve rejects explanations after an unspaced em-dash\taccept-recommended-prefix-and-descriptio",
+      "kind": "bug",
+      "path": "src/forge/adapters/agy_approval.py",
+      "line": 22,
+      "text": "Not done: Antigravity --resolve rejects explanations after an unspaced em-dash",
+      "from": "blocking",
+      "item": "accept-recommended-prefix-and-descriptio",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/ask_tool.py\tStandard: Keep owner free-text answers out of diagnostics\taccept-recommended-prefix-and-descriptio",
+      "kind": "bug",
+      "path": "src/forge/workflows/ask_tool.py",
+      "line": 255,
+      "text": "Standard: Keep owner free-text answers out of diagnostics",
+      "from": "blocking",
+      "item": "accept-recommended-prefix-and-descriptio",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_agy_resolve_recommended_prefix.py\tGate: Resolve regression tests depend on private exchange storage",
+      "kind": "edge",
+      "path": "tests/test_agy_resolve_recommended_prefix.py",
+      "line": 189,
+      "text": "Gate: Resolve regression tests depend on private exchange storage",
+      "from": "review",
+      "item": "accept-recommended-prefix-and-descriptio",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
