@@ -9,6 +9,8 @@ import pytest
 from test_story import DOC, ready, setup
 from test_terminal_approval import terminal
 
+pytestmark = pytest.mark.platform
+
 STORY = "plan-details-mismatch-refusal"
 
 DETAILS_MISMATCH = (
