@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2027-01-01T15:23:42.865597+00:00",
+  "base": "83a4f0906b7c11e4d4da72f14029e3c83c9f204a",
+  "branch": "fix/planned-releases-ci-integration",
+  "done_when": "Full-suite tests test_git_process_ceiling, test_contracts, test_machine_views_recent_finished_items, and test_ci_timing_inventory all pass cleanly.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T15:23:42.851128+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Fix four full-suite CI regressions from planned releases: reuse cached ls-tree and origin config in planned_releases so forge next stays within the git process ceiling, cover roadmap release in test_contracts, update the Ongoing archive assertion in test_machine_views_recent_finished_items, and refresh the roadmap help entry in .test_durations."
+}
