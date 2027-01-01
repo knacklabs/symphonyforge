@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2027-01-01T15:27:18.821546+00:00",
+  "base": "83a4f0906b7c11e4d4da72f14029e3c83c9f204a",
+  "branch": "fix/pending-upgrade-pin-scope",
+  "done_when": "Running a command targeting an item pinned to an older Forge release while an upgrade fix waits on main still delegates to the item's pinned release, and Antigravity ask_question matching handles backticks in task titles.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T15:27:18.804215+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Do not bypass an older branch pin for another item while an upgrade fix waits on main, and strip markdown backticks when matching Antigravity ask_question titles."
+}
