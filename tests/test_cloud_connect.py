@@ -54,6 +54,28 @@ def _py(code: str, **kwargs) -> str:
     return done.stdout
 
 
+def _assert_owner_only(path, *, check_parent: bool = False) -> None:
+    """Verify effective owner-only permissions on disk on POSIX and Windows without mocking."""
+    if os.name != "nt":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+        if check_parent:
+            assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
+        return
+    # Verify real Windows NTFS ACL via System32 icacls and slack_platform.private().
+    _py(
+        "import stat\n"
+        "from pathlib import Path\n"
+        "from forge.state import slack_platform\n"
+        f"p = Path({str(path)!r})\n"
+        "slack_platform.private(p, p.stat(), stat.S_IFREG, 0o600)\n"
+        + ("slack_platform.private(p.parent, p.parent.stat(), stat.S_IFDIR, 0o700)\n" if check_parent else "")
+    )
+    icacls = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "icacls.exe")
+    out = subprocess.run([icacls, str(path)], capture_output=True, text=True, check=True).stdout
+    for forbidden in ("Everyone", "BUILTIN\\Users", "Authenticated Users"):
+        assert forbidden.lower() not in out.lower(), out
+
+
 def _config(tmp_path):
     return tmp_path / "config" / "forge"
 
@@ -218,12 +240,17 @@ def test_3_connect_refusals_preserve_existing_connection(repo, cloud, tmp_path, 
         f"{shlex.quote(sys.executable)} -c " + shlex.quote(f"open({str(opened)!r}, 'w')") + " %s",
     )
     # Establish an existing valid connection first for cases that must preserve it.
-    preserve = case in ("denied", "expired", "unexpected_status")
+    preserve = case in ("denied", "expired", "unexpected_status", "repos_401")
     existing_token = None
+    existing_spool = None
     if preserve:
         cloud.login = "alice"
         _connect_pty(repo, cloud, "acme/shop")
-        existing_token = json.loads((_config(tmp_path) / "cloud.json").read_text("utf-8"))["token"]
+        alice_data = json.loads((_config(tmp_path) / "cloud.json").read_text("utf-8"))
+        existing_token = alice_data["token"]
+        origin_digest = hashlib.sha256(b"https://github.com/acme/shop.git").hexdigest()
+        existing_spool = repo.path / ".git" / "forge" / f"cloud-spool-{alice_data['token_id'][:8]}-{origin_digest[:8]}.jsonl"
+        existing_spool.write_text('{"keep":"alice"}\n', encoding="utf-8")
         cloud.polls = 0
 
     url = cloud.url
@@ -274,6 +301,7 @@ def test_3_connect_refusals_preserve_existing_connection(repo, cloud, tmp_path, 
         st = forge_cloud(repo, "status")
         assert st.returncode == 0 and "@alice" in st.stdout
         assert existing_token not in cloud.revoked
+        assert existing_spool is not None and existing_spool.read_text("utf-8") == '{"keep":"alice"}\n'
     else:
         assert not (_config(tmp_path) / "cloud.json").exists()
 
@@ -338,12 +366,18 @@ def test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache(tmp_p
         "run_bad_path = {'id': '6f1c0c6e-0000-4000-8000-000000000011', 'item': 'fix-billing-bug', "
         "'event': 'run start', 'at': '2027-01-01T10:00:01+00:00', 'kind': 'worker', "
         "'family': 'codex', 'model': 'private/secret.py', 'effort': 'ultra secret effort'}\n"
-        "run_good_model = {**run_bad_path, 'id': '6f1c0c6e-0000-4000-8000-000000000013', "
-        "'model': 'anthropic/claude-sonnet-4-5', 'effort': 'high'}\n"
+        "run_bad_gguf = {**run_bad_path, 'id': '6f1c0c6e-0000-4000-8000-000000000014', "
+        "'model': 'meta/customer-private.gguf', 'effort': 'high'}\n"
+        "run_good_models = [\n"
+        "  {**run_bad_path, 'id': '6f1c0c6e-0000-4000-8000-000000000013', 'model': 'anthropic/claude-3.5-sonnet', 'effort': 'high'},\n"
+        "  {**run_bad_path, 'id': '6f1c0c6e-0000-4000-8000-000000000015', 'model': 'gpt-6.2-sol', 'effort': 'medium'},\n"
+        "  {**run_bad_path, 'id': '6f1c0c6e-0000-4000-8000-000000000016', 'model': 'claude-sonnet-5-6', 'effort': 'low'},\n"
+        "  {**run_bad_path, 'id': '6f1c0c6e-0000-4000-8000-000000000017', 'model': 'gemini-helium', 'effort': 'xhigh'},\n"
+        "]\n"
         "oa = cloud_spool.origin_hash('https://github.com/acme/repo-a.git')\n"
         "ob = cloud_spool.origin_hash('https://github.com/acme/repo-b.git')\n"
         "bound = {'state': 'tracked', 'owner': 'acme', 'name': 'repo-a', 'origin': oa, 'token_id': tid}\n"
-        "rows = cloud_spool.rows_for([review_event, run_bad_path, run_good_model], bound)\n"
+        "rows = cloud_spool.rows_for([review_event, run_bad_path, run_bad_gguf, *run_good_models], bound)\n"
         "bad_wait = {'id': '6f1c0c6e-0000-4000-8000-000000000012', 'type': 'wait', "
         "'at': '2027-01-01T10:00:02+00:00', 'item': h1, 'story': None, 'kind': 'fix', "
         "'phase': 'start', 'wait_kind': 'owner'}\n"
@@ -351,13 +385,20 @@ def test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache(tmp_p
         "repo_dir.mkdir()\n"
         "cloud_spool.write_json_private(cloud_spool.token_file(), "
         "{'token': 'sfc_' + 'A' * 43, 'token_id': tid, 'base_url': 'https://symphony.knacklabs.ai'})\n"
+        # Missing origin and missing cloud-repo.json must never queue or create spool files.
+        "wrote_no_origin = cloud_spool.note(repo_dir, [review_event])\n"
+        "wrote_no_binding = cloud_spool.note(repo_dir, [review_event], origin=oa)\n"
+        # Untracked binding must never queue.
+        "cloud_spool.write_json_private(cloud_spool.binding_file(repo_dir), {**bound, 'state': 'untracked'})\n"
+        "wrote_untracked = cloud_spool.note(repo_dir, [review_event], origin=oa)\n"
+        "spools_before_valid = list(repo_dir.glob('cloud-spool-*.jsonl'))\n"
         "cloud_spool.write_json_private(cloud_spool.binding_file(repo_dir), bound)\n"
         # Pre-create permissive spool file (0o644) and confirm note() tightens it to 0o600.
         "sa = cloud_spool.spool_file(repo_dir, tid, oa)\n"
         "sa.write_text('', encoding='utf-8')\n"
         "if os.name != 'nt': os.chmod(sa, 0o644)\n"
         "wrote_a = cloud_spool.note(repo_dir, [review_event], origin=oa)\n"
-        "sa_mode = oct(stat.S_IMODE(sa.stat().st_mode)) if os.name != 'nt' else 'nt'\n"
+        "wrote_origin_none_after_bind = cloud_spool.note(repo_dir, [review_event], origin=None)\n"
         # Switching origin to ob in the same process must NOT queue under repo-a's binding.
         "wrote_switched = cloud_spool.note(repo_dir, [review_event], origin=ob)\n"
         # Writing quiet sentinel (simulating disconnect in same process) must stop note() immediately.
@@ -367,26 +408,58 @@ def test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache(tmp_p
         "sb.write_text('{\"b\":2}\\n', encoding='utf-8')\n"
         "cloud_spool.clear_stale_spools(repo_dir, keep_token_id=tid, keep_origin_digest=ob)\n"
         "print(json.dumps({'h1': h1, 'h2': h2, 'rows': rows, 'bad_wait': cloud_spool.checked(bad_wait), "
-        "'wrote_a': wrote_a, 'sa_mode': sa_mode, 'wrote_switched': wrote_switched, "
-        "'wrote_after_quiet': wrote_after_quiet, 'sa_exists': sa.exists(), 'sb_exists': sb.exists()}))\n"
+        "'wrote_no_origin': wrote_no_origin, 'wrote_no_binding': wrote_no_binding, "
+        "'wrote_untracked': wrote_untracked, 'spools_before_valid': len(spools_before_valid), "
+        "'wrote_a': wrote_a, 'sa': str(sa), 'wrote_origin_none_after_bind': wrote_origin_none_after_bind, "
+        "'wrote_switched': wrote_switched, 'wrote_after_quiet': wrote_after_quiet, "
+        "'sa_exists': sa.exists(), 'sb_exists': sb.exists()}))\n"
     )
     info = json.loads(out)
     # Note #16: two unrelated connections produce distinct hashes for the identical fix name.
     assert info["h1"] != info["h2"] and len(info["h1"]) == 32 and len(info["h2"]) == 32
-    # Note #17 + Finding #1: numeric finding count; private/secret.py and invalid effort dropped; valid model kept.
+    # Note #17 + Finding #1: numeric finding count; file paths (.py, .gguf) and invalid effort dropped; real models pass.
     rows = info["rows"]
     assert rows[0]["findings"] == 1
     assert "model" not in rows[1] and "effort" not in rows[1]
-    assert rows[2]["model"] == "anthropic/claude-sonnet-4-5" and rows[2]["effort"] == "high"
+    assert "model" not in rows[2] and rows[2]["effort"] == "high"
+    assert [r["model"] for r in rows[3:]] == [
+        "anthropic/claude-3.5-sonnet", "gpt-6.2-sol", "claude-sonnet-5-6", "gemini-helium",
+    ]
     dumped = json.dumps(rows)
-    assert "Secret bug" not in dumped and "private/secret.py" not in dumped and "ultra secret" not in dumped
+    assert "Secret bug" not in dumped and "private/secret.py" not in dumped
+    assert "customer-private.gguf" not in dumped and "ultra secret" not in dumped
     assert info["bad_wait"] is None
+    assert info["wrote_no_origin"] is False and info["wrote_no_binding"] is False
+    assert info["wrote_untracked"] is False and info["spools_before_valid"] == 0
     assert info["wrote_a"] is True
-    if os.name != "nt":
-        assert info["sa_mode"] == "0o600"
+    assert info["wrote_origin_none_after_bind"] is False
     assert info["wrote_switched"] is False
     assert info["wrote_after_quiet"] is False
     assert not info["sa_exists"] and info["sb_exists"]
+    # Verify effective owner-only permissions on the surviving spool file after note() tightened it.
+    sb = tmp_path / "repo-forge" / f"cloud-spool-11111111-{hashlib.sha256(b'https://github.com/acme/repo-b.git').hexdigest()[:8]}.jsonl"
+    if os.name == "nt":
+        _assert_owner_only(sb)
+    else:
+        # sa was removed by clear_stale_spools; verify note() actually chmodded it via a quick re-run below.
+        reopen = _py(
+            "import os, stat\n"
+            "from pathlib import Path\n"
+            "from forge.state import cloud_spool\n"
+            f"tmp = Path({str(tmp_path)!r})\n"
+            "os.environ['XDG_CONFIG_HOME'] = str(tmp / 'cfg')\n"
+            "cloud_spool.quiet_file().unlink(missing_ok=True)\n"
+            "tid = '11111111-1111-4111-8111-111111111111'\n"
+            "oa = cloud_spool.origin_hash('https://github.com/acme/repo-a.git')\n"
+            "sa = cloud_spool.spool_file(tmp / 'repo-forge', tid, oa)\n"
+            "sa.write_text('', encoding='utf-8'); os.chmod(sa, 0o644)\n"
+            "ev = {'id': '6f1c0c6e-0000-4000-8000-000000000020', 'item': 'fix-billing-bug', "
+            "'event': 'review result', 'at': '2027-01-01T10:00:00+00:00', 'outcome': 'clean', 'findings': []}\n"
+            "assert cloud_spool.note(tmp / 'repo-forge', [ev], origin=oa) is True\n"
+            "print(json.dumps({'sa': str(sa)}))\n"
+        )
+        from pathlib import Path
+        _assert_owner_only(Path(json.loads(reopen)["sa"]))
 
 
 def test_6_show_preview_and_token_scoped_status_health(repo, cloud, tmp_path):
@@ -468,6 +541,16 @@ def test_7_disconnect_revokes_custom_message_and_sweeps_remembered_repos(repo, c
     # Even when already disconnected, disconnect retries sweeping leftover private spool files.
     leftover = other / ".git" / "forge" / "cloud-spool-deadbeef.jsonl"
     leftover.write_text("{}\n", encoding="utf-8")
+    if hasattr(os, "geteuid") and os.geteuid() != 0:
+        forge_subdir = other / ".git" / "forge"
+        os.chmod(forge_subdir, 0o000)
+        try:
+            blocked = forge_cloud(repo, "disconnect")
+            assert blocked.returncode == 1
+            assert "Could not remove all local Symphony Cloud files" in blocked.stderr
+            assert str(forge_subdir) in blocked.stderr
+        finally:
+            os.chmod(forge_subdir, 0o700)
     again = forge_cloud(repo, "disconnect")
     assert again.returncode == 0
     assert "Not connected." in again.stdout
@@ -496,9 +579,7 @@ def test_8_private_storage_enforces_effective_permissions(tmp_path):
         "print(json.dumps({'exists': target.exists()}))\n"
     )
     assert json.loads(out)["exists"] is True
-    if os.name == "posix":
-        assert stat.S_IMODE(target.stat().st_mode) == 0o600
-        assert stat.S_IMODE(target.parent.stat().st_mode) == 0o700
+    _assert_owner_only(target, check_parent=True)
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX PTY test")

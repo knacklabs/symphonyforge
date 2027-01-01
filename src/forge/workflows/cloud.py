@@ -173,7 +173,8 @@ def _pinned_older(top: Path, first: str = cloud_spool.CLOUD_SINCE) -> bool:
                 and tuple(map(int, release.groups())) < tuple(map(int, since.groups())))
 
 
-def _fetch_list(token: dict[str, Any]) -> tuple[dict[str, Any], str]:
+def _check_new_list(token: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+    """Verify a newly issued token against GET /api/forge/repos without touching saved state."""
     answer = cloud_http.repos(token["base_url"], token["token"])
     entries = answer.data.get("repos")
     if answer.status == 200 and isinstance(entries, list) and len(entries) <= _LIST_LIMIT:
@@ -184,18 +185,11 @@ def _fetch_list(token: dict[str, Any]) -> tuple[dict[str, Any], str]:
         after = answer.data.get("refresh_after")
         saved = {"fetched_at": now(), "token_id": token["token_id"], "repos": repos,
                  "refresh_after": after if isinstance(after, (int, float)) and not isinstance(after, bool) else 3600}
-        cloud_spool.write_json_private(cloud_spool.repos_file(), saved)
         return saved, ""
     if answer.status == 401:
-        if cloud_spool.read_token().get("token_id") == token["token_id"]:
-            slack_platform.ensure_private_dir(cloud_spool.config_dir(), allow_existing_posix=True)
-            slack_platform.write_private_text(cloud_spool.ended_file(), "cloud", "")
-        return {}, "ended"
+        return None, "ended"
     problem = "sign_in_required" if answer.status == 503 and answer.error == "sign_in_required" else "unavailable"
-    saved = cloud_spool.read_json(cloud_spool.repos_file())
-    if saved.get("token_id") != token["token_id"] or not isinstance(saved.get("repos"), list):
-        return {}, problem
-    return saved, problem
+    return None, problem
 
 
 def _bind_checkout(top: Path, folder: Path, token: dict[str, Any], listing: dict[str, Any],
@@ -363,10 +357,16 @@ def connect(args: argparse.Namespace) -> int:
         "connected_at": now(),
         "expires_at": granted.get("expires_at") if isinstance(granted.get("expires_at"), str) else None,
     }
+    # Validate the new token against /api/forge/repos BEFORE retiring the previous connection or queues.
+    listing, problem = _check_new_list(token)
+    if problem == "ended":
+        refuse(REFUSALS["cloud_token_rejected"])
     cloud_spool.write_json_private(cloud_spool.token_file(), token)
     for flag in (cloud_spool.ended_file(), cloud_spool.quiet_file()):
         flag.unlink(missing_ok=True)
-    if old:
+    if listing is not None:
+        cloud_spool.write_json_private(cloud_spool.repos_file(), listing)
+    if old and old.get("token") != token["token"]:
         cloud_http.revoke(old["base_url"], old["token"])
     for checkout in _known_checkouts():
         try:
@@ -377,16 +377,11 @@ def connect(args: argparse.Namespace) -> int:
                 fpath.unlink(missing_ok=True)
         except Exception:
             continue
-    listing, problem = _fetch_list(token)
-    if problem == "ended":
-        for path in (cloud_spool.token_file(), cloud_spool.repos_file()):
-            path.unlink(missing_ok=True)
-        refuse(REFUSALS["cloud_token_rejected"])
     here = _checkout()
     bound = _bind_checkout(here[0], here[1], token, listing, announced=True) if (
-        here and (not problem or "repos" in listing)
+        here and listing is not None
     ) else None
-    count = len(listing.get("repos") or ())
+    count = len((listing or {}).get("repos") or ())
     if problem:
         print(f"Connected as @{login}.\nSymphony Cloud could not check your repositories just now.")
     elif not count:
@@ -508,11 +503,22 @@ def disconnect(args: argparse.Namespace) -> int:
     for path in (cloud_spool.token_file(), cloud_spool.repos_file(), cloud_spool.ended_file()):
         path.unlink(missing_ok=True)
     remaining: list[Path] = []
+    cwd = Path.cwd()
     for checkout in _known_checkouts():
         try:
-            remaining.extend(cloud_spool.forget_repo(_common_path(checkout) / "forge"))
+            if not checkout.exists():
+                continue
+            repo_folder = _common_path(checkout) / "forge"
         except Exception:
+            if checkout == cwd:
+                try:
+                    if not (checkout / ".git").exists():
+                        continue
+                except OSError:
+                    pass
+            remaining.append(checkout)
             continue
+        remaining.extend(cloud_spool.forget_repo(repo_folder))
     if remaining:
         refuse(REFUSALS["cloud_cleanup_incomplete"], paths=", ".join(str(p) for p in remaining))
     if not was_connected:

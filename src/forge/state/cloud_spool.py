@@ -53,13 +53,12 @@ _HASH = re.compile(r"[0-9a-f]{32}")
 _NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,31}")
 _TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})")  # as Cloud reads it
 _MODEL = re.compile(
-    r"(?:(?:anthropic|openai|google|vertex|bedrock|azure|xai|mistral|cohere|deepseek|meta|qwen|groq|openrouter)/)?"
-    r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}"
-)
-_FILE_EXT = re.compile(
-    r"\.(?:py|ts|tsx|js|jsx|sh|json|md|ya?ml|toml|txt|env|rs|go|java|rb|c|h|cpp|cs|php|sql)$",
+    r"^(?:(?:anthropic|openai|google|vertex|bedrock|azure|xai|mistral|cohere|deepseek|meta|qwen|groq|openrouter)/)?"
+    r"(?:claude|gpt|o[1-9]|gemini|llama|mistral|mixtral|codestral|command|deepseek|qwen|grok|sonnet|opus|haiku|nova|titan|phi|gemma|jamba|sonar|minimax|kimi|glm)"
+    r"[a-z0-9._:-]{0,50}$",
     re.IGNORECASE,
 )
+_ALPHA_EXT = re.compile(r"\.[a-z]{2,}", re.IGNORECASE)
 _REQUIRED, _OPTIONAL = True, False
 # Every key a row may carry, with its rule. Rules: a tuple is a fixed list; the names are below.
 _ENVELOPE = {"id": ("uuid", _REQUIRED), "type": (None, _REQUIRED), "at": ("time", _REQUIRED),
@@ -312,7 +311,7 @@ def _passes(rule: Any, value: Any) -> bool:
         return isinstance(value, str) and bool(_NAME.fullmatch(value))
     if rule == "model":
         return (isinstance(value, str) and len(value) <= 64 and ".." not in value
-                and not _FILE_EXT.search(value) and bool(_MODEL.fullmatch(value)))
+                and not _ALPHA_EXT.search(value) and bool(_MODEL.fullmatch(value)))
     if rule == "run_kind":
         return value in RUN_KINDS
     if rule == "outcome":
@@ -428,11 +427,11 @@ def _current_binding(folder: Path, token_id: str) -> dict[str, Any] | None:
 def note(folder: Path, events: list[dict[str, Any]], *, origin: str | None = None) -> bool:
     """Spool the rows these just-recorded events become. Returns True when rows were written.
 
-    Never raises and never waits on a network. Checks disconnect/quiet sentinels, binding origin
-    consistency, owner-only permissions, and SPOOL_CAP inside spool_lock via os.fstat."""
+    Never raises and never waits on a network. Requires a verified current origin hash matching a
+    tracked binding in cloud-repo.json; never falls back to a cached binding or token-only spool."""
     try:
         token_id = connected()
-        if token_id is None:
+        if token_id is None or not isinstance(origin, str) or not origin:
             return False
         now = time.monotonic()
         fresh = []
@@ -446,17 +445,11 @@ def note(folder: Path, events: list[dict[str, Any]], *, origin: str | None = Non
         if not fresh:
             return False
         bound = _current_binding(folder, token_id)
-        if origin is not None:
-            if bound is None or bound.get("state") != "tracked" or bound.get("origin") != origin:
-                _seen["bindings"].pop(str(folder), None)
-                return False
-            origin_digest: str | None = origin
-        elif bound is not None:
-            if bound["state"] != "tracked":
-                return False
-            origin_digest = bound.get("origin") if isinstance(bound.get("origin"), str) else None
-        else:
-            origin_digest = None
+        if (bound is None or bound.get("state") != "tracked"
+                or bound.get("token_id") != token_id or bound.get("origin") != origin):
+            _seen["bindings"].pop(str(folder), None)
+            return False
+        origin_digest = origin
         rows = rows_for(fresh, bound, key=token_id)
         if not rows:
             return False
@@ -526,20 +519,23 @@ def clear_stale_spools(folder: Path, *, keep_token_id: str = "", keep_origin_dig
 def forget_repo(folder: Path) -> list[Path]:
     """Remove Cloud binding, flush state, and queued rows for one repository.
 
-    Returns private data files that could not be removed (lock file errors are tolerated)."""
+    Returns private data files (or the folder itself if unreadable) that could not be removed.
+    Lock file unlink errors are tolerated."""
     remaining: list[Path] = []
-    private_paths = (
-        binding_file(folder),
-        flush_file(folder),
-        *folder.glob("cloud-spool-*.jsonl"),
-        *folder.glob("cloud-sending-*.jsonl"),
-    )
+    try:
+        private_paths = (
+            binding_file(folder),
+            flush_file(folder),
+            *folder.glob("cloud-spool-*.jsonl"),
+            *folder.glob("cloud-sending-*.jsonl"),
+        )
+    except OSError:
+        return [folder]
     for path in private_paths:
         try:
             path.unlink(missing_ok=True)
         except OSError:
-            if path.exists():
-                remaining.append(path)
+            remaining.append(path)
     try:
         (folder / "cloud-spool.lock").unlink(missing_ok=True)
     except OSError:  # Windows keeps a lock file a live sender holds; private rows still go
