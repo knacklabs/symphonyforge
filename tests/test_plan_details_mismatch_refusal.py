@@ -74,6 +74,7 @@ def test_1_read_refuses_mismatched_done_when_details_before_early_exits(repo, ca
     _assert_clean_bad_doc(read.stdout + read.stderr, problem)
 
 
+@pytest.mark.platform
 @pytest.mark.skipif(os.name == "nt", reason="This terminal walkthrough uses a POSIX pseudo-terminal")
 @pytest.mark.parametrize("variant", ["extra", "duplicate"])
 def test_2_approval_refuses_mismatched_done_when_details_without_traceback(repo, monkeypatch, claude_payload, variant):
