@@ -24,19 +24,26 @@ BACKTICK_STORY_DOC = STORY_DOC.replace(
 
 def test_1_pending_upgrade_only_bypasses_main_pin_for_repo_wide_or_upgrade_item(repo, tmp_path):
     log = _uv(repo)
+    main_old = "v0.0.2"
     version = _pin_old(repo)
     upgrade = f"upgrade-forge-to-{version.removeprefix('v').replace('.', '-')}"
+
+    # Another fix worktree stays pinned to the earlier Forge version (OLD).
+    other_tree = tmp_path / "repo-fix-other-item"
+    repo.git("worktree", "add", "-q", "-b", "fix/other-item", str(other_tree), "main")
+    assert (other_tree / "forge.toml").read_text(encoding="utf-8") == f'version = "{OLD}"\n'
+
+    # Main upgrades once to a distinct older release while other-item keeps OLD.
+    repo.write("forge.toml", f'version = "{main_old}"\n')
+    repo.git("commit", "-q", "-am", "Upgrade Forge on main to an older release")
+    repo.git("push", "-q", "origin", "main")
+    assert (repo.path / "forge.toml").read_text(encoding="utf-8") == f'version = "{main_old}"\n'
 
     # An upgrade fix worktree waits on main with the installed Forge version.
     upgrade_tree = tmp_path / f"repo-fix-{upgrade}"
     repo.git("worktree", "add", "-q", "-b", f"fix/{upgrade}", str(upgrade_tree), "main")
     (upgrade_tree / "forge.toml").write_text(f'version = "{version}"\n', encoding="utf-8")
     repo.git("commit", "-q", "-am", "Upgrade Forge", cwd=upgrade_tree)
-
-    # Another fix worktree stays pinned to the older Forge version.
-    other_tree = tmp_path / "repo-fix-other-item"
-    repo.git("worktree", "add", "-q", "-b", "fix/other-item", str(other_tree), "main")
-    assert (other_tree / "forge.toml").read_text(encoding="utf-8") == f'version = "{OLD}"\n'
 
     # A repo-wide command (no target item) bypasses the older main pin and runs installed Forge.
     started = repo.forge("fix", "start", "Tidy the readme", "--done", "It reads well")
@@ -50,17 +57,19 @@ def test_1_pending_upgrade_only_bypasses_main_pin_for_repo_wide_or_upgrade_item(
     assert f"Forge {version} runs here while the upgrade in fix {upgrade} waits for its merge." in for_upgrade.stderr
     assert _calls(log) == []
 
-    # A command targeting another item pinned to OLD delegates to OLD through uv.
+    # A command targeting another item pinned to OLD delegates to OLD, not main's pin.
     for_other = repo.forge("close", "other-item")
     assert for_other.returncode == 3, for_other.stderr
     assert for_other.stdout == "the pinned release ran\n"
     assert (f"Forge {version} is installed, but this repo pins {OLD}, so {OLD} runs "
             "through uv.") in for_other.stderr
 
-    # A command targeting another item with no local worktree also delegates to OLD through uv.
+    # A command targeting another item with no local worktree delegates to main's pin through uv.
     for_remote = repo.forge("close", "missing-other-item")
     assert for_remote.returncode == 3, for_remote.stderr
     assert for_remote.stdout == "the pinned release ran\n"
+    assert (f"Forge {version} is installed, but this repo pins {main_old}, so {main_old} runs "
+            "through uv.") in for_remote.stderr
     assert _calls(log) == [
         {
             "args": ["tool", "run", "--from", f"symphony-forge=={OLD.removeprefix('v')}",
@@ -68,7 +77,7 @@ def test_1_pending_upgrade_only_bypasses_main_pin_for_repo_wide_or_upgrade_item(
             "cwd": str(repo.path),
         },
         {
-            "args": ["tool", "run", "--from", f"symphony-forge=={OLD.removeprefix('v')}",
+            "args": ["tool", "run", "--from", f"symphony-forge=={main_old.removeprefix('v')}",
                      "forge", "close", "missing-other-item"],
             "cwd": str(repo.path),
         },

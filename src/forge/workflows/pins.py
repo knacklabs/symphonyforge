@@ -212,6 +212,8 @@ def check_pin(cwd: str | os.PathLike[str] | None = None, item: str = "", words: 
             print(f"Forge v{__version__} runs here while the upgrade in fix {upgrade} waits for its "
                   "merge.", file=sys.stderr)
             return
+        if upgrade and not retired and folder is not None and _older(target_pin := here.get(folder, "")):
+            pinned = target_pin
     if not opening and folder is not None and folder != top and here.get(folder) == __version__:
         refuse(SETTINGS_REFUSALS["pin_elsewhere"], item=item, folder=folder, installed=f"v{__version__}",
                pinned=f"v{pinned}", words=words)
