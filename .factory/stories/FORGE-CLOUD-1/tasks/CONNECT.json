@@ -1,7 +1,7 @@
 {
   "accounting_since": "2027-01-01T13:32:37.705163+00:00",
   "branch": "task/FORGE-CLOUD-1-CONNECT",
-  "human_touches": 0,
+  "human_touches": 1,
   "known": [
     {
       "area": "src/forge/state/cloud_spool.py",
@@ -316,7 +316,7 @@
     },
     "status": "blocked"
   },
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2027-01-01T13:32:37.689137+00:00",
@@ -334,12 +334,27 @@
       "at": "2027-01-01T13:54:13.303687+00:00",
       "round": null,
       "step": "hold"
+    },
+    {
+      "at": "2027-01-01T14:22:54.343321+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": null,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2027-01-01T13:54:13.303687+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "src/forge/state/cloud_spool.py",
-    "wait_id": "4d07f242-94f3-4fc6-964e-635b8ab082f2"
+    "reason": "Fix all 5 remaining security and test items before ROLLOUT builds on CONNECT",
+    "wait_id": "4d07f242-94f3-4fc6-964e-635b8ab082f2",
+    "worker_round": null
   },
-  "touch_tracking": true
+  "touch_ids": [
+    "46d4c522b14ebb22800a4ab1"
+  ],
+  "touch_tracking": true,
+  "touches": 1
 }
