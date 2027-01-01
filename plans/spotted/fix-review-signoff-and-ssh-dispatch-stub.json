@@ -1,0 +1,125 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/templates/review.md\tNot done: A review reports new agent work that breaks a Must rule as a must-fix finding, and work that breaks a Should rule as advice.\tFORGE-AGENTS-1/REVIEW",
+      "kind": "bug",
+      "path": "src/forge/templates/review.md",
+      "line": 363,
+      "text": "Not done: A review reports new agent work that breaks a Must rule as a must-fix finding, and work that breaks a Should rule as advice.",
+      "from": "blocking",
+      "item": "FORGE-AGENTS-1/REVIEW",
+      "status": "done",
+      "closed_by": "fix-review-signoff-and-ssh-dispatch-stub"
+    },
+    {
+      "key": "bug\tsrc/forge/templates/review.md\tNot done: Review guidance falsely says every named test exists in the branch\tforge-writes-proof-list",
+      "kind": "bug",
+      "path": "src/forge/templates/review.md",
+      "line": 76,
+      "text": "Not done: Review guidance falsely says every named test exists in the branch",
+      "from": "blocking",
+      "item": "forge-writes-proof-list",
+      "status": "done",
+      "closed_by": "fix-review-signoff-and-ssh-dispatch-stub"
+    },
+    {
+      "key": "bug\tsrc/forge/templates/review.md\tNot done: Review reports an emoji used as an icon on a client app screen as a finding.\tclient-app-screens-can-use-emoji-as-icon",
+      "kind": "bug",
+      "path": "src/forge/templates/review.md",
+      "line": 281,
+      "text": "Not done: Review reports an emoji used as an icon on a client app screen as a finding.",
+      "from": "blocking",
+      "item": "client-app-screens-can-use-emoji-as-icon",
+      "status": "done",
+      "closed_by": "fix-review-signoff-and-ssh-dispatch-stub"
+    },
+    {
+      "key": "bug\tsrc/forge/templates/review.md\tNot done: one identical written boundary in review and cold read\tlean-review-prompts",
+      "kind": "bug",
+      "path": "src/forge/templates/review.md",
+      "line": 109,
+      "text": "Not done: one identical written boundary in review and cold read",
+      "from": "blocking",
+      "item": "lean-review-prompts",
+      "status": "done",
+      "closed_by": "fix-review-signoff-and-ssh-dispatch-stub"
+    },
+    {
+      "key": "bug\ttests/test_dispatch.py\tTest: Shared SSH capacity while the first clone is preparing its round\tFORGE-DISPATCH-1/HOSTS",
+      "kind": "bug",
+      "path": "tests/test_dispatch.py",
+      "line": 230,
+      "text": "Test: Shared SSH capacity while the first clone is preparing its round",
+      "from": "blocking",
+      "item": "FORGE-DISPATCH-1/HOSTS",
+      "status": "done",
+      "closed_by": "fix-review-signoff-and-ssh-dispatch-stub"
+    },
+    {
+      "key": "bug\ttests/test_dispatch.py\tTest: Verify both laptop and SSH capacity cases from macOS, Linux, and Windows, including automatic retry when capacity returns.\tFORGE-DISPATCH-1/SYSTEMS",
+      "kind": "bug",
+      "path": "tests/test_dispatch.py",
+      "line": 403,
+      "text": "Test: Verify both laptop and SSH capacity cases from macOS, Linux, and Windows, including automatic retry when capacity returns.",
+      "from": "blocking",
+      "item": "FORGE-DISPATCH-1/SYSTEMS",
+      "status": "done",
+      "closed_by": "fix-review-signoff-and-ssh-dispatch-stub"
+    },
+    {
+      "key": "edge\tsrc/forge/templates/review.md\tNot done: A new client repo gets the check, the question about the phone view and the review rule when it starts.",
+      "kind": "edge",
+      "path": "src/forge/templates/review.md",
+      "line": 337,
+      "text": "Not done: A new client repo gets the check, the question about the phone view and the review rule when it starts.",
+      "from": "review",
+      "item": "FORGE-RENDER-1/WORDS",
+      "status": "done",
+      "closed_by": "fix-review-signoff-and-ssh-dispatch-stub"
+    },
+    {
+      "key": "edge\tsrc/forge/templates/review.md\tNot done: The review reports a button-like part with no pressed state, and a new animation or transition that ignores reduced motion",
+      "kind": "edge",
+      "path": "src/forge/templates/review.md",
+      "line": 397,
+      "text": "Not done: The review reports a button-like part with no pressed state, and a new animation or transition that ignores reduced motion",
+      "from": "review",
+      "item": "FORGE-POLISH-1/CHECKS",
+      "status": "done",
+      "closed_by": "fix-review-signoff-and-ssh-dispatch-stub"
+    },
+    {
+      "key": "edge\tsrc/forge/templates/review.md\tPreserve explicitly scoped and security findings in the new review guidance",
+      "kind": "edge",
+      "path": "src/forge/templates/review.md",
+      "line": 208,
+      "text": "Preserve explicitly scoped and security findings in the new review guidance",
+      "from": "review",
+      "item": "tighten-review-bar-against-contrived-edg",
+      "status": "done",
+      "closed_by": "fix-review-signoff-and-ssh-dispatch-stub"
+    },
+    {
+      "key": "edge\tsrc/forge/templates/review.md\tPreserve the requirement that both dismissal evidence lines remain unchanged",
+      "kind": "edge",
+      "path": "src/forge/templates/review.md",
+      "line": 521,
+      "text": "Preserve the requirement that both dismissal evidence lines remain unchanged",
+      "from": "review",
+      "item": "test-only-ci-repair-scoped-review",
+      "status": "done",
+      "closed_by": "fix-review-signoff-and-ssh-dispatch-stub"
+    },
+    {
+      "key": "edge\ttests/test_dispatch.py\tFollow-up: SSH stand-in depends on private shell script spelling",
+      "kind": "edge",
+      "path": "tests/test_dispatch.py",
+      "line": 287,
+      "text": "Follow-up: SSH stand-in depends on private shell script spelling",
+      "from": "review",
+      "item": "FORGE-DISPATCH-1/SYSTEMS",
+      "status": "done",
+      "closed_by": "fix-review-signoff-and-ssh-dispatch-stub"
+    }
+  ]
+}
