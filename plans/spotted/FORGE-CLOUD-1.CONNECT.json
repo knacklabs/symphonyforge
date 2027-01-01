@@ -144,6 +144,17 @@
       "closed_by": null
     },
     {
+      "key": "bug\ttests/test_cloud_connect.py\tGate: test_3_connect_refusals_preserve_existing_connection\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "tests/test_cloud_connect.py",
+      "line": 221,
+      "text": "Gate: test_3_connect_refusals_preserve_existing_connection",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\ttests/test_cloud_connect.py\tStandard: No internal monkeypatching\tFORGE-CLOUD-1/CONNECT",
       "kind": "bug",
       "path": "tests/test_cloud_connect.py",
