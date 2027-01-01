@@ -233,6 +233,14 @@ def _worktree_dirty_paths(tree: Path | None, *, history: dict[str, Any] | None =
     merging = repo.merge_open(tree)
     if not merging and has_cached and cached is not None:
         return tuple(sorted(_norm(path) for path in cached if not _excluded(path)))
+    diff_from_merge_head: set[str] | None = None
+    if merging:
+        merge_diff = repo.run(
+            "git", "diff", "--name-only", "--no-renames", "-z", "--cached", "MERGE_HEAD",
+            cwd=tree,
+        )
+        if merge_diff.returncode == 0:
+            diff_from_merge_head = {_norm(path) for path in _split_z(merge_diff.stdout)}
     result = repo.run(
         "git", "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=no",
         cwd=tree,
@@ -253,11 +261,14 @@ def _worktree_dirty_paths(tree: Path | None, *, history: dict[str, Any] | None =
             if i < len(entries):
                 second = entries[i]
                 i += 1
-        if merging and not ("U" in status or status in ("AA", "DD") or status == "??" or status[1] != " "):
-            continue
-        paths.add(entry[3:])
-        if second:
-            paths.add(second)
+        is_staged_only = not ("U" in status or status in ("AA", "DD") or status == "??" or status[1] != " ")
+        for path in (entry[3:], second):
+            if not path:
+                continue
+            if (merging and is_staged_only and diff_from_merge_head is not None
+                    and _norm(path) not in diff_from_merge_head):
+                continue
+            paths.add(path)
     return tuple(sorted(_norm(path) for path in paths if not _excluded(path)))
 
 

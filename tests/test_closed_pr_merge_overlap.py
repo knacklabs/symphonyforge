@@ -67,6 +67,8 @@ def _start_task_with_conflicted_merge(repo) -> tuple[str, Path]:
     assert merged.returncode != 0
     assert _merge_open(task_tree)
     (task_tree / "draft.py").write_text("draft = True\n", encoding="utf-8")
+    (task_tree / "local_staged.py").write_text("staged = True\n", encoding="utf-8")
+    subprocess.run(["git", "add", "local_staged.py"], cwd=task_tree, check=True)
     (task_tree / "unstaged.py").write_text("a = 1\n", encoding="utf-8")
     subprocess.run(["git", "add", "unstaged.py"], cwd=task_tree, check=True)
     (task_tree / "unstaged.py").write_text("a = 2\n", encoding="utf-8")
@@ -83,7 +85,8 @@ def test_1_open_conflicted_merge_ignores_staged_incoming_main_files(repo):
     assert blocked.returncode == 1, blocked.stdout + blocked.stderr
     assert f"CLASH/THREE is waiting for {item} on conflict.py." in blocked.stderr
 
-    # Verify both direct and worktree_status-cached file_queue paths ignore staged incoming merge files.
+    # Verify both direct and worktree_status-cached file_queue paths ignore staged incoming merge files
+    # while preserving genuine locally staged files.
     script = f"""
 import sys
 from pathlib import Path
@@ -103,15 +106,14 @@ for use_cache in (False, True):
         dirty = file_queue._worktree_dirty_paths(tree, history=history)
     else:
         dirty = file_queue._worktree_dirty_paths(tree)
-    assert "conflict.py" in dirty, (use_cache, dirty)
-    assert "draft.py" in dirty, (use_cache, dirty)
-    assert "unstaged.py" in dirty, (use_cache, dirty)
+    for kept in ("conflict.py", "draft.py", "local_staged.py", "unstaged.py"):
+        assert kept in dirty, (use_cache, kept, dirty)
     for incoming in ("unrelated.py", "added_on_main.py", "deleted_on_main.py", "old_name.py", "new_name.py"):
         assert incoming not in dirty, (use_cache, incoming, dirty)
 
 items = file_queue.collect_items(top, "main")
 entry = next(e for e in items if e.item == {json.dumps(item)})
-for kept in ("own.py", "conflict.py", "draft.py", "unstaged.py"):
+for kept in ("own.py", "conflict.py", "draft.py", "local_staged.py", "unstaged.py"):
     assert kept in entry.actual_paths, (kept, entry.actual_paths)
 for incoming in ("unrelated.py", "added_on_main.py", "deleted_on_main.py", "old_name.py", "new_name.py"):
     assert incoming not in entry.actual_paths, (incoming, entry.actual_paths)
