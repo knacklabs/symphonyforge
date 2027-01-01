@@ -386,22 +386,28 @@ def _sleep_until_wall(due_wall: float, failed_at: float, failed_time: float, mes
         time.sleep(min(15.0, remaining))
 
 
-def _wait_for_shared_cooldown(cwd=None) -> float | None:
+def _active_cooldown_until(cwd=None) -> float | None:
     root = _github_state_root()
     if not root.is_dir() or not any(root.glob("*/github-cooldown.json")):
         return None
     saved = _read_cooldown(_cooldown_path(cwd))
     until = saved.get("until")
-    now = time.time()
-    if not isinstance(until, (int, float)) or until <= now:
+    if not isinstance(until, (int, float)) or until <= time.time():
+        return None
+    return float(until)
+
+
+def _wait_for_shared_cooldown(cwd=None) -> float | None:
+    until = _active_cooldown_until(cwd)
+    if until is None:
         return None
     when = datetime.fromtimestamp(until, timezone.utc).strftime("%H:%M:%S UTC")
     _sleep_until_wall(
-        float(until), time.monotonic(), now,
+        until, time.monotonic(), time.time(),
         f"GitHub rate limit cooldown active. Wait until {when}, then continue.",
         stream=sys.stderr,
     )
-    return float(until)
+    return until
 
 
 def _wait_for_rate_limit_reset(cwd, name, said="", headers=None):
@@ -447,10 +453,110 @@ def _wait_for_rate_limit_reset(cwd, name, said="", headers=None):
     return None if primary else due
 
 
-def run(args, execute, cwd):
+def _rest_pr_body(body_file: str, cwd, input: str | None) -> str | None:
+    if body_file == "-":
+        return input
+    path = Path(body_file)
+    if not path.is_absolute():
+        path = Path(cwd or Path.cwd()) / path
+    try:
+        return path.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _rest_pr_fallback(args: tuple[str, ...], cwd, *, input: str | None = None) -> tuple[tuple[str, ...], str] | None:
+    if len(args) < 5 or args[:2] != ("gh", "pr") or args[2] not in ("merge", "edit"):
+        return None
+    action, number, options = args[2], args[3], args[4:]
+    if not re.fullmatch(r"\d+", number):
+        return None
+    payload: dict[str, str] = {}
+    body_file: str | None = None
+    squash = False
+    i = 0
+    if action == "merge":
+        while i < len(options):
+            flag = options[i]
+            if flag == "--squash":
+                squash = True
+                i += 1
+            elif flag in ("--subject", "--match-head-commit", "--body-file") and i + 1 < len(options):
+                value = options[i + 1]
+                if flag == "--subject":
+                    payload["commit_title"] = value
+                elif flag == "--match-head-commit":
+                    payload["sha"] = value
+                else:
+                    body_file = value
+                i += 2
+            else:
+                return None
+        if not squash:
+            return None
+        payload["merge_method"] = "squash"
+        if body_file is not None:
+            body = _rest_pr_body(body_file, cwd, input)
+            if body is None:
+                return None
+            payload["commit_message"] = body
+        return (("gh", "api", "-X", "PUT", f"repos/{{owner}}/{{repo}}/pulls/{number}/merge", "--input", "-"),
+                json.dumps(payload))
+
+    while i < len(options):
+        flag = options[i]
+        if flag in ("--body-file", "--base") and i + 1 < len(options):
+            value = options[i + 1]
+            if flag == "--base":
+                payload["base"] = value
+            else:
+                body_file = value
+            i += 2
+        else:
+            return None
+    if body_file is not None:
+        body = _rest_pr_body(body_file, cwd, input)
+        if body is None:
+            return None
+        payload["body"] = body
+    if not payload:
+        return None
+    return (("gh", "api", "-X", "PATCH", f"repos/{{owner}}/{{repo}}/pulls/{number}", "--input", "-"),
+            json.dumps(payload))
+
+
+def _try_rest_pr_fallback(
+    fallback: tuple[tuple[str, ...], str],
+    cwd,
+    *,
+    env: dict[str, str] | None = None,
+    timeout: float | None = None,
+) -> subprocess.CompletedProcess[str] | None:
+    rest_args, rest_payload = fallback
+    call_timeout = 60 if timeout is None else timeout
+    while True:
+        with transport.capture_gh_headers() as headers:
+            done = transport.run(*rest_args, cwd=cwd, input=rest_payload, env=env, timeout=call_timeout)
+        said = done.stderr + done.stdout
+        if not done.returncode:
+            return done
+        if RATE_LIMITED.search(said):
+            _wait_for_rate_limit_reset(cwd, "core", said=said, headers=headers)
+            continue
+        if _REST_HTTP_ERROR.search(said):
+            return done
+        return None
+
+
+def run(args, execute, cwd, *, input=None, env=None, timeout=None):
     if not wait_for_reset or args[1:3] == ("api", "rate_limit"):
         return execute()
     name = "graphql" if args[1:3] == ("api", "graphql") or args[1:2] == ("pr",) else "core"
+    fallback = _rest_pr_fallback(args, cwd, input=input) if name == "graphql" else None
+    if fallback is not None and _active_cooldown_until(cwd) is not None:
+        rest_done = _try_rest_pr_fallback(fallback, cwd, env=env, timeout=timeout)
+        if rest_done is not None:
+            return rest_done
     waited_until = _wait_for_shared_cooldown(cwd)
 
     while True:
@@ -461,6 +567,10 @@ def run(args, execute, cwd):
             if waited_until is not None and not done.returncode:
                 _clear_cooldown(waited_until, cwd=cwd)
             return done
+        if fallback is not None:
+            rest_done = _try_rest_pr_fallback(fallback, cwd, env=env, timeout=timeout)
+            if rest_done is not None:
+                return rest_done
         waited_until = _wait_for_rate_limit_reset(cwd, name, said=said, headers=headers)
 
 
@@ -469,6 +579,7 @@ DIAL_FAILURE = re.compile(
 
 RATE_LIMITED = re.compile(
     r"\brate limit\b.*\bexceeded\b|\bexceeded\b.*\brate limit\b|\bHTTP\s+429\b", re.I | re.S)
+_REST_HTTP_ERROR = re.compile(r"\bHTTP\s+[45]\d\d\b", re.I)
 _HTTP = re.compile(r"^HTTP/\S+ (\d{3})[^\n]*\n", re.M)
 
 
