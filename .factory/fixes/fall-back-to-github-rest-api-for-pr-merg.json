@@ -7,13 +7,26 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2027-01-01T02:16:40.266628+00:00",
       "step": "start"
+    },
+    {
+      "at": "2027-01-01T02:29:34.200452+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "84b74be8585762e11d318a7b4b10d1adf2bd1496",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Fall back to GitHub REST API for pr merge and pr edit on GraphQL rate limits"
+  "why": "Fall back to GitHub REST API for pr merge and pr edit on GraphQL rate limits",
+  "worker": "antigravity"
 }
