@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2027-01-01T02:17:27.479005+00:00",
+  "base": "e4d2a242071336a34a76151494b87c3294ed75ee",
+  "branch": "fix/tighten-review-bar-against-contrived-edg",
+  "done_when": "review.md stays within 43500 bytes, restores the standard sandbox note expected by test_34_simpler_rule, instructs reviewers to focus on majority-user impact rather than contrived synthetic parser edge cases or compliance over-engineering unless explicitly in scope, and Forge warns/guards against recursive split-of-split chains and already-settled split findings on main.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T02:17:27.464245+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Tighten review bar against contrived edge cases and guard recursive split chains"
+}
