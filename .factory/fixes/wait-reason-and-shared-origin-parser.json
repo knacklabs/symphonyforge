@@ -5,7 +5,7 @@
   "done_when": "Forge records lane waiting and wait_reason on lane admitted events, records the repository slug on pull request published events, shares the origin remote parser in src/forge/git/origin.py across ask_tool and lower layers, and tests/test_cloud_wait_reason.py proves the behavior.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "round": 1,
   "status": "working",
@@ -26,7 +26,11 @@
     "keys": {},
     "round": null
   },
+  "touch_ids": [
+    "14f9bd402c89d5d69d56c43e"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Record wait reasons, PR repo, and share origin remote parser",
   "worker": "antigravity"
 }
