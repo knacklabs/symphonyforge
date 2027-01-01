@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/workflows/release_forecast.py\tEmpty releases are reported as both not started and fully merged\tFORGE-RELEASES-1/BOARD",
+      "kind": "bug",
+      "path": "src/forge/workflows/release_forecast.py",
+      "line": 291,
+      "text": "Empty releases are reported as both not started and fully merged",
+      "from": "blocking",
+      "item": "FORGE-RELEASES-1/BOARD",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_planned_releases.py\tTest: Dropped parts in an assigned release are absent from the board coverage\tFORGE-RELEASES-1/BOARD",
+      "kind": "bug",
+      "path": "tests/test_planned_releases.py",
+      "line": 572,
+      "text": "Test: Dropped parts in an assigned release are absent from the board coverage",
+      "from": "blocking",
+      "item": "FORGE-RELEASES-1/BOARD",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_planned_releases.py\tTest: Landed default-branch forecasts are unproven after committing work-branch edits\tFORGE-RELEASES-1/BOARD",
+      "kind": "bug",
+      "path": "tests/test_planned_releases.py",
+      "line": 650,
+      "text": "Test: Landed default-branch forecasts are unproven after committing work-branch edits",
+      "from": "blocking",
+      "item": "FORGE-RELEASES-1/BOARD",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_planned_releases.py\tTest: The Releases tab never proves distinct forecast dates or an active Ongoing forecast\tFORGE-RELEASES-1/BOARD",
+      "kind": "bug",
+      "path": "tests/test_planned_releases.py",
+      "line": 736,
+      "text": "Test: The Releases tab never proves distinct forecast dates or an active Ongoing forecast",
+      "from": "blocking",
+      "item": "FORGE-RELEASES-1/BOARD",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

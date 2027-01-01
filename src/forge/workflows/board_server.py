@@ -112,6 +112,7 @@ def _meta_digest(view: dict[str, Any]) -> str:
         ]
     stable = {
         "releases": view.get("releases"),
+        "planned_releases": [view.get("planned_releases"), view.get("planned_release_note")],
         "known_issues": view.get("known_issues"),
         "queue": view.get("queue"),
         "dependency_maps": view.get("dependency_maps"),
