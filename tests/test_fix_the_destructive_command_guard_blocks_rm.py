@@ -31,9 +31,16 @@ def test_1_rm_rf_inside_the_system_temp_folder(repo, claude_payload, codex_paylo
         f'rm -rf "{tmpdir}/clone"': outside,
         f"rm -fr {tmpdir}/clone /tmp/other-clone": outside,
         f"rm -r -f -- {tmpdir}/clone": outside,
+        # Chained commands are allowed when each rm -rf starts its simple command and targets
+        # literal absolute paths inside /tmp, /private/tmp or TMPDIR.
+        "git status && rm -rf /tmp/a": outside,
+        f"pg_ctl stop -D /tmp/pg && rm -rf /tmp/pg; rm -rf {tmpdir}/clone": outside,
+        "false || rm -rf /tmp/a\nrm -rf /tmp/b": outside,
+        "(rm -rf /tmp/a)": outside,
     }
-    # Only a command that is rm alone, on literal absolute paths, is allowed: anything before the
-    # rm could change the folder, and a variable's value could add a target Forge never sees.
+    # Old contract required rm to be the entire command string; new contract checks each simple
+    # command's rm -rf at command position so chained cleanup of literal temp paths succeeds while
+    # relative paths, variables, globs, parent traversal and non-temp paths stay blocked.
     blocked = {
         "rm -rf /tmp/$FORGE_SPLITS": outside,
         'rm -rf "$TMPDIR/clone"': outside,
@@ -44,8 +51,7 @@ def test_1_rm_rf_inside_the_system_temp_folder(repo, claude_payload, codex_paylo
         "export TMPDIR=/etc\nrm -rf $TMPDIR/config": outside,
         "rm -rf '$TMPDIR/config'": outside,
         "rm -rf ${TMPDIR}/clone": outside,
-        "git status && rm -rf /tmp/a": outside,
-        "(rm -rf /tmp/a)": outside,
+        "rm -rf /tmp/a && rm -rf build": outside,
         "sudo rm -rf /tmp/a": outside,
         "rm -rf clone": scratch,
         "rm -rf /tmp": outside,

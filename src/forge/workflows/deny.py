@@ -32,7 +32,6 @@ REFUSALS = {
 
 OPERATORS = set(";&|()<>")
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "eval", "cmd", "powershell", "pwsh"}
-ALONE_BREAKERS = OPERATORS | set("`'\\\n{}=")
 COMMIT_VALUES = {"--message", "--file", "--author", "--date", "--template", "--reuse-message",
                  "--reedit-message", "--fixup", "--squash", "--trailer", "--cleanup",
                  "--pathspec-from-file"}
@@ -94,11 +93,9 @@ def _antigravity_reason(tool: object) -> str:
 
 def _violation(command: str) -> tuple[str, str] | None:
     command = _without_data(command)
-    # A command that is only rm: nothing before it can change the folder or a variable it uses.
-    alone = not set(command) & ALONE_BREAKERS
     for words in _commands(command):
         for i, word in enumerate(words):  # a program may follow sudo, env, xargs or find -exec
-            rule = _rule(word.rsplit("/", 1)[-1], words[i + 1:], alone and i == 0)
+            rule = _rule(word.rsplit("/", 1)[-1], words[i + 1:], i == 0)
             if rule == "antigravity" and not _command_position(words[:i]):
                 continue
             if rule:
@@ -192,13 +189,13 @@ def _run_by(command: list[str], depth: int) -> Iterator[list[str]]:
         return
 
 
-def _rule(program: str, args: list[str], alone: bool = False) -> str | None:
-    """The rule a program and its arguments break, if any. `alone`: this is the whole command."""
+def _rule(program: str, args: list[str], first: bool = False) -> str | None:
+    """The rule a program and its arguments break, if any. `first`: starts its simple command."""
     if re.fullmatch(r"(agy|antigravity)(\.(exe|cmd|bat))?", program.rsplit("\\", 1)[-1], re.I):
         return "antigravity"
     short = _short(args)
     if program == "rm" and ({"r", "R"} & short or "--recursive" in args) and (
-            "f" in short or "--force" in args) and not (alone and _in_temp(args)):
+            "f" in short or "--force" in args) and not (first and _in_temp(args)):
         return "destructive"
     if program == "git":
         sub, rest = _subcommand(args)
