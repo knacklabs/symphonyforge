@@ -124,7 +124,7 @@ def _is_multi_target_question(rec: dict[str, Any], pending: list[dict[str, Any]]
     distinct_rels = {_norm_rel(_clean_text(pending[i]["rel"]).lower()) for i in rel_stops}
     if len(distinct_rels) > 1 or len({pending[i]["target"].strip().lower() for i in (bound_stops | text_stops)}) > 1:
         return True
-    title_text = _strip_doc_paths(text, pending)
+    title_text = _strip_doc_paths(text, pending).replace("`", "")
     exact_titles = (
         {t for s in pending for t in _stop_names(s)[1] if subject == t}
         if subject is not None else set()
@@ -357,7 +357,7 @@ def _norm_rel(text: str) -> str:
 
 
 def _norm_name(text: str) -> str:
-    return _clean_text(text).lower().rstrip(".?!").strip()
+    return _clean_text(text).replace("`", "").lower().rstrip(".?!").strip()
 
 
 def _ident_pattern(ident: str) -> str:
@@ -456,7 +456,7 @@ def _question_matches_stop(question: str, stop: dict[str, Any], pending: list[di
                 return False
         return bound and subject in ("this stop", "this stuck item")
 
-    title_text = _strip_doc_paths(q_low, pending)
+    title_text = _strip_doc_paths(q_low, pending).replace("`", "")
     for other in pending:
         if _same_stop(other, stop["target"], stop["kind"], own_ident):
             continue
