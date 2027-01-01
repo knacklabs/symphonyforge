@@ -7,13 +7,30 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "land": {
+    "rounds": 0,
+    "stop": null
+  },
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2027-01-01T15:26:24.930956+00:00",
       "step": "start"
+    },
+    {
+      "at": "2027-01-01T15:28:13.569340+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "f7471f53dbbdc587cf484c620b597b032a857c57",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Refuse plan Done-when details numbering mismatches cleanly in forge read and forge story approve instead of crashing with an unhandled ValueError traceback."
+  "why": "Refuse plan Done-when details numbering mismatches cleanly in forge read and forge story approve instead of crashing with an unhandled ValueError traceback.",
+  "worker": "antigravity"
 }
