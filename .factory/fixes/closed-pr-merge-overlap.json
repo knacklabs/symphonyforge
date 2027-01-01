@@ -21,7 +21,7 @@
       "gain": 4,
       "harm": 3,
       "line": 242,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -48,53 +48,27 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "efaf25e2292695f52e3ac64b75337111263e9dfea34e36d70959149934b651f9",
-    "changed": "8c7ae056c50d429ef87d237ed78d171b4803fbc1c9bd5215d6f3e5a504fe02b9",
-    "commit": "5384b4264b0497e81f12c5742e1e75af0a71eea2",
+    "branch_diff": "ef83f9d3a5120091a13e62ac2d4d5603eda96c1d804ffe1abd2248a560ed0911",
+    "changed": "e9d32f084bc8e0732f4c8cb16df52eeaabed7acf0646b5bbe0dfa6a46b69c921",
+    "commit": "e458c066b2d68499b692ee97ab449a861eec6949",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1,
-      "2": 2
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - a developer runs forge close directly on a diverged branch.\nThe FORGE_RUNNER == \"1\" condition prevents Git from aborting a conflicting merge during an ordinary close. MERGE_HEAD and the conflicted index remain open, contrary to the unconditional Done-when requirement. Both new reconciliation tests set FORGE_RUNNER, so they pass despite this gap. Abort conflicting merges in both modes and cover the default environment through forge close.",
-        "file": "src/forge/workflows/merge_checks.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 242,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: Abort conflicting merges in merge_checks.reconcile outside runner mode",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a developer stages a new local file while resolving a conflict in another file.\nThe filter skips every fully staged, non-conflicted path while MERGE_HEAD exists, regardless of its origin. A locally added file with status `A ` therefore disappears from overlap detection, allowing another task to start on the same file. The new test modifies unstaged.py again after staging it, which avoids this failure. Compare staged paths against MERGE_HEAD and exclude only incoming changes, with a regression case for a fully staged local file.",
-        "file": "src/forge/workflows/file_queue.py",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 4,
-        "harm": 3,
-        "line": 256,
-        "priority": "P1",
-        "title": "Preserve genuine staged local changes during an open merge",
-        "work": 2
-      }
-    ],
-    "id": "3eb8591d-960d-4427-a43b-925d65adafe9",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "dc7568e1-c022-403c-9b06-1b7353e49f96",
     "last_finding_number": 2,
     "review_inputs": {
-      "cited": "b75c1342728e412da4cf4b07c32ed7734702201467609f1232f53ef6e3f99d85",
-      "product": "a2ef3ea7cc6b49992643488d4b1d968e444efc740bcd90d489fe034b983b1976",
-      "proof": "d32f6d0e312233bd1c9ac02b8526270bfb3f661939af550ba7633695a4b296b3",
-      "requirements": "37c0e5cdfd729f76a7a46bc30d01b4bc824fc95bd80e2142698b7337fbf13fc0",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "56f79e04be62f972eb356130a5f73779210fa1c8ca8c2941beae52266df717ac",
+      "proof": "43deb61020762e7db46e38a575b91f5293928c6c9c67f6bc68c22a1feba3fe9b",
+      "requirements": "000ab9d38c77e766e03fc8fe268bc70887a2622944cf0629f6de3eb48d94eec3",
       "review_level": "P1",
-      "tests_workflows": "6b1cd8d0071add1ce68743e6fd74b12baa022a525bcb92f4edcc04f1a1211484"
+      "tests_workflows": "728e432d79a153e43c340cf483d41917fa606bb8493191108737df8f7e7ea5c2"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 1,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2027-01-01T15:26:38.066676+00:00",
@@ -107,6 +81,10 @@
     },
     {
       "at": "2027-01-01T15:36:06.034879+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T15:39:48.284914+00:00",
       "step": "review"
     }
   ],
