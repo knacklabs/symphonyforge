@@ -7,13 +7,26 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2027-01-01T15:23:42.851128+00:00",
       "step": "start"
+    },
+    {
+      "at": "2027-01-01T15:24:35.824100+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "d8e9bc2a5f2418dcec589bbe470c91af86693bc0",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Fix four full-suite CI regressions from planned releases: reuse cached ls-tree and origin config in planned_releases so forge next stays within the git process ceiling, cover roadmap release in test_contracts, update the Ongoing archive assertion in test_machine_views_recent_finished_items, and refresh the roadmap help entry in .test_durations."
+  "why": "Fix four full-suite CI regressions from planned releases: reuse cached ls-tree and origin config in planned_releases so forge next stays within the git process ceiling, cover roadmap release in test_contracts, update the Ongoing archive assertion in test_machine_views_recent_finished_items, and refresh the roadmap help entry in .test_durations.",
+  "worker": "antigravity"
 }
