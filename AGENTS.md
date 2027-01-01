@@ -42,6 +42,8 @@ Plan choice cards may group questions.
 
 ## Building Forge (this repo only)
 
+New client repos get `forge roadmap release` and the one-time release planning reminder at `forge init`; existing client repos get them on `forge upgrade` with no `forge.toml` or `.factory/` migration.
+
 Dogfood every change. Ship reusable process rules in `src/forge/templates`, `forge init` or `forge sync`; keep Forge-only code, principles and test policy here. Say what new and existing clients get.
 
 Symphony Cloud reporting (`forge-cloud`): new clients at init and existing clients on upgrade get `forge-cloud` off by default with zero Cloud network traffic until a person runs `forge-cloud connect` in an interactive terminal, and only for repositories pinned at or above `CLOUD_SINCE` (`1.2.75`).

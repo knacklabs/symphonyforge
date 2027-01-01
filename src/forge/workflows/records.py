@@ -37,6 +37,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
+from forge.state import release_records
 from forge.workflows import repo_runtime as repo
 from forge.workflows import plan_records, read_notes
 from forge.workflows.plan_records import (
@@ -745,7 +746,8 @@ def roadmap_add(args: argparse.Namespace) -> None:
     if not new:
         print(f"{ROADMAP} already has every item in {rel}.")
         return
-    plan_records.add_to_roadmap(top, [{"key": key, "title": wanted[key], "spec": rel} for key in new])
+    label = release_records.label(top)
+    plan_records.add_to_roadmap(top, [{"key": key, "title": wanted[key], "spec": rel, **label} for key in new])
     repo.commit_state(f"Add {', '.join(new)} to the roadmap from the {slug} spec", ROADMAP, top=top)
     print(f"Added {', '.join(new)} to {ROADMAP} from {rel}.")
 
@@ -784,12 +786,17 @@ def _start(args: argparse.Namespace, slug: str) -> Path:
         by = f' --by "{args.by}"' if getattr(args, "by", None) else ""
         repo.refuse(REFUSALS["bad_slug"], slug=slug, next=f"forge {args.words} {fixed}{by}")
     top = repo.root()
+    require_lane(top)
+    return top
+
+
+def require_lane(top: Path) -> None:
+    """Refuse unless the checkout is on a fix or story branch that Forge started."""
     # ponytail: reuse CORE's branch rule, checked before any write so main never changes.
     branch = repo._work_branch(top)  # pyright: ignore[reportPrivateUsage] -- shared branch guard
     lane = LANE.fullmatch(branch)
     if not lane or repo.read_state(lane["fix"] or lane["key"], top) is None:
         repo.refuse(REFUSALS["not_lane"], branch=branch)
-    return top
 
 
 def _name(args: argparse.Namespace, slug: str) -> str:
@@ -918,5 +925,5 @@ COMMANDS = [
 GROUP_HELP = {
     "spec": "Save and confirm specs, weigh whether a build pays back, and record its result",
     "decision": "Write, accept, list and answer decisions",
-    "roadmap": "Add and retire roadmap items",
+    "roadmap": "Add and retire roadmap items, and plan releases",
 }

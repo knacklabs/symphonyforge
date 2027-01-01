@@ -1,0 +1,156 @@
+{
+  "accounting_since": "2027-01-01T11:52:22.739923+00:00",
+  "base": "4ec9cb9ee586a8178beb54257b21391d4c34174e",
+  "branch": "fix/wait-reason-and-shared-origin-parser",
+  "done_when": "Forge records lane waiting and wait_reason on lane admitted events, records the repository slug on pull request published events, shares the origin remote parser in src/forge/git/origin.py across ask_tool and lower layers, and tests/test_cloud_wait_reason.py proves the behavior.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 2,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "_wait() in src/forge/workflows/lane_state.py",
+      "file": "src/forge/workflows/lane_state.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 655,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Forge records lane waiting and wait_reason on lane admitted events",
+      "work": 2
+    },
+    {
+      "area": "test_1_a_published_pull_request_records_the_repository_gh_opened_it_in() in tests/test_cloud_wait_reason.py",
+      "file": "tests/test_cloud_wait_reason.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 58,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Cross-clone HTTPS/SSH resolve is already tested end-to-end in test_codex_resolve_verification.py",
+      "round": 1,
+      "security": false,
+      "title": "Test: Prove shared origin parsing across ask_tool and lower layers",
+      "work": 2
+    },
+    {
+      "area": "tests/test_cloud_wait_reason.py",
+      "file": "tests/test_cloud_wait_reason.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 42,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Verify wait reasons and build-host privacy through recorded lane events",
+      "work": 3
+    }
+  ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "35a97f797d550dd5cd7fe5e2f240b60e7c73637835ebec528f9c611d1dd0c805",
+    "changed": "e4b91551c95351fd7cd1c402d701d06dbcca52fcd93e7f4bb0a7be589898641b",
+    "commit": "23b884fe060d4b99c18c636a229823978bd76e2e",
+    "dismissals": [
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Cross-clone HTTPS/SSH resolve is already tested end-to-end in test_codex_resolve_verification.py",
+        "finding": 1
+      }
+    ],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 2
+    },
+    "findings": [
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - Sibling checkouts use HTTPS and SSH URLs for the same hosted repository.\nThe new test creates real Git repositories but calls `_sibling_checkouts`, `_normalize_origin` and `_origin_key` directly. Its assertions can pass even if the resolution command bypasses sibling matching and rejects equivalent remotes. Conversely, removing `_origin_key` during a behavior-preserving refactor would break the test. Exercise matching and rejection through the cross-clone resolution entry point and assert which request Forge resolves.",
+        "file": "tests/test_cloud_wait_reason.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 125,
+        "priority": "P1",
+        "title": "Test: Prove shared origin parsing across ask_tool and lower layers",
+        "work": 2
+      }
+    ],
+    "id": "b04b7b6a-33e8-4e15-8cc9-49c5b7d726d3",
+    "last_finding_number": 3,
+    "review_inputs": {
+      "cited": "91d12d558440f7eb1caa33a5223d29fffe14ed763d0fbdb6bd9d0a89cb573863",
+      "product": "90be9a330bad2603479abcb7b484e793775bb05be219d25db41551620c7fcf6e",
+      "proof": "88fe768556795f9762d8c64594f6f9d7a273a1843ceb9c625c05d27693f17449",
+      "requirements": "6514b124edb3ee0fc5bcdf7abf428476a2ad73e33ddbbf1b1297f7086d0e8f17",
+      "review_level": "P1",
+      "tests_workflows": "480c738b1f96e088889d3c05f4a7a309a57e4573a145e72c9b198d9f33028a86"
+    },
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2027-01-01T11:52:22.725312+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2027-01-01T11:53:36.433130+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-01T11:59:08.035943+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T11:59:19.847948+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-01T12:03:40.422348+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T12:03:40.438066+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2027-01-01T12:13:04.404385+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 2,
+      "step": "owner decision"
+    }
+  ],
+  "stop": {
+    "at": "2027-01-01T12:03:40.438066+00:00",
+    "by": "owner",
+    "choice": "accept",
+    "file": "tests/test_cloud_wait_reason.py",
+    "reason": "Cross-clone HTTPS/SSH resolve is already tested end-to-end in test_codex_resolve_verification.py",
+    "wait_id": "fda617fc-183f-44b6-abc5-30d8fdef0106",
+    "worker_round": 2
+  },
+  "stuck": {
+    "close": "4d072691-135c-4d71-bcc3-6ab3738bf3a6",
+    "head": "c78a660980e7b4dd2d5bf1a4d170b209a35cf69e",
+    "keys": {},
+    "round": 1
+  },
+  "touch_ids": [
+    "14f9bd402c89d5d69d56c43e",
+    "9d583f84f253f45a17dcfe85"
+  ],
+  "touch_tracking": true,
+  "touches": 2,
+  "why": "Record wait reasons, PR repo, and share origin remote parser",
+  "worker": "antigravity"
+}

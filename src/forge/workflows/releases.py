@@ -2,15 +2,13 @@
 from __future__ import annotations
 
 import json
-import re
 import shutil
 from pathlib import Path
 from typing import Any
 
+from forge.state.release_records import VERSION as VERSION
 from forge.workflows import repo_runtime as repo
 from forge.workflows import board_facts, status_facts, time_records
-
-VERSION = re.compile(r"v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z][0-9A-Za-z.+-]*)?")
 
 
 def dates(top: Path) -> dict[str, str]:
