@@ -215,6 +215,7 @@ def machine_board(top: Path, history: Item | None = None, trim: bool = True, cac
     `cache`, only rows whose inputs changed are derived again, listed in `cache["rebuilt"]`."""
     from forge.workflows import workqueue
     from forge.workflows import board_item_time_rows as rows, escapes, known_issues, nextstep, releases, time_records
+    from forge.workflows import release_forecast
 
     snapshot = _when(repo.now())
     lanes = item_time.live_lanes(top)
@@ -315,6 +316,7 @@ def machine_board(top: Path, history: Item | None = None, trim: bool = True, cac
     return {"version": __version__, "repo_root": root, "repo_name": _repo_name(root),
             **({} if summary else {"daily_start_to_merge": time_records.daily_median(list(items.values()), viewer=ctx["viewer"])}),
             **releases.collect(top, history, maps, items, ctx["tag_refs"]),
+            **release_forecast.collect(top, history, items),
             "known_issues": known_issues.collect(top, {
                 "/".join(filter(None, (match["key"] or match["fix"], match["task"]))): (state, where)
                 for rel, state, where in (
