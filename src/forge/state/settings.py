@@ -69,12 +69,12 @@ KEYS = {"version": str, "repo": str, "stage": str, "workers": str, "reviews": st
         "review_backup": str, "signoff": str, "sample_data": bool, "runner": str, "test_runner": str, "codex_fast": str, "stop_default": str,
         "merge": str, "stack": str, "auto_more_round": bool, "test_place": str, "checks": list, "interfaces": list,
         "always_test": list, "groups": int, "models": dict, "full_suite_workflow": str, "test_select": str, "release_branch": str,
-        "added_work_min_gain": int, "always_block": list, "cold_read_rounds": int, "task_review_rounds": int, "boxes": str, "runners": str, "aws_account": str, "aws_spend_stop": int, "slack": dict}
+        "added_work_min_gain": int, "always_block": list, "cold_read_rounds": int, "task_review_rounds": int, "boxes": str, "box_only": bool, "runners": str, "aws_account": str, "aws_spend_stop": int, "slack": dict}
 # A client repo without a stage counts as live: prototype rules never reach an app by default.
 DEFAULTS = {"repo": "client", "stage": "live", "workers": "codex", "tools": "both", "access": "auto", "test": "", "fast_test": "",
             "signoff": "", "runner": "ubuntu-24.04", "test_runner": "", "codex_fast": "off",
             "stop_default": "narrow", "merge": "human", "stack": "on", "checks": [], "interfaces": [], "always_test": [],
-            "models": {}, "slack": {}, "cold_read_rounds": 2, "task_review_rounds": 2, "auto_more_round": False, "boxes": "off", "runners": "off", "aws_account": ""}
+            "models": {}, "slack": {}, "cold_read_rounds": 2, "task_review_rounds": 2, "auto_more_round": False, "boxes": "off", "box_only": False, "runners": "off", "aws_account": ""}
 # ponytail: retain stop_default's old values so existing forge.toml files still load.
 FAMILIES = ("codex", "claude", "antigravity")
 CHOICES = {"repo": ("client", "forge-source"), "stage": ("live", "prototype"),
@@ -141,7 +141,7 @@ def _with_local(cfg: dict[str, Any], path: Path) -> dict[str, Any]:
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
         refuse(REFUSALS["bad_local"], problem=exc)
     for key in data:
-        if key not in ("tools", "workers", "reviews", "boxes", "access", "models"):
+        if key not in ("tools", "workers", "reviews", "boxes", "box_only", "access", "models"):
             refuse(REFUSALS["local_key"], key=key)
     problem = (_config_problem({"version": cfg["version"], **{k: v for k, v in data.items() if k != "models"}})
                or _models_problem(data.get("models", {})))

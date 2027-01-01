@@ -69,9 +69,86 @@ def payload(record: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+_SPLIT_PREFIX = "review-findings-split-from-"
+_CITED_FILE = re.compile(r"\(([A-Za-z0-9_./-]+\.[A-Za-z0-9]+):\d+\)")
+
+
 def split_fix(state: dict[str, Any]) -> bool:
     return bool(state.get("split_fix") or (state.get("stacked_on") and
                 state.get("why", "").startswith(("Review findings split from ", "Sign-off findings: "))))
+
+
+def is_split_followup(item: str, state: dict[str, Any]) -> bool:
+    return bool(
+        split_fix(state)
+        or state.get("split_from")
+        or state.get("split_files")
+        or item.startswith(_SPLIT_PREFIX)
+        or str(state.get("why", "")).startswith(("Review findings split from ", "Sign-off findings: "))
+    )
+
+
+def strip_split_prefix(name: str) -> str:
+    clean = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    while clean.startswith(_SPLIT_PREFIX):
+        clean = clean[len(_SPLIT_PREFIX):].lstrip("-")
+    clean = re.sub(r"^review-findin(?:-\d+)?$", "", clean)
+    return clean or "item"
+
+
+def split_origin(item: str, state: dict[str, Any]) -> tuple[str, int]:
+    """Return (root_source_name, parent_split_depth) without recursive split prefixes."""
+    raw_root = strip_split_prefix(str(state.get("split_from") or item))
+    if isinstance(state.get("split_depth"), int) and not isinstance(state.get("split_depth"), bool) and state["split_depth"] >= 0:
+        parent_depth = state["split_depth"]
+    elif is_split_followup(item, state):
+        parent_depth = 1
+    else:
+        parent_depth = 0
+    return raw_root, parent_depth
+
+
+def split_slug(root: str) -> str:
+    return f"{_SPLIT_PREFIX}{strip_split_prefix(root)}"[:40].strip("-") or "split-findings"
+
+
+def cited_split_files(state: dict[str, Any]) -> list[str]:
+    recorded = state.get("split_files")
+    if isinstance(recorded, list) and recorded:
+        return sorted({str(p).removeprefix("./").strip() for p in recorded if str(p).strip()})
+    found: set[str] = set()
+    for field in ("why", "done_when"):
+        for match in _CITED_FILE.findall(str(state.get(field, ""))):
+            path = match.removeprefix("./").strip()
+            if path and not path.startswith(("http://", "https://", "/")):
+                found.add(path)
+    return sorted(found)
+
+
+def removed_split_files_notice(top: Path, item: str, state: dict[str, Any]) -> str | None:
+    """Warn when every file cited by a split follow-up was removed on origin/<default>."""
+    if not is_split_followup(item, state):
+        return None
+    files = cited_split_files(state)
+    if not files:
+        return None
+    default = repo.default_branch(top)
+    ref = f"origin/{default}"
+    if repo.run("git", "rev-parse", "--verify", "-q", f"{ref}^{{commit}}", cwd=top).returncode != 0:
+        return None
+    base = str(state.get("base") or "").strip()
+    has_base = bool(base and repo.run("git", "cat-file", "-e", f"{base}^{{commit}}", cwd=top).returncode == 0)
+    for path in files:
+        if repo.run("git", "cat-file", "-e", f"{ref}:{path}", cwd=top).returncode == 0:
+            return None
+        existed_at_base = has_base and repo.run("git", "cat-file", "-e", f"{base}:{path}", cwd=top).returncode == 0
+        in_history = bool(repo.run("git", "log", "-1", "--format=%H", ref, "--", path, cwd=top).stdout.strip())
+        if not (existed_at_base or in_history):
+            return None
+    return (
+        f"All files cited by this split follow-up were removed on {default}; "
+        f'consider dropping it with forge fix drop {item} --because "All cited files were removed on {default}"'
+    )
 
 
 def review_choices(state: dict[str, Any], *, stuck: bool = False) -> str:

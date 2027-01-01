@@ -550,7 +550,10 @@ def fix_start(args: argparse.Namespace) -> None:
     why, done = args.why.strip(), args.done.strip()
     if args.slug is not None and not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", args.slug):
         refuse(REFUSALS["bad_slug"], slug=args.slug)
-    slug = args.slug or re.sub(r"[^a-z0-9]+", "-", why.lower()).strip("-")[:40].strip("-") or "fix"
+    default_slug = re.sub(r"[^a-z0-9]+", "-", why.lower()).strip("-")[:40].strip("-") or "fix"
+    if not args.slug and (split_match := re.match(r"^Review findings split from ([^:\s]+):", why)):
+        default_slug = _stop_records.split_slug(split_match.group(1))
+    slug = args.slug or default_slug
     problem = re.sub(r"[^a-z0-9]+", "-", why.lower()).strip("-")
     if any(re.fullmatch(r"find-the-problem-to-solve(?:-\d+)?", value) for value in (problem, slug)):
         refuse(REFUSALS["fix_placeholder"])
@@ -586,6 +589,12 @@ def fix_start(args: argparse.Namespace) -> None:
                                  "fix_kind": fix_kind or "mechanical", "fix_kind_explicit": fix_kind is not None})
     if getattr(args, "split_fix", False):
         state["split_fix"] = True
+    if split_from := getattr(args, "split_from", None):
+        state["split_from"] = split_from
+    if (split_depth := getattr(args, "split_depth", None)) is not None:
+        state["split_depth"] = split_depth
+    if split_files := getattr(args, "split_files", None):
+        state["split_files"] = sorted({str(p).removeprefix("./").strip() for p in split_files if str(p).strip()})
     if regression:
         state["regression"] = regression
     if parent:

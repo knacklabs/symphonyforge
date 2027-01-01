@@ -472,28 +472,109 @@ def _remote_pressure(info: Any) -> str | None:
     return None
 
 
+def _python_setup(saved: dict[str, Any]) -> str:
+    pinned = saved.get("pinned_version")
+    if not pinned:
+        return PYTHON
+    pin = pinned.removeprefix("v")
+    return (
+        "command -v uv >/dev/null 2>&1 || exit 1\n"
+        f'python=$(uv tool run -q --from {shlex.quote(f"symphony-forge=={pin}")} '
+        'python -I -c "import sys; print(sys.executable)") || exit 1\n'
+        'export PATH="$(dirname "$python"):$PATH"\n'
+        f'export FORGE_PINNED_RUN={shlex.quote(f"v{pin}")}\n'
+    )
+
+
 def ready(saved: dict[str, Any], version: str, family: str, operation: str = "work") -> dict[str, Any]:
     host = saved["host"]
+    pin = version.removeprefix("v")
+    pin_tag = f"v{pin}"
     codex_check = f'''codex login status >/dev/null 2>&1 || exit 2
 probe=$({box_ssh.KIT}/bin/python -c {shlex.quote(box_ssh.codex.PROBE)} 2>/dev/null) || exit 3
-printf '%s\n' "$probe"
+printf '%s\\n' "$probe"
 "$python" -I -c {shlex.quote(
     "from pathlib import Path; from forge.codex import require_trust; import sys; require_trust(Path(sys.argv[1]))"
 )} {shlex.quote(saved["clone"])} >/dev/null 2>&1 || exit 4''' if family == "codex" else ""
-    probe = box_ssh.ssh(host, f'''{PYTHON}
-test "$("$python" -I -m {GUEST} --version)" = {shlex.quote(version.removeprefix("v"))} || exit 1
+    probe = box_ssh.ssh(host, f'''pin={shlex.quote(pin)}
+pinned=0
+remote_ver=""
+tools=$(uv tool dir 2>/dev/null) || tools=""
+if [ -n "$tools" ]; then
+    python="$tools/symphony-forge/bin/python"
+    [ -x "$python" ] || python="$tools/forge/bin/python"
+    if [ -x "$python" ]; then
+        export PATH="$(dirname "$python"):$PATH"
+        remote_ver=$("$python" -I -m {GUEST} --version 2>/dev/null) || remote_ver=""
+    fi
+fi
+if [ "$remote_ver" != "$pin" ]; then
+    command -v uv >/dev/null 2>&1 || {{ printf 'NO_UV %s\\n' "$remote_ver"; exit 6; }}
+    pin_err=$(mktemp) || exit 7
+    pin_info=$(uv tool run -q --from "symphony-forge==$pin" python -I -c 'import sys; from forge import __version__; print(__version__); print(sys.executable)' 2>"$pin_err")
+    rc=$?
+    if [ "$rc" -ne 0 ]; then
+        detail=$(tail -n 1 "$pin_err" 2>/dev/null)
+        rm -f "$pin_err"
+        printf 'PIN_FAILED %s|%s\\n' "$remote_ver" "$detail"
+        exit 7
+    fi
+    rm -f "$pin_err"
+    pinned_ver=$(printf '%s\\n' "$pin_info" | sed -n '1p')
+    python=$(printf '%s\\n' "$pin_info" | sed -n '2p')
+    if [ "$pinned_ver" != "$pin" ] || [ -z "$python" ]; then
+        printf 'PIN_MISMATCH %s\\n' "$pinned_ver"
+        exit 8
+    fi
+    export PATH="$(dirname "$python"):$PATH"
+    export FORGE_PINNED_RUN="v$pin"
+    pinned=1
+fi
 {codex_check}
-forge lanes --json || exit 5''')
+lanes_out=$(forge lanes --json 2>/dev/null) || {{
+    if [ "$pinned" = 1 ]; then
+        lanes_out=$(uv tool run -q --from "symphony-forge==$pin" forge lanes --json 2>/dev/null) || exit 5
+    else
+        exit 5
+    fi
+}}
+printf '%s\\n' "$pinned"
+printf '%s\\n' "$lanes_out"''')
     problems = {1: "has the wrong Forge version or no installed Forge round runner",
                 2: "has no signed-in Codex", 3: "has no working Codex kit",
                 4: "does not trust this repo in Codex"}
     if probe.returncode:
+        detail = probe.stdout.strip()
+        if probe.returncode == 6:
+            _, _, rem = detail.partition(" ")
+            found = f"Forge v{rem}" if rem else "no installed Forge round runner"
+            raise box.ProviderError(
+                "readiness",
+                f"{host} has {found}, this repo pins {pin_tag}, and uv is not installed on {host} to run {pin_tag}",
+            )
+        if probe.returncode == 7:
+            _, _, rest = detail.partition(" ")
+            rem, _, why = rest.partition("|")
+            found = f"has Forge v{rem}, " if rem else ""
+            suffix = f": {why.strip()}" if why.strip() else ""
+            raise box.ProviderError(
+                "readiness",
+                f"{host} {found}this repo pins {pin_tag}, and uv could not run {pin_tag} on {host}{suffix}",
+            )
+        if probe.returncode == 8:
+            _, _, got = detail.partition(" ")
+            raise box.ProviderError(
+                "readiness",
+                f"{host} ran Forge v{got or 'unknown'} instead of the pinned {pin_tag}",
+            )
         raise box.ProviderError("readiness", f"{host} {problems.get(probe.returncode, 'could not check its capacity')}")
     lanes = probe.stdout
     if family == "codex":
         kit, _, lanes = lanes.partition("\n")
         if not box_ssh.codex.GOOD.fullmatch(kit):
             raise box.ProviderError("readiness", f"{host} has no working Codex kit")
+    pinned_flag, _, lanes = lanes.partition("\n")
+    pinned_version = pin_tag if pinned_flag.strip() == "1" else ""
     try:
         status = json.loads(lanes)
         agents = status["agents"]
@@ -541,7 +622,7 @@ except (repo.Refused, OSError) as error:
     print(doctor.INSTALL['autoreview'])
     raise SystemExit(1)
 """)
-        done = box_ssh.ssh(host, f'{PYTHON}\n"$python" -I -c {check}')
+        done = box_ssh.ssh(host, f'{_python_setup({"pinned_version": pinned_version})}\n"$python" -I -c {check}')
         if done.returncode:
             hint = "; ".join(done.stdout.splitlines()) or "run forge doctor"
             raise box.ProviderError("readiness", f"{host} needs the pinned Autoreview helper. On {host}, {hint}")
@@ -549,8 +630,13 @@ except (repo.Refused, OSError) as error:
     if busy:
         error = box.ProviderError("busy", f"{host} is busy")
         error.wait_reason = pressure or "all worker places are in use"  # type: ignore[attr-defined] -- carries busy reason to queue wait metadata
+        if pinned_version:
+            error.pinned_version = pinned_version  # type: ignore[attr-defined] -- keeps uv pin for deferred launch
         raise error
-    return {"remote_size": size, "remote_occupied": occupied, "remote_active": active}
+    result: dict[str, Any] = {"remote_size": size, "remote_occupied": occupied, "remote_active": active}
+    if pinned_version:
+        result["pinned_version"] = pinned_version
+    return result
 
 
 def capacity_watcher(saved: dict[str, Any]) -> box_ssh.CapacityWatch:
@@ -651,7 +737,7 @@ from forge import antigravity
 with tempfile.TemporaryDirectory() as tmp, antigravity.clean_git(Path(tmp), checkout=Path(sys.argv[1])):
     subprocess.run(['git', '-C', sys.argv[1], 'worktree', 'add', '-q', *sys.argv[2:]], check=True)
 """)
-        checkout = f'{PYTHON}\n"$python" -I -c {clean_checkout} "$clone" "$run/worktree" {branch}'
+        checkout = f'{_python_setup(saved)}\n"$python" -I -c {clean_checkout} "$clone" "$run/worktree" {branch}'
     script = f'''set -e
 umask 077
 run={directory}; clone={clone}
@@ -720,7 +806,7 @@ export FORGE_BOX_AGY_RUN_PROFILE="$run_profile"'''
         profile_setup = '''umask 077
 export FORGE_BOX_AGY_RUN_PROFILE="$run/agy-profile"'''
     script = f'''set -e
-{PYTHON}
+{_python_setup(saved)}
 run={run}
 export FORGE_BOX_AGY_PROFILE={shlex.quote(box_ssh.agy_profile(saved["clone"]))}
 {profile_setup}

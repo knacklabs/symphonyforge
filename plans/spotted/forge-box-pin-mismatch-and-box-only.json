@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "key": "bug\ttests/test_box_pin_mismatch_and_box_only.py\tTest: Prove the remote worker actually runs the pinned Forge release\tforge-box-pin-mismatch-and-box-only",
+      "kind": "bug",
+      "path": "tests/test_box_pin_mismatch_and_box_only.py",
+      "line": 156,
+      "text": "Test: Prove the remote worker actually runs the pinned Forge release",
+      "from": "blocking",
+      "item": "forge-box-pin-mismatch-and-box-only",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/templates/run-reference.md\tGate: Document box_only in the coordinator or builder template",
+      "kind": "edge",
+      "path": "src/forge/templates/run-reference.md",
+      "line": 140,
+      "text": "Gate: Document box_only in the coordinator or builder template",
+      "from": "review",
+      "item": "forge-box-pin-mismatch-and-box-only",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/box_ssh_rounds.py\tFollow-up: Keep the pinned interpreter alive on boxes with uv caching disabled",
+      "kind": "edge",
+      "path": "src/forge/workflows/box_ssh_rounds.py",
+      "line": 448,
+      "text": "Follow-up: Keep the pinned interpreter alive on boxes with uv caching disabled",
+      "from": "review",
+      "item": "forge-box-pin-mismatch-and-box-only",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_box_pin_mismatch_and_box_only.py\tFollow-up: Bound the busy-box test's wait for subprocess output",
+      "kind": "edge",
+      "path": "tests/test_box_pin_mismatch_and_box_only.py",
+      "line": 250,
+      "text": "Follow-up: Bound the busy-box test's wait for subprocess output",
+      "from": "review",
+      "item": "forge-box-pin-mismatch-and-box-only",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

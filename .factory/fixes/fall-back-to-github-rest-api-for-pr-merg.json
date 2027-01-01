@@ -1,0 +1,102 @@
+{
+  "accounting_since": "2027-01-01T02:16:40.282596+00:00",
+  "base": "e4d2a242071336a34a76151494b87c3294ed75ee",
+  "branch": "fix/fall-back-to-github-rest-api-for-pr-merg",
+  "done_when": "When gh pr merge or gh pr edit hits a GraphQL rate limit (or while a shared GraphQL cooldown is active), Forge performs the equivalent GitHub REST PUT /pulls/{n}/merge or PATCH /pulls/{n} call instead of stalling on GraphQL mutation backoff, and regression tests prove merge, body edit, base edit, and active-cooldown bypass.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "run() in src/forge/git/github.py",
+      "file": "src/forge/git/github.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 571,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Respect shared secondary rate limits before switching to REST",
+      "work": 2
+    },
+    {
+      "area": "_try_rest_pr_fallback() in src/forge/git/github.py",
+      "file": "src/forge/git/github.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 548,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Surface REST transport failures instead of resuming GraphQL backoff",
+      "work": 2
+    },
+    {
+      "area": "test_1_pr_merge_falls_back_to_rest_put_on_graphql_rate_limit() in tests/test_github_rest_pr_fallback.py",
+      "file": "tests/test_github_rest_pr_fallback.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 151,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: REST merge preserves the requested squash commit message",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "fd6278ba23b0119e738b38c7dab493f83b02fadf80edfcb3528c31e1e4b367f9",
+    "changed": "00f179e7be8bdc3013bf34c98c7b5ce3a66b04c8e8bcb6153a15002e0a59b3cb",
+    "commit": "ff4a7f0b4dbe6adf5cec6b25d2c26c758a97c147",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "a9959238-1dbc-47d3-937a-92d291d8f408",
+    "last_finding_number": 3,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "44fe827658a792904b8ea69f1c1c5af27c49de7dce66fcfc3982e3c43bff4b1a",
+      "proof": "48b777d29aa0247cbe3643fa54683d721cf8413b562bcad0f18151e79dd9d126",
+      "requirements": "908db33b90a9bc9cf1d1e533b3f806334b3091846bf706d9c4de4b43feb29bea",
+      "review_level": "P1",
+      "tests_workflows": "82a8b95ee8263396bd9a43308de4e79c74f328bdd35f0ff77fa37cf4d79e0f41"
+    },
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2027-01-01T02:16:40.266628+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2027-01-01T02:29:34.200452+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-01T02:40:20.087849+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T02:41:54.651548+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": null,
+    "head": "84b74be8585762e11d318a7b4b10d1adf2bd1496",
+    "keys": {},
+    "round": null
+  },
+  "touch_tracking": true,
+  "why": "Fall back to GitHub REST API for pr merge and pr edit on GraphQL rate limits",
+  "worker": "antigravity"
+}

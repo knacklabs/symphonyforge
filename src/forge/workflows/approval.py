@@ -383,14 +383,22 @@ def _antigravity(payload: dict[str, Any]) -> int:
             for number, ex in zip(action.ordinary, action.exchanges)
             if ask_tool.is_resolve_question(ex)
         }
+        problems = {
+            number: problem
+            for number, ex in zip(action.ordinary, action.exchanges)
+            if (problem := ask_tool.resolve_question_problem(ex))
+        }
         if resolve_indices:
             ask_tool.record_antigravity_exchange(
                 top, action.session, action.event, action.exchanges, item=_item_here(top)
             )
         for number in action.ordinary:
-            if number not in resolve_indices:
+            if number not in resolve_indices and number not in problems:
                 _touch(top, {"session_id": action.session, "tool_use_id": f"{action.event}:{number}"})
-        agy_diagnostic(top).unlink(missing_ok=True)
+        if problems:
+            _record_agy_diagnostic(cwd, "; ".join(problems.values()))
+        else:
+            agy_diagnostic(top).unlink(missing_ok=True)
         return 0
     output = StringIO()
     try:

@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "key": "bug\ttests/test_github_rest_pr_fallback.py\tTest: REST merge preserves the requested squash commit message\tfall-back-to-github-rest-api-for-pr-merg",
+      "kind": "bug",
+      "path": "tests/test_github_rest_pr_fallback.py",
+      "line": 151,
+      "text": "Test: REST merge preserves the requested squash commit message",
+      "from": "blocking",
+      "item": "fall-back-to-github-rest-api-for-pr-merg",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/git/github.py\tRespect shared secondary rate limits before switching to REST",
+      "kind": "edge",
+      "path": "src/forge/git/github.py",
+      "line": 571,
+      "text": "Respect shared secondary rate limits before switching to REST",
+      "from": "review",
+      "item": "fall-back-to-github-rest-api-for-pr-merg",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/git/github.py\tSurface REST transport failures instead of resuming GraphQL backoff",
+      "kind": "edge",
+      "path": "src/forge/git/github.py",
+      "line": 548,
+      "text": "Surface REST transport failures instead of resuming GraphQL backoff",
+      "from": "review",
+      "item": "fall-back-to-github-rest-api-for-pr-merg",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
