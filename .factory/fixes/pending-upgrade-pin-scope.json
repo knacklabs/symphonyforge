@@ -1,0 +1,85 @@
+{
+  "accounting_since": "2027-01-01T15:27:18.821546+00:00",
+  "base": "83a4f0906b7c11e4d4da72f14029e3c83c9f204a",
+  "branch": "fix/pending-upgrade-pin-scope",
+  "done_when": "Running a command targeting an item pinned to an older Forge release while an upgrade fix waits on main still delegates to the item's pinned release, and Antigravity ask_question matching handles backticks in task titles.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "test_1_pending_upgrade_only_bypasses_main_pin_for_repo_wide_or_upgrade_item() in tests/test_pending_upgrade_pin_scope.py",
+      "file": "tests/test_pending_upgrade_pin_scope.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 39,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Delegate to the targeted item's pinned release while an upgrade waits on main",
+      "work": 2
+    }
+  ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "e346a9362671ffacf524d8767337d804993cea3362d3993d1436101f0a20f034",
+    "changed": "4e6098423661f0569de104419acc334efadeeb2da1cb585d1cca69e6f151ac20",
+    "commit": "9e950656398669436c2a92c3b8567b7c55620db5",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "8c8edeb1-ad57-427a-be64-39e6682a01b0",
+    "last_finding_number": 1,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "e9f6d3d77b5710c7be13c4860dd13a07ca7ffe4544427ee15d799f65fd42259e",
+      "proof": "4b6460ec5e2d41ec96b8cd95e4737dd6c65df26281ce81b09838fbcff5dd360f",
+      "requirements": "9ede905a56ad400eafa36046cef2702511ef4a4b06f9fbf1748d156d0a90a1e8",
+      "review_level": "P1",
+      "tests_workflows": "8ee74f98e4713a275c91952e7b7dfb121b397dad8951d7ee52415a9d5eec92cd"
+    },
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2027-01-01T15:27:18.804215+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2027-01-01T15:28:15.988236+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-01T15:38:43.674369+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T15:38:57.992374+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-01T15:42:47.023822+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "6003a130-fa81-48e8-b454-502bde143f05",
+    "head": "239191ce3eaf8f12e3c492f54d78c5e401a8cf53",
+    "keys": {},
+    "round": 1
+  },
+  "touch_tracking": true,
+  "why": "Do not bypass an older branch pin for another item while an upgrade fix waits on main, and strip markdown backticks when matching Antigravity ask_question titles.",
+  "worker": "antigravity"
+}

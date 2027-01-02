@@ -24,6 +24,7 @@ from forge.state.release_records import (
     current,
     day_words,
     ordered,
+    parse,
     parse_day,
     read,
     scan,
@@ -274,21 +275,83 @@ def _active_roadmap_on_ref(top: Path, ref: str) -> list[dict[str, Any]]:
     return [item for item in items if isinstance(item, dict) and item.get("status") not in ("dropped", "superseded")]
 
 
-def _is_github_origin(top: Path) -> bool:
+def _read_origin_url(top: Path) -> str:
+    """Read remote.origin.url from common git config without spawning git for unambiguous configs."""
+    try:
+        common = repo._common_path(top)
+        config_path = common / "config"
+        text = config_path.read_text(encoding="utf-8", errors="replace")
+        has_worktree_cfg = (common / "config.worktree").exists() or (top / ".git" / "config.worktree").exists()
+    except (OSError, repo.Refused):
+        text, has_worktree_cfg = "", True
+    if (text and not has_worktree_cfg
+            and not re.search(r"(?mi)^\s*\[include(?:If\b|\])|worktreeconfig\b", text)):
+        urls: list[str] = []
+        in_origin = False
+        ambiguous = False
+        for line in text.splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith(("#", ";")):
+                continue
+            if stripped.startswith("["):
+                in_origin = stripped.lower() == '[remote "origin"]'
+                continue
+            if in_origin and (match := re.match(r"url\s*=\s*(.+)$", stripped, re.I)):
+                raw = match.group(1).strip()
+                if any(ch in raw for ch in ('"', "\\", "#", ";")):
+                    ambiguous = True
+                    break
+                urls.append(raw)
+        if not ambiguous and len(urls) == 1:
+            return urls[0]
     try:
         origin = repo.run("git", "config", "--get", "remote.origin.url", cwd=top)
     except (OSError, subprocess.SubprocessError, repo.Refused):
-        return False
-    if origin.returncode != 0:
-        return False
-    match = doctor_checks._GITHUB_ORIGIN.fullmatch(origin.stdout.strip())
+        return ""
+    return origin.stdout.strip() if origin.returncode == 0 else ""
+
+
+def _is_github_origin(top: Path) -> bool:
+    url = repo.command_fact("origin url", top, lambda: _read_origin_url(top))
+    match = doctor_checks._GITHUB_ORIGIN.fullmatch(url)
     host = (match["url_host"] or match["ssh_host"]).lower() if match else ""
     return bool(match and host in doctor_checks._GITHUB_HOSTS)
 
 
+def _cached_releases(top: Path, ref: str) -> list[dict[str, Any]]:
+    """Read committed releases at `ref` using the shared ls-tree fact and batch blob reader."""
+    def read() -> list[dict[str, Any]]:
+        try:
+            all_paths = repo.command_fact(
+                ("ls-tree", ref), top,
+                lambda: repo.git("ls-tree", "-r", "-z", "--name-only", ref, cwd=top),
+            ).split("\0")
+        except (OSError, subprocess.SubprocessError, repo.Refused):
+            return scan_ref(top, ref)[0]
+        prefix = f"{FOLDER}/"
+        paths = sorted(p for p in all_paths if p.startswith(prefix)
+                       and "/" not in p[len(prefix):] and p.endswith(".json"))
+        if not paths:
+            return []
+        specs = [f"{ref}:{rel}" for rel in paths]
+        blobs = repo.blob_bytes(top, specs)
+        found = []
+        for rel in paths:
+            raw = blobs.get(f"{ref}:{rel}")
+            if raw is None:
+                continue
+            try:
+                found.append(parse(Path(rel).stem, raw.decode("utf-8")))
+            except (UnicodeDecodeError, ValueError):
+                pass
+        return ordered(found)
+
+    return repo.command_fact(("planned releases", ref), top, read)
+
+
 def next_line(top: Path) -> list[str]:
     ref = plan_records.landed_ref(top)
-    open_releases = [one for one in scan_ref(top, ref)[0] if one["closed_at"] is None]
+    open_releases = [one for one in _cached_releases(top, ref) if one["closed_at"] is None]
     return [
         f"Planned release {one['name']}, "
         + (f"target {day_words(one['target'])}." if one["target"] else "no target date.")
@@ -322,7 +385,7 @@ def reminder(top: Path) -> list[str]:
                 or asked_day.is_file() and asked_day.read_text(encoding="utf-8").strip() == today):
             return []
         ref = plan_records.landed_ref(top)
-        if current(scan_ref(top, ref)[0]) is not None:
+        if current(_cached_releases(top, ref)) is not None:
             return []
         if not _active_roadmap_on_ref(top, ref):
             return []
