@@ -47,7 +47,7 @@
       "gain": 4,
       "harm": 4,
       "line": 243,
-      "outcome": "open",
+      "outcome": "fixed in round 4",
       "reason": "",
       "round": 3,
       "security": false,
@@ -69,40 +69,27 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "b49b845b7fb26a11ee1272ee6ab30645c4e90c4ba3db36dca4e624d8b42e62e2",
-    "changed": "b0d1c1ecaa23db929d44a3c272203b2c9b32690af98d7c75e90ae7c60ddde3e1",
-    "commit": "f369b0495c91f292f306b18a82e8d0eb251e6d6b",
+    "branch_diff": "1b3d1507965fbd57f9f60dc5eb7aa4a5d423935de7f03e176b857ccb8e075b0a",
+    "changed": "4f5c0d314c50ea5175b906b13761f1b990ceded0588771f4b8f57cfddb1f318a",
+    "commit": "ee01de217d44091115c10d5ad109228fc4f6ddd2",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 3
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 2, Harm 4\nRaise: Data loss\nCase: normal use - a runner retries reconciliation in a worktree containing an unfinished merge with staged conflict resolutions.\nThe new abort condition checks MERGE_HEAD only after the merge command fails. [Git refuses to start another merge](https://github.com/git/git/blob/master/builtin/merge.c#L1392-L1404) when one is already open, so this condition can abort the earlier merge and discard the developer's staged resolutions. Record whether a merge was open before invoking Git and abort only a merge started by this attempt. Cover a retry with an existing merge and verify that its resolutions survive.\nAdds work: protect pre-existing merges from automatic abort; F 1 x H 3 = 3; 2 x C 1 = 2",
-        "file": "src/forge/workflows/merge_checks.py",
-        "gain": 4,
-        "harm": 4,
-        "line": 243,
-        "priority": "P1",
-        "title": "Avoid aborting a pre-existing merge when runner reconciliation fails",
-        "work": 2
-      }
-    ],
-    "id": "0d12f7fc-c7be-4b68-b497-02f06e1c9b4c",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "6e4c4970-74ab-4351-ad19-d04ef40b8490",
     "last_finding_number": 3,
     "review_inputs": {
-      "cited": "6edf7deddff1cb7641e24da2575cae4b6acd17dc773aa0ce73b79fffba29fb77",
-      "product": "1452dbbb62fc0450f6f9ad8d52f129db7d5c580af223ab6fa0f081efe6005dde",
-      "proof": "0aa74dda166ef4da953b0a2fa881e3f5b486c90e5455c020606fc0fb73918fa6",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "2a71fae02aea6e0c543a07d7aeb3a78b04e3cb294654bec772929ff203ed0fd5",
+      "proof": "c8d6b60d078c526fc0dd050983ee24042fba610da9f7ba6334fd7c0341304094",
       "requirements": "000ab9d38c77e766e03fc8fe268bc70887a2622944cf0629f6de3eb48d94eec3",
       "review_level": "P1",
-      "tests_workflows": "728e432d79a153e43c340cf483d41917fa606bb8493191108737df8f7e7ea5c2"
+      "tests_workflows": "5aae870f592a3030f67d069cc0d1efdf4a9c500270ab44ee4d3e38c851ab8f21"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2027-01-01T15:26:38.066676+00:00",
@@ -141,6 +128,10 @@
       "at": "2027-01-02T03:07:57.715004+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2027-01-02T03:11:49.030323+00:00",
+      "step": "review"
     }
   ],
   "stop": {
