@@ -5,7 +5,7 @@
   "done_when": "Forge's deny hook allows rm -rf of literal absolute /tmp/... paths in chained commands while still blocking relative paths, variables, globs, parent traversal, and non-temp paths.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "known": [
     {
@@ -110,7 +110,7 @@
     "status": "blocked"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2027-01-01T15:26:50.561144+00:00",
@@ -138,12 +138,23 @@
       "at": "2027-01-01T15:45:23.718726+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2027-01-02T03:01:52.456854+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2027-01-01T15:45:23.718726+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "src/forge/workflows/deny.py",
-    "wait_id": "333692d4-fa82-4914-888f-724fee69265e"
+    "reason": "One more round",
+    "wait_id": "333692d4-fa82-4914-888f-724fee69265e",
+    "worker_round": 2
   },
   "stuck": {
     "close": "6d7c6121-d746-4cb7-9d32-e39ed2d3e776",
@@ -153,7 +164,11 @@
     },
     "round": 1
   },
+  "touch_ids": [
+    "0dcce70fbde9a32c4b5e323f"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Allow rm -rf of literal absolute paths strictly inside /tmp or TMPDIR even inside chained shell commands so workers can clean up temporary Postgres folders.",
   "worker": "antigravity"
 }
