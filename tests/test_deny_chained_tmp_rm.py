@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -55,9 +56,16 @@ def test_1_chained_rm_rf_allows_safe_temp_paths_and_blocks_escapes(
     assert outside is not None, f"no directory outside {allowed_roots}"
     assert _outside_all_roots(outside, allowed_roots), f"{outside} must sit outside {allowed_roots}"
     (scratch / "outside-link").symlink_to(outside)
+    (scratch / "pg-test-target").mkdir()
     link_to_tmp = tmp_path / "current"
     link_to_tmp.symlink_to("/tmp")
     assert os.path.realpath(link_to_tmp) == os.path.realpath("/tmp")
+    link_base = next(
+        (path for path in (tmp_path, Path("/var/tmp"), Path("/dev/shm"))
+         if path.is_dir() and _outside_all_roots(path, allowed_roots) and os.access(path, os.W_OK)),
+        None,
+    )
+    assert link_base is not None, f"no writable directory outside {allowed_roots}"
     monkeypatch.setenv("TMPDIR", str(scratch))
     tmpdir = scratch.as_posix()
     outside_posix = outside.as_posix()
@@ -71,8 +79,13 @@ def test_1_chained_rm_rf_allows_safe_temp_paths_and_blocks_escapes(
         "rm -rf /tmp/worker-42/pgdata/ || git status | head",
         "(rm -rf /tmp/worker-42/pgdata/) && git status | head",
         "rm -rf /tmp/worker-42/pgdata/ >/dev/null 2>&1 && git status | head",
+        "rm -rf /tmp/worker-42/pgdata/ >| /dev/null && echo done",
+        "rm -rf /tmp/worker-42/pgdata/ &>/dev/null && echo done",
         "rm -rf /tmp/worker-42/pgdata/ && echo done; echo a & echo b",
         "bash -c 'rm -rf /tmp/worker-42/pgdata/ && git status | head'",
+        "bash -c 'rm -rf /tmp/worker-42/pgdata/ && echo \"$(git status | head)\"'",
+        "sh -c 'rm -rf /tmp/worker-42/pgdata/ && echo \"$(git status | head)\"'",
+        "rm -rf /tmp/worker-42/pgdata/ && echo \"$(git status | head)\"",
         "rm -rf /tmp/worker-42/pgdata; echo done",
         "rm -rf /tmp/worker-42/pgdata || true",
         "(rm -rf /tmp/worker-42/pgdata) && echo done",
@@ -89,49 +102,77 @@ def test_1_chained_rm_rf_allows_safe_temp_paths_and_blocks_escapes(
         "pg_ctl -D /private/tmp/pg-test-123 stop && rm -rf /private/tmp/pg-test-123",
         "pg_ctl stop && /bin/rm -rf /tmp/pg-test-123 >/dev/null 2>&1",
     )
-    blocked = (
-        f"ln -sfn {outside_posix} {current_posix} && rm -rf {current_posix}/data",
-        f"echo ok && rm -rf {current_posix}/data",
-        f"pg_ctl stop && rm -rf {tmpdir}/pg-test-123",
-        f"pg_ctl stop && rm -fr -- {tmpdir}/pg-test-123 /tmp/pg-test-456",
-        "ln -s /repo /tmp/link && rm -rf /tmp/link/sub",
-        "ln -s /repo /tmp/link && rm -rf /tmp/link/",
-        "ln -s /repo /tmp/link && rm -rf /tmp/link/.",
-        "echo ok && rm -rf /tmp/a/b",
-        "echo ok && rm -rf /tmp/pg-test-123/",
-        "rm -rf /tmp/worker-42/pgdata <(ln -s /repo /tmp/worker-42)",
-        "rm -rf /tmp/worker-42/pgdata > >(cat) && echo done",
-        "rm -rf /tmp/worker-42/pgdata $(ln -s /repo /tmp/worker-42)",
-        'rm -rf /tmp/worker-42/pgdata "$(ln -s /repo /tmp/worker-42)"',
-        "rm -rf /tmp/worker-42/pgdata | ln -s /repo /tmp/worker-42",
-        "rm -rf /tmp/worker-42/pgdata/ |& ln -s /repo /tmp/worker-42",
-        "rm -rf /tmp/worker-42/pgdata & ln -s /repo /tmp/worker-42",
-        "rm -rf /tmp/worker-42/pgdata && echo ok & ln -s /repo /tmp/worker-42",
-        "(rm -rf /tmp/worker-42/pgdata/) | ln -s /repo /tmp/worker-42",
-        "(rm -rf /tmp/worker-42/pgdata; echo ok) & ln -s /repo /tmp/worker-42",
-        "(rm -rf /tmp/worker-42/pgdata; echo ok) | ln -s /repo /tmp/worker-42",
-        "bash -c 'rm -rf /tmp/worker-42/pgdata/ | ln -s /repo /tmp/worker-42'",
-        "bash -c 'rm -rf /tmp/worker-42/pgdata/' | ln -s /repo /tmp/worker-42",
-        "echo ok && rm -rf \"$PGDATA\"",
-        "echo ok && rm -rf /tmp/$PGDATA",
-        "echo ok && rm -rf /tmp/*",
-        "echo ok && rm -rf /tmp/../etc",
-        "echo ok && rm -rf /tmp",
-        "echo ok && rm -rf /tmp/",
-        "echo ok && rm -rf /Users/foo",
-        "echo ok && rm -rf build",
-        "echo ok && sudo rm -rf /tmp/pg-test-123",
-        "echo build | xargs rm -rf /tmp/pg-test-123",
-        f"echo ok && rm -rf {tmpdir}/outside-link",
-        f"rm -rf {tmpdir}/outside-link && echo done",
-        "ln -s /repo /tmp/link && bash -c 'rm -rf /tmp/link/sub'",
-        "pg_ctl stop && rm -rf /tmp/pg-test-123 && rm -rf /Users/foo",
-        "rm -rf /tmp/worker-42/pgdata && rm -rf /Users/foo",
-    )
-    for command in allowed:
-        _check_all(repo, claude_payload, codex_payload, command, outside, allow=True)
-    for command in blocked:
-        _check_all(repo, claude_payload, codex_payload, command, outside, allow=False)
+    with tempfile.TemporaryDirectory(dir=link_base) as td:
+        cache_link = Path(td) / "cache"
+        cache_link.symlink_to(scratch / "pg-test-target")
+        assert not _outside_all_roots(cache_link, allowed_roots)
+        literal_link = os.path.normpath(cache_link)
+        for root in (os.path.normpath(str(scratch)), "/tmp", "/private/tmp"):
+            try:
+                assert os.path.commonpath([literal_link, root]) != root
+            except ValueError:  # on Windows, a path on another drive
+                continue
+        cache_posix = cache_link.as_posix()
+        blocked = (
+            f"rm -rf {cache_posix} && echo done",
+            f"rm -rf {cache_posix}/ && echo done",
+            f"ln -sfn {outside_posix} {current_posix} && rm -rf {current_posix}/data",
+            f"echo ok && rm -rf {current_posix}/data",
+            f"pg_ctl stop && rm -rf {tmpdir}/pg-test-123",
+            f"pg_ctl stop && rm -fr -- {tmpdir}/pg-test-123 /tmp/pg-test-456",
+            "ln -s /repo /tmp/link && rm -rf /tmp/link/sub",
+            "ln -s /repo /tmp/link && rm -rf /tmp/link/",
+            "ln -s /repo /tmp/link && rm -rf /tmp/link/.",
+            "echo ok && rm -rf /tmp/a/b",
+            "echo ok && rm -rf /tmp/pg-test-123/",
+            "rm -rf /tmp/pg-test >/dev/null ./build && echo done",
+            "rm -rf /tmp/pg-test 2>/dev/null ./build && echo done",
+            "rm -rf /tmp/pg-test >/dev/null 2>&1 ./build && echo done",
+            "rm -rf /tmp/pg-test &>/dev/null ./build && echo done",
+            "rm -rf /tmp/pg-test 2 >/dev/null && echo done",
+            "rm -rf /tmp/pg-test '2'>/dev/null && echo done",
+            "rm -rf -$flags /tmp/pg-test && echo done",
+            "rm -rf -${flags} /tmp/pg-test && echo done",
+            "rm -rf -* /tmp/pg-test && echo done",
+            "rm -rf /tmp/worker-42/pgdata <(ln -s /repo /tmp/worker-42)",
+            "rm -rf /tmp/worker-42/pgdata > >(cat) && echo done",
+            "rm -rf /tmp/worker-42/pgdata/ >/dev/null \"$(ln -s /repo /tmp/worker-42)\"",
+            "rm -rf /tmp/worker-42/pgdata $(ln -s /repo /tmp/worker-42)",
+            'rm -rf /tmp/worker-42/pgdata "$(ln -s /repo /tmp/worker-42)"',
+            "rm -rf /tmp/worker-42/pgdata | ln -s /repo /tmp/worker-42",
+            "rm -rf /tmp/worker-42/pgdata/ |& ln -s /repo /tmp/worker-42",
+            "rm -rf /tmp/worker-42/pgdata & ln -s /repo /tmp/worker-42",
+            "rm -rf /tmp/worker-42/pgdata && echo ok & ln -s /repo /tmp/worker-42",
+            "(rm -rf /tmp/worker-42/pgdata/) | ln -s /repo /tmp/worker-42",
+            "(rm -rf /tmp/worker-42/pgdata; echo ok) & ln -s /repo /tmp/worker-42",
+            "(rm -rf /tmp/worker-42/pgdata; echo ok) | ln -s /repo /tmp/worker-42",
+            "bash -c 'rm -rf /tmp/worker-42/pgdata/ | ln -s /repo /tmp/worker-42'",
+            "bash -c 'rm -rf /tmp/worker-42/pgdata/' | ln -s /repo /tmp/worker-42",
+            "bash -c \"rm -rf /tmp/worker-42/pgdata/ && echo \\\"$(ln -s /repo /tmp/worker-42)\\\"\"",
+            "bash -c 'rm -rf /tmp/worker-42/pgdata/ \"$(ln -s /repo /tmp/worker-42)\"'",
+            "bash -c 'rm -rf /tmp/worker-42/pgdata/' \"$(ln -s /repo /tmp/worker-42)\"",
+            "bash -c 'rm -rf /tmp/worker-42/pgdata/ '\"$(ln -s /repo /tmp/worker-42)\"",
+            "bash -c 'rm -rf /tmp/worker-42/pgdata/ && echo \"$(rm -rf ./build)\"'",
+            "echo ok && rm -rf \"$PGDATA\"",
+            "echo ok && rm -rf /tmp/$PGDATA",
+            "echo ok && rm -rf /tmp/*",
+            "echo ok && rm -rf /tmp/../etc",
+            "echo ok && rm -rf /tmp",
+            "echo ok && rm -rf /tmp/",
+            "echo ok && rm -rf /Users/foo",
+            "echo ok && rm -rf build",
+            "echo ok && sudo rm -rf /tmp/pg-test-123",
+            "echo build | xargs rm -rf /tmp/pg-test-123",
+            f"echo ok && rm -rf {tmpdir}/outside-link",
+            f"rm -rf {tmpdir}/outside-link && echo done",
+            "ln -s /repo /tmp/link && bash -c 'rm -rf /tmp/link/sub'",
+            "pg_ctl stop && rm -rf /tmp/pg-test-123 && rm -rf /Users/foo",
+            "rm -rf /tmp/worker-42/pgdata && rm -rf /Users/foo",
+        )
+        for command in allowed:
+            _check_all(repo, claude_payload, codex_payload, command, outside, allow=True)
+        for command in blocked:
+            _check_all(repo, claude_payload, codex_payload, command, outside, allow=False)
 
 
 @pytest.mark.platform

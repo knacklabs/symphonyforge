@@ -32,6 +32,8 @@ REFUSALS = {
 }
 
 OPERATORS = set(";&|()<>")
+REDIRECTIONS = {">", ">>", ">|", ">&", "<", "<<", "<<-", "<<<", "<&", "<>", "&>", "&>>"}
+EXPANSIONS = set("$`*?[]{}")
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "eval", "cmd", "powershell", "pwsh"}
 COMMIT_VALUES = {"--message", "--file", "--author", "--date", "--template", "--reuse-message",
                  "--reedit-message", "--fixup", "--squash", "--trailer", "--cleanup",
@@ -112,13 +114,15 @@ def _violation(command: str) -> tuple[str, str] | None:
     return None
 
 
-def _first_concurrent(words: list[str]) -> bool:
+def _first_concurrent(tokens: list[tuple[str, str, bool]]) -> bool:
     """Whether substitutions, pipes, or backgrounding can run before or alongside the first
     simple command. Later pipelines after &&, ||, or ; cannot affect the first command."""
     started = False
     depth = pipeline_depth = list_depth = 0
-    for word in words:
-        if word and set(word) <= OPERATORS:
+    for word, kind, has_sub in tokens:
+        if kind == "redir":
+            continue
+        if kind == "op":
             for op in OP_PARTS.findall(word):
                 if op == "(":
                     if not started:
@@ -147,10 +151,81 @@ def _first_concurrent(words: list[str]) -> bool:
                     if depth <= list_depth:
                         return True
         else:
-            if depth <= pipeline_depth and ("$(" in word or "<(" in word or ">(" in word):
+            if depth <= pipeline_depth and has_sub:
                 return True
             started = True
     return False
+
+
+def _lex(text: str) -> list[tuple[str, str, bool]]:
+    """Split shell text into (value, kind, has_sub) tokens where kind is 'word', 'redir', or 'op',
+    and has_sub is True when a word contains an unescaped $( outside single quotes."""
+    tokens: list[tuple[str, str, bool]] = []
+    i, n = 0, len(text)
+    while i < n:
+        if text[i].isspace():
+            i += 1
+            continue
+        if text[i] in OPERATORS:
+            start = i
+            while i < n and text[i] in OPERATORS:
+                i += 1
+            op = text[start:i]
+            tokens.append((op, "redir" if op in REDIRECTIONS else "op", False))
+            continue
+        buf: list[str] = []
+        quoted = has_sub = False
+        while i < n and not text[i].isspace() and text[i] not in OPERATORS:
+            c = text[i]
+            if c == "'":
+                quoted = True
+                end = text.find("'", i + 1)
+                if end < 0:
+                    raise ValueError("No closing quotation")
+                buf.append(text[i + 1:end])
+                i = end + 1
+            elif c == '"':
+                quoted = True
+                i += 1
+                while i < n and text[i] != '"':
+                    dc = text[i]
+                    if dc == "\\":
+                        if i + 1 >= n:
+                            raise ValueError("No escaped character")
+                        nxt = text[i + 1]
+                        buf.extend((nxt,) if nxt in '$`"\\\n' else (dc, nxt))
+                        i += 2
+                        continue
+                    if text.startswith("$(", i):
+                        has_sub = True
+                    buf.append(dc)
+                    i += 1
+                if i >= n:
+                    raise ValueError("No closing quotation")
+                i += 1
+            elif c == "\\":
+                if i + 1 >= n:
+                    raise ValueError("No escaped character")
+                quoted = True
+                buf.append(text[i + 1])
+                i += 2
+            else:
+                if text.startswith("$(", i):
+                    has_sub = True
+                buf.append(c)
+                i += 1
+        word = "".join(buf)
+        if not quoted and word.isascii() and word.isdigit() and i < n and text[i] in "<>":
+            op_start = i
+            while i < n and text[i] in OPERATORS:
+                i += 1
+            op = text[op_start:i]
+            if op in REDIRECTIONS:
+                tokens.append((word + op, "redir", False))
+                continue
+            i = op_start
+        tokens.append((word, "word", has_sub))
+    return tokens
 
 
 def _command_position(prefix: list[str]) -> bool:
@@ -200,27 +275,35 @@ def _commands(text: str, depth: int = 0, parent_concurrent: bool = False) -> Ite
     """Each simple command's words and whether it may run concurrently, including those run by
     sh -c, eval, $(...) and backticks."""
     text = text.replace("\n", ";").replace("`", "$(")
-    # POSIX shlex otherwise consumes the last separator in an unquoted Windows path.
+    # POSIX lexing otherwise consumes the last separator in an unquoted Windows path.
     text = re.sub(r"\\(?=(?:agy|antigravity)\b)", "/", text, flags=re.I)
     try:
-        lexer = shlex.shlex(text, posix=True, punctuation_chars=True)
-        lexer.whitespace_split = True
-        lexer.commenters = ""  # _without_data drops real comments; a # inside a word is text
-        words = list(lexer)
-        concurrent = parent_concurrent or _first_concurrent(words)
+        tokens = _lex(text)
+        concurrent = parent_concurrent or _first_concurrent(tokens)
     except ValueError:  # an unfinished quote, say in a heredoc: plain words still show programs
-        words = [word.strip("'\"") for word in text.split()]
+        tokens = [(word.strip("'\""), "word", True) for word in text.split()]
         concurrent = True
     command: list[str] = []
-    for word in [*words, ";"]:
-        if word and set(word) <= OPERATORS:
+    i = 0
+    while i < len(tokens):
+        word, kind, has_sub = tokens[i]
+        i += 1
+        if kind == "op":
             yield from _run_by(command, depth, concurrent)
             yield command, concurrent
             command = []
+        elif kind == "redir":
+            if i < len(tokens) and tokens[i][1] == "word":
+                target, _, target_sub = tokens[i]
+                i += 1
+                if target_sub and depth < 4:
+                    yield from _commands(target, depth + 1, parent_concurrent=True)
         else:
             command.append(word)
-            if "$(" in word and depth < 4:  # a quoted $(...) still runs
+            if has_sub and depth < 4:  # an unsingle-quoted $(...) still runs
                 yield from _commands(word, depth + 1, parent_concurrent=True)
+    yield from _run_by(command, depth, concurrent)
+    yield command, concurrent
 
 
 def _run_by(command: list[str], depth: int, parent_concurrent: bool) -> Iterator[tuple[list[str], bool]]:
@@ -278,17 +361,23 @@ def _rule(program: str, args: list[str], alone: bool = False, direct: bool = Fal
 
 
 def _in_temp(args: list[str], *, direct_only: bool = False) -> bool:
-    """Whether rm names targets and each one, a literal absolute path with no .. in it, resolves
-    inside the system temp folder. With direct_only, each target must be a direct child of an
-    unreplaceable temp root with no trailing slash or indirect parent."""
+    """Whether rm names targets and each one, a literal absolute path with no .. in it, sits and
+    resolves inside the system temp folder. With direct_only, each target must be a direct child of
+    an unreplaceable temp root with no trailing slash or indirect parent."""
     end = args.index("--") if "--" in args else len(args)
+    if any(set(a) & EXPANSIONS for a in args[:end]):
+        return False
     targets = [a for a in args[:end] if not a.startswith("-")] + args[end + 1:]
     raw_roots = [r.rstrip("/") or "/" for r in (os.environ.get("TMPDIR"), "/tmp", "/private/tmp") if r]
+    literal_roots = [os.path.normpath(r) for r in raw_roots]
     roots = [os.path.realpath(r) for r in raw_roots]
     for target in targets:
-        if (not os.path.isabs(target) or set(target) & set("$`*?[]{}")
+        if (not os.path.isabs(target) or set(target) & EXPANSIONS
                 or ".." in target.replace("\\", "/").split("/")):
             return False  # left for the shell to expand, or climbing out: Forge can't tell where
+        literal = os.path.normpath(target)
+        if not any(literal != root and _under(literal, root) for root in literal_roots):
+            return False
         path = os.path.realpath(target)
         if not any(path != root and _under(path, root) for root in roots):
             return False
