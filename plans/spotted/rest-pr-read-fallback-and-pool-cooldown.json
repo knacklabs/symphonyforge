@@ -34,6 +34,17 @@
       "closed_by": null
     },
     {
+      "key": "bug\tsrc/forge/git/github_rest.py\tNot done: PR URL fallback loses the repository specified by the URL\trest-pr-read-fallback-and-pool-cooldown",
+      "kind": "bug",
+      "path": "src/forge/git/github_rest.py",
+      "line": 175,
+      "text": "Not done: PR URL fallback loses the repository specified by the URL",
+      "from": "blocking",
+      "item": "rest-pr-read-fallback-and-pool-cooldown",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tsrc/forge/git/github_rest.py\tNot done: REST author and mergedBy objects do not match gh JSON\trest-pr-read-fallback-and-pool-cooldown",
       "kind": "bug",
       "path": "src/forge/git/github_rest.py",
