@@ -5,7 +5,7 @@
   "done_when": "A GraphQL cooldown never blocks REST core calls, and gh pr view, gh pr list, watched_request pr reads, and pull_batch seamlessly fall back to GitHub REST with matching JSON output when GraphQL hits a rate limit or has an active cooldown.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": false,
-  "human_touches": 1,
+  "human_touches": 2,
   "kind": "fix",
   "known": [
     {
@@ -14,8 +14,8 @@
       "gain": 5,
       "harm": 3,
       "line": 303,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
       "round": 1,
       "security": false,
       "title": "Not done: REST fallback cannot find pull requests by branch or --head",
@@ -40,8 +40,8 @@
       "gain": 5,
       "harm": 3,
       "line": 194,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
       "round": 1,
       "security": false,
       "title": "Not done: Common PR read commands still wait for GraphQL instead of falling back",
@@ -66,8 +66,8 @@
       "gain": 4,
       "harm": 3,
       "line": 89,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
       "round": 1,
       "security": false,
       "title": "Not done: REST author and mergedBy objects do not match gh JSON",
@@ -79,8 +79,8 @@
       "gain": 4,
       "harm": 3,
       "line": 363,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
       "round": 1,
       "security": false,
       "title": "Not done: Branch lookup can return an older merged PR instead of the latest closed PR",
@@ -131,8 +131,8 @@
       "gain": 4,
       "harm": 3,
       "line": 175,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
       "round": 2,
       "security": false,
       "title": "Not done: PR URL fallback loses the repository specified by the URL",
@@ -141,10 +141,36 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "3c8115d1e2172ad32bb421669a97a49b00673cab2d8c6f7d84f266c892bbd8f6",
-    "changed": "5ed2e11d53403731d238b2f80490da5210889e865108282132882e38bc3f31c0",
+    "branch_diff": "15f690d4dfef141a12f9c8bb96be8c49f1276df3f7d26fc55b48baf5eed11e3e",
+    "changed": "0026e610adab8c9e5d1b956815ac533995557aa65b5ebc5427783a270b0aae03",
     "commit": "fb659ea7440961934f8fdbd633a563b3a5568d16",
-    "dismissals": [],
+    "dismissals": [
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+        "finding": 1
+      },
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+        "finding": 2
+      },
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+        "finding": 3
+      },
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+        "finding": 4
+      },
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+        "finding": 5
+      }
+    ],
     "family": "codex",
     "finding_numbers": {
       "1": 1,
@@ -211,17 +237,17 @@
     "id": "7ac329b8-2afb-40e9-a53f-b2c3b85c3743",
     "last_finding_number": 10,
     "review_inputs": {
-      "cited": "f6580bb3def417115697d9d15a51695d20681795ca27c0860d8ba174394d865b",
-      "product": "1cd0bcd00bb5cef6547a9ac33bf65950ac5c7bee52898cc52cbac7782bab7011",
-      "proof": "1e5401e89ca73e59f32b61381753ded0c52c20681ccf91a15d97f979e5bc2d0f",
+      "cited": "7447741ef6f7cac527908b2735de920b973537e9aeb6f2603ab76cf91086cd0d",
+      "product": "20a8d7b3617eba93a530b2cf1db50f93f493ed8d7777abc55860856732f00e49",
+      "proof": "b157661ea0ff90e8b0d92c05cda178d0791b310956b4587b002bb8621fa834b9",
       "requirements": "4d677f29010bc814970db44766e71da5c3183b4890fb0599a796fd9b69f1d6c9",
       "review_level": "P1",
-      "tests_workflows": "a0a8b623d8150a76fb5629aba376a4376bb021ea45a853a79c95d930cee53218"
+      "tests_workflows": "6a4268427e48c82de98072d74e5d6179df2f6477acc0bc06500b408fe96c47ba"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2027-01-02T06:22:12.117774+00:00",
@@ -249,12 +275,23 @@
       "at": "2027-01-02T06:49:10.530893+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2027-01-02T07:04:01.705429+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2027-01-02T06:49:10.530893+00:00",
+    "by": "owner",
+    "choice": "accept",
     "file": "src/forge/git/github_rest.py",
-    "wait_id": "be36d556-c8b4-4e67-94af-ca2a6585a55a"
+    "reason": "Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+    "wait_id": "be36d556-c8b4-4e67-94af-ca2a6585a55a",
+    "worker_round": 2
   },
   "stuck": {
     "close": "73381e9c-365c-457c-9fb2-ab0397cde2b4",
@@ -267,10 +304,11 @@
     "round": 1
   },
   "touch_ids": [
-    "24d21bd24638f9d2a8b382a0"
+    "24d21bd24638f9d2a8b382a0",
+    "8a8aa176b2f7e504e4cf69b4"
   ],
   "touch_tracking": true,
-  "touches": 1,
+  "touches": 2,
   "why": "Scope GitHub rate-limit cooldowns per API pool (graphql vs core) and fall back to GitHub REST for gh pr view, gh pr list, and watched pull_batch reads when GraphQL is rate-limited or cooling down.",
   "worker": "antigravity"
 }
