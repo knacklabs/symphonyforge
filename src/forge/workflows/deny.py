@@ -114,12 +114,12 @@ def _violation(command: str) -> tuple[str, str] | None:
     return None
 
 
-def _first_concurrent(tokens: list[tuple[str, str, bool]]) -> bool:
+def _first_concurrent(tokens: list[tuple[str, str, list[str]]]) -> bool:
     """Whether substitutions, pipes, or backgrounding can run before or alongside the first
     simple command. Later pipelines after &&, ||, or ; cannot affect the first command."""
     started = False
     depth = pipeline_depth = list_depth = 0
-    for word, kind, has_sub in tokens:
+    for word, kind, subs in tokens:
         if kind == "redir":
             continue
         if kind == "op":
@@ -151,30 +151,103 @@ def _first_concurrent(tokens: list[tuple[str, str, bool]]) -> bool:
                     if depth <= list_depth:
                         return True
         else:
-            if depth <= pipeline_depth and has_sub:
+            if depth <= pipeline_depth and subs:
                 return True
             started = True
     return False
 
 
-def _lex(text: str) -> list[tuple[str, str, bool]]:
-    """Split shell text into (value, kind, has_sub) tokens where kind is 'word', 'redir', or 'op',
-    and has_sub is True when a word contains an unescaped $( outside single quotes."""
-    tokens: list[tuple[str, str, bool]] = []
+def _read_paren(text: str, start: int) -> tuple[str, int]:
+    """Read through the matching ')' of a $(...), <(...), or >(...) starting after '('."""
+    i, n, depth = start, len(text), 1
+    while i < n:
+        c = text[i]
+        if c == "'":
+            end = text.find("'", i + 1)
+            if end < 0:
+                raise ValueError("No closing quotation")
+            i = end + 1
+        elif c == '"':
+            i += 1
+            while i < n and text[i] != '"':
+                if text[i] == "\\":
+                    if i + 1 >= n:
+                        raise ValueError("No escaped character")
+                    i += 2
+                elif text.startswith("$(", i):
+                    _, i = _read_paren(text, i + 2)
+                elif text[i] == "`":
+                    _, i = _read_backtick(text, i + 1, in_double=True)
+                else:
+                    i += 1
+            if i >= n:
+                raise ValueError("No closing quotation")
+            i += 1
+        elif c == "\\":
+            if i + 1 >= n:
+                raise ValueError("No escaped character")
+            i += 2
+        elif text.startswith("$(", i) or text[i:i + 2] in {">(", "<("}:
+            _, i = _read_paren(text, i + 2)
+        elif c == "`":
+            _, i = _read_backtick(text, i + 1, in_double=False)
+        elif c == "(":
+            depth += 1
+            i += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return text[start:i], i + 1
+            i += 1
+        else:
+            i += 1
+    raise ValueError("No closing substitution")
+
+
+def _read_backtick(text: str, start: int, *, in_double: bool) -> tuple[str, int]:
+    """Read through the closing '`' of a backtick substitution starting after '`'."""
+    i, n = start, len(text)
+    buf: list[str] = []
+    escapes = '$`"\\' if in_double else '$`\\'
+    while i < n and text[i] != "`":
+        if text[i] == "\\":
+            if i + 1 >= n:
+                raise ValueError("No escaped character")
+            nxt = text[i + 1]
+            buf.extend((nxt,) if nxt in escapes else ("\\", nxt))
+            i += 2
+        else:
+            buf.append(text[i])
+            i += 1
+    if i >= n:
+        raise ValueError("No closing substitution")
+    return "".join(buf), i + 1
+
+
+def _lex(text: str) -> list[tuple[str, str, list[str]]]:
+    """Split shell text into (value, kind, subs) tokens where kind is 'word', 'redir', or 'op',
+    and subs holds the bodies of unsingle-quoted $(...), `...`, <(...), or >(...) inside the word."""
+    tokens: list[tuple[str, str, list[str]]] = []
     i, n = 0, len(text)
     while i < n:
         if text[i].isspace():
             i += 1
             continue
-        if text[i] in OPERATORS:
+        if text[i] in OPERATORS and text[i:i + 2] not in {">(", "<("}:
             start = i
-            while i < n and text[i] in OPERATORS:
+            while i < n and text[i] in OPERATORS and text[i:i + 2] not in {">(", "<("}:
                 i += 1
             op = text[start:i]
-            tokens.append((op, "redir" if op in REDIRECTIONS else "op", False))
+            tokens.append((op, "redir" if op in REDIRECTIONS else "op", []))
             continue
         buf: list[str] = []
-        quoted = has_sub = False
+        quoted = False
+        subs: list[str] = []
+        if text[i:i + 2] in {">(", "<("}:
+            sub, end = _read_paren(text, i + 2)
+            subs.append(sub)
+            buf.append(text[i:end])
+            i = end
         while i < n and not text[i].isspace() and text[i] not in OPERATORS:
             c = text[i]
             if c == "'":
@@ -197,7 +270,17 @@ def _lex(text: str) -> list[tuple[str, str, bool]]:
                         i += 2
                         continue
                     if text.startswith("$(", i):
-                        has_sub = True
+                        sub, end = _read_paren(text, i + 2)
+                        subs.append(sub)
+                        buf.append(text[i:end])
+                        i = end
+                        continue
+                    if dc == "`":
+                        sub, end = _read_backtick(text, i + 1, in_double=True)
+                        subs.append(sub)
+                        buf.append(text[i:end])
+                        i = end
+                        continue
                     buf.append(dc)
                     i += 1
                 if i >= n:
@@ -209,22 +292,30 @@ def _lex(text: str) -> list[tuple[str, str, bool]]:
                 quoted = True
                 buf.append(text[i + 1])
                 i += 2
+            elif text.startswith("$(", i):
+                sub, end = _read_paren(text, i + 2)
+                subs.append(sub)
+                buf.append(text[i:end])
+                i = end
+            elif c == "`":
+                sub, end = _read_backtick(text, i + 1, in_double=False)
+                subs.append(sub)
+                buf.append(text[i:end])
+                i = end
             else:
-                if text.startswith("$(", i):
-                    has_sub = True
                 buf.append(c)
                 i += 1
         word = "".join(buf)
         if not quoted and word.isascii() and word.isdigit() and i < n and text[i] in "<>":
             op_start = i
-            while i < n and text[i] in OPERATORS:
+            while i < n and text[i] in OPERATORS and text[i:i + 2] not in {">(", "<("}:
                 i += 1
             op = text[op_start:i]
             if op in REDIRECTIONS:
-                tokens.append((word + op, "redir", False))
+                tokens.append((word + op, "redir", []))
                 continue
             i = op_start
-        tokens.append((word, "word", has_sub))
+        tokens.append((word, "word", subs))
     return tokens
 
 
@@ -273,20 +364,20 @@ def _command_position(prefix: list[str]) -> bool:
 
 def _commands(text: str, depth: int = 0, parent_concurrent: bool = False) -> Iterator[tuple[list[str], bool]]:
     """Each simple command's words and whether it may run concurrently, including those run by
-    sh -c, eval, $(...) and backticks."""
-    text = text.replace("\n", ";").replace("`", "$(")
+    sh -c, eval, $(...), process substitutions, and backticks."""
+    text = text.replace("\n", ";")
     # POSIX lexing otherwise consumes the last separator in an unquoted Windows path.
     text = re.sub(r"\\(?=(?:agy|antigravity)\b)", "/", text, flags=re.I)
     try:
         tokens = _lex(text)
         concurrent = parent_concurrent or _first_concurrent(tokens)
     except ValueError:  # an unfinished quote, say in a heredoc: plain words still show programs
-        tokens = [(word.strip("'\""), "word", True) for word in text.split()]
+        tokens = [(word.strip("'\""), "word", []) for word in text.split()]
         concurrent = True
     command: list[str] = []
     i = 0
     while i < len(tokens):
-        word, kind, has_sub = tokens[i]
+        word, kind, subs = tokens[i]
         i += 1
         if kind == "op":
             yield from _run_by(command, depth, concurrent)
@@ -294,14 +385,16 @@ def _commands(text: str, depth: int = 0, parent_concurrent: bool = False) -> Ite
             command = []
         elif kind == "redir":
             if i < len(tokens) and tokens[i][1] == "word":
-                target, _, target_sub = tokens[i]
+                _, _, target_subs = tokens[i]
                 i += 1
-                if target_sub and depth < 4:
-                    yield from _commands(target, depth + 1, parent_concurrent=True)
+                if depth < 4:
+                    for sub in target_subs:
+                        yield from _commands(sub, depth + 1, parent_concurrent=True)
         else:
             command.append(word)
-            if has_sub and depth < 4:  # an unsingle-quoted $(...) still runs
-                yield from _commands(word, depth + 1, parent_concurrent=True)
+            if depth < 4:  # an unsingle-quoted $(...), `...`, <(...), or >(...) still runs
+                for sub in subs:
+                    yield from _commands(sub, depth + 1, parent_concurrent=True)
     yield from _run_by(command, depth, concurrent)
     yield command, concurrent
 
@@ -377,6 +470,9 @@ def _in_temp(args: list[str], *, direct_only: bool = False) -> bool:
             return False  # left for the shell to expand, or climbing out: Forge can't tell where
         literal = os.path.normpath(target)
         if not any(literal != root and _under(literal, root) for root in literal_roots):
+            return False
+        parent = os.path.realpath(os.path.dirname(literal))
+        if not any(_under(parent, root) for root in roots):
             return False
         path = os.path.realpath(target)
         if not any(path != root and _under(path, root) for root in roots):

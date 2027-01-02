@@ -113,9 +113,18 @@ def test_1_chained_rm_rf_allows_safe_temp_paths_and_blocks_escapes(
             except ValueError:  # on Windows, a path on another drive
                 continue
         cache_posix = cache_link.as_posix()
+        work_link = scratch / "work"
+        work_link.symlink_to(td)
+        work_cache = work_link / "cache"
+        assert os.path.commonpath([os.path.normpath(work_cache), os.path.normpath(str(scratch))]) == os.path.normpath(str(scratch))
+        assert _outside_all_roots(work_link, allowed_roots)
+        assert not _outside_all_roots(work_cache, allowed_roots)
+        work_cache_posix = work_cache.as_posix()
         blocked = (
             f"rm -rf {cache_posix} && echo done",
             f"rm -rf {cache_posix}/ && echo done",
+            f"rm -rf {work_cache_posix} && echo done",
+            f"rm -rf {work_cache_posix}/ && echo done",
             f"ln -sfn {outside_posix} {current_posix} && rm -rf {current_posix}/data",
             f"echo ok && rm -rf {current_posix}/data",
             f"pg_ctl stop && rm -rf {tmpdir}/pg-test-123",
@@ -129,6 +138,17 @@ def test_1_chained_rm_rf_allows_safe_temp_paths_and_blocks_escapes(
             "rm -rf /tmp/pg-test 2>/dev/null ./build && echo done",
             "rm -rf /tmp/pg-test >/dev/null 2>&1 ./build && echo done",
             "rm -rf /tmp/pg-test &>/dev/null ./build && echo done",
+            "rm -rf /tmp/pg-test > >(tee /tmp/pg.log) ./build && echo done",
+            "rm -rf /tmp/pg-test >$(mktemp) ./build && echo done",
+            "rm -rf /tmp/pg-test >`mktemp` ./build && echo done",
+            "rm -rf /tmp/pg-test > /dev/null$(echo) ./build && echo done",
+            "rm -rf /tmp/pg-test > $(echo /tmp/ok) ./build && echo done",
+            "rm -rf /tmp/pg-test 2> >(tee /tmp/err) ./build && echo done",
+            "rm -rf /tmp/pg-test >|>(tee /tmp/pg.log) ./build && echo done",
+            "rm -rf /tmp/pg-test <(true) ./build && echo done",
+            "echo ok && rm -rf /tmp/pg-test > >(tee /tmp/pg.log) ./build",
+            "echo ok && rm -rf /tmp/pg-test >$(mktemp) ./build",
+            "rm -rf /tmp/pg-test > >(rm -rf ./build) && echo done",
             "rm -rf /tmp/pg-test 2 >/dev/null && echo done",
             "rm -rf /tmp/pg-test '2'>/dev/null && echo done",
             "rm -rf -$flags /tmp/pg-test && echo done",
