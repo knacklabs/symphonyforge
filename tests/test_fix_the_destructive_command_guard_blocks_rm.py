@@ -32,8 +32,9 @@ def test_1_rm_rf_inside_the_system_temp_folder(repo, claude_payload, codex_paylo
         f"rm -fr {tmpdir}/clone /tmp/other-clone": outside,
         f"rm -r -f -- {tmpdir}/clone": outside,
     }
-    # Only a command that is rm alone, on literal absolute paths, is allowed: anything before the
-    # rm could change the folder, and a variable's value could add a target Forge never sees.
+    # Only rm at command position on literal absolute temp paths is allowed (after an earlier or
+    # concurrent command, only direct children of unreplaceable system temp roots without a trailing
+    # slash); launchers and expansions stay blocked.
     blocked = {
         "rm -rf /tmp/$FORGE_SPLITS": outside,
         'rm -rf "$TMPDIR/clone"': outside,
@@ -44,8 +45,6 @@ def test_1_rm_rf_inside_the_system_temp_folder(repo, claude_payload, codex_paylo
         "export TMPDIR=/etc\nrm -rf $TMPDIR/config": outside,
         "rm -rf '$TMPDIR/config'": outside,
         "rm -rf ${TMPDIR}/clone": outside,
-        "git status && rm -rf /tmp/a": outside,
-        "(rm -rf /tmp/a)": outside,
         "sudo rm -rf /tmp/a": outside,
         "rm -rf clone": scratch,
         "rm -rf /tmp": outside,
