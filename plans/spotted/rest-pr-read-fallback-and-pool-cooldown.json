@@ -1,0 +1,103 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/git/github_rest.py\tNot done: Batch reads silently return success after REST authorization or server errors\trest-pr-read-fallback-and-pool-cooldown",
+      "kind": "bug",
+      "path": "src/forge/git/github_rest.py",
+      "line": 434,
+      "text": "Not done: Batch reads silently return success after REST authorization or server errors",
+      "from": "blocking",
+      "item": "rest-pr-read-fallback-and-pool-cooldown",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/git/github_rest.py\tNot done: Branch lookup can return an older merged PR instead of the latest closed PR\trest-pr-read-fallback-and-pool-cooldown",
+      "kind": "bug",
+      "path": "src/forge/git/github_rest.py",
+      "line": 363,
+      "text": "Not done: Branch lookup can return an older merged PR instead of the latest closed PR",
+      "from": "blocking",
+      "item": "rest-pr-read-fallback-and-pool-cooldown",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/git/github_rest.py\tNot done: Common PR read commands still wait for GraphQL instead of falling back\trest-pr-read-fallback-and-pool-cooldown",
+      "kind": "bug",
+      "path": "src/forge/git/github_rest.py",
+      "line": 194,
+      "text": "Not done: Common PR read commands still wait for GraphQL instead of falling back",
+      "from": "blocking",
+      "item": "rest-pr-read-fallback-and-pool-cooldown",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/git/github_rest.py\tNot done: PR URL fallback loses the repository specified by the URL\trest-pr-read-fallback-and-pool-cooldown",
+      "kind": "bug",
+      "path": "src/forge/git/github_rest.py",
+      "line": 175,
+      "text": "Not done: PR URL fallback loses the repository specified by the URL",
+      "from": "blocking",
+      "item": "rest-pr-read-fallback-and-pool-cooldown",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/git/github_rest.py\tNot done: REST author and mergedBy objects do not match gh JSON\trest-pr-read-fallback-and-pool-cooldown",
+      "kind": "bug",
+      "path": "src/forge/git/github_rest.py",
+      "line": 89,
+      "text": "Not done: REST author and mergedBy objects do not match gh JSON",
+      "from": "blocking",
+      "item": "rest-pr-read-fallback-and-pool-cooldown",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/git/github_rest.py\tNot done: REST fallback cannot find pull requests by branch or --head\trest-pr-read-fallback-and-pool-cooldown",
+      "kind": "bug",
+      "path": "src/forge/git/github_rest.py",
+      "line": 303,
+      "text": "Not done: REST fallback cannot find pull requests by branch or --head",
+      "from": "blocking",
+      "item": "rest-pr-read-fallback-and-pool-cooldown",
+      "status": "done",
+      "closed_by": "dismissed"
+    },
+    {
+      "key": "bug\tsrc/forge/git/github_rest.py\tNot done: REST fallback reports test merge commits as completed merges\trest-pr-read-fallback-and-pool-cooldown",
+      "kind": "bug",
+      "path": "src/forge/git/github_rest.py",
+      "line": 86,
+      "text": "Not done: REST fallback reports test merge commits as completed merges",
+      "from": "blocking",
+      "item": "rest-pr-read-fallback-and-pool-cooldown",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/git/github_rest.py\tMerged PR listing downloads the entire closed PR history regardless of --limit",
+      "kind": "edge",
+      "path": "src/forge/git/github_rest.py",
+      "line": 385,
+      "text": "Merged PR listing downloads the entire closed PR history regardless of --limit",
+      "from": "review",
+      "item": "rest-pr-read-fallback-and-pool-cooldown",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/git/github_rest.py\tREST fallback requests bypass an active core cooldown",
+      "kind": "edge",
+      "path": "src/forge/git/github_rest.py",
+      "line": 242,
+      "text": "REST fallback requests bypass an active core cooldown",
+      "from": "review",
+      "item": "rest-pr-read-fallback-and-pool-cooldown",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

@@ -1,0 +1,314 @@
+{
+  "accounting_since": "2027-01-02T06:22:12.131717+00:00",
+  "base": "cbf1112b65a751d8400beb78b2ad0815d8ec0229",
+  "branch": "fix/rest-pr-read-fallback-and-pool-cooldown",
+  "done_when": "A GraphQL cooldown never blocks REST core calls, and gh pr view, gh pr list, watched_request pr reads, and pull_batch seamlessly fall back to GitHub REST with matching JSON output when GraphQL hits a rate limit or has an active cooldown.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 2,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "_fetch_branch_pulls() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 5,
+      "harm": 3,
+      "line": 303,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+      "round": 1,
+      "security": false,
+      "title": "Not done: REST fallback cannot find pull requests by branch or --head",
+      "work": 2
+    },
+    {
+      "area": "_field_value() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 5,
+      "harm": 3,
+      "line": 86,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: REST fallback reports test merge commits as completed merges",
+      "work": 2
+    },
+    {
+      "area": "parse_read_command() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 5,
+      "harm": 3,
+      "line": 194,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Common PR read commands still wait for GraphQL instead of falling back",
+      "work": 3
+    },
+    {
+      "area": "rest_pull_batch() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 434,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Batch reads silently return success after REST authorization or server errors",
+      "work": 2
+    },
+    {
+      "area": "_field_value() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 89,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+      "round": 1,
+      "security": false,
+      "title": "Not done: REST author and mergedBy objects do not match gh JSON",
+      "work": 3
+    },
+    {
+      "area": "try_read_fallback() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 363,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Branch lookup can return an older merged PR instead of the latest closed PR",
+      "work": 2
+    },
+    {
+      "area": "_call_rest_api() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 242,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "REST fallback requests bypass an active core cooldown",
+      "work": 2
+    },
+    {
+      "area": "try_read_fallback() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 385,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Merged PR listing downloads the entire closed PR history regardless of --limit",
+      "work": 2
+    },
+    {
+      "area": "_run_probe() in tests/test_rest_pr_read_fallback_and_pool_cooldown.py",
+      "file": "tests/test_rest_pr_read_fallback_and_pool_cooldown.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 22,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: The cooldown and fallback proofs bypass Forge's command entry points",
+      "work": 3
+    },
+    {
+      "area": "_parse_pr_url() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 175,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+      "round": 2,
+      "security": false,
+      "title": "Not done: PR URL fallback loses the repository specified by the URL",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "15f690d4dfef141a12f9c8bb96be8c49f1276df3f7d26fc55b48baf5eed11e3e",
+    "changed": "0026e610adab8c9e5d1b956815ac533995557aa65b5ebc5427783a270b0aae03",
+    "commit": "fb659ea7440961934f8fdbd633a563b3a5568d16",
+    "dismissals": [
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+        "finding": 1
+      },
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+        "finding": 2
+      },
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+        "finding": 3
+      },
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+        "finding": 4
+      },
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+        "finding": 5
+      }
+    ],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 3,
+      "3": 10,
+      "4": 5,
+      "5": 6
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 3, Harm 3\nRaise: Not done\nCase: normal use - listing pull requests contributed from a fork during a GraphQL cooldown.\nThe placeholder expansion is fixed, but the fallback now restricts every unqualified head to the repository owner. For example, `gh pr list --head feat/checkout` in `acme/shop` misses a PR from `bob:feat/checkout`. The [CLI lister](https://github.com/cli/cli/blob/trunk/pkg/cmd/pr/shared/lister.go#L60-L65) filters by branch name alone, while the [REST head filter](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests) restricts both owner and branch. Preserve unqualified head matching across forks and apply the requested limit after filtering. The watched-list fake currently returns a matching PR regardless of the supplied head filter.",
+        "file": "src/forge/git/github_rest.py",
+        "gain": 5,
+        "harm": 3,
+        "line": 367,
+        "priority": "P1",
+        "title": "Not done: REST fallback cannot find pull requests by branch or --head",
+        "work": 3
+      },
+      {
+        "body": "Gain 5, Work 3, Harm 3\nRaise: Not done\nCase: normal use - requesting up to 100 open PRs with mergeability while GraphQL is cooling down.\nThe parser still rejects `gh pr list --state open --limit 100 --json number,mergeable` before REST is attempted, even when the repository has only a handful of open PRs. Both ordinary and watched reads use this parser. The changed test explicitly requires rejection of that command. Remove the arbitrary eligibility cutoff and process the returned rows through the existing paginated detail path.",
+        "file": "src/forge/git/github_rest.py",
+        "gain": 5,
+        "harm": 3,
+        "line": 259,
+        "priority": "P1",
+        "title": "Not done: Common PR read commands still wait for GraphQL instead of falling back",
+        "work": 3
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - viewing an upstream PR URL from a fork checkout.\nThe [CLI finder](https://github.com/cli/cli/blob/trunk/pkg/cmd/pr/shared/finder.go#L101-L117) takes the repository directly from a PR URL. `_parse_pr_url` rejects the URL when its repository differs from the local slug, leaving the command waiting for GraphQL. When the slug cannot be resolved, it instead returns only the number and queries the implicit repository, potentially returning an unrelated PR with the same number. Carry the URL's owner and repository into the REST endpoint and test a URL targeting a different repository.",
+        "file": "src/forge/git/github_rest.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 175,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: PR URL fallback loses the repository specified by the URL",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 3, Harm 3\nRaise: Not done\nCase: normal use - reading a Dependabot PR or a PR merged by a GitHub App.\n`_actor` strips `[bot]` but still emits an unprefixed login plus `id` and `name`. The [CLI serializer](https://github.com/cli/cli/blob/trunk/api/queries_issue.go#L279-L292) emits only `is_bot` and an `app/`-prefixed login for bots. The new assertions explicitly expect the incompatible shape for both fields. Human names also default to an empty string when absent from the [REST pull response](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request), even though the [CLI requests the user's name](https://github.com/cli/cli/blob/trunk/api/query_builder.go#L374-L377). Match the serializer and resolve missing human profile names when those fields are requested.",
+        "file": "src/forge/git/github_rest.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 84,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: REST author and mergedBy objects do not match gh JSON",
+        "work": 3
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - running `gh pr view` on the default branch after a previous release PR has merged.\nThe ordering between closed and merged PRs is repaired, but the default-branch exclusion from the previous finding remains missing. Whenever the open lookup is empty, the fallback unconditionally queries `state=all` and returns a historical PR. The [CLI branch finder](https://github.com/cli/cli/blob/trunk/pkg/cmd/pr/shared/finder.go#L394-L406) excludes closed and merged matches for the default branch. Skip the historical lookup in that case and verify the no-PR result for both implicit and explicit default-branch selectors.",
+        "file": "src/forge/git/github_rest.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 438,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: Branch lookup can return an older merged PR instead of the latest closed PR",
+        "work": 2
+      }
+    ],
+    "id": "7ac329b8-2afb-40e9-a53f-b2c3b85c3743",
+    "last_finding_number": 10,
+    "review_inputs": {
+      "cited": "7447741ef6f7cac527908b2735de920b973537e9aeb6f2603ab76cf91086cd0d",
+      "product": "20a8d7b3617eba93a530b2cf1db50f93f493ed8d7777abc55860856732f00e49",
+      "proof": "b157661ea0ff90e8b0d92c05cda178d0791b310956b4587b002bb8621fa834b9",
+      "requirements": "4d677f29010bc814970db44766e71da5c3183b4890fb0599a796fd9b69f1d6c9",
+      "review_level": "P1",
+      "tests_workflows": "6a4268427e48c82de98072d74e5d6179df2f6477acc0bc06500b408fe96c47ba"
+    },
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2027-01-02T06:22:12.117774+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2027-01-02T06:28:00.714023+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T06:38:57.364041+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-02T06:44:24.260410+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T06:49:10.514815+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-02T06:49:10.530893+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2027-01-02T07:04:01.705429+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 2,
+      "step": "owner decision"
+    }
+  ],
+  "stop": {
+    "at": "2027-01-02T06:49:10.530893+00:00",
+    "by": "owner",
+    "choice": "accept",
+    "file": "src/forge/git/github_rest.py",
+    "reason": "Accept minor gh CLI parity edge cases as follow-ups to ship GraphQL rate-limit relief in v1.2.75",
+    "wait_id": "be36d556-c8b4-4e67-94af-ca2a6585a55a",
+    "worker_round": 2
+  },
+  "stuck": {
+    "close": "73381e9c-365c-457c-9fb2-ab0397cde2b4",
+    "head": "11d578f7beff88486d9208bda5db3d276105db4f",
+    "keys": {
+      "the open P0 not done: common pr read commands still wait for graphql instead of falling back in src/forge/git/github_rest.py": 1,
+      "the open P0 not done: rest fallback cannot find pull requests by branch or --head in src/forge/git/github_rest.py": 1,
+      "the open P0 not done: rest fallback reports test merge commits as completed merges in src/forge/git/github_rest.py": 1
+    },
+    "round": 1
+  },
+  "touch_ids": [
+    "24d21bd24638f9d2a8b382a0",
+    "8a8aa176b2f7e504e4cf69b4"
+  ],
+  "touch_tracking": true,
+  "touches": 2,
+  "why": "Scope GitHub rate-limit cooldowns per API pool (graphql vs core) and fall back to GitHub REST for gh pr view, gh pr list, and watched pull_batch reads when GraphQL is rate-limited or cooling down.",
+  "worker": "antigravity"
+}
