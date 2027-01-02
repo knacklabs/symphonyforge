@@ -253,7 +253,7 @@
     },
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -268,13 +268,22 @@
     {
       "at": "2027-01-02T06:38:57.364041+00:00",
       "step": "review"
+    },
+    {
+      "at": "2027-01-02T06:44:24.260410+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "badfb7e595d6803689c4c3114c16567f767722b3",
-    "keys": {},
-    "round": null
+    "close": "73381e9c-365c-457c-9fb2-ab0397cde2b4",
+    "head": "11d578f7beff88486d9208bda5db3d276105db4f",
+    "keys": {
+      "the open P0 not done: common pr read commands still wait for graphql instead of falling back in src/forge/git/github_rest.py": 1,
+      "the open P0 not done: rest fallback cannot find pull requests by branch or --head in src/forge/git/github_rest.py": 1,
+      "the open P0 not done: rest fallback reports test merge commits as completed merges in src/forge/git/github_rest.py": 1
+    },
+    "round": 1
   },
   "touch_ids": [
     "24d21bd24638f9d2a8b382a0"
