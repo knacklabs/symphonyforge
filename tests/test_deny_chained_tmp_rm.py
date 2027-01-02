@@ -154,6 +154,7 @@ def test_1_chained_rm_rf_allows_safe_temp_paths_and_blocks_escapes(
             'rm -rf /tmp/pg-test 2>"${LOG//;/_}" ./build && echo done',
             "echo ${X:-$(rm -rf ./build)}",
             "echo \"${X:-'$(rm -rf ./build)'}\"",
+            'name="${name//\'"\'/}" && output=$(rm -rf ./build 2>&1)',
             "echo $(echo $(echo $(echo \"${X:-'$(rm -rf ./build)'}\")))",
             "echo $(echo $(echo $(echo $(cat <(rm -rf ./build)))))",
             "echo ok >$(echo $(echo $(echo $(echo $(rm -rf ./build)))))",

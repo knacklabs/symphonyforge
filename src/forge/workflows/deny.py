@@ -448,8 +448,11 @@ def _commands(text: str, depth: int = 0, parent_concurrent: bool = False) -> Ite
     try:
         tokens = _lex(text)
         concurrent = parent_concurrent or _first_concurrent(tokens)
-    except ValueError:  # an unfinished quote, say in a heredoc: plain words still show programs
-        tokens = [(word.strip("'\""), "word", []) for word in text.split()]
+    except ValueError as error:  # an unfinished quote, say in a heredoc: plain words still show programs
+        if "substitution" in str(error) or any(m in text for m in ("$(", "`", "<(", ">(")):
+            raise _Uninspected(text) from error
+        tokens = [(word.strip("'\""), "word", [])
+                  for word in re.split(r"[\s;&|()<>`]+", text) if word.strip("'\"")]
         concurrent = True
     command: list[str] = []
     unsafe_redir = False
