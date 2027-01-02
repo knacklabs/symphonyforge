@@ -95,22 +95,29 @@ def _antigravity_reason(tool: object) -> str:
     return "Forge cannot read this command, so it does not run."
 
 
+class _Uninspected(Exception):
+    """Raised when nested shell substitutions exceed the safe inspection depth."""
+
+
 def _violation(command: str) -> tuple[str, str] | None:
     command = _without_data(command)
     # Before any earlier or concurrent command runs, nothing in this line can swap a parent
     # directory or variable. After one runs, only a direct child of an unreplaceable system temp
     # root (no trailing slash or indirect parent) is allowed so rm never follows a swapped link.
     prior = False
-    for words, concurrent in _commands(command):
-        for i, word in enumerate(words):  # a program may follow sudo, env, xargs or find -exec
-            rule = _rule(word.rsplit("/", 1)[-1], words[i + 1:],
-                         not prior and not concurrent and i == 0, direct=i == 0)
-            if rule == "antigravity" and not _command_position(words[:i]):
-                continue
-            if rule:
-                return rule, " ".join(words)
-        if words:
-            prior = True
+    try:
+        for words, concurrent in _commands(command):
+            for i, word in enumerate(words):  # a program may follow sudo, env, xargs or find -exec
+                rule = _rule(word.rsplit("/", 1)[-1], words[i + 1:],
+                             not prior and not concurrent and i == 0, direct=i == 0)
+                if rule == "antigravity" and not _command_position(words[:i]):
+                    continue
+                if rule:
+                    return rule, " ".join(words)
+            if words:
+                prior = True
+    except _Uninspected as error:
+        return "destructive", error.args[0]
     return None
 
 
@@ -176,6 +183,8 @@ def _read_paren(text: str, start: int) -> tuple[str, int]:
                     i += 2
                 elif text.startswith("$(", i):
                     _, i = _read_paren(text, i + 2)
+                elif text.startswith("${", i):
+                    _, i = _read_brace(text, i + 2)
                 elif text[i] == "`":
                     _, i = _read_backtick(text, i + 1, in_double=True)
                 else:
@@ -189,6 +198,8 @@ def _read_paren(text: str, start: int) -> tuple[str, int]:
             i += 2
         elif text.startswith("$(", i) or text[i:i + 2] in {">(", "<("}:
             _, i = _read_paren(text, i + 2)
+        elif text.startswith("${", i):
+            _, i = _read_brace(text, i + 2)
         elif c == "`":
             _, i = _read_backtick(text, i + 1, in_double=False)
         elif c == "(":
@@ -198,6 +209,65 @@ def _read_paren(text: str, start: int) -> tuple[str, int]:
             depth -= 1
             if depth == 0:
                 return text[start:i], i + 1
+            i += 1
+        else:
+            i += 1
+    raise ValueError("No closing substitution")
+
+
+def _read_brace(text: str, start: int) -> tuple[list[str], int]:
+    """Read through the matching '}' of a ${...} parameter expansion starting after '{',
+    collecting any nested command or process substitution bodies."""
+    i, n, depth = start, len(text), 1
+    subs: list[str] = []
+    while i < n:
+        c = text[i]
+        if c == "'":
+            end = text.find("'", i + 1)
+            if end < 0:
+                raise ValueError("No closing quotation")
+            i = end + 1
+        elif c == '"':
+            i += 1
+            while i < n and text[i] != '"':
+                if text[i] == "\\":
+                    if i + 1 >= n:
+                        raise ValueError("No escaped character")
+                    i += 2
+                elif text.startswith("$(", i):
+                    sub, i = _read_paren(text, i + 2)
+                    subs.append(sub)
+                elif text.startswith("${", i):
+                    inner, i = _read_brace(text, i + 2)
+                    subs.extend(inner)
+                elif text[i] == "`":
+                    sub, i = _read_backtick(text, i + 1, in_double=True)
+                    subs.append(sub)
+                else:
+                    i += 1
+            if i >= n:
+                raise ValueError("No closing quotation")
+            i += 1
+        elif c == "\\":
+            if i + 1 >= n:
+                raise ValueError("No escaped character")
+            i += 2
+        elif text.startswith("$(", i) or text[i:i + 2] in {">(", "<("}:
+            sub, i = _read_paren(text, i + 2)
+            subs.append(sub)
+        elif text.startswith("${", i):
+            inner, i = _read_brace(text, i + 2)
+            subs.extend(inner)
+        elif c == "`":
+            sub, i = _read_backtick(text, i + 1, in_double=False)
+            subs.append(sub)
+        elif c == "{":
+            depth += 1
+            i += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return subs, i + 1
             i += 1
         else:
             i += 1
@@ -275,6 +345,12 @@ def _lex(text: str) -> list[tuple[str, str, list[str]]]:
                         buf.append(text[i:end])
                         i = end
                         continue
+                    if text.startswith("${", i):
+                        inner, end = _read_brace(text, i + 2)
+                        subs.extend(inner)
+                        buf.append(text[i:end])
+                        i = end
+                        continue
                     if dc == "`":
                         sub, end = _read_backtick(text, i + 1, in_double=True)
                         subs.append(sub)
@@ -295,6 +371,11 @@ def _lex(text: str) -> list[tuple[str, str, list[str]]]:
             elif text.startswith("$(", i):
                 sub, end = _read_paren(text, i + 2)
                 subs.append(sub)
+                buf.append(text[i:end])
+                i = end
+            elif text.startswith("${", i):
+                inner, end = _read_brace(text, i + 2)
+                subs.extend(inner)
                 buf.append(text[i:end])
                 i = end
             elif c == "`":
@@ -385,14 +466,18 @@ def _commands(text: str, depth: int = 0, parent_concurrent: bool = False) -> Ite
             command = []
         elif kind == "redir":
             if i < len(tokens) and tokens[i][1] == "word":
-                _, _, target_subs = tokens[i]
+                target_word, _, target_subs = tokens[i]
                 i += 1
-                if depth < 4:
+                if target_subs:
+                    if depth >= 4:
+                        raise _Uninspected(target_word)
                     for sub in target_subs:
                         yield from _commands(sub, depth + 1, parent_concurrent=True)
         else:
             command.append(word)
-            if depth < 4:  # an unsingle-quoted $(...), `...`, <(...), or >(...) still runs
+            if subs:  # an unsingle-quoted $(...), `...`, <(...), or >(...) still runs
+                if depth >= 4:
+                    raise _Uninspected(word)
                 for sub in subs:
                     yield from _commands(sub, depth + 1, parent_concurrent=True)
     yield from _run_by(command, depth, concurrent)
@@ -403,7 +488,7 @@ def _run_by(command: list[str], depth: int, parent_concurrent: bool) -> Iterator
     """The commands in the script that a shell or eval in this command runs."""
     for i, word in enumerate(command):
         shell = word.rsplit("/", 1)[-1].lower().removesuffix(".exe")
-        if shell not in SHELLS or depth >= 4:
+        if shell not in SHELLS:
             continue
         # Start the nested command after the shell options, including bash -e -c and cmd /c.
         start = i + 1
@@ -414,6 +499,10 @@ def _run_by(command: list[str], depth: int, parent_concurrent: bool) -> Iterator
                 break
         if start == i + 1 and shell != "eval" and not _command_position(command[:i]):
             continue  # A shell name used as data, such as the search term in git grep cmd agy.
+        if depth >= 4:
+            if start < len(command):
+                raise _Uninspected(" ".join(command))
+            continue
         yield from _commands(" ".join(command[start:]), depth + 1, parent_concurrent=parent_concurrent)
         return
 
