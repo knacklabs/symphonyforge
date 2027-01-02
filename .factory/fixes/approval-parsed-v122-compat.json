@@ -1,0 +1,26 @@
+{
+  "accounting_since": "2027-01-02T09:30:46.201522+00:00",
+  "base": "1abf2c07a6a17605405ead0392d7861c65935e62",
+  "branch": "fix/approval-parsed-v122-compat",
+  "done_when": "test_story_reads_limit_done_when_items.py::test_2_previously_approved_large_stories_can_still_be_read_and_started and all test_plan_details_mismatch_refusal.py tests pass",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "regression": {
+    "commit": "b535edb4ceaf1e46b699642454e5c3c4d107dd4a",
+    "item": null,
+    "kind": "fix-forward",
+    "origin": "b535edb4c",
+    "pr": null
+  },
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-02T09:30:46.186559+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Use sdk_read._parsed in approval.py so the v1.2.2 story fixture does not hit TypeError on top keyword"
+}
