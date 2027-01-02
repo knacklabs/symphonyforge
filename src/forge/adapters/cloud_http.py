@@ -6,6 +6,7 @@ failure as status 0 instead of raising.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import urllib.error
@@ -94,19 +95,22 @@ def _call(method: str, base_url: str, path: str, *, timeout: float, token: str |
             raw = response.read(ANSWER_LIMIT + 1)
             return Answer(0, {}) if len(raw) > ANSWER_LIMIT else Answer(response.status, _json(raw))
     except urllib.error.HTTPError as error:
-        if 300 <= error.code < 400:
-            return Answer(0, {})
         try:
-            wait = float(error.headers.get("Retry-After") or "")
-        except ValueError:
-            wait = None
-        try:
-            raw = error.read(ANSWER_LIMIT + 1)
-        except OSError:
-            raw = b""
-        if len(raw) > ANSWER_LIMIT:
-            return Answer(0, {})
-        return Answer(error.code, _json(raw), wait)
+            if 300 <= error.code < 400:
+                return Answer(0, {})
+            try:
+                wait = float((error.headers.get("Retry-After") if error.headers else "") or "")
+            except ValueError:
+                wait = None
+            try:
+                raw = error.read(ANSWER_LIMIT + 1)
+            except (OSError, http.client.HTTPException):
+                return Answer(0, {})
+            if len(raw) > ANSWER_LIMIT:
+                return Answer(0, {})
+            return Answer(error.code, _json(raw), wait)
+        finally:
+            error.close()
     except Exception:  # timeouts, refused connections, TLS and protocol errors alike
         return Answer(0, {})
 

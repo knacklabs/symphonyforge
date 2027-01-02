@@ -48,7 +48,7 @@ Any compatible receiver implementing these five endpoints can accept Forge live 
     "interval": 5
   }
   ```
-  Forge validates that `verification_url` uses `https://` (or loopback `http://`) with no userinfo or whitespace before displaying or opening it.
+  Forge validates that `verification_url` uses `https://` (or loopback `http://`) with no userinfo or whitespace, and that `user_code` contains only 1–64 ASCII letters, digits, hyphens, or underscores, before displaying or opening them.
 - Errors: `429` with optional `Retry-After` seconds header tells the user how long to wait.
 
 ### 2. Poll for device approval

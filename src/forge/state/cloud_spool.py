@@ -126,8 +126,8 @@ def flush_file(folder: Path) -> Path:
 
 def _spool_stem(prefix: str, token_id: str, origin_digest: str | None) -> str:
     if origin_digest:
-        return f"{prefix}-{token_id[:8]}-{origin_digest[:8]}.jsonl"
-    return f"{prefix}-{token_id[:8]}.jsonl"
+        return f"{prefix}-{token_id}-{origin_digest[:8]}.jsonl"
+    return f"{prefix}-{token_id}.jsonl"
 
 
 def spool_file(folder: Path, token_id: str, origin_digest: str | None = None) -> Path:
@@ -481,7 +481,12 @@ def note(folder: Path, events: list[dict[str, Any]], *, origin: str | None = Non
 def _matching_spools(folder: Path, prefix: str, token_id: str, origin_digest: str | None) -> list[Path]:
     if origin_digest is not None:
         return [folder / _spool_stem(prefix, token_id, origin_digest)]
-    return sorted(folder.glob(f"{prefix}-{token_id[:8]}*.jsonl"))
+    exact = f"{prefix}-{token_id}.jsonl"
+    head = f"{prefix}-{token_id}-"
+    return sorted(
+        path for path in folder.glob(f"{prefix}-{token_id}*.jsonl")
+        if path.name == exact or path.name.startswith(head)
+    )
 
 
 def waiting_rows(folder: Path, token_id: str, origin_digest: str | None = None) -> list[str]:
@@ -499,14 +504,13 @@ def waiting_rows(folder: Path, token_id: str, origin_digest: str | None = None) 
 def clear_stale_spools(folder: Path, *, keep_token_id: str = "", keep_origin_digest: str = "") -> list[Path]:
     """Delete spool/sending files not matching keep_token_id (and keep_origin_digest when given)."""
     removed: list[Path] = []
-    keep_token_prefix = keep_token_id[:8] if keep_token_id else ""
     keep_origin_suffix = f"-{keep_origin_digest[:8]}.jsonl" if keep_origin_digest else ""
     for prefix in ("cloud-spool", "cloud-sending"):
         for path in folder.glob(f"{prefix}-*.jsonl"):
             name = path.name
-            token_match = bool(keep_token_prefix) and (
-                name == f"{prefix}-{keep_token_prefix}.jsonl"
-                or name.startswith(f"{prefix}-{keep_token_prefix}-")
+            token_match = bool(keep_token_id) and (
+                name == f"{prefix}-{keep_token_id}.jsonl"
+                or name.startswith(f"{prefix}-{keep_token_id}-")
             )
             origin_match = (not keep_origin_suffix) or name.endswith(keep_origin_suffix)
             if token_match and origin_match:

@@ -5,6 +5,7 @@ Every test runs real forge-cloud commands against a local FakeCloud on 127.0.0.1
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -137,19 +138,20 @@ def test_2_interactive_pty_consent_cancel_approval_and_no_git_identity(repo, clo
         f"{shlex.quote(sys.executable)} -c " + shlex.quote(f"open({str(opened)!r}, 'w')") + " %s",
     )
 
-    # Cancelling at the consent prompt sends 0 HTTP requests and writes no credentials.
+    # Cancelling or typing a negative/non-empty response at the consent prompt sends 0 HTTP requests.
     hostport = f"127.0.0.1:{cloud.port}"
-    code, stdout, stderr = forge_cloud_pty(
-        repo, "connect", "--url", cloud.url, inputs=f"{hostport}\n\x04".encode(),
-    )
-    assert code == 1
-    assert f"Warning: this connects to {hostport}, not symphony.knacklabs.ai." in stdout
-    assert "Forge's Cloud connector never sends code, prompts, plan text, findings, questions, or file paths." in stdout
-    assert "Git name: Forge Test" in stdout
-    assert "Git email: forge-test@example.com" in stdout
-    assert "Connection cancelled. Nothing changed." in stderr
-    assert cloud.requests == []
-    assert not (_config(tmp_path) / "cloud.json").exists()
+    for reply in (b"\x04", b"no\n", b"cancel\n"):
+        code, stdout, stderr = forge_cloud_pty(
+            repo, "connect", "--url", cloud.url, inputs=f"{hostport}\n".encode() + reply,
+        )
+        assert code == 1, reply
+        assert f"Warning: this connects to {hostport}, not symphony.knacklabs.ai." in stdout
+        assert "Forge's Cloud connector never sends code, prompts, plan text, findings, questions, or file paths." in stdout
+        assert "Git name: Forge Test" in stdout
+        assert "Git email: forge-test@example.com" in stdout
+        assert "Connection cancelled. Nothing changed." in stderr, reply
+        assert cloud.requests == [], reply
+        assert not (_config(tmp_path) / "cloud.json").exists(), reply
 
     # Step-by-step interactive confirmation: verify exact disclosed machine name and git identity
     # BEFORE sending Enter, and verify verification_url + user_code appear BEFORE polling approves.
@@ -217,6 +219,17 @@ def test_2_interactive_pty_consent_cancel_approval_and_no_git_identity(repo, clo
     assert asked["body"]["git_name"] == disclosed["git_name"]
     assert asked["body"]["git_email"] == disclosed["git_email"]
 
+    # Rejecting a negative response when already connected leaves the existing token file intact.
+    before_cancel = token_file.read_bytes()
+    reqs_before = len(cloud.requests)
+    code, _, stderr = forge_cloud_pty(
+        repo, "connect", "--url", cloud.url, inputs=f"{hostport}\nno\n".encode(),
+    )
+    assert code == 1
+    assert "Connection cancelled. Nothing changed." in stderr
+    assert len(cloud.requests) == reqs_before
+    assert token_file.read_bytes() == before_cancel
+
     # --no-git-identity omits git_name and git_email; reconnecting revokes previous token.
     cloud.polls, cloud.login = 0, "ravi_acme"
     stdout2, _ = _connect_pty(repo, cloud, "acme/shop", extra_args=("--no-git-identity",))
@@ -230,7 +243,7 @@ def test_2_interactive_pty_consent_cancel_approval_and_no_git_identity(repo, clo
 @pytest.mark.skipif(os.name != "posix", reason="POSIX PTY test")
 @pytest.mark.parametrize(
     "case",
-    ["denied", "expired", "unexpected_status", "repos_401", "down", "busy", "unsafe_js", "unsafe_http"],
+    ["denied", "expired", "unexpected_status", "repos_401", "down", "busy", "unsafe_js", "unsafe_http", "unsafe_user_code"],
 )
 def test_3_connect_refusals_preserve_existing_connection(repo, cloud, tmp_path, case, monkeypatch):
     github_origin(repo)
@@ -240,7 +253,7 @@ def test_3_connect_refusals_preserve_existing_connection(repo, cloud, tmp_path, 
         f"{shlex.quote(sys.executable)} -c " + shlex.quote(f"open({str(opened)!r}, 'w')") + " %s",
     )
     # Establish an existing valid connection first for cases that must preserve it.
-    preserve = case in ("denied", "expired", "unexpected_status", "repos_401")
+    preserve = case in ("denied", "expired", "unexpected_status", "repos_401", "unsafe_user_code")
     existing_token = None
     existing_spool = None
     if preserve:
@@ -249,7 +262,7 @@ def test_3_connect_refusals_preserve_existing_connection(repo, cloud, tmp_path, 
         alice_data = json.loads((_config(tmp_path) / "cloud.json").read_text("utf-8"))
         existing_token = alice_data["token"]
         origin_digest = hashlib.sha256(b"https://github.com/acme/shop.git").hexdigest()
-        existing_spool = repo.path / ".git" / "forge" / f"cloud-spool-{alice_data['token_id'][:8]}-{origin_digest[:8]}.jsonl"
+        existing_spool = repo.path / ".git" / "forge" / f"cloud-spool-{alice_data['token_id']}-{origin_digest[:8]}.jsonl"
         existing_spool.write_text('{"keep":"alice"}\n', encoding="utf-8")
         cloud.polls = 0
 
@@ -289,6 +302,21 @@ def test_3_connect_refusals_preserve_existing_connection(repo, cloud, tmp_path, 
     elif case == "unsafe_http":
         cloud.verification_url = "http://evil.example/connect"
         expected = "Symphony Cloud returned an unsafe approval URL. Nothing changed."
+    elif case == "unsafe_user_code":
+        cloud.verification_url = f"{cloud.url}/connect"
+        expected = "Symphony Cloud returned an unsafe user code. Nothing changed."
+        for bad_code in ("BCDF\nFAKE", "\x1b[31mFAKE\x1b[0m", "BCDF evil", "A" * 65, "BCDF\u202eGHJK"):
+            cloud.user_code = bad_code
+            code, stdout, stderr = forge_cloud_pty(repo, "connect", "--url", url, inputs=_host_confirm(url) + b"\n")
+            assert code == 1, repr(bad_code)
+            assert expected in stderr, repr(bad_code)
+            assert "User code:" not in stdout and "\x1b" not in stdout and "FAKE" not in stdout, repr(bad_code)
+            assert not opened.exists()
+        st = forge_cloud(repo, "status")
+        assert st.returncode == 0 and "@alice" in st.stdout
+        assert existing_token not in cloud.revoked
+        assert existing_spool is not None and existing_spool.read_text("utf-8") == '{"keep":"alice"}\n'
+        return
     else:
         url = f"http://127.0.0.1:{_closed_port()}"
         expected = f"Symphony Cloud did not answer at {url}."
@@ -457,7 +485,7 @@ def test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache(tmp_p
     assert info["wrote_after_quiet"] is False
     # Finding #12: verify effective owner-only permissions on sa (reopened by note()) BEFORE deleting it.
     _assert_owner_only(Path(info["sa"]))
-    # Now verify stale-spool cleanup drops sa and keeps sb.
+    # Now verify stale-spool cleanup drops sa and keeps sb, and isolates UUIDs sharing an 8-char prefix.
     cleanup = _py(
         "import json\n"
         "from pathlib import Path\n"
@@ -469,10 +497,36 @@ def test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache(tmp_p
         "sb = cloud_spool.spool_file(repo_dir, tid, ob)\n"
         "sb.write_text('{\"b\":2}\\n', encoding='utf-8')\n"
         "cloud_spool.clear_stale_spools(repo_dir, keep_token_id=tid, keep_origin_digest=ob)\n"
-        "print(json.dumps({'sa_exists': sa.exists(), 'sb_exists': sb.exists()}))\n"
+        "sa_exists = sa.exists()\n"
+        "sb_exists = sb.exists()\n"
+        "u1 = '01942000-0000-7000-8000-000000000001'\n"
+        "u2 = '01942000-0000-7000-8000-000000000002'\n"
+        "p1 = cloud_spool.spool_file(repo_dir, u1, ob)\n"
+        "p2 = cloud_spool.spool_file(repo_dir, u2, ob)\n"
+        "s1 = cloud_spool.sending_file(repo_dir, u1, ob)\n"
+        "s2 = cloud_spool.sending_file(repo_dir, u2, ob)\n"
+        "p1.write_text('{\"acct\":1}\\n', encoding='utf-8')\n"
+        "p2.write_text('{\"acct\":2}\\n', encoding='utf-8')\n"
+        "s1.write_text('{\"acct\":10}\\n', encoding='utf-8')\n"
+        "s2.write_text('{\"acct\":20}\\n', encoding='utf-8')\n"
+        "rows_u1_any = cloud_spool.waiting_rows(repo_dir, u1)\n"
+        "rows_u2_any = cloud_spool.waiting_rows(repo_dir, u2)\n"
+        "rows_u2_ob = cloud_spool.waiting_rows(repo_dir, u2, ob)\n"
+        "cloud_spool.clear_stale_spools(repo_dir, keep_token_id=u2, keep_origin_digest=ob)\n"
+        "print(json.dumps({\n"
+        "  'sa_exists': sa_exists, 'sb_exists': sb_exists,\n"
+        "  'distinct_spools': p1 != p2 and s1 != s2,\n"
+        "  'rows_u1_any': rows_u1_any, 'rows_u2_any': rows_u2_any, 'rows_u2_ob': rows_u2_ob,\n"
+        "  'u1_exists': p1.exists() or s1.exists(), 'u2_exists': p2.exists() and s2.exists(),\n"
+        "}))\n"
     )
     cleaned = json.loads(cleanup)
     assert not cleaned["sa_exists"] and cleaned["sb_exists"]
+    assert cleaned["distinct_spools"] is True
+    assert cleaned["rows_u1_any"] == ['{"acct":10}', '{"acct":1}']
+    assert cleaned["rows_u2_any"] == ['{"acct":20}', '{"acct":2}']
+    assert cleaned["rows_u2_ob"] == ['{"acct":20}', '{"acct":2}']
+    assert cleaned["u1_exists"] is False and cleaned["u2_exists"] is True
 
 
 def test_6_show_preview_and_token_scoped_status_health(repo, cloud, tmp_path):
@@ -497,6 +551,14 @@ def test_6_show_preview_and_token_scoped_status_health(repo, cloud, tmp_path):
         return
     _connect_pty(repo, cloud, "acme/shop")
     tok1 = json.loads((_config(tmp_path) / "cloud.json").read_text("utf-8"))["token_id"]
+    preview1 = forge_cloud(repo, "show", "--preview")
+    assert preview1.returncode == 0, preview1.stderr
+    row1 = json.loads(preview1.stdout.splitlines()[1])
+    expected_h1 = hmac.new(tok1.encode("utf-8"), b"forge-item:tidy-readme", hashlib.sha256).hexdigest()[:32]
+    assert row1["item"] == expected_h1 and row1["story"] is None
+    assert row1["item"] != projected["item"]
+    assert cloud.events == [] and cloud.seen("POST", "/api/forge/events") == []
+
     ok_status = forge_cloud(repo, "status")
     assert ok_status.returncode == 0
     assert "Connected to" in ok_status.stdout and "Delivery health: ok." in ok_status.stdout
@@ -515,9 +577,44 @@ def test_6_show_preview_and_token_scoped_status_health(repo, cloud, tmp_path):
     assert "Delivery health: failing (3 recent failures: HTTP 503)." in failing.stdout
     assert "Last sent 1 Jan 2027." in failing.stdout
 
-    # Switching accounts must not inherit the previous token_id's delivery failure.
+    # Successful delivery on the same connection clears the failure and reports the latest send.
+    flush_path.write_text(
+        json.dumps({
+            "token_id": tok1,
+            "fail_count": 0,
+            "last_error": None,
+            "last_sent_at": "2027-01-02T09:00:00+00:00",
+        }),
+        encoding="utf-8",
+    )
+    recovered = forge_cloud(repo, "status")
+    assert recovered.returncode == 0
+    assert "Delivery health: ok." in recovered.stdout
+    assert "Last sent 2 Jan 2027." in recovered.stdout
+    assert "HTTP 503" not in recovered.stdout
+
+    # Re-establish failure on tok1 so switching accounts proves isolation from prior token failures.
+    flush_path.write_text(
+        json.dumps({
+            "token_id": tok1,
+            "fail_count": 3,
+            "last_error": "HTTP 503",
+            "last_sent_at": "2027-01-01T12:00:00+00:00",
+        }),
+        encoding="utf-8",
+    )
+
+    # Switching accounts must not inherit the previous token_id's delivery failure, and re-keys preview hashes.
     cloud.polls, cloud.login = 0, "bob"
     _connect_pty(repo, cloud, "acme/shop")
+    tok2 = json.loads((_config(tmp_path) / "cloud.json").read_text("utf-8"))["token_id"]
+    preview2 = forge_cloud(repo, "show", "--preview")
+    assert preview2.returncode == 0, preview2.stderr
+    row2 = json.loads(preview2.stdout.splitlines()[1])
+    expected_h2 = hmac.new(tok2.encode("utf-8"), b"forge-item:tidy-readme", hashlib.sha256).hexdigest()[:32]
+    assert row2["item"] == expected_h2 and row2["story"] is None
+    assert row2["item"] != row1["item"] and row2["item"] != projected["item"]
+    assert cloud.events == [] and cloud.seen("POST", "/api/forge/events") == []
     switched = forge_cloud(repo, "status")
     assert "@bob" in switched.stdout and "Delivery health: ok." in switched.stdout
     assert "HTTP 503" not in switched.stdout
@@ -530,7 +627,7 @@ def test_7_disconnect_revokes_custom_message_and_sweeps_remembered_repos(repo, c
     token = json.loads((_config(tmp_path) / "cloud.json").read_text("utf-8"))["token"]
     (_config(tmp_path) / "cloud-needs-connect").touch()
     origin_digest = hashlib.sha256(b"https://github.com/acme/shop.git").hexdigest()
-    spool = repo.path / ".git" / "forge" / f"cloud-spool-{cloud.tokens[token][:8]}-{origin_digest[:8]}.jsonl"
+    spool = repo.path / ".git" / "forge" / f"cloud-spool-{cloud.tokens[token]}-{origin_digest[:8]}.jsonl"
     spool.write_text('{"row":1}\n', encoding="utf-8")
 
     # Second remembered repository with its own queued rows.
@@ -579,6 +676,15 @@ def test_7_disconnect_revokes_custom_message_and_sweeps_remembered_repos(repo, c
     assert again.returncode == 0
     assert "Not connected." in again.stdout
     assert not leftover.exists()
+
+    # Truncated chunked error response during revoke must not interrupt local disconnect cleanup.
+    _connect_pty(repo, cloud, "acme/shop")
+    cloud.answer("DELETE /api/forge/token", {"truncated_error": True, "status": 502})
+    truncated = forge_cloud(repo, "disconnect")
+    assert truncated.returncode == 0, truncated.stderr
+    assert "could not reach the receiver" in truncated.stdout
+    assert [p.name for p in _config(tmp_path).glob("cloud*")] == ["cloud-quiet"]
+    assert cloud_files(repo) == []
 
     # Unreachable custom receiver still deletes local files without promising Cloud's account page.
     _connect_pty(repo, cloud, "acme/shop")

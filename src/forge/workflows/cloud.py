@@ -39,6 +39,8 @@ REFUSALS = {
                       f"forge-cloud connect --url {cloud_spool.DEFAULT_URL}"),
     "cloud_bad_verification_url": ("Symphony Cloud returned an unsafe approval URL. Nothing changed.",
                                    "forge-cloud connect"),
+    "cloud_bad_user_code": ("Symphony Cloud returned an unsafe user code. Nothing changed.",
+                            "forge-cloud connect"),
     "cloud_person_only": ("Only a person, in their own interactive terminal, connects, disconnects, "
                           "or enables Symphony Cloud.", "forge-cloud status"),
     "cloud_cancelled": ("Connection cancelled. Nothing changed.", "forge-cloud connect"),
@@ -91,6 +93,7 @@ _HOSTED = re.compile(r"hosted:github\.com/([^/]+)/([^/]+)")
 _HASH = re.compile(r"[0-9a-f]{64}")
 _RELEASE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 _LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,38}")
+_USER_CODE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 _GIT_EMAIL = re.compile(r"[!-;=?A-~]+@[!-;=?A-~]+")
 _BIDI = set("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
 _LIST_LIMIT = 5000
@@ -305,8 +308,10 @@ def connect(args: argparse.Namespace) -> int:
         print("Git identity: (omitted)")
     try:
         print("Press Enter to continue, or Ctrl-C to cancel: ", end="", flush=True)
-        input()
+        answer = input()
     except (EOFError, KeyboardInterrupt):
+        refuse(REFUSALS["cloud_cancelled"])
+    if answer != "":
         refuse(REFUSALS["cloud_cancelled"])
 
     started = cloud_http.start_device(
@@ -323,12 +328,13 @@ def connect(args: argparse.Namespace) -> int:
     usable = (
         started.status == 200
         and isinstance(device.get("device_code"), str) and bool(device.get("device_code"))
-        and isinstance(user_code, str) and bool(user_code.strip())
         and all(isinstance(device.get(key), (int, float)) and not isinstance(device.get(key), bool)
                 and device[key] > 0 for key in ("expires_in", "interval"))
     )
     if not usable:
         refuse(REFUSALS["cloud_unreachable"], url=base)
+    if not isinstance(user_code, str) or not _USER_CODE.fullmatch(user_code):
+        refuse(REFUSALS["cloud_bad_user_code"])
     if not isinstance(page, str) or not cloud_http.is_safe_url(page):
         refuse(REFUSALS["cloud_bad_verification_url"])
 

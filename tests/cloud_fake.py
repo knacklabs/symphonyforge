@@ -144,6 +144,17 @@ class FakeCloud:
                     if scripted.get("drop"):
                         self.connection.close()
                         return
+                    if scripted.get("truncated_error"):
+                        status = scripted.get("status", 502)
+                        self.wfile.write(
+                            f"HTTP/1.1 {status} Bad Gateway\r\n"
+                            "Transfer-Encoding: chunked\r\n"
+                            "Content-Type: application/json\r\n\r\n"
+                            "10\r\nabc".encode("ascii")
+                        )
+                        self.wfile.flush()
+                        self.connection.close()
+                        return
                     if "status" in scripted:
                         self._send(scripted["status"], scripted.get("body"), scripted.get("headers"))
                         return
