@@ -257,6 +257,8 @@ def _resolve_read_choice(
     )
     if is_story:
         plan_scope.say(_text(doc), top)
+    if choice == "accept" and is_story:
+        _parsed(_text(doc), rel, top=top)
     folder = design.check(top, _text(doc)) if choice == "accept" and is_story else None
     reason = " ".join(reason.split())
     record.update(loop_choice=choice, loop_reason=reason)
@@ -428,6 +430,9 @@ def _read(args: Any, top: Path, doc: Path, notes: Path, is_story: bool, config: 
         repo.refuse(REFUSALS["read_loop"], target=target, round=record["round"],
                     question=read_question(_text(doc), old, target=target))
     doc_hash = repo.git("hash-object", "--", str(doc), cwd=top)
+    text = _text(doc) if is_story else ""
+    parsed = (_parsed(text, rel, top=top, warn=lambda problem: print(f"Warning: {rel}: {problem}.", file=sys.stderr))
+              if is_story else None)
     if doc_hash == record.get("read_hash") and read_notes.at_limit(record, findings, limit):
         return _accept_read_limit(top, doc, notes, record, findings, is_story, isolated)
     if (not record.get("read_bar") and record.get("passed") == "no" and passed(record, findings)
@@ -436,8 +441,7 @@ def _read(args: Any, top: Path, doc: Path, notes: Path, is_story: bool, config: 
         return 0
     later = bool(record.get("read_hash"))
     if is_story:
-        text = _text(doc)
-        parsed = _parsed(text, rel, top=top, warn=lambda problem: print(f"Warning: {rel}: {problem}.", file=sys.stderr))
+        assert parsed is not None
         approval = (repo.read_state(target, top) or {}).get("approval") or {}
         if approval.get("hash") != approval_hash(text):
             plan_scope.check(parsed["tasks"], target)
@@ -661,11 +665,13 @@ def read_result(top: Path, target: str, result: dict[str, Any], said: str,
               f"as it is, because {NAMES[recorded]} is no longer installed.")
     changed = [rel, _rel(top, notes)]
     if is_story:
-        folder = design.check(top, text.decode("utf-8"))
+        doc_text = text.decode("utf-8")
+        _parsed(doc_text, rel, top=top)
+        folder = design.check(top, doc_text)
         if folder:
             changed.append(folder)
         state = repo.read_state(target, top) or {}
-        if (state.get("approval") or {}).get("hash") != approval_hash(text.decode("utf-8")):
+        if (state.get("approval") or {}).get("hash") != approval_hash(doc_text):
             state["status"] = "read"
         changed.append(repo.write_state(target, repo.add_step(state, "read"), top))
     if clean:  # a passing round is committed, so tasks and pull requests carry what passed

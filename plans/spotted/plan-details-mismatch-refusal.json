@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "edge\ttests/test_plan_details_mismatch_refusal.py\tFollow-up: Cover mismatched details during forge read --resolve accept",
+      "kind": "edge",
+      "path": "tests/test_plan_details_mismatch_refusal.py",
+      "line": 72,
+      "text": "Follow-up: Cover mismatched details during forge read --resolve accept",
+      "from": "review",
+      "item": "plan-details-mismatch-refusal",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
