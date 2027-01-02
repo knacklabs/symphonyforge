@@ -9,7 +9,6 @@
   "human_touches": 0,
   "kind": "fix",
   "known": [],
-  "main_red_fix": "the-default-branch-fails-these-tests-tes-43",
   "review": {
     "blocking_level": "P1",
     "branch_diff": "0dc162f4d65e83c01a87a668db0eb7ec6a58131e70ba23a54c8b7940eefeb06c",
@@ -49,6 +48,11 @@
     {
       "at": "2027-01-02T08:38:02.310590+00:00",
       "step": "review"
+    },
+    {
+      "at": "2027-01-02T09:35:09.915544+00:00",
+      "repair": "the-default-branch-fails-these-tests-tes-43",
+      "step": "default branch release"
     }
   ],
   "touch_tracking": true,
