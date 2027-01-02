@@ -235,11 +235,13 @@ def reconcile(top: Path, branch: str) -> None:
         "rev-parse", f"{target}^{{tree}}", cwd=top)
     print("The local and remote branches diverged, as after an amended or rebased commit. "
           + ("Their trees are the same." if same else "Their trees differ."), flush=True)
+    already_merging = repo.merge_open(top)
     merged = repo.run("git", "merge", "--no-edit", target, cwd=top)
     if merged.returncode:
         files = repo.git("diff", "--name-only", "--diff-filter=U", cwd=top).splitlines()
         aborted = (
             os.environ.get("FORGE_RUNNER") == "1"
+            and not already_merging
             and repo.merge_open(top)
             and repo.run("git", "merge", "--abort", cwd=top).returncode == 0
         )

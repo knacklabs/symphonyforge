@@ -163,3 +163,35 @@ def test_3_runner_reconcile_aborts_hook_failed_remote_branch_merge(env, monkeypa
     assert repo.git("rev-parse", "HEAD", cwd=where) == local
     assert repo.git("status", "--porcelain", cwd=where) == ""
     assert not _merge_open(where)
+
+
+def test_4_runner_reconcile_preserves_preexisting_merge_with_staged_resolutions(env, monkeypatch):
+    item, where = env.start_fix()
+    repo = env.repo
+    repo.git("push", "-q", "origin", "fix/tidy-readme", cwd=where)
+    remote = repo.git("rev-parse", "HEAD", cwd=where)
+    (where / "app.py").write_text("print('amended')\n", encoding="utf-8")
+    repo.git("add", "app.py", cwd=where)
+    repo.git("commit", "--amend", "-qm", "Amend the greeting", cwd=where)
+    local = repo.git("rev-parse", "HEAD", cwd=where)
+
+    first = env.close(item)
+    assert first.returncode == 1
+    assert _merge_open(where)
+
+    # Developer resolves the conflict and stages the resolution without committing yet.
+    (where / "app.py").write_text("print('resolved')\n", encoding="utf-8")
+    repo.git("add", "app.py", cwd=where)
+    monkeypatch.setenv("FORGE_RUNNER", "1")
+
+    retried = env.close(item)
+
+    assert retried.returncode == 1
+    assert "The merge of the remote branch failed:" in retried.stderr
+    assert "aborted" not in retried.stderr
+    assert "finish or abort the merge, then retry this command" in retried.stderr
+    assert repo.git("rev-parse", "HEAD", cwd=where) == local
+    assert repo.git("rev-parse", "MERGE_HEAD", cwd=where) == remote
+    assert (where / "app.py").read_text("utf-8") == "print('resolved')\n"
+    assert repo.git("diff", "--cached", "--name-only", cwd=where) == "app.py"
+    assert repo.git("show", ":app.py", cwd=where) == "print('resolved')"
