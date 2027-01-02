@@ -1,0 +1,71 @@
+{
+  "accounting_since": "2027-01-01T15:27:04.838781+00:00",
+  "base": "83a4f0906b7c11e4d4da72f14029e3c83c9f204a",
+  "branch": "fix/interfaces-exclude-tests",
+  "done_when": "A fix changing only test files under tests/routes/ passes both the pre-commit hook and forge-pr-check without requiring forge fix allow-large.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "bfd1c6d91c35e9608b3278ea1b2194668be57bb711bee7406247657ea76da308",
+    "changed": "821485f39e4982fb42e9bff48525c2b529be2095671d68734ffabe1b11de7780",
+    "commit": "0630d59b8500326925a3658c02510de303cd5699",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "dc9089ce-91da-460a-894e-425218eb99d1",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "0319767488fef99e0e9f688e0245a0c93d01c49b4230d66779da69b6bb8c4666",
+      "proof": "445425ebe8d9e3acc927341d0629e54641bbd0f363cd7f7cdcb015e22fc717b9",
+      "requirements": "8fb166a8ea0a378b933b9da764edcfbea071542028e050dcfd94bdb8720517b7",
+      "review_level": "P1",
+      "tests_workflows": "0d6871c4ddfc81baf9fd64bcb15e8c1923014ff5c34e3a41a0ffd9840e4b3862"
+    },
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2027-01-01T15:27:04.824272+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2027-01-01T15:28:15.625559+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-01T15:35:36.080201+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T15:40:50.833503+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-01T15:43:54.271026+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "ad8e6857-a493-469a-a97d-59604e5bf2d5",
+    "head": "01728e1bc4f55be697768ad4ae86acbc026d3334",
+    "keys": {},
+    "round": 1
+  },
+  "touch_tracking": true,
+  "why": "Exclude test files from interfaces glob matching in pre-commit and forge-pr-check so test-only commits under tests/routes/ are not blocked as interface changes.",
+  "worker": "antigravity"
+}

@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\ttests/test_pending_upgrade_pin_scope.py\tTest: Delegate to the targeted item's pinned release while an upgrade waits on main\tpending-upgrade-pin-scope",
+      "kind": "bug",
+      "path": "tests/test_pending_upgrade_pin_scope.py",
+      "line": 39,
+      "text": "Test: Delegate to the targeted item's pinned release while an upgrade waits on main",
+      "from": "blocking",
+      "item": "pending-upgrade-pin-scope",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
