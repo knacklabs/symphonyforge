@@ -56,8 +56,16 @@
     }
   ],
   "land": {
-    "rounds": 0,
-    "stop": null
+    "rounds": 1,
+    "stop": {
+      "at": "2027-01-01T15:47:10.337057+00:00",
+      "by": "owner",
+      "choice": "more",
+      "file": "src/forge/workflows/merge_checks.py",
+      "reason": "One more round",
+      "wait_id": "cee9b581-35bc-41d5-8dfe-453e6adad527",
+      "worker_round": 1
+    }
   },
   "review": {
     "blocking_level": "P1",
@@ -93,7 +101,7 @@
     },
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -128,6 +136,11 @@
       "choice": "more",
       "round": 1,
       "step": "owner decision"
+    },
+    {
+      "at": "2027-01-02T03:07:57.715004+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stop": {
@@ -140,10 +153,12 @@
     "worker_round": 1
   },
   "stuck": {
-    "close": null,
-    "head": "9de0eb4f2adec7e0b2ffd3c2e661cf297f44a0bf",
-    "keys": {},
-    "round": null
+    "close": "62b95cff-5450-494d-89c7-0e7b575de5cc",
+    "head": "e1a894399b33eb86ef0375d659b85566eefa23d2",
+    "keys": {
+      "the open P0 avoid aborting a pre-existing merge when runner reconciliation fails in src/forge/workflows/merge_checks.py": 1
+    },
+    "round": 1
   },
   "touch_ids": [
     "e17c4b42c587acf9ff01fe34"
