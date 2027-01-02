@@ -46,8 +46,13 @@ def test_1_chained_rm_rf_allows_safe_temp_paths_and_blocks_escapes(
 ):
     scratch = tmp_path / "scratch"
     scratch.mkdir()
-    outside = Path(__file__).resolve().parent
     allowed_roots = [os.path.realpath(r) for r in (str(scratch), "/tmp", "/private/tmp")]
+    outside = next(
+        (path for path in (Path("/usr"), Path("/etc"), Path.home())
+         if path.is_dir() and _outside_all_roots(path, allowed_roots)),
+        None,
+    )
+    assert outside is not None, f"no directory outside {allowed_roots}"
     assert _outside_all_roots(outside, allowed_roots), f"{outside} must sit outside {allowed_roots}"
     (scratch / "outside-link").symlink_to(outside)
     link_to_tmp = tmp_path / "current"
@@ -61,6 +66,13 @@ def test_1_chained_rm_rf_allows_safe_temp_paths_and_blocks_escapes(
     allowed = (
         "rm -rf /tmp/worker-42/pgdata && echo done",
         "rm -rf /tmp/worker-42/pgdata/ && echo done",
+        "rm -rf /tmp/worker-42/pgdata/ && git status | head",
+        "rm -rf /tmp/worker-42/pgdata/ ; git status | head",
+        "rm -rf /tmp/worker-42/pgdata/ || git status | head",
+        "(rm -rf /tmp/worker-42/pgdata/) && git status | head",
+        "rm -rf /tmp/worker-42/pgdata/ >/dev/null 2>&1 && git status | head",
+        "rm -rf /tmp/worker-42/pgdata/ && echo done; echo a & echo b",
+        "bash -c 'rm -rf /tmp/worker-42/pgdata/ && git status | head'",
         "rm -rf /tmp/worker-42/pgdata; echo done",
         "rm -rf /tmp/worker-42/pgdata || true",
         "(rm -rf /tmp/worker-42/pgdata) && echo done",
@@ -88,8 +100,18 @@ def test_1_chained_rm_rf_allows_safe_temp_paths_and_blocks_escapes(
         "echo ok && rm -rf /tmp/a/b",
         "echo ok && rm -rf /tmp/pg-test-123/",
         "rm -rf /tmp/worker-42/pgdata <(ln -s /repo /tmp/worker-42)",
+        "rm -rf /tmp/worker-42/pgdata > >(cat) && echo done",
+        "rm -rf /tmp/worker-42/pgdata $(ln -s /repo /tmp/worker-42)",
+        'rm -rf /tmp/worker-42/pgdata "$(ln -s /repo /tmp/worker-42)"',
         "rm -rf /tmp/worker-42/pgdata | ln -s /repo /tmp/worker-42",
+        "rm -rf /tmp/worker-42/pgdata/ |& ln -s /repo /tmp/worker-42",
         "rm -rf /tmp/worker-42/pgdata & ln -s /repo /tmp/worker-42",
+        "rm -rf /tmp/worker-42/pgdata && echo ok & ln -s /repo /tmp/worker-42",
+        "(rm -rf /tmp/worker-42/pgdata/) | ln -s /repo /tmp/worker-42",
+        "(rm -rf /tmp/worker-42/pgdata; echo ok) & ln -s /repo /tmp/worker-42",
+        "(rm -rf /tmp/worker-42/pgdata; echo ok) | ln -s /repo /tmp/worker-42",
+        "bash -c 'rm -rf /tmp/worker-42/pgdata/ | ln -s /repo /tmp/worker-42'",
+        "bash -c 'rm -rf /tmp/worker-42/pgdata/' | ln -s /repo /tmp/worker-42",
         "echo ok && rm -rf \"$PGDATA\"",
         "echo ok && rm -rf /tmp/$PGDATA",
         "echo ok && rm -rf /tmp/*",
@@ -110,3 +132,49 @@ def test_1_chained_rm_rf_allows_safe_temp_paths_and_blocks_escapes(
         _check_all(repo, claude_payload, codex_payload, command, outside, allow=True)
     for command in blocked:
         _check_all(repo, claude_payload, codex_payload, command, outside, allow=False)
+
+
+@pytest.mark.platform
+def test_2_chained_rm_rf_blocks_root_replaceable_parents(
+    repo, claude_payload, codex_payload, tmp_path, monkeypatch
+):
+    root_owned_dir = Path("/usr")
+    assert root_owned_dir.is_dir()
+    monkeypatch.setenv("TMPDIR", str(root_owned_dir))
+
+    shim = tmp_path / "uid_shim"
+    shim.mkdir()
+    (shim / "sitecustomize.py").write_text(
+        "import os\n"
+        "if 'TEST_FAKE_EUID' in os.environ:\n"
+        "    _euid = int(os.environ['TEST_FAKE_EUID'])\n"
+        "    os.geteuid = lambda: _euid\n"
+        "if 'TEST_FAKE_UID' in os.environ:\n"
+        "    _uid = int(os.environ['TEST_FAKE_UID'])\n"
+        "    os.getuid = lambda: _uid\n",
+        encoding="utf-8",
+    )
+    existing = os.environ.get("PYTHONPATH", "")
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(shim), existing]) if existing else str(shim))
+
+    chained = (
+        f"pg_ctl stop && rm -rf {root_owned_dir.as_posix()}/data",
+        "pg_ctl stop && rm -rf /tmp/pg-test-123",
+    )
+    # Non-root cannot replace root-owned non-writable parents.
+    monkeypatch.setenv("TEST_FAKE_EUID", "1000")
+    monkeypatch.setenv("TEST_FAKE_UID", "1000")
+    for command in chained:
+        _check_all(repo, claude_payload, codex_payload, command, root_owned_dir, allow=True)
+
+    # Root (effective or real uid 0) can replace even root-owned parents before rm runs.
+    for euid, uid in ((0, 0), (0, 1000), (1000, 0)):
+        monkeypatch.setenv("TEST_FAKE_EUID", str(euid))
+        monkeypatch.setenv("TEST_FAKE_UID", str(uid))
+        for command in chained:
+            _check_all(repo, claude_payload, codex_payload, command, root_owned_dir, allow=False)
+        _check_all(
+            repo, claude_payload, codex_payload,
+            "rm -rf /tmp/worker-42/pgdata/ && git status | head",
+            root_owned_dir, allow=True,
+        )

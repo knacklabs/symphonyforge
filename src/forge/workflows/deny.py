@@ -37,6 +37,7 @@ COMMIT_VALUES = {"--message", "--file", "--author", "--date", "--template", "--r
                  "--reedit-message", "--fixup", "--squash", "--trailer", "--cleanup",
                  "--pathspec-from-file"}
 HEREDOC = re.compile(r"<<-?[ \t]*(?:'(\w+)'|\"(\w+)\"|\\(\w+)|(\w+))(?=[\s;&|<>)]|$)")
+OP_PARTS = re.compile(r"\|\||&&|\|&|<<|>>|>&|<&|&>|[;&|()<>]")
 CONFIG_GETS ={"--get", "--get-all", "--get-regexp"}
 CONFIG_SCOPES = {"--global", "--local", "--system", "--worktree"}
 
@@ -97,9 +98,8 @@ def _violation(command: str) -> tuple[str, str] | None:
     # Before any earlier or concurrent command runs, nothing in this line can swap a parent
     # directory or variable. After one runs, only a direct child of an unreplaceable system temp
     # root (no trailing slash or indirect parent) is allowed so rm never follows a swapped link.
-    concurrent = _has_concurrent(command)
     prior = False
-    for words in _commands(command):
+    for words, concurrent in _commands(command):
         for i, word in enumerate(words):  # a program may follow sudo, env, xargs or find -exec
             rule = _rule(word.rsplit("/", 1)[-1], words[i + 1:],
                          not prior and not concurrent and i == 0, direct=i == 0)
@@ -112,12 +112,45 @@ def _violation(command: str) -> tuple[str, str] | None:
     return None
 
 
-def _has_concurrent(text: str) -> bool:
-    """Whether the command uses substitutions, pipes, or backgrounding that can run before or
-    alongside the first rm."""
-    if re.search(r"\$\(|<\(|>\(|`", text):
-        return True
-    return bool(re.search(r"(?<!\|)\|(?!\|)|(?<![>&])&(?!([>&]))", text))
+def _first_concurrent(words: list[str]) -> bool:
+    """Whether substitutions, pipes, or backgrounding can run before or alongside the first
+    simple command. Later pipelines after &&, ||, or ; cannot affect the first command."""
+    started = False
+    depth = pipeline_depth = list_depth = 0
+    for word in words:
+        if word and set(word) <= OPERATORS:
+            for op in OP_PARTS.findall(word):
+                if op == "(":
+                    if not started:
+                        depth += 1
+                        pipeline_depth = list_depth = depth
+                    elif depth <= pipeline_depth:
+                        return True  # command or process substitution on the first command
+                    else:
+                        depth += 1
+                elif op == ")":
+                    if depth > 0:
+                        depth -= 1
+                        pipeline_depth = min(pipeline_depth, depth)
+                        list_depth = min(list_depth, depth)
+                elif op == ";":
+                    pipeline_depth = min(pipeline_depth, depth - 1)
+                    list_depth = min(list_depth, depth - 1)
+                    if list_depth < 0:
+                        return False
+                elif op in {"&&", "||"}:
+                    pipeline_depth = min(pipeline_depth, depth - 1)
+                elif op in {"|", "|&"}:
+                    if depth <= pipeline_depth:
+                        return True
+                elif op == "&":
+                    if depth <= list_depth:
+                        return True
+        else:
+            if depth <= pipeline_depth and ("$(" in word or "<(" in word or ">(" in word):
+                return True
+            started = True
+    return False
 
 
 def _command_position(prefix: list[str]) -> bool:
@@ -163,8 +196,9 @@ def _command_position(prefix: list[str]) -> bool:
     return i == len(prefix)
 
 
-def _commands(text: str, depth: int = 0) -> Iterator[list[str]]:
-    """Each simple command's words, including those run by sh -c, eval, $(...) and backticks."""
+def _commands(text: str, depth: int = 0, parent_concurrent: bool = False) -> Iterator[tuple[list[str], bool]]:
+    """Each simple command's words and whether it may run concurrently, including those run by
+    sh -c, eval, $(...) and backticks."""
     text = text.replace("\n", ";").replace("`", "$(")
     # POSIX shlex otherwise consumes the last separator in an unquoted Windows path.
     text = re.sub(r"\\(?=(?:agy|antigravity)\b)", "/", text, flags=re.I)
@@ -173,21 +207,23 @@ def _commands(text: str, depth: int = 0) -> Iterator[list[str]]:
         lexer.whitespace_split = True
         lexer.commenters = ""  # _without_data drops real comments; a # inside a word is text
         words = list(lexer)
+        concurrent = parent_concurrent or _first_concurrent(words)
     except ValueError:  # an unfinished quote, say in a heredoc: plain words still show programs
         words = [word.strip("'\"") for word in text.split()]
+        concurrent = True
     command: list[str] = []
     for word in [*words, ";"]:
         if word and set(word) <= OPERATORS:
-            yield from _run_by(command, depth)
-            yield command
+            yield from _run_by(command, depth, concurrent)
+            yield command, concurrent
             command = []
         else:
             command.append(word)
             if "$(" in word and depth < 4:  # a quoted $(...) still runs
-                yield from _commands(word, depth + 1)
+                yield from _commands(word, depth + 1, parent_concurrent=True)
 
 
-def _run_by(command: list[str], depth: int) -> Iterator[list[str]]:
+def _run_by(command: list[str], depth: int, parent_concurrent: bool) -> Iterator[tuple[list[str], bool]]:
     """The commands in the script that a shell or eval in this command runs."""
     for i, word in enumerate(command):
         shell = word.rsplit("/", 1)[-1].lower().removesuffix(".exe")
@@ -202,7 +238,7 @@ def _run_by(command: list[str], depth: int) -> Iterator[list[str]]:
                 break
         if start == i + 1 and shell != "eval" and not _command_position(command[:i]):
             continue  # A shell name used as data, such as the search term in git grep cmd agy.
-        yield from _commands(" ".join(command[start:]), depth + 1)
+        yield from _commands(" ".join(command[start:]), depth + 1, parent_concurrent=parent_concurrent)
         return
 
 
@@ -271,8 +307,10 @@ def _in_temp(args: list[str], *, direct_only: bool = False) -> bool:
 
 def _unreplaceable_dir(path: str) -> bool:
     """Whether a POSIX directory and every ancestor (or missing suffix) cannot be replaced by
-    a non-root command earlier in the same shell chain."""
+    an earlier command running as the current user in the same shell chain."""
     if os.name != "posix" or not path.startswith("/") or path.startswith("//"):
+        return False
+    if not hasattr(os, "geteuid") or os.geteuid() == 0 or not hasattr(os, "getuid") or os.getuid() == 0:
         return False
     pending = [part for part in path.split("/") if part]
     if not pending or any(part in {".", ".."} for part in pending):
