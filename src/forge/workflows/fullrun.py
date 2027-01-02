@@ -2,6 +2,7 @@
 import codecs
 import configparser
 import contextlib
+import errno
 import io
 import json
 import os
@@ -527,6 +528,16 @@ def _run_test_process(top, item, command, env, entry, ran, log):
 def test_run(top: Path, command: str, base: str, *, always: bool = False,
              closing: bool = True, case_capture: bool = False, timing_item: str | None = None) -> tuple[int, str]:
     """Run or skip tests; report a bounded tail, failed tests and the log path."""
+    try:
+        return _test_run(top, command, base, always=always, closing=closing,
+                         case_capture=case_capture, timing_item=timing_item)
+    except OSError as error:
+        if error.errno != errno.ENOSPC:
+            raise
+        return 1, "The disk is full. Free up some space, then rerun the tests."
+
+
+def _test_run(top, command, base, *, always, closing, case_capture, timing_item):
     from forge.git.item_records import branch_item as _branch_item
     from forge.workflows import proof
     from forge.workflows import lane_state as machine
@@ -719,8 +730,8 @@ def test_run(top: Path, command: str, base: str, *, always: bool = False,
                 lines += failure_report(report, out, log, command, done.returncode,
                                         template, case_reports)
         return done.returncode, "\n".join([f"`{command}` exited with status {done.returncode} on this machine.", *lines])
-    except BaseException:
-        outcome = "interrupted"
+    except BaseException as error:
+        outcome = "failed" if isinstance(error, OSError) and error.errno == errno.ENOSPC else "interrupted"
         raise
     finally:
         repo.record_timing(top, timing_item, "test run", start, clock, outcome)
