@@ -586,6 +586,34 @@ def _error_status(text: str) -> int | None:
     return int(match.group(0).split()[-1]) if match else None
 
 
+def _run_rest_fallback(args, cwd, write_fallback, *, env=None, timeout=None):
+    _wait_for_shared_cooldown(cwd, pool="core")
+    if write_fallback is not None:
+        return _try_rest_pr_fallback(write_fallback, cwd, env=env, timeout=timeout)
+    return github_rest.try_read_fallback(
+        args, cwd, env=env, timeout=timeout,
+        rate_limited_re=RATE_LIMITED,
+        on_core_rate_limit=_on_core_rate_limit,
+    )
+
+
+def _core_cooldown_result(command, core_until: float):
+    retry = max(0.0, core_until - time.time())
+    done = subprocess.CompletedProcess(command, 1, "", "GitHub REST rate limit cooldown active.\n")
+    return done, 429, "", None, retry, False
+
+
+def _rest_watched_result(rest_done):
+    said = rest_done.stderr + rest_done.stdout
+    if rest_done.returncode == 0:
+        return rest_done, 200, rest_done.stdout, None, None, False
+    status = _error_status(said)
+    retry = None
+    if RATE_LIMITED.search(said):
+        retry = _retry_after(said) or 0.0
+    return rest_done, status, rest_done.stdout, None, retry, False
+
+
 def run(args, execute, cwd, *, input=None, env=None, timeout=None):
     if not wait_for_reset or args[1:3] == ("api", "rate_limit"):
         return execute()
@@ -595,12 +623,7 @@ def run(args, execute, cwd, *, input=None, env=None, timeout=None):
                          and github_rest.parse_read_command(args) is not None)
     has_fallback = write_fallback is not None or has_read_fallback
     if has_fallback and _active_cooldown_until(cwd, pool="graphql") is not None:
-        rest_done = (_try_rest_pr_fallback(write_fallback, cwd, env=env, timeout=timeout)
-                     if write_fallback is not None
-                     else github_rest.try_read_fallback(
-                         args, cwd, env=env, timeout=timeout,
-                         rate_limited_re=RATE_LIMITED,
-                         on_core_rate_limit=_on_core_rate_limit))
+        rest_done = _run_rest_fallback(args, cwd, write_fallback, env=env, timeout=timeout)
         if rest_done is not None:
             return rest_done
     waited_until = _wait_for_shared_cooldown(cwd, pool=name)
@@ -614,12 +637,7 @@ def run(args, execute, cwd, *, input=None, env=None, timeout=None):
                 _clear_cooldown(waited_until, cwd=cwd, pool=name)
             return done
         if has_fallback:
-            rest_done = (_try_rest_pr_fallback(write_fallback, cwd, env=env, timeout=timeout)
-                         if write_fallback is not None
-                         else github_rest.try_read_fallback(
-                             args, cwd, env=env, timeout=timeout,
-                             rate_limited_re=RATE_LIMITED,
-                             on_core_rate_limit=_on_core_rate_limit))
+            rest_done = _run_rest_fallback(args, cwd, write_fallback, env=env, timeout=timeout)
             if rest_done is not None:
                 _record_graphql_cooldown(cwd, said=said, headers=headers)
                 return rest_done
@@ -657,11 +675,12 @@ def watched_request(cwd, *args):
                   and github_rest.parse_read_command(command) is not None)
     core_handler = _on_core_rate_limit if wait_for_reset else None
     if is_pr_read and _active_cooldown_until(cwd, pool="graphql") is not None:
+        if (core_until := _active_cooldown_until(cwd, pool="core")) is not None:
+            return _core_cooldown_result(command, core_until)
         rest_done = github_rest.try_read_fallback(
             command, cwd, rate_limited_re=RATE_LIMITED, on_core_rate_limit=core_handler)
         if rest_done is not None:
-            status = 200 if rest_done.returncode == 0 else _error_status(rest_done.stderr + rest_done.stdout)
-            return rest_done, status, rest_done.stdout, None, None, False
+            return _rest_watched_result(rest_done)
     done = request(command, lambda: transport.run(*command, cwd=cwd, timeout=60))
     pages = response_parts(done.stdout)
     status, headers, _ = pages[-1]
@@ -692,34 +711,39 @@ def watched_request(cwd, *args):
                 pass
         if is_pr_read:
             _record_graphql_cooldown(cwd, retry_after=retry or None)
+            if (core_until := _active_cooldown_until(cwd, pool="core")) is not None:
+                return done, status, body, etag, max(retry, core_until - time.time()), more
             rest_done = github_rest.try_read_fallback(
                 command, cwd, rate_limited_re=RATE_LIMITED, on_core_rate_limit=core_handler)
             if rest_done is not None:
-                rest_status = 200 if rest_done.returncode == 0 else _error_status(rest_done.stderr + rest_done.stdout)
-                return rest_done, rest_status, rest_done.stdout, None, None, False
+                return _rest_watched_result(rest_done)
     return done, status, body, etag, retry, more
 
 
 def pull_batch(cwd, numbers):
     core_handler = _on_core_rate_limit if wait_for_reset else None
     if _active_cooldown_until(cwd, pool="graphql") is not None:
+        if (core_until := _active_cooldown_until(cwd, pool="core")) is not None:
+            return _core_cooldown_result(("gh", "api", "rest-batch"), core_until)
         rest_done = github_rest.rest_pull_batch(
             cwd, numbers, rate_limited_re=RATE_LIMITED, on_core_rate_limit=core_handler)
         if rest_done is not None:
-            return rest_done, 200, rest_done.stdout, None, None, False
+            return _rest_watched_result(rest_done)
     fields = "number headRefName headRefOid baseRefName mergeable state mergeCommit { oid }"
     pulls = " ".join(f"p{number}: pullRequest(number:{number}) {{ {fields} }}" for number in numbers)
     query = ("query($owner:String!, $name:String!) { repository(owner:$owner, name:$name) { "
              + pulls + " } }")
     result = watched_request(cwd, "api", "graphql", "-F", "owner={owner}", "-F", "name={repo}",
                              "-f", "query=" + query, "--include")
-    _, _, _, _, retry, _ = result
+    done, status, body, etag, retry, more = result
     if retry is not None:
         _record_graphql_cooldown(cwd, retry_after=retry or None)
+        if (core_until := _active_cooldown_until(cwd, pool="core")) is not None:
+            return done, status, body, etag, max(retry, core_until - time.time()), more
         rest_done = github_rest.rest_pull_batch(
             cwd, numbers, rate_limited_re=RATE_LIMITED, on_core_rate_limit=core_handler)
         if rest_done is not None:
-            return rest_done, 200, rest_done.stdout, None, None, False
+            return _rest_watched_result(rest_done)
     return result
 
 

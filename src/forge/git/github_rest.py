@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 from typing import Any, Callable
+from urllib.parse import quote
 
 from forge.git import transport
 
@@ -34,14 +36,57 @@ _DETAIL_FIELDS = frozenset({"mergeable", "mergeStateStatus", "mergedBy"})
 _BATCH_FIELDS = ("number", "headRefName", "headRefOid", "baseRefName", "mergeable", "state", "mergeCommit")
 _SIMPLE_JQ = re.compile(r"^\.([A-Za-z_][A-Za-z0-9_]*)$")
 _REST_HTTP_ERROR = re.compile(r"\bHTTP\s+[45]\d\d\b", re.I)
+_HTTP_404 = re.compile(r"\bHTTP\s+404\b", re.I)
+_PR_URL = re.compile(r"^https?://([^/]+)/([^/]+)/([^/]+)/pull/(\d+)(?:[/?#].*)?$")
+_REMOTE_URL = re.compile(r"^(?:(?:https?|ssh)://(?:[^@/]+@)?([^/:]+)(?::\d+)?/|[^@/\s]+@([^:\s]+):)([^/\s]+)/([^/\s]+?)(?:\.git)?/?$")
 _MERGEABLE_MAP = {True: "MERGEABLE", False: "CONFLICTING", None: "UNKNOWN"}
 _VALID_STATES = frozenset({"open", "closed", "merged", "all"})
-_STATE_RANK = {"OPEN": 0, "MERGED": 1, "CLOSED": 2}
-_MAX_HEAD_HYDRATE = 5
+_MAX_LIST_HYDRATE = 50
+
+
+def _gh_host() -> str:
+    return (os.environ.get("GH_HOST") or "github.com").strip().lower() or "github.com"
+
+
+def _repo_slug(cwd) -> tuple[str, str] | None:
+    gh_repo = (os.environ.get("GH_REPO") or "").strip().strip("/")
+    if gh_repo:
+        parts = gh_repo.split("/")
+        if len(parts) == 2 and all(parts):
+            return parts[0], parts[1]
+        if len(parts) == 3 and parts[0].lower() == _gh_host() and all(parts[1:]):
+            return parts[1], parts[2]
+    try:
+        done = transport.run("git", "config", "--get", "remote.origin.url", cwd=cwd, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if done.returncode != 0:
+        return None
+    raw = done.stdout.strip()
+    match = _REMOTE_URL.match(raw)
+    if not match:
+        return None
+    host = (match.group(1) or match.group(2) or "").lower()
+    if host != _gh_host():
+        return None
+    return match.group(3), match.group(4)
 
 
 def _pr_state(pr: dict[str, Any]) -> str:
     return "MERGED" if pr.get("merged_at") else (pr.get("state") or "").upper()
+
+
+def _actor(user: Any) -> dict[str, Any] | None:
+    if not isinstance(user, dict) or not isinstance(user.get("login"), str) or not user["login"]:
+        return None
+    is_bot = user.get("type") == "Bot"
+    login = user["login"].removesuffix("[bot]") if is_bot else user["login"]
+    return {
+        "id": str(user.get("node_id") or user.get("id") or ""),
+        "is_bot": is_bot,
+        "login": login,
+        "name": user.get("name") if isinstance(user.get("name"), str) else "",
+    }
 
 
 def _field_value(pr: dict[str, Any], field: str) -> Any:
@@ -83,13 +128,11 @@ def _field_value(pr: dict[str, Any], field: str) -> Any:
         return pr.get("updated_at") or ""
     if field == "mergeCommit":
         sha = pr.get("merge_commit_sha")
-        return {"oid": sha} if sha else None
+        return {"oid": sha} if pr.get("merged_at") and sha else None
     if field == "mergedBy":
-        mb = pr.get("merged_by")
-        return {"login": mb["login"]} if isinstance(mb, dict) and mb.get("login") else None
+        return _actor(pr.get("merged_by"))
     if field == "author":
-        user = pr.get("user")
-        return {"login": user["login"]} if isinstance(user, dict) and user.get("login") else None
+        return _actor(pr.get("user"))
     if field == "mergeable":
         return _MERGEABLE_MAP.get(pr.get("mergeable"), "UNKNOWN")
     if field == "mergeStateStatus":
@@ -120,17 +163,39 @@ def _parse_json_fields(raw: str) -> tuple[str, ...] | None:
     return fields
 
 
+def _parse_pr_url(selector: str, cwd=None) -> str | None:
+    match = _PR_URL.match(selector)
+    if not match:
+        return None
+    host, url_owner, url_repo, number = match.groups()
+    if host.lower() != _gh_host():
+        return None
+    if cwd is not None:
+        slug = _repo_slug(cwd)
+        if slug is not None and (url_owner.lower(), url_repo.lower()) != (slug[0].lower(), slug[1].lower()):
+            return None
+    return number
+
+
 def parse_read_command(args: tuple[str, ...]) -> dict[str, Any] | None:
     if len(args) < 3 or args[:2] != ("gh", "pr"):
         return None
     action = args[2]
     if action == "view":
-        if len(args) < 4:
-            return None
-        selector = args[3]
-        if not selector or selector.startswith("-") or "://" in selector:
-            return None
-        options = args[4:]
+        selector: str | None = None
+        if len(args) >= 4 and not args[3].startswith("-"):
+            raw_selector = args[3]
+            if not raw_selector:
+                return None
+            if "://" in raw_selector:
+                if not _PR_URL.match(raw_selector):
+                    return None
+                selector = raw_selector
+            else:
+                selector = raw_selector
+            options = args[4:]
+        else:
+            options = args[3:]
         fields: tuple[str, ...] | None = None
         jq_field: str | None = None
         i = 0
@@ -191,7 +256,7 @@ def parse_read_command(args: tuple[str, ...]) -> dict[str, Any] | None:
                 return None
         if fields is None:
             return None
-        if any(field in _DETAIL_FIELDS for field in fields) and not head:
+        if any(field in _DETAIL_FIELDS for field in fields) and not head and limit > _MAX_LIST_HYDRATE:
             return None
         return {"kind": "list", "head": head, "base": base, "state": state, "limit": limit, "fields": fields}
 
@@ -247,7 +312,7 @@ def _call_rest_api(
             if on_core_rate_limit is not None:
                 on_core_rate_limit(cwd, said, headers)
                 continue
-            return None, False
+            return done, False
         if _REST_HTTP_ERROR.search(said):
             return done, False
         return None, False
@@ -283,28 +348,31 @@ def _fetch_branch_pulls(
     cwd,
     base: str | None = None,
     per_page: int = 10,
-    paginate: bool = False,
+    page: int = 1,
     env: dict[str, str] | None,
     timeout: float | None,
     rate_limited_re: re.Pattern[str],
     on_core_rate_limit: Callable[[Any, str, list[dict[str, str]]], Any] | None,
 ) -> tuple[list[dict[str, Any]] | None, subprocess.CompletedProcess[str] | None]:
-    rest_args: list[str] = ["gh", "api"]
-    if paginate:
-        rest_args.append("--paginate")
-    rest_args.extend([
-        "repos/{owner}/{repo}/pulls",
-        "--method", "GET",
+    endpoint = "repos/{owner}/{repo}/pulls"
+    raw_fields = [
         "--raw-field", f"state={state}",
         "--raw-field", f"per_page={per_page}",
-    ])
+        "--raw-field", f"page={page}",
+    ]
     if branch:
-        head_value = branch if ":" in branch else f"{{owner}}:{branch}"
-        rest_args.extend(["--raw-field", f"head={head_value}"])
+        if ":" in branch:
+            raw_fields.extend(["--raw-field", f"head={branch}"])
+        elif (slug := _repo_slug(cwd)) is not None:
+            raw_fields.extend(["--raw-field", f"head={slug[0]}:{branch}"])
+        else:
+            # gh api only expands {owner} in the endpoint URL, never inside --raw-field.
+            endpoint = f"repos/{{owner}}/{{repo}}/pulls?head={{owner}}:{quote(branch, safe='')}"
     if base:
-        rest_args.extend(["--raw-field", f"base={base}"])
+        raw_fields.extend(["--raw-field", f"base={base}"])
+    rest_args = ("gh", "api", endpoint, "--method", "GET", *raw_fields)
     done, ok = _call_rest_api(
-        tuple(rest_args), cwd, env=env, timeout=timeout,
+        rest_args, cwd, env=env, timeout=timeout,
         rate_limited_re=rate_limited_re, on_core_rate_limit=on_core_rate_limit,
     )
     if not ok:
@@ -313,6 +381,16 @@ def _fetch_branch_pulls(
     if parsed is None:
         return None, None
     return parsed, None
+
+
+def _pick_branch_pr(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    def recency(row: dict[str, Any]) -> tuple[str, int]:
+        created = row.get("created_at") if isinstance(row.get("created_at"), str) else ""
+        number = row.get("number") if isinstance(row.get("number"), int) else 0
+        return created, number
+
+    open_rows = [row for row in rows if _pr_state(row) == "OPEN"]
+    return max(open_rows or rows, key=recency)
 
 
 def try_read_fallback(
@@ -331,7 +409,16 @@ def try_read_fallback(
     needs_detail = any(field in _DETAIL_FIELDS for field in fields)
 
     if spec["kind"] == "view":
-        selector: str = spec["selector"]
+        selector: str | None = spec["selector"]
+        if selector is None:
+            selector = transport.current_branch(cwd)
+            if not selector:
+                return None
+        elif "://" in selector:
+            number = _parse_pr_url(selector, cwd)
+            if number is None:
+                return None
+            selector = number
         if re.fullmatch(r"\d+", selector):
             pr, err = _fetch_single_pr(
                 selector, cwd, env=env, timeout=timeout,
@@ -341,14 +428,14 @@ def try_read_fallback(
                 return err
         else:
             rows, err = _fetch_branch_pulls(
-                selector, "open", cwd=cwd, per_page=10, env=env, timeout=timeout,
+                selector, "open", cwd=cwd, per_page=10, page=1, env=env, timeout=timeout,
                 rate_limited_re=rate_limited_re, on_core_rate_limit=on_core_rate_limit,
             )
             if rows is None:
                 return err
             if not rows:
                 rows, err = _fetch_branch_pulls(
-                    selector, "all", cwd=cwd, per_page=10, env=env, timeout=timeout,
+                    selector, "all", cwd=cwd, per_page=10, page=1, env=env, timeout=timeout,
                     rate_limited_re=rate_limited_re, on_core_rate_limit=on_core_rate_limit,
                 )
                 if rows is None:
@@ -357,13 +444,7 @@ def try_read_fallback(
                 return subprocess.CompletedProcess(
                     args, 1, "", f'no pull requests found for branch "{selector}"\n'
                 )
-            pr = min(
-                rows,
-                key=lambda row: (
-                    _STATE_RANK.get(_pr_state(row), 3),
-                    -(row.get("number") if isinstance(row.get("number"), int) else 0),
-                ),
-            )
+            pr = _pick_branch_pr(rows)
             if needs_detail and isinstance(pr.get("number"), int):
                 hydrated, err = _fetch_single_pr(
                     pr["number"], cwd, env=env, timeout=timeout,
@@ -382,20 +463,26 @@ def try_read_fallback(
     head: str | None = spec["head"]
     base: str | None = spec["base"]
     rest_state = "closed" if state == "merged" else state
-    paginate = limit > 100 or state == "merged"
-    rows, err = _fetch_branch_pulls(
-        head or "", rest_state, cwd=cwd, base=base, per_page=100, paginate=paginate,
-        env=env, timeout=timeout,
-        rate_limited_re=rate_limited_re, on_core_rate_limit=on_core_rate_limit,
-    )
-    if rows is None:
-        return err
-    if state == "merged":
-        rows = [row for row in rows if row.get("merged_at")]
+    per_page = 100 if state == "merged" else min(100, limit)
+    page = 1
+    rows = []
+    while len(rows) < limit:
+        batch, err = _fetch_branch_pulls(
+            head or "", rest_state, cwd=cwd, base=base, per_page=per_page, page=page,
+            env=env, timeout=timeout,
+            rate_limited_re=rate_limited_re, on_core_rate_limit=on_core_rate_limit,
+        )
+        if batch is None:
+            return err
+        if state == "merged":
+            rows.extend(row for row in batch if row.get("merged_at"))
+        else:
+            rows.extend(batch)
+        if len(batch) < per_page:
+            break
+        page += 1
     rows = rows[:limit]
     if needs_detail:
-        if len(rows) > _MAX_HEAD_HYDRATE:
-            return None
         hydrated_rows: list[dict[str, Any]] = []
         for row in rows:
             number = row.get("number")
@@ -423,16 +510,19 @@ def rest_pull_batch(
     rate_limited_re: re.Pattern[str],
     on_core_rate_limit: Callable[[Any, str, list[dict[str, str]]], Any] | None = None,
 ) -> subprocess.CompletedProcess[str] | None:
-    repo_map: dict[str, dict[str, Any]] = {}
+    repo_map: dict[str, dict[str, Any] | None] = {}
     for number in numbers:
         pr, err = _fetch_single_pr(
             number, cwd, env=env, timeout=timeout,
             rate_limited_re=rate_limited_re, on_core_rate_limit=on_core_rate_limit,
         )
         if pr is None:
-            if err is not None:
-                continue  # Individual HTTP error (e.g. 404): leave just that PR absent.
-            return None
+            if err is None:
+                return None
+            if _HTTP_404.search(err.stderr + err.stdout):
+                repo_map[f"p{number}"] = None
+                continue
+            return err
         repo_map[f"p{number}"] = normalize_pr(pr, _BATCH_FIELDS)
     return subprocess.CompletedProcess(
         ("gh", "api", "rest-batch"), 0, json.dumps({"data": {"repository": repo_map}}), ""

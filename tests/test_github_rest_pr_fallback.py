@@ -95,7 +95,7 @@ if args[:3] == ["api", "-X", "PATCH"] and len(args) > 3 and "/pulls/" in args[3]
         (here / "rest-patched-body.md").write_bytes(payload["body"].encode("utf-8"))
     print(json.dumps({{"number": int(args[3].rsplit("/", 1)[1])}}))
     sys.exit(0)
-if args[0] == "api" and not {cooldown_on_queue_check!r} and len(args) > 1 and "-X" not in args and any(a == "repos/{{owner}}/{{repo}}/pulls" or a.endswith("/pulls/7") for a in args):
+if args[0] == "api" and not {cooldown_on_queue_check!r} and len(args) > 1 and "-X" not in args and any(a.startswith("repos/{{owner}}/{{repo}}/pulls") and not a.endswith("/merge") for a in args):
     merged_file = here / "github-merged"
     body_file = here / "rest-patched-body.md"
     is_merged = merged_file.exists()
@@ -116,7 +116,7 @@ if args[0] == "api" and not {cooldown_on_queue_check!r} and len(args) > 1 and "-
         record("rest-get-pull-7")
         print(json.dumps(pr_obj))
         sys.exit(0)
-    if any(a == "repos/{{owner}}/{{repo}}/pulls" for a in args):
+    if any(a.startswith("repos/{{owner}}/{{repo}}/pulls") and not a.endswith("/pulls/7") for a in args):
         record("rest-list-pulls")
         print(json.dumps([pr_obj]))
         sys.exit(0)
