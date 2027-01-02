@@ -258,7 +258,7 @@ def _resolve_read_choice(
     if is_story:
         plan_scope.say(_text(doc), top)
     if choice == "accept" and is_story:
-        _parsed(_text(doc), rel, top=top)
+        _parsed(_text(doc), rel, top=top, warn=lambda problem: print(f"Warning: {rel}: {problem}.", file=sys.stderr))
     folder = design.check(top, _text(doc)) if choice == "accept" and is_story else None
     reason = " ".join(reason.split())
     record.update(loop_choice=choice, loop_reason=reason)
