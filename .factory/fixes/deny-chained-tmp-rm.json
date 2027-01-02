@@ -50,7 +50,15 @@
   ],
   "land": {
     "rounds": 1,
-    "stop": null
+    "stop": {
+      "at": "2027-01-01T15:45:23.718726+00:00",
+      "by": "owner",
+      "choice": "more",
+      "file": "src/forge/workflows/deny.py",
+      "reason": "One more round",
+      "wait_id": "333692d4-fa82-4914-888f-724fee69265e",
+      "worker_round": 2
+    }
   },
   "review": {
     "blocking_level": "P1",
@@ -109,7 +117,7 @@
     },
     "status": "blocked"
   },
-  "round": 2,
+  "round": 3,
   "status": "fixing",
   "steps": [
     {
@@ -145,6 +153,11 @@
       "choice": "more",
       "round": 2,
       "step": "owner decision"
+    },
+    {
+      "at": "2027-01-02T03:02:23.313937+00:00",
+      "round": 3,
+      "step": "resume"
     }
   ],
   "stop": {
@@ -157,12 +170,12 @@
     "worker_round": 2
   },
   "stuck": {
-    "close": "6d7c6121-d746-4cb7-9d32-e39ed2d3e776",
-    "head": "2f91219176d2da86a387afbc1d627255d76b954d",
+    "close": "fd110865-6d55-438e-9078-3a12c84c65b4",
+    "head": "d695258d267a75a853f3f421bf5c312375700fbe",
     "keys": {
-      "the open P0 prevent chained commands from redirecting temporary deletes outside the temp root in src/forge/workflows/deny.py": 1
+      "the open P0 prevent chained commands from redirecting temporary deletes outside the temp root in src/forge/workflows/deny.py": 2
     },
-    "round": 1
+    "round": 2
   },
   "touch_ids": [
     "0dcce70fbde9a32c4b5e323f"
