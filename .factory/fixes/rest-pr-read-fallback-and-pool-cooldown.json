@@ -7,8 +7,254 @@
   "fix_kind_explicit": false,
   "human_touches": 1,
   "kind": "fix",
+  "known": [
+    {
+      "area": "_fetch_branch_pulls() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 5,
+      "harm": 3,
+      "line": 303,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: REST fallback cannot find pull requests by branch or --head",
+      "work": 2
+    },
+    {
+      "area": "_field_value() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 5,
+      "harm": 3,
+      "line": 86,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: REST fallback reports test merge commits as completed merges",
+      "work": 2
+    },
+    {
+      "area": "parse_read_command() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 5,
+      "harm": 3,
+      "line": 194,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Common PR read commands still wait for GraphQL instead of falling back",
+      "work": 3
+    },
+    {
+      "area": "rest_pull_batch() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 434,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Batch reads silently return success after REST authorization or server errors",
+      "work": 2
+    },
+    {
+      "area": "_field_value() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 89,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: REST author and mergedBy objects do not match gh JSON",
+      "work": 3
+    },
+    {
+      "area": "try_read_fallback() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 363,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Branch lookup can return an older merged PR instead of the latest closed PR",
+      "work": 2
+    },
+    {
+      "area": "_call_rest_api() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 242,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "REST fallback requests bypass an active core cooldown",
+      "work": 2
+    },
+    {
+      "area": "try_read_fallback() in src/forge/git/github_rest.py",
+      "file": "src/forge/git/github_rest.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 385,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Merged PR listing downloads the entire closed PR history regardless of --limit",
+      "work": 2
+    },
+    {
+      "area": "_run_probe() in tests/test_rest_pr_read_fallback_and_pool_cooldown.py",
+      "file": "tests/test_rest_pr_read_fallback_and_pool_cooldown.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 22,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: The cooldown and fallback proofs bypass Forge's command entry points",
+      "work": 3
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "229eb42d82a29a70bdea40423481c0b89e203b2cf566051f2fdac107084fd153",
+    "changed": "650bd55061635706a0154f46799c58b6e04c89d6393fded62ab21b6413e41c57",
+    "commit": "2c4110912b70e6d85804fc3713606ca73069faf0",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 4,
+      "5": 5,
+      "6": 6,
+      "7": 7,
+      "8": 8,
+      "9": 9
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 2, Harm 3\nRaise: Not done\nCase: normal use - looking up an existing pull request by its branch during a GraphQL cooldown.\nThe fallback passes `head={owner}:feat/checkout` using `--raw-field`. [GitHub CLI's field parser](https://github.com/cli/cli/blob/trunk/pkg/cmd/api/fields.go) expands placeholders only for `--field`. Consequently, GitHub receives a literal `{owner}` and cannot match the real head owner. Both branch-based `pr view` and `pr list --head`, including watched reads, can report an existing PR as missing. The new fake explicitly accepts the unexpanded value. Resolve the owner before submitting the filter or use placeholder-aware field expansion.",
+        "file": "src/forge/git/github_rest.py",
+        "gain": 5,
+        "harm": 3,
+        "line": 303,
+        "priority": "P1",
+        "title": "Not done: REST fallback cannot find pull requests by branch or --head",
+        "work": 2
+      },
+      {
+        "body": "Gain 5, Work 2, Harm 3\nRaise: Not done\nCase: normal use - reading an open, mergeable pull request through `pull_batch` or `pr view`.\nThe mapper returns any nonempty `merge_commit_sha` as `mergeCommit`. [GitHub REST](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request) populates that SHA with a test merge before the PR is merged. [GraphQL](https://docs.github.com/en/graphql/reference/pulls#pullrequest) reserves `mergeCommit` for an actual merge and exposes the test commit separately. The fallback therefore changes the JSON for ordinary open PRs. Return null until `merged_at` confirms the merge, and exercise an open PR with a populated test SHA.",
+        "file": "src/forge/git/github_rest.py",
+        "gain": 5,
+        "harm": 3,
+        "line": 86,
+        "priority": "P1",
+        "title": "Not done: REST fallback reports test merge commits as completed merges",
+        "work": 2
+      },
+      {
+        "body": "Gain 5, Work 3, Harm 3\nRaise: Not done\nCase: normal use - listing open PRs with mergeability or viewing the current branch's PR.\n`parse_read_command` rejects `gh pr list --state open --json number,mergeable` without `--head`, and line 397 abandons detail reads after five matching rows. The view parser also excludes the [documented current-branch and URL forms](https://cli.github.com/manual/gh_pr_view). These calls have no usable REST fallback during a cooldown or after a rate-limit response. The new watched-read test explicitly asserts rejection of the mergeability list. Support these normal JSON read forms and verify their results through the fallback.",
+        "file": "src/forge/git/github_rest.py",
+        "gain": 5,
+        "harm": 3,
+        "line": 194,
+        "priority": "P1",
+        "title": "Not done: Common PR read commands still wait for GraphQL instead of falling back",
+        "work": 3
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - GitHub returns HTTP 403 or 502 while refreshing watched pull requests.\n`_call_rest_api` returns a failed process for any recognized non-rate-limit HTTP error. `rest_pull_batch` discards every such error and returns a successful result, which `pull_batch` labels HTTP 200. Even a failure affecting every requested PR becomes an empty successful repository response. Distinguish an explicitly missing PR from authorization and service failures, and preserve the latter as failed reads so the watcher can handle them.",
+        "file": "src/forge/git/github_rest.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 434,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: Batch reads silently return success after REST authorization or server errors",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 3, Harm 3\nRaise: Not done\nCase: normal use - reading the author or merger of a pull request during a cooldown.\nThe mapper returns only `login` for both fields. GitHub CLI uses its [Author JSON serializer](https://github.com/cli/cli/blob/trunk/api/queries_issue.go#L269-L292) for [both PR fields](https://github.com/cli/cli/blob/trunk/api/queries_pr.go#L57-L58). User objects include `id`, `name` and `is_bot`, and bot logins have different formatting. The new test expects the reduced objects, so it passes while consumers lose identity information. Match the CLI's serialized objects and update the expected JSON accordingly.",
+        "file": "src/forge/git/github_rest.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 89,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: REST author and mergedBy objects do not match gh JSON",
+        "work": 3
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done\nCase: normal use - a branch is reused after a successful merge and its next PR is closed without merging.\nWhen no open PR exists, `_STATE_RANK` always prefers MERGED over CLOSED. [GitHub CLI's branch finder](https://github.com/cli/cli/blob/trunk/pkg/cmd/pr/shared/finder.go#L373-L405) preserves newest-first creation order among non-open matches. The fallback can therefore report the earlier PR number and a MERGED state for the abandoned attempt. Preserve the CLI's ordering and default-branch exclusion when selecting a branch match.",
+        "file": "src/forge/git/github_rest.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 363,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: Branch lookup can return an older merged PR instead of the latest closed PR",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a previous REST request received Retry-After while GraphQL is also cooling down.\nThe new REST transport executes immediately without consulting the shared core cooldown. In `github.run`, the fallback is attempted before the ordinary cooldown wait, and the watched paths use the same direct transport. As a result, parallel readers can keep sending requests during an already recorded REST backoff. Apply the core pool's scheduling before issuing fallback HTTP requests while keeping GraphQL cooldowns independent.",
+        "file": "src/forge/git/github_rest.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 242,
+        "priority": "P1",
+        "title": "REST fallback requests bypass an active core cooldown",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Scale\nCase: normal use - requesting the latest merged PR from a repository with 10,000 closed PRs.\nThe fallback enables `--paginate` for every merged query and every limit above 100. [GitHub CLI pagination](https://cli.github.com/manual/gh_api) retrieves every page before the Python code filters and slices the results. Even `--state merged --limit 1` can consume 100 REST requests and buffer thousands of PR bodies during a rate-limit incident. Fetch pages incrementally and stop once the requested number of matching rows is available.\nAdds work: stop pagination at the requested result limit; F 2 x H 2 = 4; 2 x C 2 = 4",
+        "file": "src/forge/git/github_rest.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 385,
+        "priority": "P1",
+        "title": "Merged PR listing downloads the entire closed PR history regardless of --limit",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 3, Harm 3\nRaise: Test\nCase: normal use - Forge reads PR state after GitHub rate-limits a command.\nAll three named proofs launch Python snippets that call GitHub helpers directly. The first seeds private cooldown state and supplies a successful lambda, the second accepts literal owner placeholders and incomplete actor objects, and the third tests an open PR without a test merge SHA and omits watched `pr list`. These tests pass with the demonstrated fallback defects. Exercise a Forge command and watched flow against a contract-faithful GitHub edge fake, asserting the returned JSON and subsequent independent core request after a real simulated rate-limit response.",
+        "file": "tests/test_rest_pr_read_fallback_and_pool_cooldown.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 22,
+        "priority": "P1",
+        "title": "Test: The cooldown and fallback proofs bypass Forge's command entry points",
+        "work": 3
+      }
+    ],
+    "id": "2d30c4fa-97ab-4ce2-9d5f-991467b4729a",
+    "last_finding_number": 9,
+    "review_inputs": {
+      "cited": "1fe15b2f1eab98b059773324db78226f13a8b1331a94b14fba7eebb655664a64",
+      "product": "88c7398c6578dba03439511213a39a2403669e3e2c745ecd19443183ea181b6f",
+      "proof": "4c47bbb3338bdc5983c3636f835507bcbdcff19589d7971a81d6814d76067b0b",
+      "requirements": "4d677f29010bc814970db44766e71da5c3183b4890fb0599a796fd9b69f1d6c9",
+      "review_level": "P1",
+      "tests_workflows": "d966e37fdf2a2bc0c821220eb17b29d8d9136defb74b017dcb70025db6fc6c66"
+    },
+    "status": "blocked"
+  },
   "round": 1,
-  "status": "working",
+  "status": "fixing",
   "steps": [
     {
       "at": "2027-01-02T06:22:12.117774+00:00",
@@ -18,6 +264,10 @@
       "at": "2027-01-02T06:28:00.714023+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2027-01-02T06:38:57.364041+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
