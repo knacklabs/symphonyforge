@@ -23,12 +23,56 @@
       "closed_by": null
     },
     {
+      "key": "bug\tsrc/forge/workflows/deny.py\tReject variable expansions in option-shaped rm arguments\tdeny-chained-tmp-rm",
+      "kind": "bug",
+      "path": "src/forge/workflows/deny.py",
+      "line": 285,
+      "text": "Reject variable expansions in option-shaped rm arguments",
+      "from": "blocking",
+      "item": "deny-chained-tmp-rm",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/deny.py\tRequire the literal deletion path to be inside a temporary root\tdeny-chained-tmp-rm",
+      "kind": "bug",
+      "path": "src/forge/workflows/deny.py",
+      "line": 295,
+      "text": "Require the literal deletion path to be inside a temporary root",
+      "from": "blocking",
+      "item": "deny-chained-tmp-rm",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/deny.py\tValidate every rm operand even when a redirection appears between targets\tdeny-chained-tmp-rm",
+      "kind": "bug",
+      "path": "src/forge/workflows/deny.py",
+      "line": 216,
+      "text": "Validate every rm operand even when a redirection appears between targets",
+      "from": "blocking",
+      "item": "deny-chained-tmp-rm",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\ttests/test_deny_chained_tmp_rm.py\tTest: The symlink escape fixture can resolve inside an allowed temp root\tdeny-chained-tmp-rm",
       "kind": "bug",
       "path": "tests/test_deny_chained_tmp_rm.py",
       "line": 34,
       "text": "Test: The symlink escape fixture can resolve inside an allowed temp root",
       "from": "blocking",
+      "item": "deny-chained-tmp-rm",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_deny_chained_tmp_rm.py\tGate: The chained cleanup test contradicts the root execution policy",
+      "kind": "edge",
+      "path": "tests/test_deny_chained_tmp_rm.py",
+      "line": 84,
+      "text": "Gate: The chained cleanup test contradicts the root execution policy",
+      "from": "review",
       "item": "deny-chained-tmp-rm",
       "status": "open",
       "closed_by": null
