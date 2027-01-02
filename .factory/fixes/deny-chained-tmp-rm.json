@@ -79,7 +79,7 @@
       "gain": 5,
       "harm": 4,
       "line": 295,
-      "outcome": "open",
+      "outcome": "fixed in round 5",
       "reason": "",
       "round": 3,
       "security": true,
@@ -98,6 +98,19 @@
       "security": false,
       "title": "Gate: The chained cleanup test contradicts the root execution policy",
       "work": 2
+    },
+    {
+      "area": "_commands() in src/forge/workflows/deny.py",
+      "file": "src/forge/workflows/deny.py",
+      "gain": 5,
+      "harm": 5,
+      "line": 395,
+      "outcome": "open",
+      "reason": "",
+      "round": 5,
+      "security": true,
+      "title": "Do not silently skip destructive commands in deeply nested substitutions",
+      "work": 2
     }
   ],
   "land": {
@@ -114,51 +127,51 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "439d45068cb3d89a8dcc759073a398fe974275f35f97d151a246be492f00e42f",
-    "changed": "b02a9439d39c08abd7610c23cb7beee99bd0cc048a5dc4cc0f1deb68396d317d",
-    "commit": "057ac48cf2bfd5559f7ac89a7276829c30259894",
+    "branch_diff": "9103056e8e4af3f7c4e951ee9c99946cea4e2180cf35d9e01349be62c87ce7a6",
+    "changed": "530b5975a196c10a81df3ba7c5f7cedad1950d05995efb5c1c6db59319fd6644",
+    "commit": "16557409a6650b26eddca7df5f9b6138682d13d5",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
       "1": 4,
-      "2": 6
+      "2": 8
     },
     "findings": [
       {
-        "body": "Gain 5, Work 3, Harm 5\nRaise: Security\nCase: normal use - a worker redirects cleanup output through a process substitution.\nFor `rm -rf /tmp/pg-test > >(tee /tmp/pg.log) ./build && echo done`, `_lex` emits `>(` as an operator. `_commands` consequently finishes the rm command before reaching `./build`, although Bash passes that relative operand to rm. A non-root worker can still receive the direct-child exception for `/tmp/pg-test` and delete `./build`. The same problem occurs with an unquoted `>$(mktemp)` redirection. Preserve the enclosing command across substitution boundaries or refuse the exception when its operands cannot be determined.",
+        "body": "Gain 5, Work 3, Harm 5\nRaise: Security\nCase: normal use - a cleanup command sanitizes its log filename using shell parameter expansion.\nWith LOG set to /tmp/pg.log, `rm -rf /tmp/pg-test 2>${LOG//;/_} ./build && echo done` passes `./build` to rm. Bash treats the semicolon as part of the [parameter expansion](https://man.archlinux.org/man/bash.1.en). The lexer stops the redirection word at that semicolon, so `_commands` finishes rm after validating only `/tmp/pg-test`. The relative directory can consequently be deleted. Preserve parameter expansions as complete words or refuse the exception when a redirection target cannot be parsed safely.",
         "file": "src/forge/workflows/deny.py",
         "gain": 5,
         "harm": 5,
-        "line": 296,
+        "line": 251,
         "priority": "P1",
         "title": "Validate every rm operand even when a redirection appears between targets",
         "work": 3
       },
       {
-        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - a temporary workspace links to a repository containing a cache symlink.\nThe new containment check still permits deleting a repository entry through an intermediate symlink. If `/tmp/work` points to `/home/dev/project` and its `cache` symlink points to `/tmp/pg-test`, `rm -rf /tmp/work/cache && echo done` passes both checks. The normalized path begins with `/tmp` and the fully resolved destination is temporary, but rm removes `/home/dev/project/cache` itself. Check containment of the resolved parent directory as well, so the directory entry being removed is inside an allowed root.",
+        "body": "Gain 5, Work 2, Harm 5\nRaise: Security\nCase: normal use - a shell command nests a destructive operation inside substitutions.\nThe new lexer keeps substitution bodies inside word tokens, but `_commands` silently stops inspecting them at depth four. For example, `echo $(echo $(echo $(echo $(cat <(rm -rf ./build)))))` reaches `cat` at depth four and never checks the rm that Bash executes. The previous punctuation-based tokenization exposed this unquoted rm to the outer scan. The same omission applies to redirection substitutions at line 390. Refuse commands containing uninspected substitutions when the recursion limit is reached.",
         "file": "src/forge/workflows/deny.py",
         "gain": 5,
-        "harm": 4,
-        "line": 379,
+        "harm": 5,
+        "line": 395,
         "priority": "P1",
-        "title": "Require the literal deletion path to be inside a temporary root",
+        "title": "Do not silently skip destructive commands in deeply nested substitutions",
         "work": 2
       }
     ],
-    "id": "30f21f0c-ddde-4365-8cc6-7bb2b245a5f2",
-    "last_finding_number": 7,
+    "id": "8673e1ff-2747-4561-829c-ac6b443f6935",
+    "last_finding_number": 8,
     "review_inputs": {
-      "cited": "82189490efe666fa3c7250871f7be2209382e0da0513ac532662fbc613e97d69",
-      "product": "370aca9b1ec0330b6cb4d7ab7d043596b20ab38e4deeaef51ee448c8d057a243",
-      "proof": "fe05fcae0cb7629fa5251762994038ff1e77166c9d7f6e7502711ca647da5e87",
+      "cited": "d4dc5600bc72e00d1ed432a353c991ffb1fa3cd7672030b8c1f9945400f6401f",
+      "product": "098f8bfd4565aad5ef5335db6d4bd0c572de30e9c2145ecdd3aa152f1c62d25c",
+      "proof": "dd07c7a1b031713ce712aabd395765009b52a41ea87786ee5606fc0028226f8b",
       "requirements": "521af1bf5b1686adf19ccf5baab9539eef7cbd4b0a8d504be8523275f00164cb",
       "review_level": "P1",
-      "tests_workflows": "5b9a79777a8757ae5b4d8f119653a593439738a58001b027523417f28f35597a"
+      "tests_workflows": "14773e7adf1c945d1c3bc7c5ad810cc2f1a2a9455320eef00b6ea5fb9b76de19"
     },
     "status": "blocked"
   },
   "round": 5,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2027-01-01T15:26:50.561144+00:00",
@@ -240,16 +253,21 @@
       "at": "2027-01-02T03:30:30.566077+00:00",
       "round": 5,
       "step": "resume"
+    },
+    {
+      "at": "2027-01-02T03:40:55.947768+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-02T03:40:56.118029+00:00",
+      "round": 5,
+      "step": "hold"
     }
   ],
   "stop": {
-    "at": "2027-01-02T03:25:01.439858+00:00",
-    "by": "owner",
-    "choice": "more",
+    "at": "2027-01-02T03:40:56.118029+00:00",
     "file": "src/forge/workflows/deny.py",
-    "reason": "One more round",
-    "wait_id": "8d211164-6b6e-4ad9-9d2a-6fcc733425c7",
-    "worker_round": 4
+    "wait_id": "69550b46-5a47-4878-8630-3aec3238fafc"
   },
   "stuck": {
     "close": "c04fefa6-a7e7-451d-b90b-d7a2fd291adb",

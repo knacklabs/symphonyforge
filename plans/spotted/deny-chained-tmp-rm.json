@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "key": "bug\tsrc/forge/workflows/deny.py\tDo not silently skip destructive commands in deeply nested substitutions\tdeny-chained-tmp-rm",
+      "kind": "bug",
+      "path": "src/forge/workflows/deny.py",
+      "line": 395,
+      "text": "Do not silently skip destructive commands in deeply nested substitutions",
+      "from": "blocking",
+      "item": "deny-chained-tmp-rm",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tsrc/forge/workflows/deny.py\tNot done: Chained cleanup still rejects literal nested temporary paths and trailing slashes\tdeny-chained-tmp-rm",
       "kind": "bug",
       "path": "src/forge/workflows/deny.py",
