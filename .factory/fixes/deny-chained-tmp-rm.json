@@ -105,7 +105,7 @@
       "gain": 5,
       "harm": 5,
       "line": 395,
-      "outcome": "open",
+      "outcome": "fixed in round 8",
       "reason": "",
       "round": 5,
       "security": true,
@@ -127,40 +127,27 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "18910a0c296354c8ad758a78b825054eb988644146360ac5e31260e43c5fcd50",
-    "changed": "c4cf69e7b972754b77c84be3535aeefe03607d7883a333433a8bd55ceed87d11",
-    "commit": "1cefdffc1128c6061096e69e57e13a702e0a3b56",
+    "branch_diff": "f88ca7d18696e375e02ee2e2b778384947abab56b8ff6015cc2daf678b3e9d82",
+    "changed": "134672b6c67d1d396ca5b4f28c39cb0a47de8f0dc05425d82be200b9c4c292f5",
+    "commit": "0df7550d1e31b853c1ed46ceb0c7bf76800da335",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 8
-    },
-    "findings": [
-      {
-        "body": "Gain 5, Work 2, Harm 5\nRaise: Security\nCase: normal use - a script strips quotes from a filename before capturing cleanup diagnostics.\nIn `name=\"${name//'\"'/}\" && output=$(rm -rf ./build 2>&1)`, Bash treats the single-quoted double quote as a literal pattern character. The [Bash reference manual](https://tiswww.case.edu/php/chet/bash/bashref.html) explains that pattern substitution ignores enclosing double quotes. The new `in_double` condition instead treats that character as an opening double quote, consumes the expansion's closing brace and eventually raises ValueError. The whitespace fallback at line 452 then loses the substitution boundary, leaving `output=$(rm` as one word and never checking the relative deletion. Preserve operator-specific quoting rules or fail closed when substitution parsing fails.",
-        "file": "src/forge/workflows/deny.py",
-        "gain": 5,
-        "harm": 5,
-        "line": 226,
-        "priority": "P1",
-        "title": "Do not silently skip destructive commands in deeply nested substitutions",
-        "work": 2
-      }
-    ],
-    "id": "ef2abb3d-b9d3-47df-bf19-0bc1b39b5509",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "d68e8b27-54df-443f-a383-97a93ed2b5b4",
     "last_finding_number": 8,
     "review_inputs": {
-      "cited": "e210b8ea859b59c0297d73fcec805a8af70adcb7451955d22f8c6c7b5cc2e9b4",
-      "product": "e0b9b726db7c746973ffc650994d9ab372652c5caaa8fb12f4313541851a3ed2",
-      "proof": "f8c9a04c2efa1e4a5709c4efbb9db4e9a979d528bf74f9e4f0459d40cef5fccc",
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "82c43464aec00a1e5a39b350b23433c205ba94682babc46bd71c66dc4f585736",
+      "proof": "8acda5ce5ea3b26ff6d4b9500f906646fbda43871450a9845ff86b3ae3984cb5",
       "requirements": "521af1bf5b1686adf19ccf5baab9539eef7cbd4b0a8d504be8523275f00164cb",
       "review_level": "P1",
-      "tests_workflows": "339447488344c80e0b09217cbfc941ef6aef6ba0a05c6be787d806913864125c"
+      "tests_workflows": "0bcb64d9deb7b0d29d0b88aff6911d9e64bf2dc0f164427a145162b8b1c1c120"
     },
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 5,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2027-01-01T15:26:50.561144+00:00",
@@ -290,6 +277,10 @@
       "choice": "more",
       "round": 5,
       "step": "owner decision"
+    },
+    {
+      "at": "2027-01-02T04:53:18.016008+00:00",
+      "step": "review"
     }
   ],
   "stop": {
