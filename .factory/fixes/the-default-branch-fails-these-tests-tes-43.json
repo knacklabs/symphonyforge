@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2027-01-02T08:30:26.913510+00:00",
+  "base": "74e45dde61d99ed310b03cf5ceeea0b8df241683",
+  "branch": "fix/the-default-branch-fails-these-tests-tes-43",
+  "done_when": "These tests pass on the default branch: tests/test_plan_read_names_shared_files.py::test_3_a_conflicting_other_story_cannot_stop_a_read_for_its_note[claude]",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-02T08:30:26.899074+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "The default branch fails these tests: tests/test_plan_read_names_shared_files.py::test_3_a_conflicting_other_story_cannot_stop_a_read_for_its_note[claude]"
+}
