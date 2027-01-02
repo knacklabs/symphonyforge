@@ -7,13 +7,30 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "land": {
+    "rounds": 0,
+    "stop": null
+  },
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2027-01-02T08:30:26.899074+00:00",
       "step": "start"
+    },
+    {
+      "at": "2027-01-02T08:34:01.072051+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "02efdc90984265c2d5450c1a418a65bb99e28abf",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "The default branch fails these tests: tests/test_plan_read_names_shared_files.py::test_3_a_conflicting_other_story_cannot_stop_a_read_for_its_note[claude]"
+  "why": "The default branch fails these tests: tests/test_plan_read_names_shared_files.py::test_3_a_conflicting_other_story_cannot_stop_a_read_for_its_note[claude]",
+  "worker": "antigravity"
 }
