@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shlex
+import stat
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -31,12 +32,14 @@ REFUSALS = {
 }
 
 OPERATORS = set(";&|()<>")
+REDIRECTIONS = {">", ">>", ">|", ">&", "<", "<<", "<<-", "<<<", "<&", "<>", "&>", "&>>"}
+EXPANSIONS = set("$`*?[]{}")
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "eval", "cmd", "powershell", "pwsh"}
-ALONE_BREAKERS = OPERATORS | set("`'\\\n{}=")
 COMMIT_VALUES = {"--message", "--file", "--author", "--date", "--template", "--reuse-message",
                  "--reedit-message", "--fixup", "--squash", "--trailer", "--cleanup",
                  "--pathspec-from-file"}
 HEREDOC = re.compile(r"<<-?[ \t]*(?:'(\w+)'|\"(\w+)\"|\\(\w+)|(\w+))(?=[\s;&|<>)]|$)")
+OP_PARTS = re.compile(r"\|\||&&|\|&|<<|>>|>&|<&|&>|[;&|()<>]")
 CONFIG_GETS ={"--get", "--get-all", "--get-regexp"}
 CONFIG_SCOPES = {"--global", "--local", "--system", "--worktree"}
 
@@ -92,18 +95,304 @@ def _antigravity_reason(tool: object) -> str:
     return "Forge cannot read this command, so it does not run."
 
 
+class _Uninspected(Exception):
+    """Raised when nested shell substitutions exceed the safe inspection depth."""
+
+
 def _violation(command: str) -> tuple[str, str] | None:
     command = _without_data(command)
-    # A command that is only rm: nothing before it can change the folder or a variable it uses.
-    alone = not set(command) & ALONE_BREAKERS
-    for words in _commands(command):
-        for i, word in enumerate(words):  # a program may follow sudo, env, xargs or find -exec
-            rule = _rule(word.rsplit("/", 1)[-1], words[i + 1:], alone and i == 0)
-            if rule == "antigravity" and not _command_position(words[:i]):
-                continue
-            if rule:
-                return rule, " ".join(words)
+    # Before any earlier or concurrent command runs, nothing in this line can swap a parent
+    # directory or variable. After one runs, only a direct child of an unreplaceable system temp
+    # root (no trailing slash or indirect parent) is allowed so rm never follows a swapped link.
+    prior = False
+    try:
+        for words, concurrent, unsafe_redir in _commands(command):
+            for i, word in enumerate(words):  # a program may follow sudo, env, xargs or find -exec
+                safe_pos = i == 0 and not unsafe_redir
+                rule = _rule(word.rsplit("/", 1)[-1], words[i + 1:],
+                             not prior and not concurrent and safe_pos, direct=safe_pos)
+                if rule == "antigravity" and not _command_position(words[:i]):
+                    continue
+                if rule:
+                    return rule, " ".join(words)
+            if words:
+                prior = True
+    except _Uninspected as error:
+        return "destructive", error.args[0]
     return None
+
+
+def _first_concurrent(tokens: list[tuple[str, str, list[str]]]) -> bool:
+    """Whether substitutions, pipes, or backgrounding can run before or alongside the first
+    simple command. Later pipelines after &&, ||, or ; cannot affect the first command."""
+    started = False
+    depth = pipeline_depth = list_depth = 0
+    for word, kind, subs in tokens:
+        if kind == "redir":
+            continue
+        if kind == "op":
+            for op in OP_PARTS.findall(word):
+                if op == "(":
+                    if not started:
+                        depth += 1
+                        pipeline_depth = list_depth = depth
+                    elif depth <= pipeline_depth:
+                        return True  # command or process substitution on the first command
+                    else:
+                        depth += 1
+                elif op == ")":
+                    if depth > 0:
+                        depth -= 1
+                        pipeline_depth = min(pipeline_depth, depth)
+                        list_depth = min(list_depth, depth)
+                elif op == ";":
+                    pipeline_depth = min(pipeline_depth, depth - 1)
+                    list_depth = min(list_depth, depth - 1)
+                    if list_depth < 0:
+                        return False
+                elif op in {"&&", "||"}:
+                    pipeline_depth = min(pipeline_depth, depth - 1)
+                elif op in {"|", "|&"}:
+                    if depth <= pipeline_depth:
+                        return True
+                elif op == "&":
+                    if depth <= list_depth:
+                        return True
+        else:
+            if depth <= pipeline_depth and subs:
+                return True
+            started = True
+    return False
+
+
+def _read_paren(text: str, start: int) -> tuple[str, int]:
+    """Read through the matching ')' of a $(...), <(...), or >(...) starting after '('."""
+    i, n, depth = start, len(text), 1
+    while i < n:
+        c = text[i]
+        if c == "'":
+            end = text.find("'", i + 1)
+            if end < 0:
+                raise ValueError("No closing quotation")
+            i = end + 1
+        elif c == '"':
+            i += 1
+            while i < n and text[i] != '"':
+                if text[i] == "\\":
+                    if i + 1 >= n:
+                        raise ValueError("No escaped character")
+                    i += 2
+                elif text.startswith("$(", i):
+                    _, i = _read_paren(text, i + 2)
+                elif text.startswith("${", i):
+                    _, i = _read_brace(text, i + 2, in_double=True)
+                elif text[i] == "`":
+                    _, i = _read_backtick(text, i + 1, in_double=True)
+                else:
+                    i += 1
+            if i >= n:
+                raise ValueError("No closing quotation")
+            i += 1
+        elif c == "\\":
+            if i + 1 >= n:
+                raise ValueError("No escaped character")
+            i += 2
+        elif text.startswith("$(", i) or text[i:i + 2] in {">(", "<("}:
+            _, i = _read_paren(text, i + 2)
+        elif text.startswith("${", i):
+            _, i = _read_brace(text, i + 2, in_double=False)
+        elif c == "`":
+            _, i = _read_backtick(text, i + 1, in_double=False)
+        elif c == "(":
+            depth += 1
+            i += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return text[start:i], i + 1
+            i += 1
+        else:
+            i += 1
+    raise ValueError("No closing substitution")
+
+
+def _read_brace(text: str, start: int, *, in_double: bool = False) -> tuple[list[str], int]:
+    """Read through the matching '}' of a ${...} parameter expansion starting after '{',
+    preserving the enclosing double-quote state and collecting nested substitutions."""
+    i, n = start, len(text)
+    subs: list[str] = []
+    while i < n:
+        c = text[i]
+        if c == "'" and not in_double:
+            end = text.find("'", i + 1)
+            if end < 0:
+                raise ValueError("No closing quotation")
+            i = end + 1
+        elif c == '"':
+            i += 1
+            while i < n and text[i] != '"':
+                if text[i] == "\\":
+                    if i + 1 >= n:
+                        raise ValueError("No escaped character")
+                    i += 2
+                elif text.startswith("$(", i):
+                    sub, i = _read_paren(text, i + 2)
+                    subs.append(sub)
+                elif text.startswith("${", i):
+                    inner, i = _read_brace(text, i + 2, in_double=True)
+                    subs.extend(inner)
+                elif text[i] == "`":
+                    sub, i = _read_backtick(text, i + 1, in_double=True)
+                    subs.append(sub)
+                else:
+                    i += 1
+            if i >= n:
+                raise ValueError("No closing quotation")
+            i += 1
+        elif c == "\\":
+            if i + 1 >= n:
+                raise ValueError("No escaped character")
+            i += 2
+        elif text.startswith("$(", i) or text[i:i + 2] in {">(", "<("}:
+            sub, i = _read_paren(text, i + 2)
+            subs.append(sub)
+        elif text.startswith("${", i):
+            inner, i = _read_brace(text, i + 2, in_double=in_double)
+            subs.extend(inner)
+        elif c == "`":
+            sub, i = _read_backtick(text, i + 1, in_double=in_double)
+            subs.append(sub)
+        elif c == "}":
+            return subs, i + 1
+        else:
+            i += 1
+    raise ValueError("No closing substitution")
+
+
+def _read_backtick(text: str, start: int, *, in_double: bool) -> tuple[str, int]:
+    """Read through the closing '`' of a backtick substitution starting after '`'."""
+    i, n = start, len(text)
+    buf: list[str] = []
+    escapes = '$`"\\' if in_double else '$`\\'
+    while i < n and text[i] != "`":
+        if text[i] == "\\":
+            if i + 1 >= n:
+                raise ValueError("No escaped character")
+            nxt = text[i + 1]
+            buf.extend((nxt,) if nxt in escapes else ("\\", nxt))
+            i += 2
+        else:
+            buf.append(text[i])
+            i += 1
+    if i >= n:
+        raise ValueError("No closing substitution")
+    return "".join(buf), i + 1
+
+
+def _lex(text: str) -> list[tuple[str, str, list[str]]]:
+    """Split shell text into (value, kind, subs) tokens where kind is 'word', 'redir', or 'op',
+    and subs holds the bodies of unsingle-quoted $(...), `...`, <(...), or >(...) inside the word."""
+    tokens: list[tuple[str, str, list[str]]] = []
+    i, n = 0, len(text)
+    while i < n:
+        if text[i].isspace():
+            i += 1
+            continue
+        if text[i] in OPERATORS and text[i:i + 2] not in {">(", "<("}:
+            start = i
+            while i < n and text[i] in OPERATORS and text[i:i + 2] not in {">(", "<("}:
+                i += 1
+            op = text[start:i]
+            tokens.append((op, "redir" if op in REDIRECTIONS else "op", []))
+            continue
+        buf: list[str] = []
+        quoted = False
+        subs: list[str] = []
+        if text[i:i + 2] in {">(", "<("}:
+            sub, end = _read_paren(text, i + 2)
+            subs.append(sub)
+            buf.append(text[i:end])
+            i = end
+        while i < n and not text[i].isspace() and text[i] not in OPERATORS:
+            c = text[i]
+            if c == "'":
+                quoted = True
+                end = text.find("'", i + 1)
+                if end < 0:
+                    raise ValueError("No closing quotation")
+                buf.append(text[i + 1:end])
+                i = end + 1
+            elif c == '"':
+                quoted = True
+                i += 1
+                while i < n and text[i] != '"':
+                    dc = text[i]
+                    if dc == "\\":
+                        if i + 1 >= n:
+                            raise ValueError("No escaped character")
+                        nxt = text[i + 1]
+                        buf.extend((nxt,) if nxt in '$`"\\\n' else (dc, nxt))
+                        i += 2
+                        continue
+                    if text.startswith("$(", i):
+                        sub, end = _read_paren(text, i + 2)
+                        subs.append(sub)
+                        buf.append(text[i:end])
+                        i = end
+                        continue
+                    if text.startswith("${", i):
+                        inner, end = _read_brace(text, i + 2, in_double=True)
+                        subs.extend(inner)
+                        buf.append(text[i:end])
+                        i = end
+                        continue
+                    if dc == "`":
+                        sub, end = _read_backtick(text, i + 1, in_double=True)
+                        subs.append(sub)
+                        buf.append(text[i:end])
+                        i = end
+                        continue
+                    buf.append(dc)
+                    i += 1
+                if i >= n:
+                    raise ValueError("No closing quotation")
+                i += 1
+            elif c == "\\":
+                if i + 1 >= n:
+                    raise ValueError("No escaped character")
+                quoted = True
+                buf.append(text[i + 1])
+                i += 2
+            elif text.startswith("$(", i):
+                sub, end = _read_paren(text, i + 2)
+                subs.append(sub)
+                buf.append(text[i:end])
+                i = end
+            elif text.startswith("${", i):
+                inner, end = _read_brace(text, i + 2)
+                subs.extend(inner)
+                buf.append(text[i:end])
+                i = end
+            elif c == "`":
+                sub, end = _read_backtick(text, i + 1, in_double=False)
+                subs.append(sub)
+                buf.append(text[i:end])
+                i = end
+            else:
+                buf.append(c)
+                i += 1
+        word = "".join(buf)
+        if not quoted and word.isascii() and word.isdigit() and i < n and text[i] in "<>":
+            op_start = i
+            while i < n and text[i] in OPERATORS and text[i:i + 2] not in {">(", "<("}:
+                i += 1
+            op = text[op_start:i]
+            if op in REDIRECTIONS:
+                tokens.append((word + op, "redir", []))
+                continue
+            i = op_start
+        tokens.append((word, "word", subs))
+    return tokens
 
 
 def _command_position(prefix: list[str]) -> bool:
@@ -149,35 +438,62 @@ def _command_position(prefix: list[str]) -> bool:
     return i == len(prefix)
 
 
-def _commands(text: str, depth: int = 0) -> Iterator[list[str]]:
-    """Each simple command's words, including those run by sh -c, eval, $(...) and backticks."""
-    text = text.replace("\n", ";").replace("`", "$(")
-    # POSIX shlex otherwise consumes the last separator in an unquoted Windows path.
+def _commands(text: str, depth: int = 0, parent_concurrent: bool = False) -> Iterator[tuple[list[str], bool, bool]]:
+    """Each simple command's words, whether it may run concurrently, and whether it has an
+    ambiguous or dynamic redirection, including commands run by sh -c, eval, $(...), process
+    substitutions, and backticks."""
+    text = text.replace("\n", ";")
+    # POSIX lexing otherwise consumes the last separator in an unquoted Windows path.
     text = re.sub(r"\\(?=(?:agy|antigravity)\b)", "/", text, flags=re.I)
     try:
-        lexer = shlex.shlex(text, posix=True, punctuation_chars=True)
-        lexer.whitespace_split = True
-        lexer.commenters = ""  # _without_data drops real comments; a # inside a word is text
-        words = list(lexer)
-    except ValueError:  # an unfinished quote, say in a heredoc: plain words still show programs
-        words = [word.strip("'\"") for word in text.split()]
+        tokens = _lex(text)
+        concurrent = parent_concurrent or _first_concurrent(tokens)
+    except ValueError as error:  # an unfinished quote, say in a heredoc: plain words still show programs
+        if "substitution" in str(error) or any(m in text for m in ("$(", "`", "<(", ">(")):
+            raise _Uninspected(text) from error
+        tokens = [(word.strip("'\""), "word", [])
+                  for word in re.split(r"[\s;&|()<>`]+", text) if word.strip("'\"")]
+        concurrent = True
     command: list[str] = []
-    for word in [*words, ";"]:
-        if word and set(word) <= OPERATORS:
-            yield from _run_by(command, depth)
-            yield command
+    unsafe_redir = False
+    i = 0
+    while i < len(tokens):
+        word, kind, subs = tokens[i]
+        i += 1
+        if kind == "op":
+            yield from _run_by(command, depth, concurrent)
+            yield command, concurrent, unsafe_redir
             command = []
+            unsafe_redir = False
+        elif kind == "redir":
+            if i < len(tokens) and tokens[i][1] == "word":
+                target_word, _, target_subs = tokens[i]
+                i += 1
+                if target_subs or set(target_word) & set("$`{}*?[]<>"):
+                    unsafe_redir = True
+                if target_subs:
+                    if depth >= 4:
+                        raise _Uninspected(target_word)
+                    for sub in target_subs:
+                        yield from _commands(sub, depth + 1, parent_concurrent=True)
+            else:
+                unsafe_redir = True
         else:
             command.append(word)
-            if "$(" in word and depth < 4:  # a quoted $(...) still runs
-                yield from _commands(word, depth + 1)
+            if subs:  # an unsingle-quoted $(...), `...`, <(...), or >(...) still runs
+                if depth >= 4:
+                    raise _Uninspected(word)
+                for sub in subs:
+                    yield from _commands(sub, depth + 1, parent_concurrent=True)
+    yield from _run_by(command, depth, concurrent)
+    yield command, concurrent, unsafe_redir
 
 
-def _run_by(command: list[str], depth: int) -> Iterator[list[str]]:
+def _run_by(command: list[str], depth: int, parent_concurrent: bool) -> Iterator[tuple[list[str], bool, bool]]:
     """The commands in the script that a shell or eval in this command runs."""
     for i, word in enumerate(command):
         shell = word.rsplit("/", 1)[-1].lower().removesuffix(".exe")
-        if shell not in SHELLS or depth >= 4:
+        if shell not in SHELLS:
             continue
         # Start the nested command after the shell options, including bash -e -c and cmd /c.
         start = i + 1
@@ -188,17 +504,23 @@ def _run_by(command: list[str], depth: int) -> Iterator[list[str]]:
                 break
         if start == i + 1 and shell != "eval" and not _command_position(command[:i]):
             continue  # A shell name used as data, such as the search term in git grep cmd agy.
-        yield from _commands(" ".join(command[start:]), depth + 1)
+        if depth >= 4:
+            if start < len(command):
+                raise _Uninspected(" ".join(command))
+            continue
+        yield from _commands(" ".join(command[start:]), depth + 1, parent_concurrent=parent_concurrent)
         return
 
 
-def _rule(program: str, args: list[str], alone: bool = False) -> str | None:
-    """The rule a program and its arguments break, if any. `alone`: this is the whole command."""
+def _rule(program: str, args: list[str], alone: bool = False, direct: bool = False) -> str | None:
+    """The rule a program and its arguments break, if any. `alone`: this is the whole command;
+    `direct`: rm is at command position (not under sudo, env, xargs or find -exec)."""
     if re.fullmatch(r"(agy|antigravity)(\.(exe|cmd|bat))?", program.rsplit("\\", 1)[-1], re.I):
         return "antigravity"
     short = _short(args)
     if program == "rm" and ({"r", "R"} & short or "--recursive" in args) and (
-            "f" in short or "--force" in args) and not (alone and _in_temp(args)):
+            "f" in short or "--force" in args) and not (
+                (alone or direct) and _in_temp(args, direct_only=not alone)):
         return "destructive"
     if program == "git":
         sub, rest = _subcommand(args)
@@ -225,20 +547,88 @@ def _rule(program: str, args: list[str], alone: bool = False) -> str | None:
     return None
 
 
-def _in_temp(args: list[str]) -> bool:
-    """Whether rm names targets and each one, a literal absolute path with no .. in it, resolves
-    inside the system temp folder."""
+def _in_temp(args: list[str], *, direct_only: bool = False) -> bool:
+    """Whether rm names targets and each one, a literal absolute path with no .. in it, sits and
+    resolves inside the system temp folder. With direct_only, each target must be a direct child of
+    an unreplaceable temp root with no trailing slash or indirect parent."""
     end = args.index("--") if "--" in args else len(args)
+    if any(set(a) & EXPANSIONS for a in args[:end]):
+        return False
     targets = [a for a in args[:end] if not a.startswith("-")] + args[end + 1:]
-    roots = [os.path.realpath(r) for r in (os.environ.get("TMPDIR"), "/tmp", "/private/tmp") if r]
+    raw_roots = [r.rstrip("/") or "/" for r in (os.environ.get("TMPDIR"), "/tmp", "/private/tmp") if r]
+    literal_roots = [os.path.normpath(r) for r in raw_roots]
+    roots = [os.path.realpath(r) for r in raw_roots]
     for target in targets:
-        if (not os.path.isabs(target) or set(target) & set("$`*?[]{}")
+        if (not os.path.isabs(target) or set(target) & EXPANSIONS
                 or ".." in target.replace("\\", "/").split("/")):
             return False  # left for the shell to expand, or climbing out: Forge can't tell where
+        literal = os.path.normpath(target)
+        if not any(literal != root and _under(literal, root) for root in literal_roots):
+            return False
+        parent = os.path.realpath(os.path.dirname(literal))
+        if not any(_under(parent, root) for root in roots):
+            return False
         path = os.path.realpath(target)
         if not any(path != root and _under(path, root) for root in roots):
             return False
+        if direct_only:
+            normalized = target.replace("\\", "/")
+            if not normalized.startswith("/") or normalized.startswith("//"):
+                return False
+            parts = normalized[1:].split("/")
+            if len(parts) < 2 or any(part in {"", ".", ".."} for part in parts):
+                return False
+            parent = "/" + "/".join(parts[:-1])
+            if parent not in raw_roots or not _unreplaceable_dir(parent):
+                return False
     return bool(targets)  # no targets: xargs or find supplies them
+
+
+def _unreplaceable_dir(path: str) -> bool:
+    """Whether a POSIX directory and every ancestor (or missing suffix) cannot be replaced by
+    an earlier command running as the current user in the same shell chain."""
+    if os.name != "posix" or not path.startswith("/") or path.startswith("//"):
+        return False
+    if not hasattr(os, "geteuid") or os.geteuid() == 0 or not hasattr(os, "getuid") or os.getuid() == 0:
+        return False
+    pending = [part for part in path.split("/") if part]
+    if not pending or any(part in {".", ".."} for part in pending):
+        return False
+    try:
+        root_st = os.lstat("/")
+    except OSError:
+        return False
+    if root_st.st_uid != 0 or not stat.S_ISDIR(root_st.st_mode) or (root_st.st_mode & 0o022):
+        return False
+    cur, cur_st, hops = "/", root_st, 0
+    while pending:
+        name = pending.pop(0)
+        nxt = f"/{name}" if cur == "/" else f"{cur}/{name}"
+        try:
+            st = os.lstat(nxt)
+        except FileNotFoundError:
+            # Missing suffix (e.g. /private/tmp on Linux) stays safe if cur cannot be written.
+            return not (cur_st.st_mode & 0o022)
+        except OSError:
+            return False
+        if cur_st.st_mode & 0o022 or st.st_uid != 0:
+            return False
+        if stat.S_ISLNK(st.st_mode):
+            hops += 1
+            if hops > 8:
+                return False
+            link = os.readlink(nxt)
+            parts = [part for part in link.split("/") if part]
+            if link.startswith("/"):
+                cur, cur_st = "/", root_st
+            elif any(part in {".", ".."} for part in parts):
+                return False
+            pending = parts + pending
+            continue
+        if not stat.S_ISDIR(st.st_mode):
+            return False
+        cur, cur_st = nxt, st
+    return True
 
 
 def _under(path: str, root: str) -> bool:
