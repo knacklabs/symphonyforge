@@ -7,13 +7,26 @@
   "fix_kind_explicit": false,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2027-01-02T06:22:12.117774+00:00",
       "step": "start"
+    },
+    {
+      "at": "2027-01-02T06:28:00.714023+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "badfb7e595d6803689c4c3114c16567f767722b3",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Scope GitHub rate-limit cooldowns per API pool (graphql vs core) and fall back to GitHub REST for gh pr view, gh pr list, and watched pull_batch reads when GraphQL is rate-limited or cooling down."
+  "why": "Scope GitHub rate-limit cooldowns per API pool (graphql vs core) and fall back to GitHub REST for gh pr view, gh pr list, and watched pull_batch reads when GraphQL is rate-limited or cooling down.",
+  "worker": "antigravity"
 }
