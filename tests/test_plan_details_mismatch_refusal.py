@@ -64,9 +64,9 @@ def test_1_read_refuses_mismatched_done_when_details_before_early_exits(repo, ca
         notes = (
             f"---\nreader: claude (opus)\nread_hash: {doc_hash}\nround: 2\n"
             "passed: no\nread_bar: narrow\n---\n\n"
-            "## Round 1\n\n1. Unresolved detail mismatch. (Frequency 2, Harm 3, Cost 1)\n"
+            "## Round 1\n\n1. Unresolved detail mismatch.\n   Gain 3, Work 1, Harm 3\n"
             "   Disposition: keep - will check\n\n"
-            "## Round 2\n\n2. Still open note. (Frequency 2, Harm 3, Cost 1)\n"
+            "## Round 2\n\n2. Still open note.\n   Gain 3, Work 1, Harm 3\n"
         )
     (shop / "plans" / "SHOP.read.md").write_text(notes, encoding="utf-8")
     read = repo.forge("read", "SHOP")
