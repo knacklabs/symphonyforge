@@ -1,0 +1,323 @@
+{
+  "items": [
+    {
+      "key": "bug\tsrc/forge/adapters/cloud_http.py\tEnsure interrupted error responses cannot prevent local disconnect cleanup\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/adapters/cloud_http.py",
+      "line": 105,
+      "text": "Ensure interrupted error responses cannot prevent local disconnect cleanup",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/state/cloud_spool.py\tEnforce owner-only permissions when reopening existing spool files\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/state/cloud_spool.py",
+      "line": 413,
+      "text": "Enforce owner-only permissions when reopening existing spool files",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/state/cloud_spool.py\tKeep queued events isolated by the full connection identifier\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/state/cloud_spool.py",
+      "line": 129,
+      "text": "Keep queued events isolated by the full connection identifier",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/state/cloud_spool.py\tPrevent events from being queued under an obsolete repository binding\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/state/cloud_spool.py",
+      "line": 396,
+      "text": "Prevent events from being queued under an obsolete repository binding",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/state/cloud_spool.py\tPrevent relative file paths from passing the model allow-list\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/state/cloud_spool.py",
+      "line": 54,
+      "text": "Prevent relative file paths from passing the model allow-list",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/state/cloud_spool.py\tStop cached connections from recreating queues after disconnect\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/state/cloud_spool.py",
+      "line": 162,
+      "text": "Stop cached connections from recreating queues after disconnect",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/state/slack_platform.py\trestrict_private_path runs icacls /inheritance:r /grant:r without removing explicit ACEs granted to other trustees on Windows.",
+      "kind": "bug",
+      "path": "src/forge/state/slack_platform.py",
+      "line": 220,
+      "text": "restrict_private_path runs icacls /inheritance:r /grant:r without removing explicit ACEs granted to other trustees on Windows.",
+      "from": "worker",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/cloud.py\tAvoid promising a retention policy for arbitrary Cloud receivers\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/workflows/cloud.py",
+      "line": 502,
+      "text": "Avoid promising a retention policy for arbitrary Cloud receivers",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/cloud.py\tKeep delivery health scoped to the current Cloud connection\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/workflows/cloud.py",
+      "line": 406,
+      "text": "Keep delivery health scoped to the current Cloud connection",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/cloud.py\tNot done: 1. disconnect cleanly across remembered repositories\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/workflows/cloud.py",
+      "line": 495,
+      "text": "Not done: 1. disconnect cleanly across remembered repositories",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/cloud.py\tReject negative responses at the consent prompt before transmitting identity\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/workflows/cloud.py",
+      "line": 308,
+      "text": "Reject negative responses at the consent prompt before transmitting identity",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/cloud.py\tReport a rejected connection when the repository request returns 401\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/workflows/cloud.py",
+      "line": 370,
+      "text": "Report a rejected connection when the repository request returns 401",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/cloud.py\tRequire an explicit approved device status before saving credentials\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/workflows/cloud.py",
+      "line": 253,
+      "text": "Require an explicit approved device status before saving credentials",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/cloud.py\tRequire typed confirmation for non-default loopback endpoints\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/workflows/cloud.py",
+      "line": 279,
+      "text": "Require typed confirmation for non-default loopback endpoints",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/cloud.py\tValidate the server-supplied user code before printing it to the terminal\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/workflows/cloud.py",
+      "line": 325,
+      "text": "Validate the server-supplied user code before printing it to the terminal",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/cloud_fake.py\tStandard: Tests own and clean up every process they start\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "tests/cloud_fake.py",
+      "line": 285,
+      "text": "Standard: Tests own and clean up every process they start",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_cloud_connect.py\tGate: URL validation test fails on Windows before reaching URL validation\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "tests/test_cloud_connect.py",
+      "line": 219,
+      "text": "Gate: URL validation test fails on Windows before reaching URL validation",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_cloud_connect.py\tGate: test_10_poll_rate_limit_honors_retry_after\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "tests/test_cloud_connect.py",
+      "line": 422,
+      "text": "Gate: test_10_poll_rate_limit_honors_retry_after",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_cloud_connect.py\tGate: test_3_connect_refusals_preserve_existing_connection\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "tests/test_cloud_connect.py",
+      "line": 221,
+      "text": "Gate: test_3_connect_refusals_preserve_existing_connection",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_cloud_connect.py\tStandard: No internal monkeypatching\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "tests/test_cloud_connect.py",
+      "line": 382,
+      "text": "Standard: No internal monkeypatching",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_cloud_connect.py\tTest: browser denial must preserve an existing connection\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "tests/test_cloud_connect.py",
+      "line": 202,
+      "text": "Test: browser denial must preserve an existing connection",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_cloud_connect.py\tTest: verify connection-keyed hashes in the projected preview rows\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "tests/test_cloud_connect.py",
+      "line": 493,
+      "text": "Test: verify connection-keyed hashes in the projected preview rows",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_cloud_connect.py\tTest: verify delivery recovery on the same Cloud connection\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "tests/test_cloud_connect.py",
+      "line": 519,
+      "text": "Test: verify delivery recovery on the same Cloud connection",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_cloud_connect.py\tTest: verify the exact machine identity is disclosed before transmission\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "tests/test_cloud_connect.py",
+      "line": 155,
+      "text": "Test: verify the exact machine identity is disclosed before transmission",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/adapters/cloud_http.py\tFollow-up: Apply the documented response limit to HTTP errors",
+      "kind": "edge",
+      "path": "src/forge/adapters/cloud_http.py",
+      "line": 107,
+      "text": "Follow-up: Apply the documented response limit to HTTP errors",
+      "from": "review",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/cloud.py\tReport tracking and delivery health for the checkout's current origin",
+      "kind": "edge",
+      "path": "src/forge/workflows/cloud.py",
+      "line": 414,
+      "text": "Report tracking and delivery health for the checkout's current origin",
+      "from": "review",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/cloud.py\tStop reporting expired credentials as a healthy connection",
+      "kind": "edge",
+      "path": "src/forge/workflows/cloud.py",
+      "line": 405,
+      "text": "Stop reporting expired credentials as a healthy connection",
+      "from": "review",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/test_cloud_connect.py\tGate: test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache",
+      "kind": "edge",
+      "path": "tests/test_cloud_connect.py",
+      "line": 459,
+      "text": "Gate: test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache",
+      "from": "review",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "improve\tsrc/forge/sync.py\tforge-cloud is a separate console script not listed in COMMANDS so docs/commands.md omits it after forge sync; docs/guide.md already covers it.",
+      "kind": "improve",
+      "path": "src/forge/sync.py",
+      "line": 1,
+      "text": "forge-cloud is a separate console script not listed in COMMANDS so docs/commands.md omits it after forge sync; docs/guide.md already covers it.",
+      "from": "worker",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

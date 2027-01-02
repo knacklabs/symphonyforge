@@ -1250,6 +1250,11 @@
       "order": 154
     },
     {
+      "key": "FORGE-CLOUD-1",
+      "title": "Optional Symphony Cloud live sync and team rollout",
+      "order": 155
+    },
+    {
       "key": "FORGE-RELEASES-1",
       "title": "Planned releases and board delivery forecasts",
       "order": 155

@@ -65,6 +65,16 @@ or use `forge stop --id <id>` for one board entry. The host's stop key asks firs
 trees end before a place is freed; waiting runs leave the line and never start. If Forge cannot
 verify the recorded process, it refuses and terminates nothing. Workers never run this command.
 
+## Symphony Cloud (optional)
+
+Forge needs no hosted service, and git stays the database. An optional, write-only connection to Symphony Cloud (or any server implementing [docs/cloud-protocol.md](cloud-protocol.md)) exists and is off until a person connects.
+
+- **Connect:** a person runs `forge-cloud connect` in an interactive terminal (agents and redirected scripts are refused), reads the disclosure and exact machine/git identity (pass `--no-git-identity` to omit git name/email), confirms before any network request, and approves in the browser. Non-default hosts or ports require typed confirmation.
+- **What is sent:** allow-listed step/phase enums, wait durations and reason codes, review counts (never finding text), token counts, validated model names, effort enums, pull request numbers, and connection-keyed item hashes. At connect, once (unless `--no-git-identity`), git `user.name`/`user.email` and the machine name are sent.
+- **What Forge's Cloud connector never sends:** code, prompts, plan text, findings, questions, or file paths. [SECURITY.md](../SECURITY.md#optional-connection-to-symphony-cloud) lists every field.
+- **Inspect and check:** `forge-cloud show --preview` prints a privacy summary header above projected rows and sends nothing. `forge-cloud show` prints waiting rows. `forge-cloud status` reports connection, tracking, waiting count, and delivery health.
+- **Stop:** `forge-cloud disconnect` revokes the token best-effort and removes local credentials and queued rows across remembered repositories. It cannot retract identity or events already stored on the remote server.
+
 ## Where to start
 
 Run `forge next` whenever you're unsure. It says where things stand in one sentence and prints the

@@ -22,6 +22,29 @@ Forge treats coding agents as **cooperative developers**, not untrusted code ins
 4. **Trusted-base PR review check:** `.github/workflows/forge-review.yml` runs workflow code from the repository's default branch and treats pull-request diffs as untrusted input. Note that local review verdicts are stored in `.factory/` and verified by hash rather than cryptographic signature; on public repositories, enforce GitHub branch protection with required CI tests and maintainer review before merging external pull requests.
 5. **Untrusted input boundaries:** PR comments and GitHub issue bodies are not automatically fed into unattended workers. CI test logs do reach workers during failure-repair rounds, so treat third-party test output with care when running unattended builds on untrusted dependencies.
 
+## Optional connection to Symphony Cloud
+
+Forge needs no hosted service, and git stays the database. An optional connection to Symphony Cloud (or any compatible server implementing Forge's [open 5-endpoint sync protocol](docs/cloud-protocol.md)) exists. It is off until a person runs `forge-cloud connect` in an interactive terminal, and it is write-only: Forge sends allow-listed counts, timestamps, statuses, and connection-keyed hashes for work in progress and reads nothing back.
+
+- **Off by default, interactive person consent.** The only switch is `cloud.json` in Forge's config directory, written only after a person passes the agent-environment and interactive-TTY checks, reads the disclosure and exact machine/git identity, presses Enter to confirm, and approves in a browser. No `forge.toml` setting or environment variable turns it on or points it elsewhere. Non-default hosts or ports require typed confirmation.
+- **One-way transmission.** Transmission to the configured receiver is a one-way step. `forge-cloud disconnect` stops future reporting, revokes the token best-effort, and removes local credentials and queued rows across remembered repositories, but cannot retract git identity or events already received by the remote server.
+- **Owner-only local storage.** `cloud.json`, `cloud-repos.json`, spool/sending files, and temporary files use owner-only permissions (`0600`/`0700` on POSIX; owner-only NTFS ACLs on Windows via `slack_platform`).
+- **Transport hardening.** Requests enforce `https://` (or loopback `http://` only) as the last decision point inside `src/forge/adapters/cloud_http.py`, register only HTTP/HTTPS handlers (no `file://` or `ftp://`), never follow redirects, and cap responses at 1 MiB. Returned `verification_url` values undergo the same URL safety check before being displayed or opened.
+- **Keyed hashes and strict allow-list.** Every event row is rebuilt from a strict allow-list (`src/forge/state/cloud_spool.py`): item and story names use connection-keyed HMAC-SHA256 (`hmac(token_id, "forge-item:" + name)[:32]`) so unrelated connections cannot correlate identical names; `review.findings` is always an integer count; `effort` is restricted to `("low", "medium", "high", "xhigh", "max")`; `model` must match a strict safe identifier pattern. Unauthenticated `forge-cloud show --preview` uses unkeyed SHA-256 and prints a privacy summary header.
+- **Only authorized repositories.** A checkout reports only when its `origin` remote matches a repository held by the connected account via token-scoped hashes (`sha256("forge-repo:" + token_id + ":" + owner/name)`). Spool filenames include both token and origin hashes so switching between authorized repositories never mixes offline rows.
+
+**Forge's Cloud connector never sends:**
+
+- Source code, diffs, commit messages, commit hashes, branch names, or file paths.
+- Prompts, agent output, transcripts, or any log under the Forge directory.
+- Plan text: titles, "why", "done when", scope, notes, or plaintext item names.
+- Finding titles, file paths, or reasons; question text or answers.
+- Error messages, command lines, process IDs, working directories, or environment variables.
+- Provider session/thread IDs, repository/owner names, remote URLs, or host metrics (CPU/memory/load).
+- In event batches: git user name, email address, or GitHub login.
+
+At connect, once (unless `--no-git-identity` is passed), Forge sends the machine name and git `user.name`/`user.email` after showing the exact values and asking for confirmation.
+
 ## Recommendations for public and production repositories
 
 - Keep `merge = "human"` (the default) on repositories that deploy to production or accept external contributions.

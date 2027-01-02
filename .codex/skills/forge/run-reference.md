@@ -903,7 +903,10 @@ verified copy so the owner can inspect and remove the leftover folder manually.
 
 ## Reminders in forge next
 
-`forge next` may print, once, that no release is planned for a GitHub repo that has roadmap stories. Pass the line on to the owner in your next message. Do not start work because of it, and do not choose a release name or date yourself.
+`forge next` may print, once, that no release is planned for a GitHub repo that has roadmap stories,
+or that this repo's team uses Symphony Cloud. Pass the line on to the owner in your next message.
+Do not start work because of it, do not choose a release name or date yourself, and do not run
+`forge-cloud`: a person runs it in their own interactive terminal.
 
 ## Confirmed regressions
 

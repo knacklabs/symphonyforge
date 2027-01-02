@@ -1,0 +1,112 @@
+# Optional Symphony Cloud live sync and team rollout
+
+2 parts · Risks: one-way transmission of allow-listed timings, counts, hashes, and optional git identity to a configured HTTPS server once a person connects · New moving parts: optional `forge-cloud` CLI and detached background sender writing allow-listed JSONL batches to a configured HTTPS endpoint (Done when 1, 2)
+
+## What changes for you
+
+- Developers who want live work-in-progress visibility in Symphony Cloud (or any compatible server implementing Forge's open 5-endpoint sync protocol) can run `forge-cloud connect` in their own interactive terminal (agents and non-interactive scripts are refused). Forge prints the full privacy disclosure and the exact machine name and optional git name/email *before* contacting the server, requires interactive confirmation (with `--no-git-identity` to omit git name/email), and completes a browser device-code approval. (Source: the owner's decision on PR #898, 1 Jan 2027)
+- Once connected, Forge's Cloud connector projects only strict allow-listed counts, timestamps, status enums, and keyed hashes for repositories currently held by the connected account — Forge's Cloud connector never sends code, prompts, plan text, findings, questions, or file paths. `forge-cloud show --preview` prints a plain-English privacy summary header above the projected rows, `forge-cloud status` reports connection and delivery health, and `forge-cloud disconnect` stops reporting and removes local tokens and queued rows across remembered repositories. (Source: the owner's decision on PR #898, 1 Jan 2027)
+- A detached background sender flushes queued events without blocking foreground Forge commands, preserves offline rows during transient server or network errors instead of dropping them, detects `origin` remote changes (both newly added GitHub remotes and switches to unauthorized repos), flushes progress beats on long foreground runs and final events when `forge merge` removes a worktree, and enforces HTTPS (or localhost HTTP) on every request. (Source: the owner's decision on PR #898, 1 Jan 2027)
+- Teams using Symphony Cloud can commit `plans/cloud.json` via `forge-cloud enable` on a Forge work branch (blocked for worker commits by the pre-commit hook) so `forge next` reminds unconnected teammates once that the team uses Cloud without contacting Cloud. (Source: the owner's decision on PR #898, 1 Jan 2027)
+- New and existing client repos receive `forge-cloud` off by default with zero Cloud network traffic until a developer connects, plus the optional `plans/cloud.json` team reminder and worker pre-commit guard on upgrade. (Source: the owner's decision on PR #898, 1 Jan 2027)
+
+## Why
+
+Engineering leaders using Symphony Cloud want live visibility into in-progress Forge work across laptops without giving up local-first operation, privacy, or speed. Framing the connector as an off-by-default, write-only open protocol with strict interactive consent, owner-only local storage, and resilient detached spooling lets teams opt in safely while keeping open-source Forge completely self-contained.
+
+## Done when
+
+1. **A person in an interactive terminal (never an agent or redirected script) can connect a machine to Symphony Cloud or a custom `--url` endpoint through `forge-cloud connect`—seeing consent and claimed git identity and confirming before any network request, with `--no-git-identity` supported and browser approval/denial handled—inspect projected rows and summary via `forge-cloud show --preview`, check delivery health via `forge-cloud status`, and disconnect cleanly across remembered repositories while Forge's open 5-route sync protocol and `BRIEF.md` boundary update are documented.**
+2. **Connected Forge commands spool allow-listed events safely with owner-only storage and detached non-blocking delivery—preserving offline rows on transient server errors, re-verifying authorization when `origin` changes, keeping private text/paths out of uploaded payloads, making zero Cloud requests when disconnected or reminder-only, flushing progress beats and post-merge finish events, and allowing teams to commit `plans/cloud.json` via `forge-cloud enable` on a Forge work branch (guarded against worker commits) so `forge next` reminds unconnected teammates once.**
+
+## Risks
+
+- **One-way transmission to external receiver:** Connecting a machine opts into sending allow-listed live work timings, counts, hashed identifiers, and (unless `--no-git-identity` is passed) git name/email to the configured HTTPS endpoint. Once transmitted, `forge-cloud disconnect` stops all future reporting and deletes local credentials and spools, but cannot retract git identity or events already stored by the remote server. Mitigation: off by default, interactive-terminal person-only check, consent + claimed identity printed and confirmed before the first HTTP request, typed host confirmation for non-default URLs, owner-only storage permissions on POSIX and Windows, and instant `forge-cloud disconnect`.
+
+## For the builders
+
+Each new test file starts with `STORY = "FORGE-CLOUD-1"`. Tests invoke real CLI commands (`forge-cloud`, `forge`) against a local fake HTTP server (`tests/cloud_fake.py`) and stub `gh` only. Every round runs `uv run --frozen --python 3.11 pytest -q tests/test_rules.py::test_4_one_test_per_rule tests/test_rules.py::test_5_forge_stays_small` and `uv run --frozen --python 3.11 python scripts/check_forge_imports.py --check`. Keep `src/forge/templates/skill.md` strictly under 61,500 bytes.
+
+### Done-when details
+
+1. Open wire protocol, shared storage contract, HTTP adapter, spool, and `forge-cloud` CLI (part `CONNECT`):
+   - **Decision record & open protocol docs:**
+     - Add `docs/decisions/0111-symphony-cloud-protocol.md` (`status: accepted`, `confirmed_by: "Ravi Kiran Vemula"`, `date: 2027-01-01`, `stories: [FORGE-CLOUD-1]`) explicitly updating `docs/product/BRIEF.md` ("Out of scope") and recording the open write-only sync protocol boundary.
+     - Add `docs/cloud-protocol.md` documenting the default endpoint `DEFAULT_URL = "https://symphony.knacklabs.ai"`, all 5 JSON HTTP routes, headers (`User-Agent: symphony-forge/<ver>`, `Content-Type: application/json`, `Authorization: Bearer <token>` on authenticated routes), no-redirect policy, status codes, and the allow-listed event schema.
+   - **Pinned 5-route HTTP contract (`src/forge/adapters/cloud_http.py`):**
+     - Stdlib `urllib.request` opener built with `_NoRedirect` and **only** `HTTPHandler` / `HTTPSHandler` (no `FileHandler`/`FTPHandler`); 1 MiB response cap (`ANSWER_LIMIT = 1024 * 1024`); returns `Answer(status, data, retry_after)` (`status=0` on timeout, redirect, oversized body, or network/TLS error).
+     - Enforces `https://` (or `http://` ONLY for `localhost` / `127.0.0.1` / `[::1]`) inside `_call()` as the last trusted decision point so tampered `cloud.json` can never transmit bearer tokens over cleartext HTTP.
+     - Exact 5 routes:
+       1. `POST /api/forge/device` (timeout 10s, unauthenticated) body `{device_name, os, forge_version, [git_name, git_email]}` -> `200 {device_code, user_code, verification_url, expires_in, interval}`.
+       2. `POST /api/forge/device/token` (timeout 10s, unauthenticated) body `{device_code}` -> `200 {status: "pending"}` or `{status: "approved", token, token_id, github_login, expires_at}` or `{status: "denied"|"expired"}`.
+       3. `GET /api/forge/repos` (timeout 5s, Bearer) -> `200 {repos: [{id, name_hash}]}` (where `name_hash = sha256(f"forge-repo:{token_id}:{owner.lower()}/{name.lower()}").hexdigest()`).
+       4. `POST /api/forge/events` (timeout 5s, Bearer) body `{v: 1, repo_id, forge_version, sent_at, events: [...]}` -> `200` (ok), `400`/`413` (drop invalid batch), `401` (token revoked/ended), `403` (refresh repo grant once), `5xx`/timeout (retry with backoff).
+       5. `DELETE /api/forge/token` (timeout 3s, Bearer) -> best-effort server revocation on disconnect.
+   - **Pinned shared storage & projection contract (`src/forge/state/cloud_spool.py`):**
+     - `CLOUD_SINCE = "1.2.75"`, `DEFAULT_URL = "https://symphony.knacklabs.ai"`, `SPOOL_CAP = 2 * 1024 * 1024`, `CHECK_SECONDS = 30.0`, `BEAT_SECONDS = 60.0`.
+     - Machine config dir (`config_dir()`, matching `slack_platform.config_dir()`):
+       - `cloud.json`: `{"token": str, "token_id": uuid, "base_url": str, "github_login": str, "expires_at": iso8601}` (private, owner-only).
+       - `cloud-repos.json`: `{"fetched_at": iso8601, "token_id": uuid, "repos": [{"id": str, "name_hash": str}]}`.
+       - `cloud-needs-connect` (sentinel written on `401`, cleared by `connect`/`disconnect`).
+       - `cloud-quiet` (sentinel written on `disconnect`, cleared by `connect`, suppresses reminders).
+     - Per-repo state dir (`.git/forge/`, shared across worktrees via `forge_dir(top)`):
+       - `cloud-repo.json`: `{"state": "tracked"|"untracked", "repo_id": str|None, "owner": str|None, "name": str|None, "reason": str|None, "origin": sha256(origin_url), "token_id": uuid, "checked_at": iso8601, "recheck_at": iso8601|None, "announced": bool}`.
+       - `cloud-spool-<token_id[:8]>.jsonl` and `cloud-sending-<token_id[:8]>.jsonl`: one allow-listed JSON row per line; `SPOOL_CAP` checked **inside** `spool_lock(folder)` using `os.fstat(handle).st_size` with full-write loop.
+       - `cloud-flush.json`: `{"last_sent_at": iso8601|None, "fail_count": int, "head_id": str|None, "head_fails": int, "next_try_at": iso8601|None, "last_error": str|None}`.
+     - Private storage permissions: reuse `slack_platform` owner-only file/dir permission and `replace_file()` helpers for `cloud.json`, `cloud-repos.json`, spool/sending files, and temporary files on both POSIX (`0o600`/`0o700`) and Windows (owner-only ACL checks).
+     - Allow-listed row projection (`project(event, bound)` + `checked(row)`):
+       - Envelope: `{id: uuid, type: one of ("lane","run","beat","phase","review","pr","wait","finished"), at: iso8601, item: sha256("forge-item:"+item)[:32], story: sha256("forge-item:"+key)[:32]|None, kind: "story"|"task"|"fix", [round: int>=1]}`.
+       - Strict per-type keys: `lane` (`lane_id, phase, lane, run_kind, [wait_reason]`), `run` (`run_id, phase, run_kind, [family, model, effort, outcome, token counts]`), `beat` (`run_id, [model, token counts, done, total]`), `phase` (`phase`), `review` (`[review_round], outcome, findings`), `pr` (`number`), `wait` (`[wait_id], phase, wait_kind, [reason]` — `checked()` rejects `wait` with `phase == "start"` when `reason` is missing), `finished` (`{}`). No other local keys are ever copied.
+     - Committed team marker (`plans/cloud.json`, distinct from private machine config): exact 3-line JSON `{"version": 1}\n` carrying no URL, no token, and turning nothing on.
+     - Exported interfaces for `ROLLOUT`: `cloud_spool` (`config_dir`, `token_file`, `ended_file`, `quiet_file`, `repos_file`, `binding_file`, `spool_file`, `sending_file`, `flush_file`, `read_json`, `read_token`, `connected`, `binding`, `spool_lock`, `note` returning `bool`, `rows_for`, `waiting_rows`, `checked`, `forget_repo`, `clear_stale_spools`), plus CLI subcommand hook in `workflows/cloud.py` dispatching `enable` cleanly to `cloud_notices.enable(args)` (with `ROLLOUT` owning `cloud_notices.py`).
+   - **`forge-cloud` CLI (`src/forge/cloud.py`, `src/forge/workflows/cloud.py`, `pyproject.toml`):**
+     - `_person_only()` refuses whenever any agent env var (`CLAUDECODE`, `CODEX_THREAD_ID`, `ANTIGRAVITY_AGENT`, `FORGE_WORKER`, `FORGE_RUNNER`, `FORGE_BOX_GUEST`, etc. checked via `name in os.environ`, not truthiness) is present, AND for `connect` applies `approval.py:129-133`'s interactive terminal rule (`sys.stdin.isatty() and sys.stdout.isatty()`) before any HTTP call (with test seam only via PTY or real TTY stdin/stdout).
+     - `connect [--url URL] [--no-git-identity]`:
+       - Validates URL via `_base_url()` (rejects non-empty `parts.path`; allows `https://` or localhost `http://`; compares `(scheme, hostname, port)` against `DEFAULT_URL` so non-default ports or hosts trigger foreign-host warning + typed-host confirmation before opening browser). Drops `"for development and tests"` from `--url` help.
+       - Prints `CONSENT` scoped strictly to the Cloud connector (`"Forge's Cloud connector never sends code, prompts, plan text, findings, questions, or file paths."`), plus the exact `device_name` and claimed `git_name`/`git_email` (or `(omitted)` with `--no-git-identity`), and requires interactive confirmation (`Press Enter to continue, or Ctrl-C to cancel:`) *before* calling `cloud_http.start_device()`.
+       - Polls `poll_device()` from `pending` until `approved` (saving `cloud.json` with owner-only permissions ONLY after approval) or refuses cleanly on `denied`/`expired` leaving credentials unchanged.
+     - `show [--preview] [--tail N]`: `--preview` prints a short plain-English summary header (e.g. `Preview: N local events scanned -> M rows included, K dropped; 0 free-text fields.`) above the projected JSONL rows.
+     - `status`: uses locale-independent English month names (`day_words`), reports connection, repo tracking status, waiting row count, and last send/failure health from `cloud-flush.json`.
+     - `disconnect`: best-effort `cloud_http.revoke()`, deletes `cloud.json` and `cloud-repos.json`, creates `cloud-quiet`, and removes `cloud-repo.json`, `cloud-flush.json`, `cloud-spool-*.jsonl`, and `cloud-sending-*.jsonl` in the current repo and across every remembered repo in `lane_state.remembered()`.
+     - Update `docs/product/BRIEF.md`, `SECURITY.md` (scoped to Forge's Cloud connector), `ARCHITECTURE.md`, `README.md`, `docs/commands.md`, `docs/guide.md`, `AGENTS.md`, `src/forge/templates/brief.md`, `src/forge/templates/run-reference.md`, `src/forge/templates/skill.md` (`< 61,500` bytes), synced skills, and `.test_durations`.
+   - Tests in `tests/cloud_fake.py` and `tests/test_cloud_connect.py` (`STORY = "FORGE-CLOUD-1"`):
+     - Non-TTY / redirected stdin and agent env var (including empty string `""`) refuse `forge-cloud connect` with 0 HTTP requests and unchanged credentials.
+     - Interactive TTY connect prints consent + claimed git identity before `start_device()`; cancelling before Enter sends 0 HTTP requests; confirming polls `pending` -> `approved` and writes owner-only `cloud.json` (verified on POSIX and Windows permission check); browser `denied` refuses cleanly leaving credentials unchanged; `--no-git-identity` omits `git_name`/`git_email`.
+     - Custom `--url` with non-default path is rejected; non-default port or foreign host requires typed confirmation; tampered `http://` non-localhost `cloud.json` is refused inside `cloud_http._call()`.
+     - `show --preview` prints summary header and only allow-listed hashed fields; `status` in a fresh process reports connection, simulated delivery failure, and recovery; `disconnect` removes credentials and queues across remembered repos.
+   - Smoke check (packaging/entry-point): run `uv build --wheel` and verify `forge-cloud` console script entry point is declared in wheel metadata; record in `Smoke check:` before `Proof list:`.
+
+2. Resilient detached background sender, runtime hooks, and team rollout (part `ROLLOUT`, after `CONNECT`):
+   - **Resilient detached sender (`src/forge/workflows/cloud_send.py`):**
+     - `saved_list()` returns `{}` when `cloud-repos.json` is expired past `LIST_KEPT` (24h) — never `{..., "repos": []}`.
+     - In `_drain()` and `403` grant refresh, any transient `problem` (`503`, timeout, `sign_in_required`, etc.) records failure via `_failed(folder)` and returns immediately without re-binding empty or calling `forget(folder)` — eliminating offline spool data loss.
+     - **Origin-change authorization check:** On `note()`, `kick()`, and `_drain()`, compare current `sha256(origin_url)` against `cloud-repo.json`'s `origin` hash (both for `no_remote`/`not_github` AND for already-`tracked` bindings). Any `origin` change immediately invalidates `cloud-repo.json` and re-verifies against Cloud before delivering any new event, so switching `origin` to an unauthorized fork never leaks events.
+     - **Disconnect & stale-token safety:** Before each HTTP batch send, `_drain()` verifies `read_token().get("token_id") == token_id` and `not ended()`; if disconnected or replaced by a new `token_id`, it exits immediately and purges stale spool/sending files for old token IDs so old rows never reach a later receiver.
+     - Uses `slack_platform.replace_file()` and owner-only temp files (`0o600` / Windows ACL) with `.tmp` cleanup on error in `_drop()`.
+   - **Team rollout & worker guard (`src/forge/workflows/cloud_notices.py`, `src/forge/workflows/githooks.py`):**
+     - Implements `enable(args)` completely (invoked by `forge-cloud enable`): requires `_person_only()`, connected token, `records.require_lane(top)` (must be on a Forge work branch; refuses `main` or non-Forge branches cleanly leaving checkout and index untouched), verifies the repo is tracked by Cloud, writes `{"version": 1}\n` to `plans/cloud.json`, and commits it with git hooks enabled (rolling back index + file on any hook failure).
+     - `connect_reminder(top)` & `doctor_note(top)`: read `origin/<default>:plans/cloud.json` (zero Cloud HTTP calls), remind unconnected devs once in `forge next` and `forge doctor`, silent after `disconnect` (`cloud-quiet`) or in worker/runner/CI envs.
+     - `githooks.py`: pre-commit hook refuses (`worker_cloud_marker`) when `FORGE_WORKER=1` commits edits to `plans/cloud.json`.
+   - **Runtime hooks:** Wire `src/forge/cli.py` (capturing `folder = forge_dir(Path(top))` *before* `forge merge` deletes an item worktree so `item finished` flushes immediately), `src/forge/state/event_log.py`, `src/forge/workflows/event_log.py` (calling `cloud_send.kick(top)` from `record_progress()` when `cloud_spool.note()` returns `True`), `src/forge/workflows/records.py`, `src/forge/workflows/runner_loop.py`, `src/forge/workflows/nextstep.py`, and `src/forge/workflows/doctor_checks.py`.
+   - Tests in `tests/test_cloud_send.py`, `tests/test_cloud_rollout.py`, `tests/test_contracts.py`, `tests/test_machine_views_recent_finished_items.py`, `tests/test_split_commands.py` (`STORY = "FORGE-CLOUD-1"`):
+     - Expired repo list + transient `503` (and `403` refresh + transient `503`) preserves spooled rows and delivers them once Cloud recovers.
+     - `no_remote` repo that later adds a GitHub `origin` binds and flushes automatically; switching an already-tracked repo's `origin` to an unauthorized fork sends 0 new events to Cloud.
+     - Real local events with private text/paths (`worker question` containing a file path, `lane joined` containing checkout root) upload ONLY allow-listed keys and hashes — fake server asserts zero raw paths or question text in `POST /api/forge/events`.
+     - Disconnect during pending delivery across two remembered repos stops delivery and clears queues; reconnecting to a second fake receiver delivers 0 old rows.
+     - Detached non-blocking delivery: fake server holds `POST /api/forge/events` open on a barrier; foreground Forge command returns promptly and records a second event before the barrier releases, and queued rows survive a dropped connection.
+     - Zero Cloud HTTP requests from ordinary commands (`forge next`, `forge doctor`) before connecting, with `plans/cloud.json` merged, and after `forge-cloud disconnect`.
+     - `forge-cloud enable` commits `plans/cloud.json` with real git hooks enabled on a Forge fix branch, refuses cleanly on `main` leaving checkout/index unchanged, reminds unconnected devs once in `forge next`, and `FORGE_WORKER=1` pre-commit hook refuses `plans/cloud.json` edits.
+
+### New and existing repos
+
+- **New client repos** (`forge init`): get optional `forge-cloud` (off by default, zero Cloud calls until connected) and the `plans/cloud.json` worker pre-commit guard.
+- **Existing client repos** (`forge upgrade`): get optional `forge-cloud`, the one-time `forge next` team reminder when `plans/cloud.json` exists, and the worker pre-commit guard with no `forge.toml` or `.factory/` migration.
+
+## Tasks
+
+| ID | Name | What it delivers | Covers | Scope | Tests | After | User-facing | Developer |
+|---|---|---|---|---|---|---|---|---|
+| CONNECT | Open protocol, HTTP adapter, storage contract, and `forge-cloud` CLI | Adds `0111-symphony-cloud-protocol.md`, `docs/cloud-protocol.md`, `cloud_http.py`, `cloud_spool.py` (`CLOUD_SINCE = "1.2.75"`, pinned schemas, owner-only storage), `cloud.py`, `workflows/cloud.py` (interactive TTY consent before transmit, `--no-git-identity`, `--preview` summary, URL/scheme hardening, multi-repo disconnect), `pyproject.toml`, and docs/SECURITY updates. | 1 | `docs/decisions/0111-symphony-cloud-protocol.md`, `docs/cloud-protocol.md`, `docs/product/BRIEF.md`, `SECURITY.md`, `ARCHITECTURE.md`, `README.md`, `docs/commands.md`, `docs/guide.md`, `AGENTS.md`, `pyproject.toml`, `src/forge/adapters/cloud_http.py`, `src/forge/state/cloud_spool.py`, `src/forge/cloud.py`, `src/forge/workflows/cloud.py`, `src/forge/templates/brief.md`, `src/forge/templates/run-reference.md`, `src/forge/templates/skill.md`, `.claude/skills/forge/run-reference.md`, `.codex/skills/forge/run-reference.md`, `.test_durations` | `tests/cloud_fake.py`, `tests/test_cloud_connect.py` | | no | |
+| ROLLOUT | Resilient detached sender, hooks, and `plans/cloud.json` team rollout | Adds `cloud_send.py` (offline resilience, origin-change re-auth, stale-token purge, Windows-safe `0o600` atomic writes) and `cloud_notices.py` (complete `enable` + reminders), wires `cli.py`, `event_log.py`, `records.py`, `runner_loop.py`, `nextstep.py`, `doctor_checks.py`, and `githooks.py` (`worker_cloud_marker`). | 2 | `src/forge/workflows/cloud_send.py`, `src/forge/workflows/cloud_notices.py`, `src/forge/cli.py`, `src/forge/state/event_log.py`, `src/forge/workflows/event_log.py`, `src/forge/workflows/records.py`, `src/forge/workflows/runner_loop.py`, `src/forge/workflows/nextstep.py`, `src/forge/workflows/doctor_checks.py`, `src/forge/workflows/githooks.py`, `.test_durations` | `tests/test_cloud_send.py`, `tests/test_cloud_rollout.py`, `tests/test_contracts.py`, `tests/test_machine_views_recent_finished_items.py`, `tests/test_split_commands.py` | CONNECT | no | |
+
+New moving parts: optional `forge-cloud` CLI and detached background sender writing allow-listed JSONL batches to a configured HTTPS endpoint (Done when 1, 2)

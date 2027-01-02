@@ -1,0 +1,43 @@
+{
+  "accounting_since": "2027-01-01T11:54:02.851050+00:00",
+  "approval": {
+    "at": "2027-01-01T12:22:05.905060+00:00",
+    "by": "human-via-Antigravity",
+    "event": "19335",
+    "hash": "033a0d4986d8087bcd0759811f96f21276464d2309ea54bb4f654220d2b37d1a",
+    "login": "vrknetha",
+    "plan_hash": "91cefac6597a8b236d5af3c40afe1a07ca2673f6",
+    "read_at": "2027-01-01T12:04:33.497047+00:00",
+    "round": 2,
+    "runtime": "antigravity",
+    "session": "d6c8e1ae-3d32-4c0b-8a8f-c071380feccd"
+  },
+  "doc": "plans/FORGE-CLOUD-1.md",
+  "human_touches": 2,
+  "status": "approved",
+  "steps": [
+    {
+      "at": "2027-01-01T11:54:02.835686+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2027-01-01T11:59:05.563096+00:00",
+      "step": "read"
+    },
+    {
+      "at": "2027-01-01T12:04:33.615630+00:00",
+      "step": "read"
+    },
+    {
+      "at": "2027-01-01T12:22:06.854701+00:00",
+      "step": "approved"
+    }
+  ],
+  "title": "Optional Symphony Cloud live sync and team rollout",
+  "touch_ids": [
+    "8a372c4df577657e8f7ef9fc",
+    "c60546b3890fc5bc0f8153dd"
+  ],
+  "touch_tracking": true,
+  "touches": 2
+}
