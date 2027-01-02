@@ -1,0 +1,15 @@
+{
+  "accounting_since": "2027-01-02T14:17:54.352436+00:00",
+  "doc": "plans/FORGE-PLANTIER-1.md",
+  "human_touches": 0,
+  "status": "planning",
+  "steps": [
+    {
+      "at": "2027-01-02T14:17:54.333951+00:00",
+      "step": "start"
+    }
+  ],
+  "title": "Let developers share AI coding plan tiers with Symphony Cloud",
+  "touch_tracking": true,
+  "touches": 0
+}
