@@ -249,6 +249,110 @@
       "security": false,
       "title": "Gate: test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache",
       "work": 1
+    },
+    {
+      "area": "_spool_stem() in src/forge/state/cloud_spool.py",
+      "file": "src/forge/state/cloud_spool.py",
+      "gain": 5,
+      "harm": 5,
+      "line": 129,
+      "outcome": "open",
+      "reason": "",
+      "round": 5,
+      "security": true,
+      "title": "Keep queued events isolated by the full connection identifier",
+      "work": 2
+    },
+    {
+      "area": "connect() in src/forge/workflows/cloud.py",
+      "file": "src/forge/workflows/cloud.py",
+      "gain": 5,
+      "harm": 5,
+      "line": 308,
+      "outcome": "open",
+      "reason": "",
+      "round": 5,
+      "security": true,
+      "title": "Reject negative responses at the consent prompt before transmitting identity",
+      "work": 2
+    },
+    {
+      "area": "connect() in src/forge/workflows/cloud.py",
+      "file": "src/forge/workflows/cloud.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 325,
+      "outcome": "open",
+      "reason": "",
+      "round": 5,
+      "security": true,
+      "title": "Validate the server-supplied user code before printing it to the terminal",
+      "work": 2
+    },
+    {
+      "area": "_call() in src/forge/adapters/cloud_http.py",
+      "file": "src/forge/adapters/cloud_http.py",
+      "gain": 4,
+      "harm": 4,
+      "line": 105,
+      "outcome": "open",
+      "reason": "",
+      "round": 5,
+      "security": true,
+      "title": "Ensure interrupted error responses cannot prevent local disconnect cleanup",
+      "work": 2
+    },
+    {
+      "area": "status() in src/forge/workflows/cloud.py",
+      "file": "src/forge/workflows/cloud.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 414,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 5,
+      "security": false,
+      "title": "Report tracking and delivery health for the checkout's current origin",
+      "work": 2
+    },
+    {
+      "area": "status() in src/forge/workflows/cloud.py",
+      "file": "src/forge/workflows/cloud.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 405,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 5,
+      "security": false,
+      "title": "Stop reporting expired credentials as a healthy connection",
+      "work": 2
+    },
+    {
+      "area": "test_6_show_preview_and_token_scoped_status_health() in tests/test_cloud_connect.py",
+      "file": "tests/test_cloud_connect.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 519,
+      "outcome": "open",
+      "reason": "",
+      "round": 5,
+      "security": false,
+      "title": "Test: verify delivery recovery on the same Cloud connection",
+      "work": 2
+    },
+    {
+      "area": "test_6_show_preview_and_token_scoped_status_health() in tests/test_cloud_connect.py",
+      "file": "tests/test_cloud_connect.py",
+      "gain": 4,
+      "harm": 4,
+      "line": 493,
+      "outcome": "open",
+      "reason": "",
+      "round": 5,
+      "security": false,
+      "title": "Test: verify connection-keyed hashes in the projected preview rows",
+      "work": 2
     }
   ],
   "land": {
@@ -265,27 +369,119 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "2a23031413dfff9e6f78d732793c9034df4917b418e1275d8fa03a1f66b092b2",
-    "changed": "6061ea2be74074bb6599bf2bc0990abfee2e9263f5d4b48e3fbb93a6d6f7d6bf",
-    "commit": "4546876e947321c36f52fdba873f71884fbf8407",
+    "branch_diff": "71004ded5fdbdf02405ea1cb50f37a3f882c3656a56e976b44b6619eb4bc612d",
+    "changed": "e71408b04e16d90e2bc3e89a5086ccee8befab2f9623932f9e3e233a624bc4e2",
+    "commit": "dca95c3af19d86e322e6e758b5c8299b92be34bb",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {},
-    "findings": [],
-    "id": "b3e202cb-4d88-45a4-91ab-cab598a54f01",
-    "last_finding_number": 19,
+    "finding_numbers": {
+      "1": 20,
+      "2": 21,
+      "3": 22,
+      "4": 23,
+      "5": 24,
+      "6": 25,
+      "7": 26,
+      "8": 27
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 2, Harm 5\nRaise: Security\nCase: normal use - a developer reconnects to another account or receiver shortly after connecting.\nSpool filenames use only the first eight characters of token_id. The matching and stale-queue cleanup functions use the same prefix. The protocol accepts UUIDv7, whose first 32 bits remain identical throughout a 65.536-second timestamp window under [RFC 9562](https://www.rfc-editor.org/rfc/rfc9562.html#section-5.7). Two distinct connections issued in that window therefore share queues for the same origin. Reconnecting preserves the previous account's rows and makes them visible as the new account's pending events. Use the full connection identifier consistently in queue naming, matching and cleanup, and cover two distinct IDs sharing a prefix.",
+        "file": "src/forge/state/cloud_spool.py",
+        "gain": 5,
+        "harm": 5,
+        "line": 129,
+        "priority": "P1",
+        "title": "Keep queued events isolated by the full connection identifier",
+        "work": 2
+      },
+      {
+        "body": "Gain 5, Work 2, Harm 5\nRaise: Security\nCase: normal use - a person types 'no' or 'cancel' at the consent prompt and presses Enter.\nThe return value of input() is discarded. Any completed input line proceeds directly to start_device(), including an explicit refusal. The machine name and optional git identity are then transmitted before browser approval. Require the advertised empty Enter response and cancel on other input. Extend the PTY cancellation test to verify zero requests and unchanged credentials for a negative response.",
+        "file": "src/forge/workflows/cloud.py",
+        "gain": 5,
+        "harm": 5,
+        "line": 308,
+        "priority": "P1",
+        "title": "Reject negative responses at the consent prompt before transmitting identity",
+        "work": 2
+      },
+      {
+        "body": "Gain 5, Work 2, Harm 4\nRaise: Security\nCase: normal use - a person connects to a custom receiver and reads its browser approval instructions.\nThe device response accepts any nonblank user_code and interpolates it directly into terminal output. A receiver can supply newlines or terminal escape sequences that overwrite the displayed approval destination or insert misleading instructions. The URL validation does not protect this separate field. Restrict the code to a bounded printable format and refuse unsafe responses before displaying them.\nAdds work: validate the approval code before terminal output; F 1 x H 3 = 3; 2 x C 1 = 2",
+        "file": "src/forge/workflows/cloud.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 325,
+        "priority": "P1",
+        "title": "Validate the server-supplied user code before printing it to the terminal",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 4\nRaise: Security\nCase: normal use - the receiver or its proxy closes a chunked error response during token revocation.\nThe HTTPError handler catches only OSError while reading the error body. Python can raise IncompleteRead, an HTTPException, for a truncated chunked response ([CPython implementation](https://github.com/python/cpython/blob/3.11/Lib/http/client.py#L560-L577)). The subsequent sibling exception handler cannot catch an exception raised inside this handler. It escapes revoke() at workflows/cloud.py:502 before credentials and repository queues are deleted. Handle protocol read failures as transport failures and ensure best-effort revocation cannot interrupt local cleanup.",
+        "file": "src/forge/adapters/cloud_http.py",
+        "gain": 4,
+        "harm": 4,
+        "line": 105,
+        "priority": "P1",
+        "title": "Ensure interrupted error responses cannot prevent local disconnect cleanup",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a developer changes origin to a personal fork and immediately checks forge-cloud status.\nStatus validates the saved binding against the token ID alone. It can consequently report that the checkout still tracks the former repository, even though note() rejects events for the changed origin. Lines 421\u2013423 also read delivery health and count waiting rows without accounting for the origin change. Compare the current remote digest with the binding before presenting tracking and delivery information, and distinguish an unmatched checkout from a healthy tracked repository. This can be done locally without contacting Cloud.",
+        "file": "src/forge/workflows/cloud.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 414,
+        "priority": "P1",
+        "title": "Report tracking and delivery health for the checkout's current origin",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - a developer returns after the connection expires and runs status before another delivery attempt.\nThe connection check considers only the presence of credentials and the 401 sentinel. The stored expires_at is used solely for display. An expired connection therefore prints 'Connected' and potentially 'Delivery health: ok' alongside a date already in the past. connected() likewise continues treating it as active. Check the documented expiration timestamp when determining connection health and direct the person to reconnect when it has passed.\nAdds work: check the stored expiration timestamp; F 1 x H 2 = 2; 2 x C 1 = 2",
+        "file": "src/forge/workflows/cloud.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 405,
+        "priority": "P1",
+        "title": "Stop reporting expired credentials as a healthy connection",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Test\nCase: normal use - a transient delivery failure clears after a successful retry.\nThe health test establishes a failure and then replaces the connection with another account. That proves account isolation, but it never checks recovery of the failed connection promised by the proof list. An implementation that permanently displayed the first failure for each token would pass. Exercise a successful delivery state for the original token, rerun status in a fresh process and verify the failure disappears and the latest send is reported. Retain the separate account-switch assertion.",
+        "file": "tests/test_cloud_connect.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 519,
+        "priority": "P1",
+        "title": "Test: verify delivery recovery on the same Cloud connection",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 4\nRaise: Test\nCase: normal use - a developer previews the same private item under two different connections.\nThe command-level preview assertion checks only that the item differs from its plaintext name, and runs before connecting. The separate hashing test compares direct item_hash() calls without checking that the projected rows use those hashes. Both tests would pass if projection always used unkeyed SHA-256, defeating the documented connection isolation. Compare connected preview output against the independently computed expected HMAC and verify that reconnecting changes the projected identifier without transmitting events.",
+        "file": "tests/test_cloud_connect.py",
+        "gain": 4,
+        "harm": 4,
+        "line": 493,
+        "priority": "P1",
+        "title": "Test: verify connection-keyed hashes in the projected preview rows",
+        "work": 2
+      }
+    ],
+    "id": "9513164c-4730-4c55-bd50-b663af30ba96",
+    "last_finding_number": 27,
     "review_inputs": {
-      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "product": "c4eb88393ad3f3b28ed4f6bb31c5902c66f5ac0c95d248ed9d3d1dc4884a9524",
-      "proof": "4397651d023f33560b0958040db9f308f8084fe3d906d2c7de71be882c7963ef",
+      "cited": "d17d4fcce8237bc098b4bf5c8cba3074e3c75ca4110e12b2fbeaf6b0867aec22",
+      "product": "d6f0cabd393d886ee0d673012065d732129b8b012383e22c48e50aaba07f3180",
+      "proof": "fe097ae68a156449a92b132a57f448815f3c762dd092797b1c29de10a2feb85f",
       "requirements": "d43303e2bcd2d0956b4b7cd1da18e97acf86eaa982c576a30aeb8bbe1dda2d0d",
       "review_level": "P1",
       "tests_workflows": "4f3ae7b8dadee3fbbf86d5837e394aee78b41d08ab1267484ab2ffe20003e68e"
     },
-    "status": "clean"
+    "status": "blocked"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2027-01-01T13:32:37.689137+00:00",
@@ -340,16 +536,21 @@
       "at": "2027-01-01T15:42:35.044367+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2027-01-02T03:07:24.965424+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-02T03:07:24.967185+00:00",
+      "round": 2,
+      "step": "hold"
     }
   ],
   "stop": {
-    "at": "2027-01-01T14:24:54.163465+00:00",
-    "by": "owner",
-    "choice": "more",
+    "at": "2027-01-02T03:07:24.967185+00:00",
     "file": "src/forge/state/cloud_spool.py",
-    "reason": "Fix slashless model IDs, os.listdir in forget_repo, and Windows sa ACL test before CI",
-    "wait_id": "3fd01c6a-07cc-41d8-bf3b-e824ad516c99",
-    "worker_round": null
+    "wait_id": "41781d09-15c9-4514-86d2-cf6387526dad"
   },
   "stuck": {
     "close": "a93f227c-2468-406f-aa54-6eef456056dc",

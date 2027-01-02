@@ -1,11 +1,33 @@
 {
   "items": [
     {
+      "key": "bug\tsrc/forge/adapters/cloud_http.py\tEnsure interrupted error responses cannot prevent local disconnect cleanup\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/adapters/cloud_http.py",
+      "line": 105,
+      "text": "Ensure interrupted error responses cannot prevent local disconnect cleanup",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tsrc/forge/state/cloud_spool.py\tEnforce owner-only permissions when reopening existing spool files\tFORGE-CLOUD-1/CONNECT",
       "kind": "bug",
       "path": "src/forge/state/cloud_spool.py",
       "line": 413,
       "text": "Enforce owner-only permissions when reopening existing spool files",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/state/cloud_spool.py\tKeep queued events isolated by the full connection identifier\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/state/cloud_spool.py",
+      "line": 129,
+      "text": "Keep queued events isolated by the full connection identifier",
       "from": "blocking",
       "item": "FORGE-CLOUD-1/CONNECT",
       "status": "open",
@@ -89,6 +111,17 @@
       "closed_by": null
     },
     {
+      "key": "bug\tsrc/forge/workflows/cloud.py\tReject negative responses at the consent prompt before transmitting identity\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/workflows/cloud.py",
+      "line": 308,
+      "text": "Reject negative responses at the consent prompt before transmitting identity",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tsrc/forge/workflows/cloud.py\tReport a rejected connection when the repository request returns 401\tFORGE-CLOUD-1/CONNECT",
       "kind": "bug",
       "path": "src/forge/workflows/cloud.py",
@@ -116,6 +149,17 @@
       "path": "src/forge/workflows/cloud.py",
       "line": 279,
       "text": "Require typed confirmation for non-default loopback endpoints",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tsrc/forge/workflows/cloud.py\tValidate the server-supplied user code before printing it to the terminal\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "src/forge/workflows/cloud.py",
+      "line": 325,
+      "text": "Validate the server-supplied user code before printing it to the terminal",
       "from": "blocking",
       "item": "FORGE-CLOUD-1/CONNECT",
       "status": "open",
@@ -188,6 +232,28 @@
       "closed_by": null
     },
     {
+      "key": "bug\ttests/test_cloud_connect.py\tTest: verify connection-keyed hashes in the projected preview rows\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "tests/test_cloud_connect.py",
+      "line": 493,
+      "text": "Test: verify connection-keyed hashes in the projected preview rows",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/test_cloud_connect.py\tTest: verify delivery recovery on the same Cloud connection\tFORGE-CLOUD-1/CONNECT",
+      "kind": "bug",
+      "path": "tests/test_cloud_connect.py",
+      "line": 519,
+      "text": "Test: verify delivery recovery on the same Cloud connection",
+      "from": "blocking",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\ttests/test_cloud_connect.py\tTest: verify the exact machine identity is disclosed before transmission\tFORGE-CLOUD-1/CONNECT",
       "kind": "bug",
       "path": "tests/test_cloud_connect.py",
@@ -210,12 +276,45 @@
       "closed_by": null
     },
     {
+      "key": "edge\tsrc/forge/workflows/cloud.py\tReport tracking and delivery health for the checkout's current origin",
+      "kind": "edge",
+      "path": "src/forge/workflows/cloud.py",
+      "line": 414,
+      "text": "Report tracking and delivery health for the checkout's current origin",
+      "from": "review",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tsrc/forge/workflows/cloud.py\tStop reporting expired credentials as a healthy connection",
+      "kind": "edge",
+      "path": "src/forge/workflows/cloud.py",
+      "line": 405,
+      "text": "Stop reporting expired credentials as a healthy connection",
+      "from": "review",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\ttests/test_cloud_connect.py\tGate: test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache",
       "kind": "edge",
       "path": "tests/test_cloud_connect.py",
       "line": 459,
       "text": "Gate: test_5_keyed_item_hashes_allow_list_origin_switch_and_disconnect_cache",
       "from": "review",
+      "item": "FORGE-CLOUD-1/CONNECT",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "improve\tsrc/forge/sync.py\tforge-cloud is a separate console script not listed in COMMANDS so docs/commands.md omits it after forge sync; docs/guide.md already covers it.",
+      "kind": "improve",
+      "path": "src/forge/sync.py",
+      "line": 1,
+      "text": "forge-cloud is a separate console script not listed in COMMANDS so docs/commands.md omits it after forge sync; docs/guide.md already covers it.",
+      "from": "worker",
       "item": "FORGE-CLOUD-1/CONNECT",
       "status": "open",
       "closed_by": null
