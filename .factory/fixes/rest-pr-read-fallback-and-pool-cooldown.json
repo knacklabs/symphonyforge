@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2027-01-02T06:22:12.131717+00:00",
+  "base": "cbf1112b65a751d8400beb78b2ad0815d8ec0229",
+  "branch": "fix/rest-pr-read-fallback-and-pool-cooldown",
+  "done_when": "A GraphQL cooldown never blocks REST core calls, and gh pr view, gh pr list, watched_request pr reads, and pull_batch seamlessly fall back to GitHub REST with matching JSON output when GraphQL hits a rate limit or has an active cooldown.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-02T06:22:12.117774+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Scope GitHub rate-limit cooldowns per API pool (graphql vs core) and fall back to GitHub REST for gh pr view, gh pr list, and watched pull_batch reads when GraphQL is rate-limited or cooling down."
+}
