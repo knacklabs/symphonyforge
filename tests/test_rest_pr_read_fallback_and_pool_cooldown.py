@@ -243,6 +243,13 @@ if args[0] == "api" and "repos/{{owner}}/{{repo}}/pulls" in args[1]:
     if "head=acme:missing-branch" in joined:
         print("[]")
         sys.exit(0)
+    if "head=acme:main" in joined:
+        if "state=open" in joined:
+            print("[]")
+            sys.exit(0)
+        record("unexpected-default-branch-all")
+        print(json.dumps([{rest_pr_9_older_merged!r}]))
+        sys.exit(0)
     if "head=acme:feat/current" in joined:
         print(json.dumps([{rest_pr_7_open!r}]))
         sys.exit(0)
@@ -309,11 +316,16 @@ v_missing = call(("gh", "pr", "view", "missing-branch", "--json", "number,state"
 assert v_missing.returncode == 1
 assert "no pull requests found for branch" in v_missing.stderr
 
-# 7. pr list --state open WITHOUT --head hydrates detail fields (default limit 30 <= 50).
+# 7. Default branch excludes closed/merged PRs when no open PR exists.
+v_default = call(("gh", "pr", "view", "main", "--json", "number,state"))
+assert v_default.returncode == 1
+assert "no pull requests found for branch" in v_default.stderr
+
+# 8. pr list --state open WITHOUT --head hydrates detail fields (default limit 30 <= 50).
 l_open_detail = call(("gh", "pr", "list", "--state", "open", "--json", "number,mergeable,mergeStateStatus"))
 assert l_open_detail.returncode == 0, l_open_detail.stderr
 
-# 8. pr list --state merged --limit 1 stops after page 1 (never fetches page 2).
+# 9. pr list --state merged --limit 1 stops after page 1 (never fetches page 2).
 l_merged = call(("gh", "pr", "list", "--state", "merged", "--limit", "1", "--json", "number,state"))
 assert l_merged.returncode == 0, l_merged.stderr
 
@@ -347,8 +359,8 @@ print(json.dumps({
         "number": 9,
         "state": "MERGED",
         "mergeCommit": {"oid": "merge9"},
-        "author": {"id": "BOT_dep", "is_bot": True, "login": "dependabot", "name": ""},
-        "mergedBy": {"id": "BOT_dep", "is_bot": True, "login": "dependabot", "name": ""},
+        "author": {"is_bot": True, "login": "app/dependabot"},
+        "mergedBy": {"is_bot": True, "login": "app/dependabot"},
     }
     assert data["l_open_detail"] == [{"number": 7, "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN"}]
     assert data["l_merged"] == [{"number": 9, "state": "MERGED"}]
@@ -356,6 +368,7 @@ print(json.dumps({
     events = _read_events(env)
     assert len([e for e in events if e["kind"] == "graphql"]) == 1, events
     assert not [e for e in events if e["kind"] == "unexpected-page-2"], events
+    assert not [e for e in events if e["kind"] == "unexpected-default-branch-all"], events
 
 
 def test_3_watched_request_and_pull_batch_fall_back_to_rest_on_graphql_rate_limit(env, fake_clock, monkeypatch):
@@ -428,11 +441,19 @@ if args[:2] == ["api", "repos/{{owner}}/{{repo}}/pulls/404"]:
     record("rest-404")
     print("gh: Not Found (HTTP 404)", file=sys.stderr)
     sys.exit(1)
+if args[:2] == ["api", "repos/{{owner}}/{{repo}}/pulls/403"]:
+    record("rest-403")
+    print("gh: Resource not accessible by integration (HTTP 403)", file=sys.stderr)
+    sys.exit(1)
 if args[:2] == ["api", "repos/{{owner}}/{{repo}}/pulls/502"]:
     record("rest-502")
     print("gh: Bad Gateway (HTTP 502)", file=sys.stderr)
     sys.exit(1)
 if args[0] == "api" and "repos/{{owner}}/{{repo}}/pulls" in args[1]:
+    for i, a in enumerate(args):
+        if a == "--raw-field" and i + 1 < len(args) and "{{owner}}" in args[i + 1]:
+            print("literal {{owner}} passed in --raw-field: " + args[i + 1], file=sys.stderr)
+            sys.exit(2)
     record("rest-list")
     print(json.dumps([{pr10!r}]))
     sys.exit(0)
@@ -470,7 +491,9 @@ assert done_l.returncode == 0 and status_l == 200 and retry_l is None
 done_b, status_b, body_b, _, retry_b, _ = github.pull_batch(cwd, [10, 11, 404])
 assert done_b.returncode == 0 and status_b == 200 and retry_b is None
 
-# pull_batch preserves non-404 HTTP errors (e.g. 502) instead of returning status=200 {}.
+# pull_batch preserves non-404 HTTP errors (e.g. 403, 502) instead of returning status=200 {}.
+done_403, status_403, _, _, _, _ = github.pull_batch(cwd, [10, 403])
+assert done_403.returncode != 0 and status_403 == 403
 done_err, status_err, _, _, _, _ = github.pull_batch(cwd, [10, 502])
 assert done_err.returncode != 0 and status_err == 502
 

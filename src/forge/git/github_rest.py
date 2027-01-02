@@ -79,12 +79,12 @@ def _pr_state(pr: dict[str, Any]) -> str:
 def _actor(user: Any) -> dict[str, Any] | None:
     if not isinstance(user, dict) or not isinstance(user.get("login"), str) or not user["login"]:
         return None
-    is_bot = user.get("type") == "Bot"
-    login = user["login"].removesuffix("[bot]") if is_bot else user["login"]
+    if user.get("type") == "Bot":
+        return {"is_bot": True, "login": f"app/{user['login'].removesuffix('[bot]')}"}
     return {
         "id": str(user.get("node_id") or user.get("id") or ""),
-        "is_bot": is_bot,
-        "login": login,
+        "is_bot": False,
+        "login": user["login"],
         "name": user.get("name") if isinstance(user.get("name"), str) else "",
     }
 
@@ -428,14 +428,14 @@ def try_read_fallback(
                 return err
         else:
             rows, err = _fetch_branch_pulls(
-                selector, "open", cwd=cwd, per_page=10, page=1, env=env, timeout=timeout,
+                selector, "open", cwd=cwd, per_page=30, page=1, env=env, timeout=timeout,
                 rate_limited_re=rate_limited_re, on_core_rate_limit=on_core_rate_limit,
             )
             if rows is None:
                 return err
-            if not rows:
+            if not rows and selector != transport.default_branch(cwd):
                 rows, err = _fetch_branch_pulls(
-                    selector, "all", cwd=cwd, per_page=10, page=1, env=env, timeout=timeout,
+                    selector, "all", cwd=cwd, per_page=30, page=1, env=env, timeout=timeout,
                     rate_limited_re=rate_limited_re, on_core_rate_limit=on_core_rate_limit,
                 )
                 if rows is None:
