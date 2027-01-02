@@ -1,0 +1,62 @@
+{
+  "accounting_since": "2027-01-02T08:30:26.913510+00:00",
+  "base": "74e45dde61d99ed310b03cf5ceeea0b8df241683",
+  "branch": "fix/the-default-branch-fails-these-tests-tes-43",
+  "done_when": "These tests pass on the default branch: tests/test_plan_read_names_shared_files.py::test_3_a_conflicting_other_story_cannot_stop_a_read_for_its_note[claude]",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "land": {
+    "rounds": 0,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "38aa03758d894aaa0506273924ce9b1e8b1bcc40cb182e9d673a475313b7d0eb",
+    "changed": "2d1f116e67a6288280405bd8c6bbe736c80d1b35230fc418f1fda6e778c3f7db",
+    "commit": "fa5e2d274a88d04011c6ea4191002856cc4d41fa",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "6ead64a4-7b94-45a8-baac-924d00cb149c",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "proof": "b28c0d9811dc9e8b399d3c796b07ef049666dbdd980c78e75a7acb2dfadad9da",
+      "requirements": "e090807cfadd6fdc6399e350f8a48e7ce6d903658da5f0cff132030501a5f9f6",
+      "review_level": "P1",
+      "tests_workflows": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2027-01-02T08:30:26.899074+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2027-01-02T08:34:01.072051+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T08:42:19.343482+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": null,
+    "head": "02efdc90984265c2d5450c1a418a65bb99e28abf",
+    "keys": {},
+    "round": null
+  },
+  "touch_tracking": true,
+  "why": "The default branch fails these tests: tests/test_plan_read_names_shared_files.py::test_3_a_conflicting_other_story_cannot_stop_a_read_for_its_note[claude]",
+  "worker": "antigravity"
+}
