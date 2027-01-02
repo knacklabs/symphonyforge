@@ -103,13 +103,13 @@
   "land": {
     "rounds": 1,
     "stop": {
-      "at": "2027-01-02T03:12:07.340916+00:00",
+      "at": "2027-01-02T03:25:01.439858+00:00",
       "by": "owner",
       "choice": "more",
       "file": "src/forge/workflows/deny.py",
       "reason": "One more round",
-      "wait_id": "3c41bb0a-cdf9-4600-b036-de2b4a302342",
-      "worker_round": 3
+      "wait_id": "8d211164-6b6e-4ad9-9d2a-6fcc733425c7",
+      "worker_round": 4
     }
   },
   "review": {
@@ -157,7 +157,7 @@
     },
     "status": "blocked"
   },
-  "round": 4,
+  "round": 5,
   "status": "fixing",
   "steps": [
     {
@@ -235,6 +235,11 @@
       "choice": "more",
       "round": 4,
       "step": "owner decision"
+    },
+    {
+      "at": "2027-01-02T03:30:30.566077+00:00",
+      "round": 5,
+      "step": "resume"
     }
   ],
   "stop": {
@@ -247,14 +252,13 @@
     "worker_round": 4
   },
   "stuck": {
-    "close": "3c7187a6-70e6-4fb3-9cf3-d7159b94840b",
-    "head": "9d0ed6cba6f86c7a1e6aa0def4197a1abfa8ef66",
+    "close": "c04fefa6-a7e7-451d-b90b-d7a2fd291adb",
+    "head": "ede358bce32b4964e13273e55f5a0199229a1f6d",
     "keys": {
-      "the open P0 reject variable expansions in option-shaped rm arguments in src/forge/workflows/deny.py": 1,
-      "the open P0 require the literal deletion path to be inside a temporary root in src/forge/workflows/deny.py": 1,
-      "the open P0 validate every rm operand even when a redirection appears between targets in src/forge/workflows/deny.py": 1
+      "the open P0 require the literal deletion path to be inside a temporary root in src/forge/workflows/deny.py": 2,
+      "the open P0 validate every rm operand even when a redirection appears between targets in src/forge/workflows/deny.py": 2
     },
-    "round": 3
+    "round": 4
   },
   "touch_ids": [
     "0dcce70fbde9a32c4b5e323f",
