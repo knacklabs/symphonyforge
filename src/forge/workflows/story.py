@@ -666,7 +666,7 @@ def read_result(top: Path, target: str, result: dict[str, Any], said: str,
     changed = [rel, _rel(top, notes)]
     if is_story:
         doc_text = text.decode("utf-8")
-        _parsed(doc_text, rel, top=top)
+        _parsed(doc_text, rel, top=top, warn=lambda problem: print(f"Warning: {rel}: {problem}.", file=sys.stderr))
         folder = design.check(top, doc_text)
         if folder:
             changed.append(folder)
