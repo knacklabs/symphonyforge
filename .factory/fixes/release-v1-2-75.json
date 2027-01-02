@@ -1,0 +1,64 @@
+{
+  "accounting_since": "2027-01-02T07:12:09.866815+00:00",
+  "allow_large": "Release v1.2.75 version bump, release notes, and synced repo files",
+  "base": "74e45dde61d99ed310b03cf5ceeea0b8df241683",
+  "branch": "fix/release-v1-2-75",
+  "done_when": "Version bumped to v1.2.75 across repo files, release notes added at src/forge/release-notes/v1.2.75.md covering all shipped changes since v1.2.74, synced repo files refreshed, and .github/release-notes-check.py passes.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 0,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "432a9b089e0058d2b02711988c6e6fa49bb637f2cb0b705c7962a2c19716f9a2",
+    "changed": "e782f36c75ef4b2592511ad0c5e438ace7875ac1e65318bcc091770ac1ba3f33",
+    "commit": "ce42b4d51cefc98ea306d1de5aa2b4031ab667bc",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "4a3ac93d-ecdb-431d-bcd9-3410dd647827",
+    "last_finding_number": 0,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "1a69a1a7896d0d225548b5fe72c0ffc34d55ec18d1eb2279671a6ad976f21c8d",
+      "proof": "a68449357f728d19adc82defbe3b645a54f437380765cf4579bec89c8cd9d132",
+      "requirements": "62646265a9b468278f94a02df9e555a0e82493c7c4af0316c5b54d961d957ef2",
+      "review_level": "P1",
+      "tests_workflows": "3e022b24a8baaf7d132c552db4ffae194a65d3bfccbef31432adaf6f170bae4c"
+    },
+    "status": "clean"
+  },
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2027-01-02T07:12:09.853389+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2027-01-02T07:22:22.048458+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-02T08:30:39.453604+00:00",
+      "repair": "the-default-branch-fails-these-tests-tes-43",
+      "step": "default branch hold"
+    },
+    {
+      "at": "2027-01-02T08:38:02.310590+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-02T09:35:09.915544+00:00",
+      "repair": "the-default-branch-fails-these-tests-tes-43",
+      "step": "default branch release"
+    },
+    {
+      "at": "2027-01-02T09:38:03.254386+00:00",
+      "step": "review"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Release v1.2.75"
+}
