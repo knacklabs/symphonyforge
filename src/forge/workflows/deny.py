@@ -106,10 +106,11 @@ def _violation(command: str) -> tuple[str, str] | None:
     # root (no trailing slash or indirect parent) is allowed so rm never follows a swapped link.
     prior = False
     try:
-        for words, concurrent in _commands(command):
+        for words, concurrent, unsafe_redir in _commands(command):
             for i, word in enumerate(words):  # a program may follow sudo, env, xargs or find -exec
+                safe_pos = i == 0 and not unsafe_redir
                 rule = _rule(word.rsplit("/", 1)[-1], words[i + 1:],
-                             not prior and not concurrent and i == 0, direct=i == 0)
+                             not prior and not concurrent and safe_pos, direct=safe_pos)
                 if rule == "antigravity" and not _command_position(words[:i]):
                     continue
                 if rule:
@@ -184,7 +185,7 @@ def _read_paren(text: str, start: int) -> tuple[str, int]:
                 elif text.startswith("$(", i):
                     _, i = _read_paren(text, i + 2)
                 elif text.startswith("${", i):
-                    _, i = _read_brace(text, i + 2)
+                    _, i = _read_brace(text, i + 2, in_double=True)
                 elif text[i] == "`":
                     _, i = _read_backtick(text, i + 1, in_double=True)
                 else:
@@ -199,7 +200,7 @@ def _read_paren(text: str, start: int) -> tuple[str, int]:
         elif text.startswith("$(", i) or text[i:i + 2] in {">(", "<("}:
             _, i = _read_paren(text, i + 2)
         elif text.startswith("${", i):
-            _, i = _read_brace(text, i + 2)
+            _, i = _read_brace(text, i + 2, in_double=False)
         elif c == "`":
             _, i = _read_backtick(text, i + 1, in_double=False)
         elif c == "(":
@@ -215,14 +216,14 @@ def _read_paren(text: str, start: int) -> tuple[str, int]:
     raise ValueError("No closing substitution")
 
 
-def _read_brace(text: str, start: int) -> tuple[list[str], int]:
+def _read_brace(text: str, start: int, *, in_double: bool = False) -> tuple[list[str], int]:
     """Read through the matching '}' of a ${...} parameter expansion starting after '{',
-    collecting any nested command or process substitution bodies."""
-    i, n, depth = start, len(text), 1
+    preserving the enclosing double-quote state and collecting nested substitutions."""
+    i, n = start, len(text)
     subs: list[str] = []
     while i < n:
         c = text[i]
-        if c == "'":
+        if c == "'" and not in_double:
             end = text.find("'", i + 1)
             if end < 0:
                 raise ValueError("No closing quotation")
@@ -238,7 +239,7 @@ def _read_brace(text: str, start: int) -> tuple[list[str], int]:
                     sub, i = _read_paren(text, i + 2)
                     subs.append(sub)
                 elif text.startswith("${", i):
-                    inner, i = _read_brace(text, i + 2)
+                    inner, i = _read_brace(text, i + 2, in_double=True)
                     subs.extend(inner)
                 elif text[i] == "`":
                     sub, i = _read_backtick(text, i + 1, in_double=True)
@@ -256,19 +257,13 @@ def _read_brace(text: str, start: int) -> tuple[list[str], int]:
             sub, i = _read_paren(text, i + 2)
             subs.append(sub)
         elif text.startswith("${", i):
-            inner, i = _read_brace(text, i + 2)
+            inner, i = _read_brace(text, i + 2, in_double=in_double)
             subs.extend(inner)
         elif c == "`":
-            sub, i = _read_backtick(text, i + 1, in_double=False)
+            sub, i = _read_backtick(text, i + 1, in_double=in_double)
             subs.append(sub)
-        elif c == "{":
-            depth += 1
-            i += 1
         elif c == "}":
-            depth -= 1
-            if depth == 0:
-                return subs, i + 1
-            i += 1
+            return subs, i + 1
         else:
             i += 1
     raise ValueError("No closing substitution")
@@ -346,7 +341,7 @@ def _lex(text: str) -> list[tuple[str, str, list[str]]]:
                         i = end
                         continue
                     if text.startswith("${", i):
-                        inner, end = _read_brace(text, i + 2)
+                        inner, end = _read_brace(text, i + 2, in_double=True)
                         subs.extend(inner)
                         buf.append(text[i:end])
                         i = end
@@ -443,9 +438,10 @@ def _command_position(prefix: list[str]) -> bool:
     return i == len(prefix)
 
 
-def _commands(text: str, depth: int = 0, parent_concurrent: bool = False) -> Iterator[tuple[list[str], bool]]:
-    """Each simple command's words and whether it may run concurrently, including those run by
-    sh -c, eval, $(...), process substitutions, and backticks."""
+def _commands(text: str, depth: int = 0, parent_concurrent: bool = False) -> Iterator[tuple[list[str], bool, bool]]:
+    """Each simple command's words, whether it may run concurrently, and whether it has an
+    ambiguous or dynamic redirection, including commands run by sh -c, eval, $(...), process
+    substitutions, and backticks."""
     text = text.replace("\n", ";")
     # POSIX lexing otherwise consumes the last separator in an unquoted Windows path.
     text = re.sub(r"\\(?=(?:agy|antigravity)\b)", "/", text, flags=re.I)
@@ -456,23 +452,29 @@ def _commands(text: str, depth: int = 0, parent_concurrent: bool = False) -> Ite
         tokens = [(word.strip("'\""), "word", []) for word in text.split()]
         concurrent = True
     command: list[str] = []
+    unsafe_redir = False
     i = 0
     while i < len(tokens):
         word, kind, subs = tokens[i]
         i += 1
         if kind == "op":
             yield from _run_by(command, depth, concurrent)
-            yield command, concurrent
+            yield command, concurrent, unsafe_redir
             command = []
+            unsafe_redir = False
         elif kind == "redir":
             if i < len(tokens) and tokens[i][1] == "word":
                 target_word, _, target_subs = tokens[i]
                 i += 1
+                if target_subs or set(target_word) & set("$`{}*?[]<>"):
+                    unsafe_redir = True
                 if target_subs:
                     if depth >= 4:
                         raise _Uninspected(target_word)
                     for sub in target_subs:
                         yield from _commands(sub, depth + 1, parent_concurrent=True)
+            else:
+                unsafe_redir = True
         else:
             command.append(word)
             if subs:  # an unsingle-quoted $(...), `...`, <(...), or >(...) still runs
@@ -481,10 +483,10 @@ def _commands(text: str, depth: int = 0, parent_concurrent: bool = False) -> Ite
                 for sub in subs:
                     yield from _commands(sub, depth + 1, parent_concurrent=True)
     yield from _run_by(command, depth, concurrent)
-    yield command, concurrent
+    yield command, concurrent, unsafe_redir
 
 
-def _run_by(command: list[str], depth: int, parent_concurrent: bool) -> Iterator[tuple[list[str], bool]]:
+def _run_by(command: list[str], depth: int, parent_concurrent: bool) -> Iterator[tuple[list[str], bool, bool]]:
     """The commands in the script that a shell or eval in this command runs."""
     for i, word in enumerate(command):
         shell = word.rsplit("/", 1)[-1].lower().removesuffix(".exe")
