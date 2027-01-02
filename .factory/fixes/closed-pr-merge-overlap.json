@@ -1,0 +1,161 @@
+{
+  "accounting_since": "2027-01-01T15:26:38.081868+00:00",
+  "amendments": [
+    {
+      "at": "2027-01-01T15:36:45.666358+00:00",
+      "because": "Interactive forge close keeps MERGE_HEAD open for human conflict resolution per test_close_merges_diverged_remote_branch.py; only FORGE_RUNNER=1 aborts automatically.",
+      "done_when": "When a merge conflicts in merge_checks.reconcile the merge is aborted cleanly, and file_queue ignores incoming merge-staged files from worktrees with MERGE_HEAD open."
+    }
+  ],
+  "base": "83a4f0906b7c11e4d4da72f14029e3c83c9f204a",
+  "branch": "fix/closed-pr-merge-overlap",
+  "done_when": "When a merge conflicts in merge_checks.reconcile under FORGE_RUNNER=1 the merge is aborted cleanly, and file_queue ignores cleanly staged incoming MERGE_HEAD files while preserving genuine locally staged changes when MERGE_HEAD is open.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": false,
+  "human_touches": 1,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "reconcile() in src/forge/workflows/merge_checks.py",
+      "file": "src/forge/workflows/merge_checks.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 242,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Abort conflicting merges in merge_checks.reconcile outside runner mode",
+      "work": 2
+    },
+    {
+      "area": "_worktree_dirty_paths() in src/forge/workflows/file_queue.py",
+      "file": "src/forge/workflows/file_queue.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 256,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Preserve genuine staged local changes during an open merge",
+      "work": 2
+    },
+    {
+      "area": "reconcile() in src/forge/workflows/merge_checks.py",
+      "file": "src/forge/workflows/merge_checks.py",
+      "gain": 4,
+      "harm": 4,
+      "line": 243,
+      "outcome": "fixed in round 4",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Avoid aborting a pre-existing merge when runner reconciliation fails",
+      "work": 2
+    }
+  ],
+  "land": {
+    "rounds": 1,
+    "stop": {
+      "at": "2027-01-01T15:47:10.337057+00:00",
+      "by": "owner",
+      "choice": "more",
+      "file": "src/forge/workflows/merge_checks.py",
+      "reason": "One more round",
+      "wait_id": "cee9b581-35bc-41d5-8dfe-453e6adad527",
+      "worker_round": 1
+    }
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "1b3d1507965fbd57f9f60dc5eb7aa4a5d423935de7f03e176b857ccb8e075b0a",
+    "changed": "4f5c0d314c50ea5175b906b13761f1b990ceded0588771f4b8f57cfddb1f318a",
+    "commit": "ee01de217d44091115c10d5ad109228fc4f6ddd2",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "6e4c4970-74ab-4351-ad19-d04ef40b8490",
+    "last_finding_number": 3,
+    "review_inputs": {
+      "cited": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product": "2a71fae02aea6e0c543a07d7aeb3a78b04e3cb294654bec772929ff203ed0fd5",
+      "proof": "c8d6b60d078c526fc0dd050983ee24042fba610da9f7ba6334fd7c0341304094",
+      "requirements": "000ab9d38c77e766e03fc8fe268bc70887a2622944cf0629f6de3eb48d94eec3",
+      "review_level": "P1",
+      "tests_workflows": "5aae870f592a3030f67d069cc0d1efdf4a9c500270ab44ee4d3e38c851ab8f21"
+    },
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2027-01-01T15:26:38.066676+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2027-01-01T15:28:14.409096+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-01T15:36:06.034879+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T15:39:48.284914+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T15:47:10.319915+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-01T15:47:10.337057+00:00",
+      "round": 1,
+      "step": "hold"
+    },
+    {
+      "at": "2027-01-02T03:07:28.816127+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 1,
+      "step": "owner decision"
+    },
+    {
+      "at": "2027-01-02T03:07:57.715004+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T03:11:49.030323+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2027-01-01T15:47:10.337057+00:00",
+    "by": "owner",
+    "choice": "more",
+    "file": "src/forge/workflows/merge_checks.py",
+    "reason": "One more round",
+    "wait_id": "cee9b581-35bc-41d5-8dfe-453e6adad527",
+    "worker_round": 1
+  },
+  "stuck": {
+    "close": "62b95cff-5450-494d-89c7-0e7b575de5cc",
+    "head": "e1a894399b33eb86ef0375d659b85566eefa23d2",
+    "keys": {
+      "the open P0 avoid aborting a pre-existing merge when runner reconciliation fails in src/forge/workflows/merge_checks.py": 1
+    },
+    "round": 1
+  },
+  "touch_ids": [
+    "e17c4b42c587acf9ff01fe34"
+  ],
+  "touch_tracking": true,
+  "touches": 1,
+  "why": "Abort failed remote branch merges and exclude incoming merge-staged files from file_queue overlap detection so a conflicted old worktree never blocks unrelated tasks.",
+  "worker": "antigravity"
+}
